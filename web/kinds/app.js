@@ -171,7 +171,28 @@ export function mount (ctx) {
     store.set(consentKey(), JSON.stringify({ want: [...tools].sort().join(','), allowed, hash: await codeHash }))
     return allowed
   }
-  ctx.resetConsent = () => store.set(consentKey(), '')
+  // KI-Aufrufe (Audit #9): einmal je App-Code fragen, denn Eingaben gehen an den KI-Anbieter
+  const llmKey = () => `wk.consentllm.${cfg.docId}`
+  let llmAsk = null
+  async function llmConsent () {
+    const h = await codeHash
+    if (store.get(llmKey()) === h) return true
+    if (store.get(llmKey()) === 'nein:' + h) return false
+    llmAsk = llmAsk || new Promise(resolve => {
+      gate.innerHTML = `<b>Diese App möchte KI nutzen.</b> Was sie dafür sendet (z. B. deine Eingaben), geht an den KI-Anbieter dieses Servers. Erlauben?
+        <div class="row"><button class="btn primary small" data-a="1">KI erlauben</button><button class="btn ghost small" data-a="0">Nicht erlauben</button></div>`
+      gate.hidden = false
+      gate.onclick = e => {
+        const b = e.target.closest('[data-a]'); if (!b) return
+        gate.hidden = true
+        const ok = b.dataset.a === '1'
+        store.set(llmKey(), ok ? h : 'nein:' + h)
+        resolve(ok)
+      }
+    }).finally(() => { llmAsk = null })
+    return llmAsk
+  }
+  ctx.resetConsent = () => { store.set(consentKey(), ''); store.set(llmKey(), '') }
 
   const handlers = {
     get: ({ k }) => data.get(String(k)) ?? null,
@@ -184,7 +205,7 @@ export function mount (ctx) {
     open: ({ id }) => { const m = /(?:^|\/d\/)([a-f0-9]{8,32})(?:[/?#]|$)/.exec(String(id ?? '')); if (!m) throw new Error('Unbekanntes Dokument'); if (cfg.embed && cfg.host) cfg.host.openLink(`${cfg.base}/d/${m[1]}`); else location.href = `/d/${m[1]}`; return true },
     'mine.get': async ({ k }) => (await (await api(cfg, `/api/kv/${cfg.docId}?k=${encodeURIComponent(k)}`)).json()).value ?? null,
     'mine.set': async ({ k, v }) => { const r = await api(cfg, `/api/kv/${cfg.docId}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k, v }) }); if (!r.ok) throw new Error((await r.json()).error); return true },
-    llm: async (args) => { const r = await api(cfg, '/api/llm', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ ...args, doc: cfg.docId }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j.text },
+    llm: async (args) => { if (!(await llmConsent())) throw new Error('Du hast dieser App die KI nicht erlaubt.'); const r = await api(cfg, '/api/llm', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ ...args, doc: cfg.docId }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j.text },
     'tools.list': async () => { const u = usable(); const c = await consented(u); return c ? u.filter(t => c.includes(t)) : u },
     'tools.call': async ({ name, args }) => {
       const declared = declaredTools(ytext.toString())

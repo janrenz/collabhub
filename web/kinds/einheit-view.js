@@ -1,12 +1,12 @@
 // Lerneinheit ansehen: Fassung für Lernende (Aufgaben zum Prüfen) und für Lehrkräfte (mit Lösungen
 // und Hinweisen). Wird im Editor (Vorschau) und auf öffentlichen Links genutzt.
 import { marked } from 'marked'
-import DOMPurify from 'dompurify'
+import { clean } from '../purify.js'
 import { TYPES, LAENDER, NIVEAUS, typeName, isTask, gaps } from '../../shared/lehrmodel.js'
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-const md = s => DOMPurify.sanitize(marked.parse(String(s || '')))
-const mdi = s => DOMPurify.sanitize(marked.parseInline(String(s || '')))
+const md = s => clean(marked.parse(String(s || '')))
+const mdi = s => clean(marked.parseInline(String(s || '')))
 const safeUrl = u => (/^https:\/\//i.test(String(u || '')) ? String(u) : '')
 const HINWEIS = { didaktik: 'Didaktik', organisation: 'Organisation', differenzierung: 'Differenzierung', erwartungshorizont: 'Erwartungshorizont' }
 
@@ -112,7 +112,7 @@ export function blockHtml (b, { lk = false, nr = 0, zielText = {} } = {}) {
       const words = parts.filter(p => typeof p === 'object').map(p => p.answers[0]).concat(b.ablenker || [])
       let gi = 0
       const html = parts.map(p => typeof p === 'string' ? esc(p) : lk ? `<mark class="lu-gap">${esc(p.answers.join(' / '))}</mark>` : `<input class="lu-gapin" data-gap="${gi++}" size="${Math.max(6, Math.min(24, p.answers[0].length + 2))}" aria-label="Lücke ${gi}" autocomplete="off">`).join('')
-      body = `${(b.wortliste || b.modus === 'ziehen') && !lk ? `<p class="lu-words">${shuffle(words, b.id).map(([w]) => `<span class="lu-chip">${esc(w)}</span>`).join(' ')}</p>` : ''}<div class="lu-gaptext">${DOMPurify.sanitize(marked.parse(html), { ADD_ATTR: ['data-gap'] })}</div>`
+      body = `${(b.wortliste || b.modus === 'ziehen') && !lk ? `<p class="lu-words">${shuffle(words, b.id).map(([w]) => `<span class="lu-chip">${esc(w)}</span>`).join(' ')}</p>` : ''}<div class="lu-gaptext">${clean(marked.parse(html), { addAttr: ['data-gap', 'size', 'autocomplete'], gapInputs: true })}</div>`
       break
     }
     case 'kurzantwort': body = lk ? `<p class="lu-sol">Akzeptiert: ${esc((b.akzeptiert || []).join(' · '))}</p>` : '<input class="lu-short" aria-label="Antwort" autocomplete="off">'; break

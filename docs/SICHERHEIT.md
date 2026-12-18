@@ -24,7 +24,14 @@ Kurzfassung für Betreiber und Prüfende. Das Löschkonzept steht in [LOESCHKONZ
 - Apps (von Agenten geschriebenes HTML/JS) laufen in einer eigenen Sandbox-Seite mit eigener CSP, ohne Zugriff auf Cookies der Hauptseite. Sie sprechen nur über eine begrenzte Schnittstelle mit dem Server (eigener Speicher, Werkzeuge nach Richtlinie, KI-Aufrufe mit Stundenlimit).
 - Öffentliche Links sind lesend, optional mit Passcode und Ablaufdatum; Apps sind nicht öffentlich teilbar. Interne Hinweise (z. B. Lehrkraft-Blöcke) werden serverseitig entfernt.
 - Hochgeladene Bilder werden nach Inhalt benannt, mit `Content-Security-Policy: default-src 'none'` und `nosniff` ausgeliefert.
-- Nutzereingaben werden serverseitig escaped; Importe (xlsx, pptx, YAML) haben Größen- und Mengengrenzen.
+- Content-Security-Policy auch für die Seiten selbst: Skripte nur vom eigenen Server oder mit einem Nonce je Anfrage, keine Inline-Handler, `object-src 'none'`, `base-uri 'none'`. Die E2E-Tests schlagen bei jedem CSP-Verstoß fehl.
+- Markdown-Vorschauen laufen durch DOMPurify mit strenger Einstellung: kein `<style>`, keine Formulare, Knöpfe, iframes oder `style`-Attribute, Checkboxen nur deaktiviert.
+- Nutzereingaben werden serverseitig escaped; Importe (xlsx, pptx, YAML) haben Größen- und Mengengrenzen. Office-Dateien werden vor dem Entpacken auf ihre entpackte Größe geprüft (höchstens 200 MB, 5000 Einträge), damit Zip-Bomben den Server nicht lahmlegen.
+- Bilder für den PowerPoint-Export holt der Server nur von öffentlichen https-Adressen, ohne Weiterleitungen; private, lokale und Metadaten-Netze sind gesperrt (SSRF).
+- Live-Bearbeitung (Yjs): je Verbindung höchstens 300 Nachrichten pro Sekunde und 32 MB pro Minute, Präsenz-Nachrichten höchstens 64 KB; Dokumente über 40 MB (`MAX_DOC_MB`) nehmen keine Änderungen mehr an. Eine Nur-Lese-Rolle gibt es bewusst nicht: Wer ein Dokument sehen darf, darf es bearbeiten.
+- KI in Apps: Die App fragt einmal je App-Fassung, ob sie KI nutzen darf. Der Server nimmt nur Text-Nachrichten an (höchstens 20 Nachrichten, 100 000 Zeichen) und begrenzt die Aufrufe je Person und Stunde.
+- Bild-Uploads haben ein Tageskontingent je Person (`MEDIA_MB_PER_DAY`, Standard 300 MB). „Gemeinsamer Speicher nur lesen“ gilt auch auf dem Server.
+- Bewusst erlaubt: Apps dürfen Dialoge (`alert`, `confirm`) und Downloads nutzen, weil viele von Agenten geschriebene Apps darauf bauen. Die Dialoge kommen aus einem eigenen, leeren Ursprung.
 
 ## Betrieb und Abschottung
 

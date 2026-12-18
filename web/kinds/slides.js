@@ -1,7 +1,7 @@
 // Folien: Y.Array 'slides' mit Y.Map je Folie {id, layout, title, body, body2, image, notes}.
 import * as Y from 'yjs'
 import { marked } from 'marked'
-import DOMPurify from 'dompurify'
+import { clean } from '../purify.js'
 import { esc, api } from '../core.js'
 import { parseTable, parseItems, slideChartSvg, EXAMPLES, CHART_TYPES } from '../../shared/slidedata.js'
 import { toggleInline, toggleLines, insertLink } from './mdformat.js'
@@ -31,8 +31,8 @@ const SLIDE_FMT = {
   number: (t, a, b) => toggleLines(t, a, b, 'number'),
   quote: (t, a, b) => toggleLines(t, a, b, 'quote')
 }
-const md = s => DOMPurify.sanitize(marked.parse(String(s || '')))
-const mdi = s => DOMPurify.sanitize(marked.parseInline(String(s || '')))
+const md = s => clean(marked.parse(String(s || '')))
+const mdi = s => clean(marked.parseInline(String(s || '')))
 // https-Bilder; dazu eigene Medien beim lokalen Testen (http://localhost/media/…)
 const safeUrl = u => (/^https:\/\/|^http:\/\/localhost(:\d+)?\/media\//.test(u || '') ? u : '')
 

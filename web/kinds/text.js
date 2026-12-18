@@ -6,7 +6,7 @@ import * as Y from 'yjs'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import { toggleInline, toggleLines, toggleCode, setHeading, insertLink, insertBlock, headingAt } from './mdformat.js'
 import { marked } from 'marked'
-import DOMPurify from 'dompurify'
+import { clean } from '../purify.js'
 
 export const editorTheme = EditorView.theme({
   '&': { height: '100%', fontSize: '15px', backgroundColor: 'transparent', color: 'var(--text)' },
@@ -92,7 +92,7 @@ export function mount (ctx) {
   })
   hsel.addEventListener('change', () => { heading(Number(hsel.value))(view); view.focus() })
   let raf = 0
-  const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (work.dataset.view !== 'edit') preview.innerHTML = DOMPurify.sanitize(marked.parse(ytext.toString())) }) }
+  const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (work.dataset.view !== 'edit') preview.innerHTML = clean(marked.parse(ytext.toString())) }) }
   ytext.observe(render)
   ctx.onView = render
 

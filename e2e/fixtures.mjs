@@ -12,6 +12,8 @@ export const test = base.extend({
       ctxs.push(ctx)
       const page = await ctx.newPage()
       page.on('pageerror', e => errors.push(e.message))
+      // Verstöße gegen die Seiten-CSP sind Fehler (sonst fällt eine zu strenge Regel nicht auf)
+      page.on('console', m => { if (/Content Security Policy|Refused to (load|execute|apply|connect|frame)/i.test(m.text())) errors.push(m.text()) })
       // 'zeigen': eine neu eingeladene Person, die den Einstieg noch vor sich hat
       await page.goto(await loginLink(BASE(), onboarding === 'zeigen' ? 'Neue Person' : ''))
       await page.getByRole('button', { name: 'Anmelden' }).click()

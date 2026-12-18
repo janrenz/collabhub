@@ -4,6 +4,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Besser: Sicherheit',
+    punkte: [
+      ['besser', 'Apps fragen einmal, bevor sie KI nutzen: Was sie dafür senden, geht an den KI-Anbieter des Servers.'],
+      ['besser', 'Strengere Schutzregeln für alle Seiten und Vorschauen (Content-Security-Policy, Filter für eingebettetes HTML).'],
+      ['besser', 'Importe von PowerPoint und Excel sind gegen manipulierte, extrem aufgeblähte Dateien geschützt; der PowerPoint-Export lädt Bilder nur noch von öffentlichen Adressen.'],
+      ['besser', 'Grenzen gegen Missbrauch: sehr große Dokumente, sehr viele Änderungen pro Sekunde und sehr viele Bild-Uploads am Tag werden abgefangen.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Besser: Auf einem anderen Gerät anmelden',
     medien: [{ hell: 'geraet-light.webp', dunkel: 'geraet-dark.webp', alt: 'Karte „Auf einem anderen Gerät anmelden“ mit dem Login-Link zum Kopieren und einem QR-Code daneben.' }],
     punkte: [

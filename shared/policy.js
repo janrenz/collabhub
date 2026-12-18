@@ -10,5 +10,7 @@ export function toolBlocked (policy, name, args) {
   if (policy.tools === 'none') return 'Diese App darf keine Werkzeuge nutzen.'
   if (policy.tools === 'read' && !reads) return `Diese App darf nur lesen (${name} ändert).`
   if ((policy.deny || []).includes(name)) return `Werkzeug ${name} ist für diese App gesperrt.`
+  // Audit #13: „gemeinsamer Speicher nur lesen“ auch auf dem Server, nicht nur in der App-Brücke
+  if (name === 'app_data' && args?.set && policy.shared === 'ro') return 'Gemeinsamer Speicher ist für diese App nur lesbar.'
   return null
 }

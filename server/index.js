@@ -54,8 +54,25 @@ app.get('/sandbox', (req, res) => {
 
 // Seiten dürfen nicht in fremde Rahmen (Clickjacking, z. B. auf der OAuth-Zustimmung).
 // Bilder unter /media bleiben einbettbar (MCP App).
+// Seiten-CSP (Sicherheits-Audit #11): Skripte nur von hier oder mit Nonce (eigene Inline-Skripte der Seiten),
+// keine Inline-Handler, keine Plugins, keine fremde <base>. Bilder dürfen von https kommen (Markdown).
+// Einzelne Routen (Sandbox, öffentliche Links, Medien, Exporte) setzen danach ihre eigene, strengere CSP.
+const pageCsp = nonce => [
+  "default-src 'self'", `script-src 'self' 'nonce-${nonce}'`, "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:", "media-src 'self' blob: https:", "font-src 'self' data:",
+  "connect-src 'self' ws: wss:", "frame-src 'self'", "worker-src 'self' blob:", "object-src 'none'",
+  "base-uri 'none'", "frame-ancestors 'self'"
+].join('; ')
 app.use((req, res, next) => {
-  if (!req.path.startsWith('/media/')) res.set({ 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "frame-ancestors 'self'", 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Content-Type-Options': 'nosniff', 'Permissions-Policy': 'camera=(), geolocation=(), payment=()', ...(URL_.startsWith('https:') ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) })
+  if (req.path.startsWith('/media/')) return next()
+  const nonce = res.locals.nonce = crypto.randomBytes(16).toString('base64')
+  const send = res.send.bind(res)
+  // Allen <script>-Tags, die der Server selbst ausliefert, das Nonce geben
+  res.send = body => send(typeof body === 'string' && /^\s*<!doctype html/i.test(body) ? body.replace(/<script(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`) : body)
+  next()
+})
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/media/')) res.set({ 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': pageCsp(res.locals.nonce || ''), 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Content-Type-Options': 'nosniff', 'Permissions-Policy': 'camera=(), geolocation=(), payment=()', ...(URL_.startsWith('https:') ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) })
   next()
 })
 app.get('/media/:file', mediaRoute)
@@ -539,10 +556,17 @@ const imageExt = b => {
   if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'webp'
   return null
 }
+const mediaUse = new Map()
 app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '8mb' }), (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   const ext = imageExt(req.body)
   if (!ext) return res.status(400).json({ error: 'Bitte ein Bild als PNG, JPEG, GIF oder WebP wählen.' })
+  // Audit #12: Tageskontingent je Person für Bild-Uploads
+  const day = `${a.who.id}:${new Date().toISOString().slice(0, 10)}`
+  const usedMb = (mediaUse.get(day) || 0) + req.body.length / 1048576
+  if (usedMb > Number(process.env.MEDIA_MB_PER_DAY || 300)) return res.status(429).json({ error: 'Heute wurden schon sehr viele Bilder hochgeladen. Bitte morgen weitermachen.' })
+  mediaUse.set(day, usedMb)
+  if (mediaUse.size > 5000) mediaUse.clear()
   const url = saveMedia(req.body, ext)
   if (!url) return res.status(400).json({ error: 'Das Bild ist zu groß (höchstens 8 MB).' })
   audit.log(a.who, { tool: 'bild_hochladen', doc: a.meta.id, via: req.query.t ? 'embed' : 'web', who: req.query.t ? 'both' : 'human' })
@@ -582,7 +606,13 @@ app.post('/api/llm', cors, textJson, async (req, res) => {
   llmUse.set(key, used)
   for (const k of llmUse.keys()) if (!k.endsWith(`:${hour}`)) llmUse.delete(k)
   audit.log(a.who, { tool: 'llm', doc: a.meta.id, via: 'app', who: req.query.t ? 'both' : 'human' })
-  const messages = Array.isArray(b.messages) ? b.messages.slice(-20) : [{ role: 'user', content: String(b.prompt || '').slice(0, 20000) }]
+  // Nur Text-Nachrichten mit gültiger Rolle, begrenzt in Zahl und Gesamtlänge (Audit #9)
+  const text = c => typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x?.type === 'text').map(x => String(x.text || '')).join('\n') : ''
+  const messages = (Array.isArray(b.messages) ? b.messages.slice(-20) : [{ role: 'user', content: b.prompt }])
+    .map(m => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', content: text(m?.content).slice(0, 20000) }))
+    .filter(m => m.content)
+  if (!messages.length) return res.status(400).json({ error: 'Keine Nachricht.' })
+  if (messages.reduce((n, m) => n + m.content.length, 0) > 100000) return res.status(413).json({ error: 'Zu viel Text für einen KI-Aufruf.' })
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',

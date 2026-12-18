@@ -102,6 +102,13 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   // Verbindung
   const status = $('#status', app)
   conn.provider.on('status', ({ status: s }) => { status.dataset.s = s; status.title = s === 'connected' ? 'Verbunden' : 'Verbindung wird aufgebaut…' })
+  // Server lehnt Änderungen ab, weil das Dokument zu groß ist (Grenze gegen Missbrauch): nicht endlos neu verbinden
+  conn.provider.on('connection-close', e => {
+    if (e?.code !== 4413) return
+    conn.provider.disconnect()
+    status.dataset.s = 'disconnected'; status.title = 'Dokument zu groß'
+    alert('Dieses Dokument ist zu groß geworden. Neue Änderungen werden nicht mehr gespeichert. Bitte Inhalte in ein neues Dokument auslagern.')
+  })
 
   // Präsenz
   const presenceEl = $('#presence', app)
@@ -259,7 +266,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     const action = `/d/${esc(cfg.docId)}/settings`
     s.innerHTML = `<h3>Teilen</h3><p class="small">Besitzer:in: ${esc(sh.owner)}</p>` + (cfg.isOwner
       ? `<form method="post" action="${action}" class="stack"><input type="hidden" name="team" value="${sh.team ? '0' : '1'}">
-          <label class="check"><input type="checkbox" ${sh.team ? 'checked' : ''} onchange="this.form.submit()"> Für alle im Team</label></form>
+          <label class="check"><input type="checkbox" ${sh.team ? 'checked' : ''} class="autosubmit"> Für alle im Team</label></form>
         <div class="stack">${(sh.editors || []).map(e => `<form method="post" action="${action}" class="row">${avatar(e)} ${esc(e.name)}<span class="spacer"></span><input type="hidden" name="remove" value="${esc(e.id)}"><button class="btn ghost small">Entfernen</button></form>`).join('')}</div>
         ${(sh.candidates || []).length ? `<form method="post" action="${action}" class="row" id="addform"><select name="add" aria-label="Person"></select><button class="btn small">Hinzufügen</button></form>${sh.candidates.some(p => !p.own) ? `<label class="check small"><input type="checkbox" id="alldomains"> Auch andere Domains (${sh.candidates.filter(p => !p.own).length})</label>` : ''}` : ''}
         <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>
@@ -284,6 +291,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     if (rs) rs.onclick = () => { ctx.resetConsent?.(); rs.textContent = 'Zurückgesetzt'; rs.disabled = true }
     const pc = $('#pubcopy', s)
     if (pc) pc.onclick = async () => { const i = $('#publink', s); let ok = false; try { await navigator.clipboard.writeText(i.value); ok = true } catch { i.select(); try { ok = document.execCommand('copy') } catch {} } pc.textContent = ok ? 'Kopiert ✓' : 'Bitte von Hand kopieren'; setTimeout(() => { pc.textContent = 'Kopieren' }, 2000) }
+    s.querySelectorAll('input.autosubmit').forEach(i => i.addEventListener('change', () => i.form.submit()))
     const del = $('#delbtn', s)
     if (del) del.onclick = () => { if (del.dataset.armed === '1') $('#delform', s).submit(); else { del.dataset.armed = '1'; del.textContent = 'Wirklich löschen? Nochmal klicken' } }
   }

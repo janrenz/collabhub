@@ -1,5 +1,6 @@
 // Tabellen als xlsx/csv exportieren und importieren.
 // Bibliothek: @e965/xlsx (SheetJS Community Edition, Apache-2.0), wie in nod (n8n).
+import { checkZip } from './guard.js'
 import * as XLSX from '@e965/xlsx'
 import { computeAll, excelFormula, parseRef, colName, isErr, spills, display } from '../shared/formula.js'
 import { parseRange as parseSheetRange } from '../shared/analysis.js'
@@ -87,6 +88,7 @@ const safeSheetName = t => (String(t).replace(/[\\/?*[\]:]/g, ' ').trim() || 'Ta
 // Liest xlsx, xls, ods oder csv. Ergebnis: { cells, sheets: [Namen], sheet: genutztes Blatt, notes: [Hinweise] }
 export function fromFile (buf, name = '', sheetName) {
   if (/\.(csv|tsv|txt)$/i.test(name)) return fromCsv(buf.toString('utf8'))
+  checkZip(buf)
   const wb = XLSX.read(buf, { type: 'buffer', cellFormula: true, cellNF: true, cellDates: false })
   const sheet = sheetName && wb.SheetNames.includes(sheetName) ? sheetName : wb.SheetNames[0]
   const ws = wb.Sheets[sheet]

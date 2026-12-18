@@ -173,11 +173,12 @@ export function getRoom (id) {
   let room = rooms.get(id)
   if (room) return room
   const doc = new Y.Doc({ gc: true })
-  try { Y.applyUpdate(doc, fs.readFileSync(path.join(DOCS, `${id}.bin`))) } catch {}
+  let size = 0
+  try { const buf = fs.readFileSync(path.join(DOCS, `${id}.bin`)); size = buf.length; Y.applyUpdate(doc, buf) } catch {}
   const awareness = new awarenessProtocol.Awareness(doc)
   awareness.setLocalState(null)
   room = {
-    id, kind: kindOf(db().docs[id]), doc, awareness,
+    id, size, kind: kindOf(db().docs[id]), doc, awareness,
     text: doc.getText('md'), // Text: Markdown; App: HTML-Code
     cells: doc.getMap('cells'), // Tabelle: "A1" -> Rohwert
     slides: doc.getArray('slides'), // Folien: Y.Map je Folie
@@ -218,9 +219,17 @@ export function getRoom (id) {
   return room
 }
 
+// Grenzen für Live-Änderungen (Sicherheits-Audit #7): Dokumentgröße und Durchsatz je Verbindung
+export const MAX_DOC_BYTES = Number(process.env.MAX_DOC_MB || 40) * 1024 * 1024
+const MAX_BYTES_PER_MIN = 32 * 1024 * 1024
+const MAX_MSGS_PER_SEC = 300
+const MAX_AWARENESS = 64 * 1024
+
 function persist (room) {
   if (room.deleted) return
-  fs.writeFileSync(path.join(DOCS, `${room.id}.bin`), Y.encodeStateAsUpdate(room.doc))
+  const state = Y.encodeStateAsUpdate(room.doc)
+  room.size = state.length
+  fs.writeFileSync(path.join(DOCS, `${room.id}.bin`), state)
   // Menschliche Änderungen: höchstens alle 5 Minuten eine Version
   if (room.editors.size && now() - room.lastVersion > 5 * 60 * 1000) addVersion(room, [...room.editors])
 }
@@ -254,16 +263,26 @@ export function handleConnection (ws, docId, actor) {
   const room = getRoom(docId)
   room.conns.set(ws, { id: actor.id, clientIds: new Set() })
   ws.binaryType = 'arraybuffer'
+  const rate = { sec: 0, msgs: 0, min: 0, bytes: 0 }
   ws.on('message', data => {
     try {
+      const t = Date.now()
+      const sec = Math.floor(t / 1000); const min = Math.floor(t / 60000)
+      if (rate.sec !== sec) { rate.sec = sec; rate.msgs = 0 }
+      if (rate.min !== min) { rate.min = min; rate.bytes = 0 }
+      rate.msgs++; rate.bytes += data.length
+      if (rate.msgs > MAX_MSGS_PER_SEC || rate.bytes > MAX_BYTES_PER_MIN) { ws.close(1008, 'zu viele Änderungen'); return }
       const dec = decoding.createDecoder(new Uint8Array(data))
       const type = decoding.readVarUint(dec)
       if (type === MSG_SYNC) {
+        // Zu große Dokumente nehmen keine Änderungen mehr an; Lesen (Sync Schritt 1) geht weiter
+        if ((room.size || 0) > MAX_DOC_BYTES && decoding.peekVarUint(dec) !== syncProtocol.messageYjsSyncStep1) { ws.close(4413, 'Dokument zu groß'); return }
         const enc = encoding.createEncoder()
         encoding.writeVarUint(enc, MSG_SYNC)
         syncProtocol.readSyncMessage(dec, enc, room.doc, ws)
         if (encoding.length(enc) > 1) ws.send(encoding.toUint8Array(enc), { binary: true })
       } else if (type === MSG_AWARENESS) {
+        if (data.length > MAX_AWARENESS) return
         awarenessProtocol.applyAwarenessUpdate(room.awareness, decoding.readVarUint8Array(dec), ws)
       }
     } catch (e) { console.error('ws', e.message) }

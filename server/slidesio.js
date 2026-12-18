@@ -3,6 +3,7 @@
 // Import: wie in nod (n8n, Apache-2.0) die pptx entpacken und Texte je Platzhalter lesen.
 import { Readable } from 'node:stream'
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
+import { checkZip, publicHost } from './guard.js'
 import { deckToPptx } from './vendor/cf-pptx.js'
 import { localMedia } from './media.js'
 import { normalizeTheme, themeFromOoxml, FONTS } from '../shared/theme.js'
@@ -30,8 +31,10 @@ async function imageData (url) {
   if (own) return /^image\/(png|jpeg)$/.test(own.type) ? `data:${own.type};base64,${own.data.toString('base64')}` : null
   if (!/^https:\/\//i.test(url || '')) return null
   try {
+    // Keine Weiterleitungen und nur öffentliche Hosts (SSRF, Audit #10)
+    if (!await publicHost(new URL(url).hostname)) return null
     const ctl = AbortSignal.timeout(6000)
-    const r = await fetch(url, { signal: ctl, redirect: 'follow' })
+    const r = await fetch(url, { signal: ctl, redirect: 'error' })
     const type = (r.headers.get('content-type') || '').split(';')[0]
     if (!r.ok || !/^image\/(png|jpeg)$/.test(type)) return null
     const buf = Buffer.from(await r.arrayBuffer())
@@ -273,6 +276,7 @@ const asMd = (paras, bullets) => paras.map(p => (bullets && !p.noBullet) || p.ma
 
 // saveImage(bytes, ext) -> URL (optional): übernimmt das erste Bild einer Folie als Folie „Bild“.
 export function fromPptx (buf, { saveImage } = {}) {
+  checkZip(buf)
   const files = unzipSync(new Uint8Array(buf), { filter: f => /^ppt\/(theme\/theme1\.xml|presentation\.xml|_rels\/presentation\.xml\.rels|slides\/slide\d+\.xml|slides\/_rels\/slide\d+\.xml\.rels|notesSlides\/notesSlide\d+\.xml)$/.test(f.name) || (!!saveImage && /^ppt\/media\/[^/]+\.(png|jpe?g|gif)$/i.test(f.name) && f.originalSize < 8_000_000) })
   const read = n => files[n] ? strFromU8(files[n]) : ''
   const rels = Object.fromEntries([...read('ppt/_rels/presentation.xml.rels').matchAll(/<Relationship\b[^>]*\bId="([^"]+)"[^>]*\bTarget="([^"]+)"/g)].map(m => [m[1], m[2]]))

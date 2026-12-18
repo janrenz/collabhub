@@ -1,6 +1,7 @@
 // Öffentlicher Link: zeigt einen Stand nur zum Lesen. Keine Live-Verbindung, keine Schnittstellen.
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+import { clean } from './purify.js'
 import { renderSlide } from './kinds/slides.js'
 import { showValue } from '../shared/dbmodel.js'
 import { unitHtml, attach } from './kinds/einheit-view.js'
@@ -17,7 +18,7 @@ try { payload = JSON.parse(document.getElementById('pub-data')?.textContent || '
 const { kind, data = {} } = payload
 
 function text () {
-  root.innerHTML = `<article class="md pub-md">${DOMPurify.sanitize(marked.parse(String(data.md || '')))}</article>`
+  root.innerHTML = `<article class="md pub-md">${clean(marked.parse(String(data.md || '')))}</article>`
 }
 
 function sheet () {
