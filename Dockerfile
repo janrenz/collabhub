@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -7,7 +7,7 @@ COPY web ./web
 COPY shared ./shared
 RUN node build.mjs && npm prune --omit=dev
 
-FROM node:22-alpine
+FROM node:25-alpine
 WORKDIR /app
 # Coolify übergibt den Commit als Build-Argument; im Kopf als Version sichtbar
 ARG SOURCE_COMMIT=
