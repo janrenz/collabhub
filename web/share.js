@@ -1,0 +1,91 @@
+// Öffentlicher Link: zeigt einen Stand nur zum Lesen. Keine Live-Verbindung, keine Schnittstellen.
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
+import { renderSlide } from './kinds/slides.js'
+import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
+import { chartData, chartSvg, pivotTable, pivotHtml } from '../shared/analysis.js'
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+// Links öffnen in neuem Tab, ohne Verweis zurück
+DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer') } })
+
+const root = document.getElementById('pub')
+let payload = {}
+try { payload = JSON.parse(document.getElementById('pub-data')?.textContent || '{}') } catch {}
+const { kind, data = {} } = payload
+
+function text () {
+  root.innerHTML = `<article class="md pub-md">${DOMPurify.sanitize(marked.parse(String(data.md || '')))}</article>`
+}
+
+function sheet () {
+  const raw = data.cells || {}
+  let vals = {}
+  try { vals = computeAll(raw) } catch {}
+  const spilled = new Set()
+  for (const [a, rng] of Object.entries(spills(vals))) {
+    const [p, q] = String(rng).split(':').map(parseRef)
+    if (p && q) for (let r = p[1]; r <= q[1]; r++) for (let c = p[0]; c <= q[0]; c++) if (r !== p[1] || c !== p[0]) spilled.add(ref(c, r))
+    void a
+  }
+  let nc = 1; let nr = 1
+  for (const k of [...Object.keys(raw), ...Object.keys(vals)]) { const p = parseRef(k); if (p) { nc = Math.max(nc, p[0] + 1); nr = Math.max(nr, p[1] + 1) } }
+  nc = Math.min(nc, 52); nr = Math.min(nr, 2000)
+  let h = '<thead><tr><th class="corner"></th>'
+  for (let c = 0; c < nc; c++) h += `<th>${colName(c)}</th>`
+  h += '</tr></thead><tbody>'
+  for (let r = 0; r < nr; r++) {
+    h += `<tr><th>${r + 1}</th>`
+    for (let c = 0; c < nc; c++) {
+      const v = vals[ref(c, r)]
+      const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', spilled.has(ref(c, r)) ? 'spill' : ''].filter(Boolean).join(' ')
+      h += `<td${cls ? ` class="${cls}"` : ''}>${esc(v === undefined ? '' : display(v))}</td>`
+    }
+    h += '</tr>'
+  }
+  const views = (Array.isArray(data.views) ? data.views : []).map(v => {
+    let body = ''
+    try { body = v.kind === 'chart' ? `<div class="chart-box">${chartSvg(chartData(vals, v), v.type)}</div>` : `<div class="pivot-box">${pivotHtml(pivotTable(vals, v))}</div>` } catch { body = '<p class="muted">Auswertung nicht darstellbar.</p>' }
+    return `<section class="card pub-view"><h2>${esc(v.title || (v.kind === 'chart' ? 'Diagramm' : 'Pivot'))}</h2>${body}</section>`
+  }).join('')
+  root.innerHTML = `<div class="grid-wrap pub-grid"><table class="grid">${h}</tbody></table></div>${views ? `<div class="pub-views">${views}</div>` : ''}`
+}
+
+function slides () {
+  const list = Array.isArray(data.slides) ? data.slides : []
+  const theme = data.theme || {}
+  const rs = (s, i) => renderSlide(s, theme, { nr: i + 1, total: list.length })
+  root.innerHTML = list.length
+    ? list.map((s, i) => `<div class="stage pub-stage" data-i="${i}">${rs(s, i)}</div>`).join('')
+    : '<p class="muted">Keine Folien.</p>'
+  const btn = document.getElementById('pub-present')
+  if (!btn || !list.length) { if (btn) btn.hidden = true; return }
+  btn.onclick = () => {
+    if (document.querySelector('.present')) return
+    const ov = document.createElement('div')
+    ov.className = 'present'
+    document.body.append(ov)
+    let i = 0
+    const show = () => { ov.innerHTML = `${rs(list[i], i)}<div class="pnr">${i + 1} / ${list.length}</div>` }
+    const go = d => { i = Math.max(0, Math.min(i + d, list.length - 1)); show() }
+    const key = e => {
+      if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1) }
+      if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1) }
+      if (e.key === 'Home') { i = 0; show() }
+      if (e.key === 'End') { i = list.length - 1; show() }
+      if (e.key === 'Escape') close()
+    }
+    const close = () => { document.removeEventListener('keydown', key); ov.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }
+    ov.onclick = e => go(e.clientX > innerWidth / 3 ? 1 : -1)
+    document.addEventListener('keydown', key)
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ov.isConnected) close() }, { once: false })
+    document.documentElement.requestFullscreen?.().catch(() => {})
+    show()
+  }
+}
+
+try {
+  ({ text, sheet, slides }[kind] || text)()
+} catch (e) {
+  root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
+}

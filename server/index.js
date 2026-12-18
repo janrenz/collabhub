@@ -18,6 +18,7 @@ import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as slidesio from './slidesio.js'
 import { thumbSvg, saveAppShot } from './thumbs.js'
+import * as publink from './publink.js'
 import { handleHuddle } from './huddle.js'
 import { APP_BASE } from '../shared/app-guide.js'
 import { policyOf, toolBlocked, DEFAULT_POLICY } from '../shared/policy.js'
@@ -342,7 +343,11 @@ app.get('/d/:id', needLogin, (req, res) => {
       share: {
         owner: owner?.name, team: meta.team,
         editors: editors.map(e => ({ id: e.id, name: e.name, color: e.color, kind: e.kind })),
-        candidates: humans().filter(p => p.id !== owner?.id && !editors.some(e => e.id === p.id)).map(p => ({ id: p.id, name: p.name }))
+        candidates: humans().filter(p => p.id !== owner?.id && !editors.some(e => e.id === p.id)).map(p => ({ id: p.id, name: p.name })),
+        // Öffentlicher Link: alle sehen, DASS er besteht; Adresse und Zahlen nur die besitzende Person
+        pub: (() => { const i = publink.info(meta, URL_); return i && !docs.isOwner(req.person, meta) ? { on: !i.expired, pass: i.pass, expires: i.expires } : i })(),
+        pubKinds: publink.KINDS, pubDays: publink.DAYS, passMin: publink.PASS_MIN,
+        pubError: req.query.puberr ? String(req.query.puberr).slice(0, 200) : ''
       }
     }
   }))
@@ -358,6 +363,59 @@ app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   if (req.body.delete === '1') { docs.deleteDoc(meta.id); return res.redirect('/') }
   save()
   res.redirect(`/d/${meta.id}`)
+})
+// ---------- Öffentliche Links (nur lesen) ----------
+app.post('/d/:id/public', needLogin, form, sameOrigin, (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || !docs.isOwner(req.person, meta)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann einen öffentlichen Link anlegen.'))
+  const back = err => res.redirect(303, `/d/${meta.id}?panel=share${err ? `&puberr=${encodeURIComponent(err)}` : ''}#oeffentlich`)
+  if (req.body.action === 'revoke') {
+    publink.revoke(meta)
+    audit.log(req.person, { tool: 'link_widerrufen', doc: meta.id, via: 'web' })
+    return back()
+  }
+  if (!publink.KINDS.includes(docs.kindOf(meta))) return back('Apps lassen sich noch nicht öffentlich teilen, weil sie Code ausführen.')
+  if (req.body.confirm !== '1') return back('Bitte bestätige, dass du die Hinweise gelesen hast.')
+  const r = publink.create(meta, req.person, { passcode: req.body.passcode, days: req.body.days })
+  if (r.error) return back(r.error)
+  audit.log(req.person, { tool: 'link_oeffentlich', doc: meta.id, via: 'web', note: req.body.passcode ? 'mit Passcode' : 'ohne Passcode' })
+  back()
+})
+const pubHeaders = res => res.set({
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
+  'Referrer-Policy': 'no-referrer', // der Link (das Geheimnis) darf nicht über angeklickte Links abfließen
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+})
+const pubGone = res => res.status(404).send(pages.message('Link nicht gültig', 'Dieser öffentliche Link ist abgelaufen, wurde zurückgezogen oder hat nie existiert.'))
+app.get('/s/:token', (req, res) => {
+  pubHeaders(res)
+  const meta = publink.find(String(req.params.token))
+  if (!meta || !publink.KINDS.includes(docs.kindOf(meta))) return pubGone(res)
+  const p = meta.pub
+  if (!publink.cookieOk(meta, req.cookies?.[publink.cookieName(meta)])) return res.send(pages.publicPass({ token: p.token, title: meta.title, locked: publink.locked(meta) }))
+  const d = docs.peek(meta.id)
+  const kind = docs.kindOf(meta)
+  // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen
+  const data = kind === 'slides'
+    ? { slides: d.slides.map(({ notes, ...s }) => s), theme: d.theme }
+    : kind === 'sheet' ? { cells: d.cells, views: d.views } : { md: d.text }
+  publink.counted(meta)
+  res.send(pages.publicView({ title: meta.title, kind, data, expires: p.expires }))
+})
+// Wegen „Referrer-Policy: no-referrer“ schicken Browser hier „Origin: null“; fremde Ursprünge bleiben gesperrt
+const sameOrNull = (req, res, next) => { const o = req.get('origin'); if (o && o !== 'null' && o !== new URL(URL_).origin) return res.status(403).send('Falscher Ursprung'); next() }
+app.post('/s/:token', form, sameOrNull, (req, res) => {
+  pubHeaders(res)
+  const meta = publink.find(String(req.params.token))
+  if (!meta) return pubGone(res)
+  if (!publink.checkPass(meta, req.body.passcode)) {
+    return res.status(publink.locked(meta) ? 429 : 403).send(pages.publicPass({ token: meta.pub.token, title: meta.title, wrong: true, locked: publink.locked(meta) }))
+  }
+  const c = publink.passCookie(meta)
+  res.cookie(publink.cookieName(meta), c.value, { httpOnly: true, secure: URL_.startsWith('https:'), sameSite: 'lax', maxAge: c.maxAge, path: `/s/${meta.pub.token}` })
+  res.redirect(303, `/s/${meta.pub.token}`)
 })
 app.options(/^\/(d|api)\//, cors)
 app.get('/d/:id/versions', cors, (req, res) => {

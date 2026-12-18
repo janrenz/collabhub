@@ -74,7 +74,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       <span class="tools" id="kind-tools"></span>
       <button class="btn small" data-panel="comments">Kommentare <span id="ccount"></span></button>
       <button class="btn small" data-panel="versions">Versionen</button>
-      ${cfg.embed ? '' : '<button class="btn small" data-panel="share">Teilen</button>'}
+      ${cfg.embed ? '' : (cfg.share?.pub?.url || cfg.share?.pub?.on) ? '<button class="btn small pub-badge" data-panel="share" title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann">Teilen <span aria-label="öffentlich">●</span></button>' : '<button class="btn small" data-panel="share">Teilen</button>'}
       <button class="btn ghost small" id="fullscreen" title="Vollbild">⤢</button>
       <button class="btn ghost small" id="popout" title="${cfg.embed ? 'Im Browser öffnen' : 'In eigenem Fenster lösen'}">⧉</button>
     </header>
@@ -211,6 +211,45 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     f.querySelector('[name=deny]').value = [...f.querySelectorAll('.deny:checked')].map(i => i.value).join(',')
   })
 
+
+  // Öffentlicher Link (nur lesen): bewusst in Schritten, mit klaren Hinweisen
+  function publicSection (sh) {
+    const p = sh.pub
+    const head = '<h3 id="oeffentlich">Öffentlicher Link</h3>'
+    const err = sh.pubError ? `<p class="warn small" role="alert">${esc(sh.pubError)}</p>` : ''
+    const until = t => t ? `gültig bis ${when(t)}` : 'ohne Ablaufdatum'
+    if (!cfg.isOwner) {
+      return p?.on ? `<div class="stack mt">${head}<p class="notice small">Die besitzende Person hat einen öffentlichen Link angelegt${p.pass ? ' (mit Passcode)' : ''}, ${until(p.expires)}. Wer ihn hat, kann den aktuellen Stand lesen, auch was du hier schreibst.</p></div>` : ''
+    }
+    const action = `/d/${esc(cfg.docId)}/public`
+    if (!(sh.pubKinds || []).includes(cfg.kind)) return `<div class="stack mt">${head}<p class="muted small">Apps lassen sich noch nicht öffentlich teilen, weil sie Code ausführen und Daten speichern.</p></div>`
+    if (p?.url) {
+      return `<div class="stack mt pub-on">${head}${err}
+        <p class="notice small"><b>Öffentlich lesbar</b>${p.pass ? ' mit Passcode' : ', ohne Passcode'}, ${until(p.expires)}. ${p.views ? `${p.views}× geöffnet, zuletzt ${when(p.lastView)}.` : 'Noch nicht geöffnet.'}</p>
+        <div class="copy-row"><input readonly value="${esc(p.url)}" aria-label="Öffentlicher Link" id="publink"><button class="btn small" type="button" id="pubcopy">Kopieren</button></div>
+        ${p.pass ? '<p class="muted small">Schicke den Passcode auf einem anderen Weg als den Link (z. B. Link per Mail, Passcode mündlich).</p>' : ''}
+        <form method="post" action="${action}" class="row"><input type="hidden" name="action" value="revoke"><button class="btn danger small">Link zurückziehen</button></form>
+        <p class="muted small">Zurückziehen macht den Link sofort ungültig. Für einen neuen Link (z. B. anderer Passcode) erst zurückziehen, dann neu anlegen.</p></div>`
+    }
+    const days = Object.entries(sh.pubDays || {}).sort((a, b) => (Number(a[0]) || 1e9) - (Number(b[0]) || 1e9))
+    return `<div class="stack mt">${head}${err}
+      ${p?.expired ? '<p class="muted small">Der letzte öffentliche Link ist abgelaufen.</p>' : ''}
+      <p class="muted small">Ein Link, mit dem auch Menschen ohne Konto den aktuellen Stand lesen können. Bearbeiten, Kommentare, Versionen und Sprecher-Notizen bleiben privat.</p>
+      <details class="pub-form"${sh.pubError ? ' open' : ''}><summary class="btn small">Öffentlichen Link anlegen …</summary>
+      <form method="post" action="${action}" class="stack mt">
+        <input type="hidden" name="action" value="create">
+        <div class="warn small"><b>Bevor du öffentlich teilst:</b><ul>
+          <li>Jede Person mit dem Link kann lesen, ohne Anmeldung. Links werden weitergeleitet, landen in Chats und Mail-Verläufen.</li>
+          <li>Sie sieht immer den <b>aktuellen</b> Stand, auch spätere Änderungen von dir, deinem Team und Agenten.</li>
+          <li>Was einmal gelesen wurde, lässt sich nicht zurückholen (Kopie, Screenshot, Download). Zurückziehen stoppt nur künftige Zugriffe.</li>
+          <li>Keine personenbezogenen Daten (z. B. Namen von Schüler:innen, Noten), keine Passwörter oder internen Informationen teilen.</li>
+        </ul></div>
+        <label class="stack small">Passcode (optional, mindestens ${Number(sh.passMin) || 6} Zeichen)<input type="password" name="passcode" minlength="${Number(sh.passMin) || 6}" maxlength="200" autocomplete="new-password" placeholder="leer = ohne Passcode"></label>
+        <label class="stack small">Gültig<select name="days">${days.map(([d, l]) => `<option value="${esc(d)}"${d === '30' ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <label class="check small"><input type="checkbox" name="confirm" value="1" required> Ich habe die Hinweise gelesen und will diesen Inhalt öffentlich lesbar machen.</label>
+        <button class="btn primary small">Öffentlichen Link anlegen</button>
+      </form></details></div>`
+  }
   // Teilen (nur im Browser)
   function renderShare () {
     const s = side.querySelector('[data-p=share]')
@@ -224,10 +263,13 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
         <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>
         <form method="post" action="${action}" id="delform"><input type="hidden" name="delete" value="1"><button class="btn danger small" type="button" id="delbtn">Löschen</button></form>`
       : `<p class="muted small">${sh.team ? 'Für alle im Team sichtbar.' : 'Mit dir geteilt.'}</p>`) +
+      publicSection(sh) +
       (cfg.kind === 'app' ? appRights() : '') +
       `<form method="post" action="/d/${esc(cfg.docId)}/copy" class="stack mt"><h3>Als Vorlage nutzen</h3><p class="muted small">Legt eine eigene Kopie an, die dir gehört. Bei Apps wird nur der Code kopiert, nicht die gespeicherten Daten.</p><button class="btn small">Als Vorlage kopieren</button></form>`
     const rs = $('#resetconsent', s)
     if (rs) rs.onclick = () => { ctx.resetConsent?.(); rs.textContent = 'Zurückgesetzt'; rs.disabled = true }
+    const pc = $('#pubcopy', s)
+    if (pc) pc.onclick = async () => { const i = $('#publink', s); let ok = false; try { await navigator.clipboard.writeText(i.value); ok = true } catch { i.select(); try { ok = document.execCommand('copy') } catch {} } pc.textContent = ok ? 'Kopiert ✓' : 'Bitte von Hand kopieren'; setTimeout(() => { pc.textContent = 'Kopieren' }, 2000) }
     const del = $('#delbtn', s)
     if (del) del.onclick = () => { if (del.dataset.armed === '1') $('#delform', s).submit(); else { del.dataset.armed = '1'; del.textContent = 'Wirklich löschen? Nochmal klicken' } }
   }

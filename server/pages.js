@@ -8,7 +8,7 @@ import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 
 // Versionskennung der gebauten Dateien, damit Cloudflare nach einem Deploy keine alten Stände ausliefert.
 // Version im Kopf: Git-Commit des Deploys (Coolify gibt SOURCE_COMMIT mit), sonst Hash der gebauten Dateien
-const V = (() => { try { const h = crypto.createHash('sha1'); for (const f of ['app.css', 'editor.js']) h.update(fs.readFileSync(new URL('../dist/' + f, import.meta.url))); return h.digest('hex').slice(0, 10) } catch { return String(Date.now()) } })()
+const V = (() => { try { const h = crypto.createHash('sha1'); for (const f of ['app.css', 'editor.js', 'share.js']) h.update(fs.readFileSync(new URL('../dist/' + f, import.meta.url))); return h.digest('hex').slice(0, 10) } catch { return String(Date.now()) } })()
 export const VERSION = (/^[0-9a-f]{7,40}$/i.test(process.env.SOURCE_COMMIT || '') ? process.env.SOURCE_COMMIT : V).slice(0, 7)
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -195,6 +195,24 @@ const COPY_SCRIPT = `<script>document.addEventListener('click',async e=>{const b
 export function editor ({ title, cfg }) {
   return layout(title, '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script>window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
 }
+
+// ---------- Öffentliche Links (nur lesen, ohne Konto) ----------
+// Kein Inline-Skript (strenge CSP), die Daten liegen als JSON im Dokument und werden von /static/share.js gezeigt.
+const pubTop = (title, extra = '') => `<header class="top pub-top"><span class="brand"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span></span>
+  <h1 class="pub-title">${esc(title)}</h1><div class="spacer"></div>${extra}<span class="badge" title="Öffentlicher Link: nur lesen">Nur lesen</span></header>`
+export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode', `${pubTop('Geschützter Link')}
+<main class="narrow"><form class="card" method="post" action="/s/${esc(token)}">
+  <h1>Passcode eingeben</h1>
+  <p class="muted">Dieser Link ist mit einem Passcode geschützt. Du bekommst ihn von der Person, die ihn geteilt hat.</p>
+  ${locked ? '<p class="warn">Zu viele Fehlversuche. Bitte in 15 Minuten noch einmal.</p>' : wrong ? '<p class="warn">Der Passcode stimmt nicht.</p>' : ''}
+  <label class="stack">Passcode <input type="password" name="passcode" required autocomplete="off" autofocus ${locked ? 'disabled' : ''}></label>
+  <button class="btn primary" ${locked ? 'disabled' : ''}>Öffnen</button>
+</form></main>`)
+export const publicView = ({ title, kind, data, expires }) => layout(title, `${pubTop(title, kind === 'slides' ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
+<p class="pub-note muted small">Öffentlich geteilt, nur zum Lesen${expires ? `, gültig bis ${esc(when(expires))}` : ''}. Neu laden zeigt den aktuellen Stand.</p>
+<main class="pub pub-${esc(kind)}" id="pub"><noscript><p>Bitte JavaScript einschalten.</p></noscript></main>
+<script type="application/json" id="pub-data">${json({ kind, data })}</script>
+<script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body' })
 
 // ---------- Hilfe: Einbinden in Claude, Nod, Kommandozeile ----------
 const TOOLS = [

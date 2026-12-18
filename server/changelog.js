@@ -4,6 +4,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Öffentliche Links zum Lesen',
+    medien: [{ hell: 'oeffentlich-light.webp', dunkel: 'oeffentlich-dark.webp', alt: 'Im Bereich Teilen: Hinweise vor dem öffentlichen Teilen, ein optionaler Passcode, die Gültigkeit und ein Häkchen zur Bestätigung.' }],
+    punkte: [
+      ['neu', 'Texte, Tabellen und Folien lassen sich unter „Teilen“ öffentlich teilen: Wer den Link hat, kann den aktuellen Stand lesen, auch ohne Konto. Bearbeiten geht dort nie.'],
+      ['neu', 'Optional mit Passcode (mindestens 6 Zeichen) und Ablauf nach 1, 7 oder 30 Tagen. Der Link lässt sich jederzeit zurückziehen; man sieht, wie oft er geöffnet wurde.'],
+      ['besser', 'Vor dem Anlegen erklärt ein Hinweis, was öffentlich bedeutet, und man bestätigt ihn. Sprecher-Notizen, Kommentare, Versionen und Personen bleiben privat; Suchmaschinen sind ausgesperrt.'],
+      ['besser', 'Am Knopf „Teilen ●“ sehen alle, die mitarbeiten, dass ein öffentlicher Link besteht. Apps lassen sich vorerst nicht öffentlich teilen, weil sie Code ausführen.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Sicherheit: Apps, Tabellen und Einbettung gehärtet',
     punkte: [
       ['besser', 'Apps sprechen mit CollabHub nur noch über eine eigene, private Verbindung. Lädt eine App eine fremde Seite, wird sie neu gestartet, und die fremde Seite bekommt weder Daten noch Werkzeuge.'],
