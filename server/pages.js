@@ -232,11 +232,12 @@ const personRow = (me, p, people) => {
   const act = (field, val, label, cls = 'ghost') => `<form method="post" action="/people/${esc(p.id)}"><input type="hidden" name="${field}" value="${val}"><button class="btn ${cls} small">${label}</button></form>`
   const targets = people.filter(t => t.id !== p.id && !t.blocked)
   const badges = [p.admin ? '<span class="badge">Admin</span>' : '', p.orgAdmin ? `<span class="badge">Org-Admin</span>` : '', p.blocked ? '<span class="badge danger">Gesperrt</span>' : ''].join(' ')
-  const actions = !p.manage ? '' : [
+  const emailForm = p.editEmail ? `<details class="email-edit"><summary class="btn ghost small">E-Mail ändern</summary><form method="post" action="/people/${esc(p.id)}" class="row"><input name="email" type="email" value="${esc(p.email)}" aria-label="Neue E-Mail-Adresse von ${esc(p.name)}" required><button class="btn small">Speichern</button></form></details>` : ''
+  const actions = emailForm + (!p.manage ? '' : [
     p.blocked ? act('block', '0', 'Entsperren') : act('block', '1', 'Sperren', 'ghost danger-text'),
     me.admin && !p.admin && p.email ? act('orgadmin', p.orgAdmin ? '0' : '1', p.orgAdmin ? 'Org-Admin entziehen' : 'Zum Org-Admin') : '',
     p.blocked && p.owned && targets.length ? `<form method="post" action="/people/${esc(p.id)}" class="row"><select name="transfer" aria-label="Übertragen an">${targets.map(t => `<option value="${esc(t.id)}"${t.id === me.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="btn ghost small">${p.owned} Dok. übertragen</button></form>` : ''
-  ].filter(Boolean).join('')
+  ].filter(Boolean).join(''))
   return `<tr${p.blocked ? ' class="blocked"' : ''}><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="small">${badges}</td><td class="muted small">${p.owned ? `${p.owned} Dok.` : ''}</td><td><div class="row-actions">${actions}</div></td></tr>`
 }
 export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {

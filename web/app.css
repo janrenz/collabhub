@@ -505,3 +505,7 @@ table.people tr.blocked td:first-child { opacity: .6; }
 .grid td.tinted { background-image: linear-gradient(var(--tint), var(--tint)); }
 .scale-legend { display: flex; align-items: center; gap: 8px; }
 .scale-bar { flex: 1; height: 12px; border-radius: 6px; border: 1px solid var(--border); }
+.email-edit summary { list-style: none; cursor: pointer; }
+.email-edit summary::-webkit-details-marker { display: none; }
+.email-edit[open] form { margin-top: 4px; }
+.email-edit input { padding: 4px 8px; width: 220px; }

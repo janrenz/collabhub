@@ -4,6 +4,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'E-Mail-Adressen ändern',
+    punkte: [
+      ['neu', 'Auf der Seite Personen ändern Admins die E-Mail-Adresse einer Person, auch die eigene („E-Mail ändern“). Org-Admins können das für Personen ihrer Domain, die neue Adresse muss in derselben Domain bleiben. Jede Änderung steht im Protokoll.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Neue Diagramme und Farbskala',
     medien: [{ hell: 'diagrammarten-light.webp', dunkel: 'diagrammarten-dark.webp', alt: 'Flächen-, Torten-, Ring- und Streudiagramm, eine Kennzahl mit Trendlinie, eine Farbskala von Rot über Gelb nach Grün und ein Liniendiagramm.' }],
     punkte: [

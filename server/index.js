@@ -176,7 +176,7 @@ const renderPeople = (req, res, extra = {}) => {
   const owned = {}
   for (const m of Object.values(db().docs)) owned[m.owner] = (owned[m.owner] || 0) + 1
   const people = managedHumans(me).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'))
-    .map(p => ({ ...p, owned: owned[p.id] || 0, manage: canManage(me, p) }))
+    .map(p => ({ ...p, owned: owned[p.id] || 0, manage: canManage(me, p), editEmail: me.admin || canManage(me, p) }))
   res.set('Cache-Control', 'no-store').send(pages.peoplePage({ me, people, domain: domainOf(me), ms: auth.msEnabled(), ...extra }))
 }
 app.get('/agenten', needLogin, (req, res) => renderAgents(req, res))
@@ -572,8 +572,23 @@ app.post('/people', needLogin, form, sameOrigin, (req, res) => {
 app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
   const me = req.person
   const p = person(req.params.id)
-  if (!canManage(me, p)) return res.status(403).send(pages.message('Nicht erlaubt', 'Diese Person verwaltest du nicht.'))
+  if (!p || !isPeopleAdmin(me)) return res.status(403).send(pages.message('Nicht erlaubt', 'Diese Person verwaltest du nicht.'))
   const b = req.body
+  // E-Mail ändern: Admins bei allen Menschen (auch sich selbst), Org-Admins nur innerhalb ihrer Domain
+  if (typeof b.email === 'string' && p?.kind === 'human' && (me.admin || canManage(me, p))) {
+    const email = b.email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return peopleErr(req, res, 'Bitte eine gültige E-Mail-Adresse eingeben.')
+    if (!me.admin && email.split('@')[1] !== domainOf(me)) return peopleErr(req, res, `Die Adresse muss auf @${domainOf(me)} enden.`)
+    const other = personByEmail(email)
+    if (other && other.id !== p.id) return peopleErr(req, res, `${other.name} hat diese Adresse schon.`)
+    const old = p.email
+    p.email = email
+    if (p.orgAdmin && domainOf(p) !== String(old || '').split('@')[1]) p.orgAdmin = false
+    audit.log(me, { tool: 'email_aendern', via: 'web', note: `${p.name}: ${old || '–'} → ${email}` })
+    save()
+    return res.redirect(303, '/personen')
+  }
+  if (!canManage(me, p)) return res.status(403).send(pages.message('Nicht erlaubt', 'Diese Person verwaltest du nicht.'))
   if (b.block === '1' || b.block === '0') {
     p.blocked = b.block === '1'
     if (p.blocked) auth.endAllSessions(p.id)
