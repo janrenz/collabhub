@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { peek } from './docs.js'
+import { orderedRecords, showValue } from '../shared/dbmodel.js'
 import { save, DATA_DIR } from './store.js'
 import { normalizeTheme, FONTS } from '../shared/theme.js'
 import { computeAll, display, colName, isErr } from '../shared/formula.js'
@@ -101,6 +102,26 @@ function shotThumb (id) {
     `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden"><style><![CDATA[${s.css}\n.__b{margin:0;min-height:${h}px}.__b img{max-width:100%;height:auto}]]></style>${inner}</div></foreignObject></svg>`
 }
 
+// Datenbank: kleine Tabelle mit den ersten Feldern und Einträgen
+function dbThumb (fields, records) {
+  const fs = (fields || []).slice(0, 3); const rs = orderedRecords(records).slice(0, 5)
+  const cw = (W - 28) / Math.max(1, fs.length)
+  let out = `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="8" fill="#ffffff" stroke="${LINE}"/>`
+  fs.forEach((f, i) => { out += `<text x="${22 + i * cw}" y="34" font-size="11" font-weight="600" fill="${SOFT}">${x(cut(f.name, 16))}</text>` })
+  out += `<line x1="14" x2="${W - 14}" y1="42" y2="42" stroke="${LINE}"/>`
+  rs.forEach((r, j) => {
+    const y = 60 + j * 22
+    fs.forEach((f, i) => {
+      const v = showValue(f, r[f.id])
+      out += f.type === 'select' && v ? `<rect x="${20 + i * cw}" y="${y - 12}" width="${Math.min(cw - 10, 8 + v.length * 6)}" height="16" rx="8" fill="${MINT}" opacity=".55"/><text x="${24 + i * cw}" y="${y}" font-size="10.5" fill="${INK}">${x(cut(v, 14))}</text>`
+        : `<text x="${22 + i * cw}" y="${y}" font-size="11" fill="${INK}">${x(cut(v, 18))}</text>`
+    })
+    out += `<line x1="14" x2="${W - 14}" y1="${y + 8}" y2="${y + 8}" stroke="${LINE}"/>`
+  })
+  if (!rs.length) out += `<text x="${W / 2}" y="${H / 2 + 10}" text-anchor="middle" font-size="12" fill="${SOFT}">Noch keine Einträge</text>`
+  return svg(out, '#f6f8fa')
+}
+
 function appThumb (html) {
   const t = (/<title>([^<]*)<\/title>/i.exec(html || '') || [])[1] || (/<h1[^>]*>([^<]*)</i.exec(html || '') || [])[1] || 'App'
   const out = `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="10" fill="#ffffff" stroke="${LINE}"/>` +
@@ -118,7 +139,7 @@ export function thumbSvg (meta, kind) {
   const c = peek(meta.id)
   let out
   try {
-    out = kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
+    out = kind === 'db' ? dbThumb(c.fields, c.records) : kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
   } catch { out = svg('', PAPER) }
   for (const k of cache.keys()) if (k.startsWith(meta.id + ':')) cache.delete(k)
   if (cache.size > 2000) cache.delete(cache.keys().next().value)

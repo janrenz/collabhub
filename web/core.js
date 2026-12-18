@@ -20,7 +20,8 @@ export const KINDS = {
   text: { label: 'Text', icon: '¶' },
   sheet: { label: 'Tabelle', icon: '▦' },
   slides: { label: 'Folien', icon: '▭' },
-  app: { label: 'App', icon: '⧉' }
+  app: { label: 'App', icon: '⧉' },
+  db: { label: 'Datenbank', icon: '☷' }
 }
 
 // cfg: { base, docId, kind, title, me, token?, embed?, isOwner?, share? }

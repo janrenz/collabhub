@@ -4,6 +4,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Neu: Datenbanken',
+    medien: [{ hell: 'datenbank-light.webp', dunkel: 'datenbank-dark.webp', alt: 'Eine Datenbank als Board: Spalten Offen, In Arbeit und Erledigt mit Karten. Rechts ist ein Eintrag geöffnet, mit seinen Feldern und einer eigenen Seite in Markdown.' }],
+    punkte: [
+      ['neu', 'Neue Art Datenbank: Felder mit Typ (Text, Zahl, Datum, Auswahl, Person, Link, Häkchen) und Einträge, gemeinsam live bearbeitbar.'],
+      ['neu', 'Zwei Ansichten: Tabelle zum schnellen Ausfüllen (mit Pfeiltasten) und Board, gruppiert nach einem Auswahlfeld. Karten ziehst du in eine andere Spalte, um den Wert zu ändern.'],
+      ['neu', 'Jeder Eintrag hat eine eigene Seite für Notizen in Markdown. Export als CSV, öffentlicher Link zum Lesen (ohne Personen und Seiten).'],
+      ['neu', 'Agenten legen Datenbanken mit create (kind db) an und ändern Felder und Einträge mit db_edit.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Apps laufen in einer eigenen Sandbox',
     punkte: [
       ['besser', 'Apps starten jetzt auf einer eigenen, leeren Sandbox-Seite. Ihre Regeln (kein Netz, keine fremden Bilder, kein Zugriff auf Anmeldung und Speicher des Hubs) kommen fest vom Server und lassen sich aus der App heraus nicht umgehen, auch nicht, wenn jemand die Seite direkt öffnet.'],

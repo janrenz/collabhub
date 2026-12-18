@@ -3,8 +3,9 @@ import * as text from './kinds/text.js'
 import * as sheet from './kinds/sheet.js'
 import * as slides from './kinds/slides.js'
 import * as app from './kinds/app.js'
+import * as db from './kinds/db.js'
 
-const KINDS = { text, sheet, slides, app }
+const KINDS = { text, sheet, slides, app, db }
 
 export function start (root, cfg) {
   const mod = KINDS[cfg.kind] || text

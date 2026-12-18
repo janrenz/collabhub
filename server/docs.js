@@ -9,6 +9,7 @@ import * as encoding from 'lib0/encoding'
 import * as decoding from 'lib0/decoding'
 import { db, save, newId, now, person, principalOf, DATA_DIR } from './store.js'
 import { order, decodeCursor, encodeCursor } from '../shared/page.js'
+import { orderedRecords, showValue } from '../shared/dbmodel.js'
 
 const DOCS = path.join(DATA_DIR, 'docs')
 const MSG_SYNC = 0
@@ -43,6 +44,7 @@ export function searchDocs (actor, query, { kind, limit = 25, cursor } = {}) {
     try {
       const room = getRoom(m.id)
       if (room.kind === 'sheet') text = Object.entries(room.cells.toJSON()).map(([k, v]) => `${k}: ${v}`).join(' · ')
+      else if (room.kind === 'db') { const fs = room.fields.toArray(); text = orderedRecords(room.records.toJSON()).map(r => fs.map(f => showValue(f, r[f.id], personNames())).filter(Boolean).join(' – ') + (r._page ? ' – ' + r._page : '')).join(' · ') }
       else if (room.kind === 'slides') text = room.slides.toArray().map((sl, i) => `Folie ${i + 1}: ${[sl.get('title'), sl.get('body'), sl.get('body2'), sl.get('notes')].filter(Boolean).join(' – ')}`).join(' · ')
       else text = room.text.toString()
     } catch {}
@@ -58,7 +60,8 @@ export const KINDS = {
   text: { label: 'Text', plural: 'Texte', icon: '¶' },
   sheet: { label: 'Tabelle', plural: 'Tabellen', icon: '▦' },
   slides: { label: 'Folien', plural: 'Folien', icon: '▭' },
-  app: { label: 'App', plural: 'Apps', icon: '⧉' }
+  app: { label: 'App', plural: 'Apps', icon: '⧉' },
+  db: { label: 'Datenbank', plural: 'Datenbanken', icon: '☷' }
 }
 export const kindOf = meta => (meta && KINDS[meta.kind] ? meta.kind : 'text')
 
@@ -70,6 +73,7 @@ export function serialize (room) {
     return JSON.stringify(cells)
   }
   if (room.kind === 'slides') return JSON.stringify(room.slides.toArray().map(m => m.toJSON()))
+  if (room.kind === 'db') return JSON.stringify({ fields: room.fields.toArray(), records: room.records.toJSON() })
   return room.text.toString()
 }
 // Setzt den Inhalt aus serialize() zurück
@@ -82,6 +86,12 @@ export function restoreContent (room, data, origin) {
       if (JSON.stringify(room.views.toArray()) !== JSON.stringify(views)) { room.views.delete(0, room.views.length); room.views.push(views) }
       for (const k of [...room.cells.keys()]) if (!(k in cells)) room.cells.delete(k)
       for (const [k, v] of Object.entries(cells)) if (room.cells.get(k) !== v) room.cells.set(k, v)
+    } else if (room.kind === 'db') {
+      let d = {}; try { d = JSON.parse(data || '{}') } catch {}
+      room.fields.delete(0, room.fields.length)
+      room.fields.push(Array.isArray(d.fields) ? d.fields : [])
+      for (const k of [...room.records.keys()]) room.records.delete(k)
+      for (const [id, r] of Object.entries(d.records || {})) room.records.set(id, recordMap(r))
     } else if (room.kind === 'slides') {
       room.slides.delete(0, room.slides.length)
       room.slides.push(JSON.parse(data || '[]').map(slideMap))
@@ -91,6 +101,13 @@ export function restoreContent (room, data, origin) {
     }
   }, origin)
 }
+export function recordMap (obj) {
+  const m = new Y.Map()
+  for (const [k, v] of Object.entries(obj || {})) if (v !== null && v !== undefined) m.set(k, v)
+  return m
+}
+const personNames = () => Object.fromEntries(Object.values(db().people).map(p => [p.id, p.name]))
+export { personNames }
 export function slideMap (obj) {
   const m = new Y.Map()
   for (const [k, v] of Object.entries({ id: newId(), layout: 'text', title: '', body: '', notes: '', ...obj })) m.set(k, v)
@@ -157,6 +174,9 @@ export function getRoom (id) {
     theme: doc.getMap('theme'), // Folien: Design (shared/theme.js)
     views: doc.getArray('views'), // Tabelle: Diagramme und Pivots (shared/analysis.js)
     data: doc.getMap('data'), // App: gemeinsamer Speicher
+    fields: doc.getArray('fields'), // Datenbank: Felder (shared/dbmodel.js)
+    records: doc.getMap('records'), // Datenbank: Eintrag-ID -> Y.Map
+    dbpeople: doc.getMap('dbpeople'), // Datenbank: Personen-ID -> Name (für die Anzeige, auch eingebettet)
     comments: doc.getArray('comments'),
     conns: new Map(), agents: new Map(), editors: new Set(), lastVersion: 0, saveTimer: null
   }
@@ -399,10 +419,10 @@ export function presence (docId) {
 // Inhalt zum Anschauen (Vorschaubilder), ohne einen Raum dauerhaft zu laden
 export function peek (id) {
   const live = rooms.get(id)
-  if (live) return { text: live.text.toString(), cells: live.cells.toJSON(), slides: live.slides.toArray().map(m => m.toJSON()), theme: live.theme.toJSON(), views: live.views.toArray() }
+  if (live) return { text: live.text.toString(), cells: live.cells.toJSON(), slides: live.slides.toArray().map(m => m.toJSON()), theme: live.theme.toJSON(), views: live.views.toArray(), fields: live.fields.toArray(), records: live.records.toJSON() }
   const doc = new Y.Doc({ gc: true })
   try { Y.applyUpdate(doc, fs.readFileSync(path.join(DOCS, `${id}.bin`))) } catch {}
-  const out = { text: doc.getText('md').toString(), cells: doc.getMap('cells').toJSON(), slides: doc.getArray('slides').toArray().map(m => m.toJSON()), theme: doc.getMap('theme').toJSON(), views: doc.getArray('views').toArray() }
+  const out = { text: doc.getText('md').toString(), cells: doc.getMap('cells').toJSON(), slides: doc.getArray('slides').toArray().map(m => m.toJSON()), theme: doc.getMap('theme').toJSON(), views: doc.getArray('views').toArray(), fields: doc.getArray('fields').toArray(), records: doc.getMap('records').toJSON() }
   doc.destroy()
   return out
 }

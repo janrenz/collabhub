@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws'
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { defaultFields, toCsv, orderedRecords } from '../shared/dbmodel.js'
 import { db, save, person, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
 import * as auth from './auth.js'
 import * as docs from './docs.js'
@@ -229,7 +230,8 @@ app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
     text: `# ${t}\n\n`,
     sheet: { A1: t },
     slides: JSON.stringify([{ layout: 'title', title: t, body: '' }]),
-    app: STARTER_APP(t)
+    app: STARTER_APP(t),
+    db: JSON.stringify({ fields: defaultFields(), records: {} })
   }[kind]
   const m = docs.createDoc(req.person, t, initial, kind)
   res.redirect(`/d/${m.id}`)
@@ -288,12 +290,12 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'] }[kind] || []
+  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'] }[kind] || []
   if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
   const fmt = req.params.fmt
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
-  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
+  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
   if (fmt === 'pptx') {
     res.type('application/vnd.openxmlformats-officedocument.presentationml.presentation')
     try { (await slidesio.toPptx(docs.getRoom(meta.id).slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))).pipe(res) } catch (e) { res.status(500).type('text/plain').send('Export fehlgeschlagen: ' + e.message) }
@@ -302,6 +304,7 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   // App-Code nur als Download, nie hier ausführen (sie läuft nur abgeschottet im Editor)
   if (fmt === 'html') return res.type('text/html; charset=utf-8').set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox' }).send(docs.getRoom(meta.id).text.toString())
   if (fmt === 'md') return res.type('text/markdown; charset=utf-8').send(docs.getRoom(meta.id).text.toString())
+  if (kind === 'db') { const room = docs.getRoom(meta.id); return res.type('text/csv; charset=utf-8').send(toCsv(room.fields.toArray(), room.records.toJSON(), docs.personNames())) }
   const cells = docs.getRoom(meta.id).cells.toJSON()
   if (fmt === 'csv') return res.type('text/csv; charset=utf-8').send(sheetio.toCsv(cells))
   res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray()))
@@ -380,6 +383,8 @@ app.get('/d/:id', needLogin, (req, res) => {
       me: { id: req.person.id, name: req.person.name, color: req.person.color },
       isOwner: docs.isOwner(req.person, meta),
       policy: policyOf(meta),
+      // Datenbank: wen man im Feld Person auswählen kann (wer Zugriff hat)
+      ...(docs.kindOf(meta) === 'db' ? { people: (meta.team ? humans() : [owner, ...editors].filter(Boolean)).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),
       share: {
         owner: owner?.name, team: meta.team,
         editors: editors.map(e => ({ id: e.id, name: e.name, color: e.color, kind: e.kind })),
@@ -432,6 +437,11 @@ const pubHeaders = res => res.set({
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 })
 const pubGone = res => res.status(404).send(pages.message('Link nicht gültig', 'Dieser öffentliche Link ist abgelaufen, wurde zurückgezogen oder hat nie existiert.'))
+// Datenbank öffentlich: ohne Personenfelder und ohne Seiten der Einträge
+const pubDb = d => {
+  const fields = (d.fields || []).filter(f => f.type !== 'person')
+  return { fields, records: orderedRecords(d.records).map(r => Object.fromEntries(fields.map(f => [f.id, r[f.id]]))) }
+}
 app.get('/s/:token', (req, res) => {
   pubHeaders(res)
   const meta = publink.find(String(req.params.token))
@@ -443,7 +453,8 @@ app.get('/s/:token', (req, res) => {
   // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen
   const data = kind === 'slides'
     ? { slides: d.slides.map(({ notes, ...s }) => s), theme: d.theme }
-    : kind === 'sheet' ? { cells: d.cells, views: d.views } : { md: d.text }
+    : kind === 'sheet' ? { cells: d.cells, views: d.views }
+      : kind === 'db' ? pubDb(d) : { md: d.text }
   publink.counted(meta)
   res.send(pages.publicView({ title: meta.title, kind, data, expires: p.expires }))
 })

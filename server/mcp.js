@@ -14,6 +14,7 @@ import * as slidesio from './slidesio.js'
 import { saveMedia } from './media.js'
 import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells } from '../shared/analysis.js'
 import { APP_BASE, APP_GUIDE } from '../shared/app-guide.js'
+import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFields, findField, newRecordId, recordsByName, orderedRecords } from '../shared/dbmodel.js'
 import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS } from '../shared/theme.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 
@@ -22,13 +23,14 @@ const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true }
 const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
-const KIND = z.enum(['text', 'sheet', 'slides', 'app'])
+const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db'])
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline']
 
 const HOW = {
+  db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
   sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
-  slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | line | pie bei Layout chart), notes (Sprechernotizen). Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
+  slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen). Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
 
@@ -103,6 +105,7 @@ function content (room, opts = {}) {
   if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), opts)
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
+  if (room.kind === 'db') { const fields = room.fields.toArray(); return { felder: fields.map(({ id, ...f }) => ({ ...f, id })), eintraege: recordsByName(fields, room.records.toJSON(), docs.personNames()), anzahl: room.records.size } }
   const md = room.text.toString()
   return { gliederung: headings(md).map(h => `${'#'.repeat(h.level)} ${h.text}`), markdown: md }
 }
@@ -188,7 +191,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`Höchstens so viele (Standard ${DEFAULT_LIMIT}, max. ${MAX_LIMIT})`),
     cursor: z.string().max(200).optional().describe('Für die nächste Seite: next aus der vorigen Antwort')
   }
-  tool('list', 'Listet Texte, Tabellen, Folien und Apps, auf die du Zugriff hast, zuletzt geänderte zuerst. Seitenweise: gibt next zurück, wenn es mehr gibt (dann mit cursor weiterlesen).', { kind: KIND.optional(), ...PAGE }, async ({ kind, limit, cursor }) => {
+  tool('list', 'Listet Texte, Tabellen, Folien, Apps und Datenbanken, auf die du Zugriff hast, zuletzt geänderte zuerst. Seitenweise: gibt next zurück, wenn es mehr gibt (dann mit cursor weiterlesen).', { kind: KIND.optional(), ...PAGE }, async ({ kind, limit, cursor }) => {
     const page = paginate(docs.listDocs(actor).filter(m => !kind || docs.kindOf(m) === kind), { limit, cursor })
     return ok({
       eintraege: page.items.map(m => ({
@@ -200,23 +203,36 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     })
   })
 
-  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt). Besitzer ist die Person, für die du arbeitest.', {
+  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen). Besitzer ist die Person, für die du arbeitest.', {
     kind: KIND,
     title: z.string(),
     markdown: z.string().optional().describe('text: Anfangsinhalt'),
     cells: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('sheet: {"A1":"Name","B1":"=SUMME(B2:B9)"}'),
     slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(Object.keys(CHART_TYPES)).optional() })).optional().describe('slides: Folien'),
     html: z.string().optional().describe('app: vollständige HTML-Datei. Zustand, der bleiben soll, mit collabhub.get/set speichern, nicht nur in Variablen.'),
+    fields: z.array(z.object({ name: z.string(), type: z.enum(Object.keys(FIELD_TYPES)).optional(), options: z.array(z.string()).optional() })).optional().describe('db: Felder; ohne Angabe Name, Status (Offen/In Arbeit/Erledigt), Verantwortlich, Fällig'),
+    records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown"}'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
-  }, async ({ kind, title, markdown, cells, slides, html, fuer_alle }) => {
+  }, async ({ kind, title, markdown, cells, slides, html, fields, records, fuer_alle }) => {
     let initial = ''
     if (kind === 'text') initial = markdown || `# ${title}\n\n`
     if (kind === 'sheet') initial = Object.fromEntries(Object.entries(cells || {}).map(([k, v]) => [k.toUpperCase(), String(v)]))
     if (kind === 'slides') initial = (slides?.length ? slides : [{ layout: 'title', title }]).map(s => ({ ...s, id: undefined }))
     if (kind === 'app') initial = html || APP_BASE(title)
     if (kind === 'slides') initial = JSON.stringify(initial.map(({ id, ...s }) => s))
+    if (kind === 'db') {
+      const fs = []
+      for (const f of (fields?.length ? fields : defaultFields()).slice(0, MAX_FIELDS)) { const r = cleanField(f, fs); if (r.error) return fail(r.error); fs.push(r.field) }
+      const recs = {}
+      for (const [i, r] of (records || []).slice(0, MAX_RECORDS).entries()) recs[newRecordId()] = { ...dbValues(fs, r), _o: i }
+      initial = JSON.stringify({ fields: fs, records: recs })
+    }
     const meta = docs.createDoc(actor, title, initial, kind)
     if (fuer_alle) { meta.team = true; save() }
+    if (kind === 'db') {
+      const room = docs.getRoom(meta.id); const names = docs.personNames(); const d = JSON.parse(initial)
+      for (const f of d.fields.filter(f => f.type === 'person')) for (const r of Object.values(d.records)) if (r[f.id] && names[r[f.id]]) room.dbpeople.set(r[f.id], names[r[f.id]])
+    }
     return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], ...(kind === 'app' && appStateHint(initial) ? { achtung: appStateHint(initial) } : {}) }, null, 2))
   }, withUi)
 
@@ -296,6 +312,90 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   })
 
   // ---------- Tabellen ----------
+  // ---------- Datenbank (#6) ----------
+  // Werte über Feldnamen; Person per Name oder E-Mail
+  let dbRoom = null
+  function dbValues (fields, obj) {
+    const out = {}
+    for (const [k, v] of Object.entries(obj || {})) {
+      if (k === '_seite' || k === '_page') { out._page = v == null ? null : String(v).slice(0, 50000); continue }
+      if (k === 'id') continue
+      const f = findField(fields, k)
+      if (!f) throw new Error(`Unbekanntes Feld „${k}“. Felder: ${fields.map(x => x.name).join(', ')}`)
+      let val = v
+      if (f.type === 'person' && v) {
+        const t = String(v).trim().toLowerCase()
+        const p = humans().find(h => h.id === v || h.email === t || String(h.name).toLowerCase() === t)
+        if (!p) throw new Error(`Person „${v}“ nicht gefunden (Name oder E-Mail).`)
+        val = p.id
+        if (dbRoom && dbRoom.dbpeople.get(p.id) !== p.name) dbRoom.dbpeople.set(p.id, p.name)
+      }
+      if (f.type === 'select' && val && !f.options.includes(String(val).trim())) throw new Error(`„${val}“ ist keine Option von „${f.name}“ (${f.options.join(', ')}). Erst mit update_field ergänzen.`)
+      out[f.id] = cleanValue(f, val)
+    }
+    return out
+  }
+  tool('db_edit', 'Datenbank: Felder und Einträge ändern. ops nacheinander: {"op":"add_field","name","type","options"}, {"op":"update_field","field","name?","type?","options?"}, {"op":"remove_field","field"}, {"op":"add","values":{"Feldname":Wert,"_seite":"Markdown"}}, {"op":"update","record","values"}, {"op":"remove","record"}, {"op":"move","record","to":Position ab 0}. Leerer Wert (null oder "") löscht ein Feld eines Eintrags. Gibt Felder und Einträge zurück.', {
+    id: z.string(),
+    ops: z.array(z.object({
+      op: z.enum(['add_field', 'update_field', 'remove_field', 'add', 'update', 'remove', 'move']),
+      field: z.string().optional().describe('Feldname oder ID'),
+      name: z.string().optional(), type: z.enum(Object.keys(FIELD_TYPES)).optional(), options: z.array(z.string()).optional(),
+      record: z.string().optional().describe('Eintrag-ID'),
+      values: z.record(z.string(), z.any()).optional(),
+      to: z.number().int().min(0).optional()
+    })).min(1).max(500)
+  }, async ({ id, ops }) => {
+    need(id, ['db'])
+    const room = docs.getRoom(id)
+    dbRoom = room
+    const fields = room.fields.toArray()
+    const done = []
+    const before = docs.serialize(room)
+    try {
+    room.doc.transact(() => {
+      const setFields = list => { room.fields.delete(0, room.fields.length); room.fields.push(list) }
+      const recOf = r => { const m = room.records.get(String(r || '')); if (!m) throw new Error(`Eintrag ${r} nicht gefunden`); return m }
+      for (const o of ops) {
+        if (o.op === 'add_field') {
+          if (fields.length >= MAX_FIELDS) throw new Error(`Höchstens ${MAX_FIELDS} Felder.`)
+          const r = cleanField({ name: o.name, type: o.type, options: o.options }, fields); if (r.error) throw new Error(r.error)
+          fields.push(r.field); setFields(fields); done.push(`Feld ${r.field.name} angelegt`)
+        } else if (o.op === 'update_field' || o.op === 'remove_field') {
+          const f = findField(fields, o.field || ''); if (!f) throw new Error(`Feld „${o.field}“ nicht gefunden`)
+          const i = fields.indexOf(f)
+          if (o.op === 'remove_field') { fields.splice(i, 1); for (const m of room.records.values()) m.delete(f.id); done.push(`Feld ${f.name} entfernt`) } else {
+            const r = cleanField({ ...f, name: o.name ?? f.name, type: o.type ?? f.type, options: o.options ?? f.options }, fields); if (r.error) throw new Error(r.error)
+            fields[i] = r.field; done.push(`Feld ${r.field.name} geändert`)
+          }
+          setFields(fields)
+        } else if (o.op === 'add') {
+          if (room.records.size >= MAX_RECORDS) throw new Error(`Höchstens ${MAX_RECORDS} Einträge.`)
+          const nid = newRecordId()
+          const max = Math.max(-1, ...[...room.records.values()].map(m => m.get('_o') ?? 0))
+          room.records.set(nid, docs.recordMap({ ...dbValues(fields, o.values), _o: max + 1 })); done.push(`Eintrag ${nid} angelegt`)
+        } else if (o.op === 'update') {
+          const m = recOf(o.record)
+          for (const [k, v] of Object.entries(dbValues(fields, o.values))) { if (v === null) m.delete(k); else m.set(k, v) }
+          done.push(`Eintrag ${o.record} geändert`)
+        } else if (o.op === 'remove') { recOf(o.record); room.records.delete(o.record); done.push(`Eintrag ${o.record} entfernt`) } else if (o.op === 'move') {
+          recOf(o.record)
+          const list = orderedRecords(room.records.toJSON()).filter(r => r.id !== o.record)
+          list.splice(Math.min(o.to ?? 0, list.length), 0, { id: o.record })
+          list.forEach((r, i) => { const m = room.records.get(r.id); if (m.get('_o') !== i) m.set('_o', i) })
+          done.push(`Eintrag ${o.record} verschoben`)
+        }
+      }
+    }, { actor: actor.id })
+    } catch (e) {
+      // Yjs rollt nicht zurück: bei einem Fehler den Stand von vorher wiederherstellen (alles oder nichts)
+      if (docs.serialize(room) !== before) docs.restoreContent(room, before, { actor: actor.id })
+      return fail(`${e.message} Nichts wurde geändert.`)
+    }
+    docs.addVersion(room, [actor.id])
+    return ok({ erledigt: done, ...content(room) })
+  })
+
   tool('sheet_set', 'Tabelle: setzt Zellen auf Werte oder Formeln. Leerer Wert löscht die Zelle. Gibt die berechnete Tabelle zurück.', {
     id: z.string(),
     cells: z.record(z.string(), z.union([z.string(), z.number(), z.null()])).describe('{"A1":"Posten","B2":120,"B5":"=SUMME(B2:B4)"}')

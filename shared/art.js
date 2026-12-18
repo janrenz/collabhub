@@ -14,7 +14,11 @@ export const KIND_ART = {
   slides: P('p1', '8,12 56,12 56,42 8,42') + P('p2', '8,42 56,42 56,12') + P('m1', '26,19 42,27 26,35') + P('m3', '26,27 42,27 26,35') +
     P('p3', '30,42 34,42 30,58 26,58') + P('p3', '34,42 38,58 34,58 30,42') + P('m4', '8,10 56,10 56,13 8,13'),
   app: P('m1', '32,8 54,20 32,32 10,20') + P('m2', '10,20 32,32 32,58 10,46') + P('m3', '54,20 54,46 32,58 32,32') +
-    P('m4', '32,32 54,20 54,30') + P('p1', '10,20 32,8 32,16') + '<circle class="pf-ink" cx="20" cy="38" r="2.4"/><circle class="pf-ink" cx="25" cy="41" r="2.4"/>'
+    P('m4', '32,32 54,20 54,30') + P('p1', '10,20 32,8 32,16') + '<circle class="pf-ink" cx="20" cy="38" r="2.4"/><circle class="pf-ink" cx="25" cy="41" r="2.4"/>',
+  // Datenbank: drei gestapelte Karten (Board) mit Zeilen
+  db: P('p1', '8,10 30,10 30,54 8,54') + P('p2', '8,54 30,54 30,30') + P('p1', '34,10 56,10 56,40 34,40') + P('p2', '34,40 56,40 56,24') +
+    P('m1', '11,14 27,14 27,22 11,22') + P('m3', '11,26 27,26 27,34 11,34') + P('m2', '37,14 53,14 53,22 37,22') +
+    '<rect class="pf-ink" x="11" y="40" width="12" height="2.6" rx="1.3"/><rect class="pf-ink" x="37" y="28" width="12" height="2.6" rx="1.3"/>'
 }
 export const kindArt = (kind, size = 36) => `<svg class="pf" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${KIND_ART[kind] || KIND_ART.text}</svg>`
 

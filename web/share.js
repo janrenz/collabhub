@@ -2,6 +2,7 @@
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { renderSlide } from './kinds/slides.js'
+import { showValue } from '../shared/dbmodel.js'
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
 import { chartData, chartSvg, pivotTable, pivotHtml, scaleLegend } from '../shared/analysis.js'
 
@@ -84,8 +85,14 @@ function slides () {
   }
 }
 
+function db () {
+  const fields = data.fields || [], rows = data.records || []
+  const cls = f => f.type === 'number' ? ' class="num"' : ''
+  root.innerHTML = `<div class="card pub-db"><table class="dbt"><thead><tr>${fields.map(f => `<th>${esc(f.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${fields.map(f => `<td${cls(f)}>${f.type === 'select' && r[f.id] ? `<span class="db-chip">${esc(showValue(f, r[f.id]))}</span>` : esc(showValue(f, r[f.id]))}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length ? '' : '<p class="muted">Noch keine Einträge.</p>'}</div>`
+}
+
 try {
-  ({ text, sheet, slides }[kind] || text)()
+  ({ text, sheet, slides, db }[kind] || text)()
 } catch (e) {
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
 }
