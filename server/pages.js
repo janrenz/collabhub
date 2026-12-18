@@ -324,7 +324,7 @@ export function help ({ me }) {
   <section id="nod"><h2>Nod (n8n)</h2><div class="card"><ol class="steps">
     ${step(1, 'In Nod <b>Apps</b> öffnen und <b>Connect MCP</b> wählen.')}
     ${step(2, `Name z. B. <b>KI-CollabHub</b>, Server-URL <code>${esc(mcp)}</code>.`)}
-    ${step(3, '<b>Browser sign-in</b> wählen (Client-ID leer lassen, Nod registriert sich selbst) und hier erlauben. Alternativ <b>Access token</b> mit einem Agenten-Schlüssel von der Startseite.')}
+    ${step(3, '<b>Browser sign-in</b> wählen (Client-ID leer lassen, Nod registriert sich selbst) und hier erlauben. Alternativ <b>Access token</b> mit einem Agenten-Schlüssel von der Seite Agenten.')}
     ${step(4, 'Jede ändernde Aktion geht in Nod zusätzlich durch dessen Trust-Check, hier landet sie im Protokoll.')}
   </ol></div></section>
 
@@ -338,7 +338,7 @@ export function help ({ me }) {
   <section id="cli"><h2>Kommandozeile</h2><div class="card">
     <p class="small">Ein kleines Programm ohne Abhängigkeiten (Node 18 oder neuer). Gut für Skripte, Cronjobs und Agenten, die lieber Shell als MCP sprechen.</p>
     <pre><code>curl -fsSL ${esc(PUBLIC_URL)}/cli.mjs -o ~/.local/bin/collabhub && chmod +x ~/.local/bin/collabhub
-collabhub login wk_…            # Agenten-Schlüssel von der Startseite
+collabhub login wk_…            # Agenten-Schlüssel von der Seite Agenten
 collabhub list
 collabhub search Budget
 cat notizen.md | collabhub new text "Notizen aus dem Termin"
