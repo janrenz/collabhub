@@ -7,6 +7,8 @@ import { PUBLIC_URL, createEmbedToken } from './auth.js'
 import * as docs from './docs.js'
 import * as audit from './audit.js'
 import { computeAll, display, parseRef, colName, spills } from '../shared/formula.js'
+import { shiftCells, shiftRangeText, sortRange } from '../shared/sheetops.js'
+import { parseRange as parseBox } from '../shared/analysis.js'
 import * as sheetio from './sheetio.js'
 import * as slidesio from './slidesio.js'
 import { saveMedia } from './media.js'
@@ -25,7 +27,7 @@ const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 
 
 const HOW = {
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
-  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
+  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
   slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | line | pie bei Layout chart), notes (Sprechernotizen). Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
@@ -297,6 +299,41 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     await docs.agentSetCells(id, actor, clean)
     return ok(sheetView(docs.getRoom(id).cells.toJSON()).tabelle)
+  })
+
+  tool('sheet_structure', 'Tabelle: Zeilen oder Spalten einfügen/löschen oder einen Bereich sortieren. Formeln, Diagramme und Pivots passen sich an wie in Excel (Bezüge auf gelöschte Zellen werden #BEZUG!). Zeilen zählen ab 1, Spalten als Buchstaben. Gibt die berechnete Tabelle zurück.', {
+    id: z.string(),
+    op: z.enum(['insert_rows', 'delete_rows', 'insert_columns', 'delete_columns', 'sort']),
+    at: z.union([z.string(), z.number().int()]).optional().describe('insert_/delete_rows: Zeilennummer ab 1 (einfügen VOR dieser Zeile); insert_/delete_columns: Spalte wie "C"'),
+    count: z.number().int().min(1).max(1000).optional().describe('Anzahl, Standard 1'),
+    range: z.string().optional().describe('sort: Bereich wie "A1:D20"'),
+    by: z.string().optional().describe('sort: Spalte, nach der sortiert wird, z. B. "B"'),
+    descending: z.boolean().optional(),
+    header: z.boolean().optional().describe('sort: erste Zeile des Bereichs ist Kopfzeile und bleibt stehen')
+  }, async ({ id, op, at, count = 1, range, by, descending = false, header = false }) => {
+    need(id, ['sheet'])
+    const room = docs.getRoom(id)
+    const raw = room.cells.toJSON()
+    let d
+    if (op === 'sort') {
+      const b = parseBox(range || '')
+      const col = parseRef(`${by || ''}1`)
+      if (!b) return fail('range fehlt oder ist ungültig (z. B. "A1:D20")')
+      if (!col || col[0] < b.c1 || col[0] > b.c2) return fail('by muss eine Spalte im Bereich sein (z. B. "B")')
+      d = sortRange(raw, computeAll(raw), b, col[0], { desc: descending, header })
+    } else {
+      const rows = op.endsWith('rows')
+      const pos = rows ? Number(at) - 1 : (parseRef(`${at ?? ''}1`) || [NaN])[0]
+      if (!Number.isInteger(pos) || pos < 0) return fail(rows ? 'at: Zeilennummer ab 1' : 'at: Spalte wie "C"')
+      const n = op.startsWith('insert') ? count : -count
+      d = shiftCells(raw, rows ? 'row' : 'col', pos, n)
+      room.doc.transact(() => room.views.toArray().forEach((v, i) => {
+        const r = shiftRangeText(v.range, rows ? 'row' : 'col', pos, n)
+        if (r && r !== v.range) { room.views.delete(i, 1); room.views.insert(i, [{ ...v, range: r }]) }
+      }), { actor: actor.id })
+    }
+    await docs.agentApplyCells(id, actor, d)
+    return ok(sheetView(room.cells.toJSON()).tabelle)
   })
 
   tool('sheet_view', 'Tabelle: Diagramm oder Pivot-Auswertung anlegen, ändern oder entfernen. Beide rechnen live aus einem Bereich mit Kopfzeile und erscheinen neben der Tabelle. Diagramm: erste Spalte = Beschriftungen, weitere Spalten = Zahlenreihen. Pivot: gruppiert nach rows (und optional columns) und fasst values zusammen (ohne values: Anzahl). Felder sind die Überschriften der Kopfzeile. Gibt alle Auswertungen mit Ergebnis zurück.', {

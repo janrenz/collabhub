@@ -4,6 +4,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Tabellen: Rückgängig, Zeilen und Spalten, Sortieren',
+    medien: [{ hell: 'tabelle-struktur-light.webp', dunkel: 'tabelle-struktur-dark.webp', alt: 'Rechtsklick auf eine Zelle öffnet ein Menü: Zeile oberhalb oder unterhalb einfügen, Zeile löschen, Spalte links oder rechts einfügen, Spalte löschen, Sortieren A bis Z und Z bis A.' }],
+    punkte: [
+      ['neu', 'Rückgängig und Wiederholen in Tabellen: ⌘Z und ⌘⇧Z (Strg+Z, Strg+Y) oder die Pfeile oben. Zurückgenommen werden nur die eigenen Änderungen, nicht die anderer Personen oder Agenten.'],
+      ['neu', 'Zeilen und Spalten einfügen oder löschen, über „Zeilen & Spalten“ oder per Rechtsklick. Formeln passen sich an wie in Excel: Aus =SUMME(B2:B4) wird nach einer neuen Zeile =SUMME(B2:B5). Auch Diagramme und Pivots rücken mit.'],
+      ['neu', 'Sortieren A → Z und Z → A nach der markierten Spalte. Ohne Markierung wird die zusammenhängende Tabelle sortiert, die Kopfzeile bleibt oben.'],
+      ['neu', 'Ein Klick auf einen Spalten- oder Zeilenkopf markiert die ganze Spalte oder Zeile.'],
+      ['neu', 'Agenten können dasselbe mit dem Werkzeug sheet_structure.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Apps: mehr Möglichkeiten, Import und Export',
     punkte: [
       ['behoben', 'In Safari und Buzz blieb eine App manchmal weiß und leer, vor allem im dunklen Modus. Sie startet jetzt zuverlässig und erst, wenn ihr Code geladen ist.'],

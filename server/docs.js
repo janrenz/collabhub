@@ -285,6 +285,16 @@ export async function agentWrite (docId, actor, from, to, text) {
   return room.text.toString()
 }
 
+// Tabelle: Strukturänderung (Zeilen/Spalten, Sortieren) in einem Schritt, damit Formeln nie halb verschoben sind
+export async function agentApplyCells (docId, actor, { set, del }) {
+  const room = getRoom(docId)
+  room.doc.transact(() => {
+    for (const k of del) room.cells.delete(k)
+    for (const [k, v] of Object.entries(set)) room.cells.set(k, String(v))
+  }, { actor: actor.id })
+  addVersion(room, [actor.id])
+}
+
 // Tabelle: Zellen setzen, Agent sichtbar Zelle für Zelle
 export async function agentSetCells (docId, actor, cells) {
   const room = getRoom(docId)

@@ -1,12 +1,24 @@
 // Tabelle: Raster mit Formeln, live geteilt. Zellen liegen in Y.Map 'cells' ("A1" -> Rohwert).
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../../shared/formula.js'
 import { esc } from '../core.js'
+import * as Y from 'yjs'
+import { shiftCells, shiftRangeText, sortRange } from '../../shared/sheetops.js'
 import { parseRange, rangeText, guessRange, fields, chartData, chartSvg, pivotTable, pivotHtml, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS } from '../../shared/analysis.js'
+
+const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
+const MOD = mac ? '⌘' : 'Strg+'
+const SHIFT = mac ? '⇧' : 'Umschalt+'
+const mi = (act, label) => `<button type="button" class="btn ghost small" data-op="${act}">${label}</button>`
+const STRUCT_MENU = mi('row-above', 'Zeile oberhalb einfügen') + mi('row-below', 'Zeile unterhalb einfügen') + mi('row-del', 'Zeile löschen') +
+  '<hr>' + mi('col-left', 'Spalte links einfügen') + mi('col-right', 'Spalte rechts einfügen') + mi('col-del', 'Spalte löschen') +
+  '<hr>' + mi('sort-asc', 'Sortieren A → Z (nach dieser Spalte)') + mi('sort-desc', 'Sortieren Z → A (nach dieser Spalte)')
 
 export function mount (ctx) {
   const { conn, work } = ctx
   const cells = conn.ydoc.getMap('cells')
   const views = conn.ydoc.getArray('views')
+  // Rückgängig nur für eigene Änderungen (Änderungen anderer Personen und Agenten bleiben stehen)
+  const undo = new Y.UndoManager([cells, views], { captureTimeout: 500 })
   work.classList.add('sheet-work')
   work.innerHTML = `<div class="formula-bar"><span class="cell-name" id="cellname">A1</span><input id="fx" placeholder="Wert oder =Formel, z. B. =SUMME(B2:B5) oder =SVERWEIS(…)" aria-label="Zellinhalt" spellcheck="false"></div>
     <div class="sheet-body"><div class="grid-wrap" id="gridwrap" tabindex="0"><table class="grid" id="grid"></table></div>
@@ -20,7 +32,7 @@ export function mount (ctx) {
     const cfg = ctx.cfg || {}
     const base = cfg.embed ? (cfg.base || '') : ''
     const id = encodeURIComponent(cfg.docId || '')
-    ctx.tools.innerHTML = `<a class="btn small" href="${base}/d/${id}/export.xlsx" target="_blank" rel="noopener" title="Als Excel-Datei herunterladen (mit Formeln)">↓ xlsx</a><a class="btn small" href="${base}/d/${id}/export.csv" target="_blank" rel="noopener" title="Berechnete Werte als CSV herunterladen">↓ csv</a><button type="button" class="btn small" id="addchart" title="Diagramm aus dem markierten Bereich">+ Diagramm</button><button type="button" class="btn small" id="addpivot" title="Pivot-Tabelle aus dem markierten Bereich">+ Pivot</button>`
+    ctx.tools.innerHTML = `<a class="btn small" href="${base}/d/${id}/export.xlsx" target="_blank" rel="noopener" title="Als Excel-Datei herunterladen (mit Formeln)">↓ xlsx</a><a class="btn small" href="${base}/d/${id}/export.csv" target="_blank" rel="noopener" title="Berechnete Werte als CSV herunterladen">↓ csv</a><button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen (${MOD}${SHIFT}Z)" aria-label="Wiederholen" disabled>↷</button><details class="dropdown" id="structmenu"><summary class="btn small" title="Zeilen, Spalten, Sortieren">Zeilen &amp; Spalten ▾</summary><div class="dropdown-menu">${STRUCT_MENU}</div></details><button type="button" class="btn small" id="addchart" title="Diagramm aus dem markierten Bereich">+ Diagramm</button><button type="button" class="btn small" id="addpivot" title="Pivot-Tabelle aus dem markierten Bereich">+ Pivot</button>`
   }
   let sel = [0, 0]
   let anchor = null // Bereichsauswahl: Startzelle, sel ist das andere Ende
@@ -138,6 +150,9 @@ export function mount (ctx) {
     if (editing) return
     const mv = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], Tab: [e.shiftKey ? -1 : 1, 0], Enter: [0, 1] }[e.key]
     if (e.key === 'F2') { e.preventDefault(); startEdit(); return }
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
+      e.preventDefault(); if (e.key.toLowerCase() === 'y' || e.shiftKey) undo.redo(); else undo.undo(); return
+    }
     if (mv) { e.preventDefault(); select(sel[0] + mv[0], sel[1] + mv[1], true, e.shiftKey && e.key.startsWith('Arrow')); return }
     if (e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault()
@@ -168,6 +183,92 @@ export function mount (ctx) {
     const rows = []
     for (let r = b.r1; r <= b.r2; r++) { const row = []; for (let c = b.c1; c <= b.c2; c++) row.push(cells.get(ref(c, r)) ?? ''); rows.push(row.join('\t')) }
     e.clipboardData.setData('text/plain', rows.join('\n'))
+  })
+
+  // ---------- Rückgängig, Zeilen/Spalten, Sortieren ----------
+  const undoBtn = ctx.tools.querySelector('#undo')
+  const redoBtn = ctx.tools.querySelector('#redo')
+  const syncUndo = () => { undoBtn.disabled = !undo.canUndo(); redoBtn.disabled = !undo.canRedo() }
+  undo.on('stack-item-added', syncUndo); undo.on('stack-item-popped', syncUndo); undo.on('stack-cleared', syncUndo)
+  undoBtn.onclick = () => { undo.undo(); wrap.focus() }
+  redoBtn.onclick = () => { undo.redo(); wrap.focus() }
+  const apply = d => conn.ydoc.transact(() => { for (const k of d.del) cells.delete(k); for (const [k, v] of Object.entries(d.set)) cells.set(k, v) })
+  function shift (axis, at, n) {
+    undo.stopCapturing()
+    const d = shiftCells(cells.toJSON(), axis, at, n)
+    conn.ydoc.transact(() => {
+      apply(d)
+      // Diagramme und Pivots rücken mit; ist ihr Bereich ganz gelöscht, bleiben sie unverändert stehen
+      views.toArray().forEach((v, i) => {
+        const r = shiftRangeText(v.range, axis, at, n)
+        if (r && r !== v.range) { views.delete(i, 1); views.insert(i, [{ ...v, range: r }]) }
+      })
+    })
+    undo.stopCapturing()
+  }
+  function structOp (op) {
+    const b = box() || { c1: sel[0], r1: sel[1], c2: sel[0], r2: sel[1] }
+    const nr = b.r2 - b.r1 + 1; const nc = b.c2 - b.c1 + 1
+    if (op === 'row-above') shift('row', b.r1, nr)
+    else if (op === 'row-below') shift('row', b.r2 + 1, nr)
+    else if (op === 'row-del') { shift('row', b.r1, -nr); anchor = null; select(sel[0], b.r1) }
+    else if (op === 'col-left') shift('col', b.c1, nc)
+    else if (op === 'col-right') shift('col', b.c2 + 1, nc)
+    else if (op === 'col-del') { shift('col', b.c1, -nc); anchor = null; select(b.c1, sel[1]) }
+    else if (op === 'sort-asc' || op === 'sort-desc') {
+      const raw = cells.toJSON()
+      const vals = computeAll(raw)
+      const multi = b.c1 !== b.c2 || b.r1 !== b.r2
+      const range = multi ? b : guessRange(raw, sel[0], sel[1])
+      if (!range) return
+      // Selbst gefundener Bereich: erste Zeile ist Kopfzeile, wenn sie nur Text enthält
+      let header = false
+      if (!multi) { header = true; for (let c = range.c1; c <= range.c2; c++) { const v = vals[ref(c, range.r1)]; if (typeof v !== 'string' || v === '') header = false } }
+      undo.stopCapturing()
+      apply(sortRange(raw, vals, range, sel[0], { desc: op === 'sort-desc', header }))
+      undo.stopCapturing()
+    }
+    wrap.focus()
+  }
+  const structMenu = ctx.tools.querySelector('#structmenu')
+  structMenu.addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; structMenu.open = false; structOp(b.dataset.op) })
+  // Rechtsklick auf Zelle oder Kopf: dasselbe Menü an der Maus
+  const ctxMenu = document.createElement('div')
+  ctxMenu.className = 'dropdown-menu ctx-menu'
+  ctxMenu.setAttribute('role', 'menu')
+  ctxMenu.hidden = true
+  ctxMenu.innerHTML = STRUCT_MENU
+  work.append(ctxMenu)
+  const closeCtx = () => { ctxMenu.hidden = true }
+  grid.addEventListener('contextmenu', e => {
+    const td = e.target.closest('td[data-k]'); const th = e.target.closest('th')
+    if (!td && !th) return
+    e.preventDefault()
+    if (editing) finish(true)
+    if (td) { const [c, r] = parseRef(td.dataset.k); if (!inBox(box(), c, r)) select(c, r, false) }
+    else if (th && th.parentElement.parentElement.tagName === 'TBODY') { const r = Number(th.textContent) - 1; if (r >= 0 && !(box() && r >= box().r1 && r <= box().r2)) select(0, r, false) }
+    else if (th) { const c = [...th.parentElement.children].indexOf(th) - 1; if (c >= 0) select(c, 0, false) }
+    const host = work.getBoundingClientRect()
+    ctxMenu.hidden = false
+    const w = ctxMenu.offsetWidth; const hgt = ctxMenu.offsetHeight
+    ctxMenu.style.left = Math.min(e.clientX - host.left, host.width - w - 8) + 'px'
+    ctxMenu.style.top = Math.min(e.clientY - host.top, host.height - hgt - 8) + 'px'
+    ctxMenu.querySelector('button')?.focus()
+  })
+  ctxMenu.addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; closeCtx(); structOp(b.dataset.op) })
+  ctxMenu.addEventListener('keydown', e => {
+    const items = [...ctxMenu.querySelectorAll('button')]; const i = items.indexOf(document.activeElement)
+    if (e.key === 'Escape') { closeCtx(); wrap.focus() }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus() }
+  })
+  document.addEventListener('mousedown', e => { if (!ctxMenu.hidden && !ctxMenu.contains(e.target)) closeCtx() })
+  // Klick auf Spalten-/Zeilenkopf markiert die ganze Spalte/Zeile (für Löschen/Einfügen mehrerer)
+  grid.addEventListener('mousedown', e => {
+    const th = e.target.closest('th'); if (!th || th.classList.contains('corner') || e.button !== 0) return
+    const [nc, nr] = size()
+    if (th.parentElement.parentElement.tagName === 'TBODY') { const r = Number(th.textContent) - 1; if (!e.shiftKey) { anchor = null; sel = [0, r] } select(nc - 1, r, false, true); if (!e.shiftKey) anchor = [0, r] }
+    else { const c = [...th.parentElement.children].indexOf(th) - 1; if (!e.shiftKey) { anchor = null; sel = [c, 0] } select(c, nr - 1, false, true); if (!e.shiftKey) anchor = [c, 0] }
+    e.preventDefault(); wrap.focus()
   })
 
   // ---------- Auswertungen (Diagramme, Pivots) ----------
