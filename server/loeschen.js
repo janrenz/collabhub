@@ -93,12 +93,22 @@ export function pruneLinks (t = Date.now()) {
   return n
 }
 
+// Papierkorb: nach TRASH_DAYS (Standard 30, mindestens 1) endgültig löschen
+export const TRASH_DAYS = Math.max(1, Number(process.env.TRASH_DAYS) || 30)
+export function pruneTrash (days = TRASH_DAYS) {
+  const cutoff = Date.now() - days * DAY
+  let n = 0
+  for (const m of Object.values(db().docs)) if (m.trashed && m.trashed.at < cutoff) { deleteDocFully(m.id); n++ }
+  return n
+}
+
 export function housekeeping () {
+  const trash = pruneTrash()
   const links = pruneLinks()
   const media = pruneMedia()
   const log = audit.prune()
-  if (media || log || links) console.log(`Aufräumen: ${media} Bilder, ${log} Protokolleinträge, ${links} abgelaufene Links entfernt`)
-  return { media, log, links }
+  if (media || log || links || trash) console.log(`Aufräumen: ${trash} Dokumente aus dem Papierkorb, ${media} Bilder, ${log} Protokolleinträge, ${links} abgelaufene Links entfernt`)
+  return { trash, media, log, links }
 }
 // Einmal kurz nach dem Start, danach täglich
 setTimeout(housekeeping, 60_000).unref()

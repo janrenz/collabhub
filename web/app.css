@@ -792,3 +792,9 @@ dialog.outline-dlg .outline-mode { border: 0; padding: 0; margin: 0; display: fl
 dialog.outline-dlg .mono-area { font-family: var(--mono); font-size: 13px; }
 dialog.outline-dlg .outline-mode label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
 dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
+
+/* Papierkorb */
+table.trash td:first-child { width: 36px; }
+table.trash .row-actions { justify-content: flex-end; }
+.trash-link { text-align: right; margin-top: 8px; }
+.trash-note { margin: 12px 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--soft); border-radius: 8px; }

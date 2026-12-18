@@ -11,7 +11,7 @@ Dieses Dokument beschreibt, welche Daten KI-CollabHub speichert, wie lange sie b
 | Login-Links | `loginLinks`, nur Hash | 7 Tage oder bei Benutzung |
 | OAuth-Zugriffe von Agenten | `tokens`, `codes`, `pending`, nur Hash | Access 7 Tage, Refresh 90 Tage, Codes 5 Min.; jederzeit unter „Agenten“ entziehbar |
 | Agenten-Schlüssel | `tokens`, nur Hash | 365 Tage; jederzeit entziehbar |
-| Dokumente (Inhalt) | `docs/<id>.bin` | bis Löschen durch die Besitzerin oder Kontolöschung |
+| Dokumente (Inhalt) | `docs/<id>.bin` | bis Löschen durch die Besitzerin (erst Papierkorb, dort `TRASH_DAYS` Tage, Standard 30) oder Kontolöschung |
 | Versionen | `docs/<id>.versions.json` | höchstens 100 je Dokument, ältere fallen heraus; mit dem Dokument gelöscht |
 | App-Daten je Person | `appdata/<id>.json` | mit dem Dokument oder dem Konto gelöscht |
 | App-Vorschaubilder | `appshots/<id>.json` | mit dem Dokument gelöscht |
@@ -25,7 +25,9 @@ Lesezugriffe werden nicht protokolliert.
 
 ## Löschen eines Dokuments
 
-Die Besitzerin löscht ein Dokument in den Einstellungen. Dabei gehen sofort: Inhalt, alle Versionen, App-Daten aller Personen, App-Vorschau, öffentlicher Link. Offene Verbindungen werden getrennt. Bilder werden beim nächsten täglichen Aufräumen nach der Schonfrist entfernt, wenn kein anderes Dokument sie nutzt.
+Die Besitzerin legt ein Dokument in den Einstellungen in den **Papierkorb**. Dort ist es für niemanden mehr erreichbar (auch nicht für Agenten oder über öffentliche Links) und lässt sich unter `/papierkorb` wiederherstellen. Nach `TRASH_DAYS` Tagen (Standard 30) löscht das tägliche Aufräumen es endgültig; die Besitzerin kann es im Papierkorb auch sofort endgültig löschen. Die Kontolöschung leert den Papierkorb sofort mit.
+
+Beim endgültigen Löschen gehen sofort: Inhalt, alle Versionen, App-Daten aller Personen, App-Vorschau, öffentlicher Link. Offene Verbindungen werden getrennt. Bilder werden beim nächsten täglichen Aufräumen nach der Schonfrist entfernt, wenn kein anderes Dokument sie nutzt.
 
 ## Löschen eines Kontos
 

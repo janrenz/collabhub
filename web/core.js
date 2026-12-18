@@ -277,7 +277,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
         <div class="stack">${(sh.editors || []).map(e => `<form method="post" action="${action}" class="row">${avatar(e)} ${esc(e.name)}<span class="spacer"></span><input type="hidden" name="remove" value="${esc(e.id)}"><button class="btn ghost small">Entfernen</button></form>`).join('')}</div>
         ${(sh.candidates || []).length ? `<form method="post" action="${action}" class="row" id="addform"><select name="add" aria-label="Person"></select><button class="btn small">Hinzufügen</button></form>${sh.candidates.some(p => !p.own) ? `<label class="check small"><input type="checkbox" id="alldomains"> Auch andere Domains (${sh.candidates.filter(p => !p.own).length})</label>` : ''}` : ''}
         <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>
-        <form method="post" action="${action}" id="delform"><input type="hidden" name="delete" value="1"><button class="btn danger small" type="button" id="delbtn">Löschen</button></form>`
+        <form method="post" action="${action}" id="delform"><input type="hidden" name="delete" value="1"><button class="btn danger small" id="delbtn">In den Papierkorb</button></form><p class="muted small">Im Papierkorb bleibt es 30 Tage wiederherstellbar.</p>`
       : `<p class="muted small">${sh.team ? 'Für alle im Team sichtbar.' : 'Mit dir geteilt.'}</p>`) +
       publicSection(sh) +
       (cfg.kind === 'app' ? appRights() : '') +
@@ -299,8 +299,6 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     const pc = $('#pubcopy', s)
     if (pc) pc.onclick = async () => { const i = $('#publink', s); let ok = false; try { await navigator.clipboard.writeText(i.value); ok = true } catch { i.select(); try { ok = document.execCommand('copy') } catch {} } pc.textContent = ok ? 'Kopiert ✓' : 'Bitte von Hand kopieren'; setTimeout(() => { pc.textContent = 'Kopieren' }, 2000) }
     s.querySelectorAll('input.autosubmit').forEach(i => i.addEventListener('change', () => i.form.submit()))
-    const del = $('#delbtn', s)
-    if (del) del.onclick = () => { if (del.dataset.armed === '1') $('#delform', s).submit(); else { del.dataset.armed = '1'; del.textContent = 'Wirklich löschen? Nochmal klicken' } }
   }
 
   // Vollbild und eigenes Fenster

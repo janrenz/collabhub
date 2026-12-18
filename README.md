@@ -21,6 +21,7 @@ MCP-Gateway mit Anmeldung für Menschen und Agenten und einem gemeinsamen Markdo
 | `ANTHROPIC_API_KEY`, `LLM_MODEL`, `LLM_PER_HOUR` | optional: KI-Aufrufe aus Apps über das Gateway |
 | `DRUCK_URL`, `DRUCK_SECRET` | optional: PDF für Lerneinheiten. `DRUCK_URL` zeigt auf eine eigene Instanz des Lehrwerk-Druckdiensts; der holt die Einheit unter `<collabhub>/druck-werk/<DRUCK_SECRET>` ab (Dienst-Variable `WERK_URL`). `DRUCK_SECRET` mindestens 24 Zeichen. `DRUCK_HERAUSGEBER` setzt den Namen im Fuß. |
 | `IMPRESSUM_URL`, `DATENSCHUTZ_URL` | optional: Links auf Impressum und Datenschutzerklärung der Instanz (im Fuß jeder Seite). Rechtliches liegt bewusst nicht im Code. |
+| `TRASH_DAYS` | optional: Tage im Papierkorb bis zum endgültigen Löschen (Standard 30). |
 | `AUDIT_TAGE` | optional: Aufbewahrung des Protokolls in Tagen (Standard 365, mindestens 30). |
 | `ALLOWED_EMAIL_DOMAINS` | optional: Domains, deren Microsoft-Konten automatisch angelegt werden (kommagetrennt) |
 

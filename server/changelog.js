@@ -4,6 +4,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Neu: Papierkorb',
+    medien: [{ hell: 'papierkorb-light.webp', dunkel: 'papierkorb-dark.webp', alt: 'Seite „Papierkorb“ mit zwei gelöschten Dokumenten, je mit „Wiederherstellen“ und „Endgültig löschen“ und dem Hinweis „noch 30 Tage“.' }],
+    punkte: [
+      ['neu', 'Löschen legt Dokumente jetzt in den Papierkorb (Link unter der Übersicht). Dort bleiben sie 30 Tage und lassen sich mit einem Klick wiederherstellen; danach werden sie automatisch endgültig gelöscht.'],
+      ['neu', 'Solange ein Dokument im Papierkorb liegt, kann es niemand öffnen, auch kein Agent und kein öffentlicher Link.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Neu: Folien aus einer Gliederung',
     medien: [
       { hell: 'gliederung-light.webp', dunkel: 'gliederung-dark.webp', alt: 'Dialog „Folien aus einer Gliederung“ mit einer eingefügten Gliederung und der Vorschau „5 Folien: Titelfolie, Titel + Text, Große Zahl, Zeitstrahl, Karten“.' },

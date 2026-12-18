@@ -311,6 +311,26 @@ app.post('/d/:id/policy', needLogin, form, sameOrigin, (req, res) => {
   res.redirect(303, `/d/${meta.id}?panel=share`)
 })
 
+// Papierkorb: eigene gelöschte Dokumente ansehen, wiederherstellen oder endgültig löschen
+app.get('/papierkorb', needLogin, (req, res) => {
+  res.send(pages.trashPage({ me: req.person, docs: docs.listTrash(req.person), days: loeschen.TRASH_DAYS, neu: String(req.query.neu || '') }))
+})
+app.post('/papierkorb/:id', needLogin, form, sameOrigin, (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta?.trashed || !docs.isOwner(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das liegt nicht in deinem Papierkorb.'))
+  if (req.body.aktion === 'wiederherstellen') {
+    docs.restoreDoc(meta.id)
+    audit.log(req.person, { tool: 'wiederherstellen', doc: meta.id, via: 'web' })
+    return res.redirect(303, `/d/${meta.id}`)
+  }
+  if (req.body.aktion === 'endgueltig' && req.body.confirm === '1') {
+    audit.log(req.person, { tool: 'delete', doc: meta.id, via: 'web', note: meta.title })
+    loeschen.deleteDocFully(meta.id)
+    return res.redirect(303, '/papierkorb')
+  }
+  res.status(400).send(pages.message('Nicht ausgeführt', 'Unbekannte Aktion.'))
+})
+
 // Als Vorlage kopieren (Blaupause)
 app.post('/d/:id/copy', needLogin, form, sameOrigin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
@@ -428,6 +448,7 @@ app.get('/d/:id/thumb.svg', needLogin, (req, res) => {
 })
 app.get('/d/:id', needLogin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
+  if (meta?.trashed && docs.isOwner(req.person, meta)) return res.status(404).send(pages.message('Im Papierkorb', `„${meta.title}“ liegt im Papierkorb. Unter Papierkorb kannst du es wiederherstellen.`))
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const owner = person(meta.owner)
   const editors = (meta.editors || []).map(person).filter(Boolean)
@@ -460,11 +481,11 @@ app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.isOwner(req.person, meta)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das ändern.'))
   if (req.body.title) meta.title = String(req.body.title).slice(0, 200)
-  audit.log(req.person, { tool: req.body.delete ? 'delete' : req.body.title ? 'rename' : 'share', doc: meta.id, via: 'web' })
+  audit.log(req.person, { tool: req.body.delete ? 'papierkorb' : req.body.title ? 'rename' : 'share', doc: meta.id, via: 'web' })
   if (req.body.team) meta.team = req.body.team === '1'
   if (req.body.add) meta.editors = [...new Set([...(meta.editors || []), req.body.add])]
   if (req.body.remove) meta.editors = (meta.editors || []).filter(e => e !== req.body.remove)
-  if (req.body.delete === '1') { loeschen.deleteDocFully(meta.id); return res.redirect('/') }
+  if (req.body.delete === '1') { docs.trashDoc(meta.id, req.person); return res.redirect(303, '/papierkorb?neu=' + encodeURIComponent(meta.id)) }
   save()
   res.redirect(`/d/${meta.id}`)
 })

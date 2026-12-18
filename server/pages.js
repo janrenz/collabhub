@@ -165,6 +165,7 @@ export function home ({ me, docs, seite = 1, von = '', art = '', sortierung = ''
     <div class="tiles" id="tiles">${tiles || `<div class="empty">${emptyArt()}<p class="muted">Noch nichts da. Lege etwas an oder lass einen Agenten etwas anlegen.</p></div>`}</div>
     <p class="muted small" id="nofilter" hidden>Nichts passt zu diesem Filter.</p>
     <nav class="pager" id="pager" aria-label="Seiten">${first?.pager || ''}</nav><p class="muted small pager-status" id="morestatus" role="status"></p>
+    <p class="small trash-link"><a href="/papierkorb">Papierkorb</a></p>
   </section>
   <script>document.getElementById('importfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=document.getElementById('importstatus');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name)},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);st.textContent=j.notes&&j.notes.length?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,j.notes&&j.notes.length?2500:200)}catch(err){st.textContent='Import fehlgeschlagen: '+err.message;st.classList.add('error')}e.target.value=''}</script>
   <script>(()=>{const inp=document.getElementById('q'),hits=document.getElementById('hits'),rest=['.filters','#tiles','#pager','#morestatus'].map(s=>document.querySelector(s));let t=0,seq=0
@@ -272,6 +273,28 @@ const personRow = (me, p, people) => {
   ].filter(Boolean).join(''))
   return `<tr${p.blocked ? ' class="blocked"' : ''}><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="small">${badges}</td><td class="muted small">${p.owned ? `${p.owned} Dok.` : ''}</td><td><div class="row-actions">${actions}</div></td></tr>`
 }
+// Papierkorb: eigene gelöschte Dokumente, wiederherstellbar bis zum endgültigen Löschen
+export function trashPage ({ me, docs, days, neu = '' }) {
+  const DAY = 86400000
+  const left = d => Math.max(0, Math.ceil((d.trashed.at + days * DAY - Date.now()) / DAY))
+  const fresh = docs.find(d => d.id === neu)
+  const rows = docs.map(d => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<tr>
+    <td><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 24)}</span></td>
+    <td><b>${esc(d.title)}</b><div class="muted small">${k[1]} · gelöscht ${when(d.trashed.at)} · noch ${left(d)} ${left(d) === 1 ? 'Tag' : 'Tage'}</div></td>
+    <td><div class="row-actions">
+      <form method="post" action="/papierkorb/${esc(d.id)}"><input type="hidden" name="aktion" value="wiederherstellen"><button class="btn small">Wiederherstellen</button></form>
+      <details class="email-edit"><summary class="btn ghost small danger-text">Endgültig löschen</summary><form method="post" action="/papierkorb/${esc(d.id)}" class="row"><input type="hidden" name="aktion" value="endgueltig"><input type="hidden" name="confirm" value="1"><span class="small">Lässt sich nicht rückgängig machen.</span><button class="btn small danger-text">Ja, „${esc(d.title)}“ endgültig löschen</button></form></details>
+    </div></td></tr>` }).join('')
+  return layout('Papierkorb', `${top(me, '', '/papierkorb')}
+<main>
+  <h1>Papierkorb</h1>
+  ${fresh ? `<p class="trash-note small" role="status">„${esc(fresh.title)}“ liegt jetzt im Papierkorb.</p>` : ''}
+  <p class="muted">Gelöschte Dokumente bleiben hier ${days} Tage und lassen sich wiederherstellen; danach werden sie automatisch endgültig gelöscht. Hier siehst du nur Dokumente, die dir gehören. Solange sie im Papierkorb liegen, kann niemand sie öffnen, auch kein Agent und kein öffentlicher Link.</p>
+  ${docs.length ? `<table class="trash"><tbody>${rows}</tbody></table>` : `<div class="empty">${emptyArt()}<p class="muted">Der Papierkorb ist leer.</p></div>`}
+  <p><a class="btn ghost small" href="/">Zur Übersicht</a></p>
+</main>`)
+}
+
 export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
   return layout('Personen', `${top(me, '', '/personen')}
 <main>

@@ -20,7 +20,7 @@ const rooms = new Map()
 // ---------- Rechte ----------
 export function canAccess (actor, meta) {
   const p = principalOf(actor)
-  if (!p || !meta) return false
+  if (!p || !meta || meta.trashed) return false // Papierkorb: für niemanden mehr erreichbar, nur wiederherstellbar
   return meta.team || meta.owner === p.id || (meta.editors || []).includes(p.id)
 }
 export const isOwner = (actor, meta) => principalOf(actor)?.id === meta.owner
@@ -158,6 +158,27 @@ export function setTheme (id, actor, theme) {
   return n
 }
 export const themeOf = id => normalizeTheme(getRoom(id).theme.toJSON())
+
+// Papierkorb (Soft Delete): Dokument bleibt gespeichert, ist aber unsichtbar und gesperrt,
+// bis die besitzende Person es wiederherstellt oder es nach TRASH_DAYS endgültig gelöscht wird.
+export function trashDoc (id, actor) {
+  const meta = db().docs[id]
+  if (!meta || meta.trashed) return false
+  const room = rooms.get(id)
+  if (room) { clearTimeout(room.saveTimer); persist(room); for (const c of room.conns.keys()) c.close(4404, 'Im Papierkorb'); rooms.delete(id) }
+  meta.trashed = { at: now(), by: principalOf(actor)?.id || '' }
+  save()
+  return true
+}
+export function restoreDoc (id) {
+  const meta = db().docs[id]
+  if (!meta?.trashed) return false
+  delete meta.trashed
+  meta.updated = now()
+  save()
+  return true
+}
+export const listTrash = actor => Object.values(db().docs).filter(m => m.trashed && m.owner === principalOf(actor)?.id).sort((a, b) => b.trashed.at - a.trashed.at)
 
 export function deleteDoc (id) {
   const room = rooms.get(id)
