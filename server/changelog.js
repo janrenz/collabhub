@@ -4,6 +4,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Apps laufen in einer eigenen Sandbox',
+    punkte: [
+      ['besser', 'Apps starten jetzt auf einer eigenen, leeren Sandbox-Seite. Ihre Regeln (kein Netz, keine fremden Bilder, kein Zugriff auf Anmeldung und Speicher des Hubs) kommen fest vom Server und lassen sich aus der App heraus nicht umgehen, auch nicht, wenn jemand die Seite direkt öffnet.'],
+      ['besser', 'Verlässt eine App ihre Seite, merkt CollabHub das zuverlässiger und startet sie neu.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'E-Mail-Adressen ändern',
     punkte: [
       ['neu', 'Auf der Seite Personen ändern Admins die E-Mail-Adresse einer Person, auch die eigene („E-Mail ändern“). Org-Admins können das für Personen ihrer Domain, die neue Adresse muss in derselben Domain bleiben. Jede Änderung steht im Protokoll.']

@@ -1,3 +1,4 @@
+import { cspFor, SANDBOX_FLAGS, LOADER_HTML } from '../shared/sandbox.js'
 import http from 'node:http'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
@@ -32,6 +33,20 @@ app.use(cookieParser())
 app.use('/static/fonts', (req, res, next) => { res.set('Access-Control-Allow-Origin', '*'); next() })
 app.use('/static', express.static(new URL('../dist', import.meta.url).pathname, { maxAge: '1h' }))
 app.get('/healthz', (_, res) => res.json({ ok: true }))
+// Sandbox für Apps: leere Startseite, die App-Code per postMessage bekommt. Die Regeln stehen als HTTP-Kopfzeilen
+// fest (CSP mit „sandbox“: eigener, leerer Ursprung ohne Cookies und Speicher, auch wenn jemand die Seite direkt
+// öffnet), kein Netz, keine fremden Bilder. Nur der Hub selbst darf sie einbetten.
+app.get('/sandbox', (req, res) => {
+  res.set({
+    'Content-Security-Policy': `${cspFor(URL_.replace(/\/$/, '') + '/media/')}; sandbox ${SANDBOX_FLAGS}; frame-ancestors 'self' ${new URL(URL_).origin}`,
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+    'Cache-Control': 'public, max-age=300'
+  }).type('html').send(LOADER_HTML)
+})
+
 // Seiten dürfen nicht in fremde Rahmen (Clickjacking, z. B. auf der OAuth-Zustimmung).
 // Bilder unter /media bleiben einbettbar (MCP App).
 app.use((req, res, next) => {

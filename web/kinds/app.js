@@ -7,6 +7,7 @@ import { EditorState } from '@codemirror/state'
 import { yCollab } from 'y-codemirror.next'
 import { editorTheme } from './text.js'
 import { api, esc, store } from '../core.js'
+import { cspFor, SANDBOX_FLAGS } from '../../shared/sandbox.js'
 
 export const VIEWS = [['code', 'Code'], ['split', 'Beides'], ['run', 'App']]
 export const NARROW_VIEW = 'run'
@@ -14,19 +15,12 @@ export const NARROW_VIEW = 'run'
 export const defaultView = cfg => cfg.isOwner ? 'split' : 'run'
 const READ_ONLY = new Set(READ_TOOLS)
 
-// Kein Datenabfluss: kein fetch/WebSocket, Bilder/Medien nur eingebettet, von den Bibliotheks-CDNs oder
-// hochgeladen (/media dieses Servers). Externe Bilder wären sonst ein Kanal nach außen (new Image().src=…?daten).
-const CDNS = 'https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com'
-const cspFor = media => "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' " + CDNS + '; ' +
-  "style-src 'unsafe-inline' " + CDNS + ' https://fonts.googleapis.com; ' +
-  `img-src data: blob: ${CDNS} ${media}; font-src data: ${CDNS} https://fonts.gstatic.com; media-src data: blob: ${media}; ` +
-  "connect-src 'none'; worker-src blob:; frame-src 'none'; form-action 'none'; base-uri 'none'"
-
 // Wird vor den App-Code gesetzt und läuft als erstes Skript im Dokument. Es baut einen eigenen MessageChannel
 // und gibt dem Host einen Port. Nur über diesen Port spricht der Host mit der App: Navigiert die App weg,
 // hat die neue Seite den Port nicht und bekommt keine Antworten, Daten oder Werkzeuge.
 const BRIDGE = `<script>(()=>{let n=0;const w=new Map(),L=new Set();const ch=new MessageChannel(),port=ch.port1;
 parent.postMessage({wk:1,hello:1},'*',[ch.port2]);
+addEventListener('pagehide',()=>{try{port.postMessage({op:'leaving'})}catch(x){}});
 const call=(op,args)=>new Promise((ok,no)=>{const id=++n;w.set(id,{ok,no});port.postMessage({id,op,args})});
 port.onmessage=e=>{const d=e.data||{};
 if(d.change){for(const f of L)try{f(d.change.key,d.change.value)}catch(x){console.error(x)}return}
@@ -73,7 +67,7 @@ export function mount (ctx) {
   const data = conn.ydoc.getMap('data')
   work.classList.add('split-work', 'app-work')
   work.innerHTML = `<div class="pane editor-pane"></div>
-    <div class="pane run-pane"><div class="gate" id="gate" hidden></div><div class="applog small" id="applog" hidden></div><iframe id="frame" title="App" sandbox="allow-scripts allow-forms allow-modals allow-downloads" allow="clipboard-write *; fullscreen *"></iframe></div>`
+    <div class="pane run-pane"><div class="gate" id="gate" hidden></div><div class="applog small" id="applog" hidden></div><iframe id="frame" title="App" sandbox="${SANDBOX_FLAGS}" allow="clipboard-write *; fullscreen *"></iframe></div>`
   const [edEl, runEl] = work.children
   let frame = runEl.querySelector('#frame')
   const gate = runEl.querySelector('#gate')
@@ -113,10 +107,20 @@ export function mount (ctx) {
   // Jedes Mal ein frisches iframe: WebKit (Safari, Buzz) zeigt sonst manchmal eine leere Seite,
   // wenn srcdoc kurz hintereinander zweimal gesetzt wird. Ein neues iframe hat auch ein neues Fenster,
   // Nachrichten des alten werden dadurch ignoriert.
+  // Im Hub läuft die App auf der Sandbox-Seite (/sandbox, strenge Regeln als HTTP-Kopfzeilen, eigener Ursprung);
+  // eingebettet (MCP App in fremden Oberflächen) als srcdoc, weil die einbettende Seite fremde Rahmen oft sperrt.
+  const loader = cfg.embed ? null : (cfg.sandbox || '/sandbox')
   function load (html) {
     const fresh = frame.cloneNode(false)
-    fresh.srcdoc = html
-    fresh.addEventListener('load', () => { if (fresh === frame && ++loads > 1) navigated() })
+    fresh.removeAttribute('src'); fresh.removeAttribute('srcdoc')
+    if (loader) {
+      let sent = false
+      fresh.src = loader
+      fresh.addEventListener('load', () => { if (fresh === frame && !sent) { sent = true; fresh.contentWindow?.postMessage({ wk: 1, code: html }, '*') } })
+    } else {
+      fresh.srcdoc = html
+      fresh.addEventListener('load', () => { if (fresh === frame && ++loads > 1) navigated() })
+    }
     frame.replaceWith(fresh)
     frame = fresh
   }
@@ -215,6 +219,7 @@ export function mount (ctx) {
         }
         return
       }
+      if (m.op === 'leaving') { if (mine === port) navigated(); return }
       if (m.op === 'log') { showLog(`Fehler in der App: ${String(m.args?.msg || '').slice(0, 500)}`); return }
       const fn = handlers[m.op]
       try {
