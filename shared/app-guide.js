@@ -77,7 +77,7 @@ Eine App ist eine einzige HTML-Datei. Sie läuft abgeschottet (sandbox-iframe), 
 - Kein Netz nach außen: fetch, XMLHttpRequest und WebSocket sind gesperrt. Daten kommen nur über collabhub.*.
 - Bibliotheken nur von cdn.jsdelivr.net, unpkg.com oder cdnjs.cloudflare.com (z. B. Chart.js); Schriften von fonts.googleapis.com. Lieber wenig davon: alles CSS in ein <style>, eigenes JavaScript inline.
 - Bilder als inline-SVG, data:-URI, von den drei Bibliotheks-CDNs oder hochgeladen (/media dieses Servers). Andere Bild-Adressen sind gesperrt (sonst könnten Daten über die Adresse abfließen).
-- localStorage, sessionStorage und Cookies werfen Fehler. Zustand in Variablen oder im gemeinsamen Speicher.
+- localStorage, sessionStorage und Cookies werfen Fehler. Alles, was nach dem Neuladen noch da sein soll (Zähler, Einträge, Stimmen, Einstellungen), gehört in den gemeinsamen Speicher (collabhub.set) oder in collabhub.mine. Variablen und der Seiteninhalt sind beim nächsten Öffnen weg.
 - Erlaubt: Zwischenablage schreiben (navigator.clipboard.writeText), Vollbild (requestFullscreen), Downloads (Blob + <a download>), Web Worker aus blob:-URLs, WebAssembly, Canvas.
 - Gesperrt: neue Fenster, Kamera, Mikrofon, Standort.
 - Nicht navigieren (location=…, Links), keine Formulare absenden: jede Schaltfläche ist <button type="button">. Lädt die App eine andere Seite, wird sie neu gestartet.

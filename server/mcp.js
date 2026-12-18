@@ -119,6 +119,13 @@ function view () {
 }
 
 // Nur lesende Werkzeuge: Clients dürfen sie ohne Rückfrage erlauben, sie landen nicht im Protokoll
+// Apps ohne collabhub-Speicher verlieren ihren Zustand beim Neuladen (Zähler, Listen …). Hinweis an den Agenten.
+export function appStateHint (html) {
+  const code = String(html || '')
+  const interactive = /<script\b|\son(click|input|change|submit)\s*=/i.test(code)
+  if (!interactive || /collabhub\.(get|set|mine|entries|keys)|werkzeuge\.(get|set)/.test(code)) return ''
+  return 'Achtung: Die App speichert nichts. Variablen und der Seiteninhalt gehen beim Neuladen verloren. Zustand, der bleiben soll (Zähler, Einträge, Stimmen), mit await collabhub.set(key, value) speichern, beim Start mit await collabhub.get(key) laden und mit collabhub.onChange live halten. Siehe app_guide.'
+}
 const READ = new Set(['whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide'])
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
@@ -198,7 +205,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     markdown: z.string().optional().describe('text: Anfangsinhalt'),
     cells: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('sheet: {"A1":"Name","B1":"=SUMME(B2:B9)"}'),
     slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(['bar', 'line', 'pie']).optional() })).optional().describe('slides: Folien'),
-    html: z.string().optional().describe('app: vollständige HTML-Datei'),
+    html: z.string().optional().describe('app: vollständige HTML-Datei. Zustand, der bleiben soll, mit collabhub.get/set speichern, nicht nur in Variablen.'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
   }, async ({ kind, title, markdown, cells, slides, html, fuer_alle }) => {
     let initial = ''
@@ -209,7 +216,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (kind === 'slides') initial = JSON.stringify(initial.map(({ id, ...s }) => s))
     const meta = docs.createDoc(actor, title, initial, kind)
     if (fuer_alle) { meta.team = true; save() }
-    return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind] }, null, 2))
+    return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], ...(kind === 'app' && appStateHint(initial) ? { achtung: appStateHint(initial) } : {}) }, null, 2))
   }, withUi)
 
   tool('open', 'Zeigt ein Werkzeug live im Chat an (MCP App), damit Menschen zusehen und mitarbeiten können. Gibt auch den Link zurück.', { id: z.string() }, async ({ id }) => {
@@ -237,7 +244,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     need(id, ['text', 'app'])
     const room = docs.getRoom(id)
     await docs.agentWrite(id, actor, 0, room.text.length, c)
-    return ok('Ersetzt.')
+    const hint = docs.kindOf(docs.getMeta(id)) === 'app' ? appStateHint(c) : ''
+    return ok(hint ? `Ersetzt. ${hint}` : 'Ersetzt.')
   })
 
   tool('edit', 'Ersetzt in einem Text oder App-Code eine Stelle, die genau einmal vorkommt.', {
