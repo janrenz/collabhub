@@ -9,7 +9,7 @@
     "start": "node server/index.js",
     "dev": "node build.mjs && DATA_DIR=./.data PUBLIC_URL=http://localhost:3000 node server/index.js",
     "pretest": "node build.mjs",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.mjs",
     "e2e": "node build.mjs && playwright test"
   },
   "dependencies": {
