@@ -82,3 +82,17 @@ test('Admins löschen Personen erst nach dem Sperren', async () => {
   const proto = await (await admin.req('/protokoll')).text()
   assert.match(proto, /person_loeschen/)
 })
+
+test('Login-Link für mich selbst: ein Klick, QR-Code, kurz gültig, nur einmal', async () => {
+  const dana = await invite('Dana Gerät', 'dana@schule.example')
+  const html = await (await dana.form('/login/link/selbst', {})).text()
+  const m = /data-copy="(http:\/\/localhost:\d+\/login\/link\?t=[^"]+)"/.exec(html)
+  assert.ok(m, 'Link fehlt')
+  assert.match(html, /<svg[^>]*viewBox/)
+  assert.match(html, /15 Minuten/)
+  const link = m[1].replace(/&amp;/g, '&')
+  const zweite = await session(srv, link)
+  assert.equal((await zweite.req('/agenten')).status, 200, 'Anmeldung auf dem zweiten Gerät')
+  await assert.rejects(session(srv, link), /Keine Sitzung/, 'nur einmal')
+  assert.equal((await fetch(srv.base + '/login/link/selbst', { method: 'POST', redirect: 'manual', headers: { origin: srv.base } })).status, 302, 'nur angemeldet')
+})

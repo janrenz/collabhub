@@ -4,6 +4,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Besser: Auf einem anderen Gerät anmelden',
+    medien: [{ hell: 'geraet-light.webp', dunkel: 'geraet-dark.webp', alt: 'Karte „Auf einem anderen Gerät anmelden“ mit dem Login-Link zum Kopieren und einem QR-Code daneben.' }],
+    punkte: [
+      ['besser', 'Unter Agenten und Geräte erzeugt ein Klick einen Login-Link nur für dich, ohne Name und E-Mail einzutippen: als QR-Code für Handy und Tablet und zum Kopieren für andere Rechner.'],
+      ['besser', 'Der Link gilt 15 Minuten und nur einmal; danach bleibst du auf dem neuen Gerät 30 Tage angemeldet. Das geht für alle, nicht nur für Admins.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Neu: Sicherheit und Löschung',
     medien: [{ hell: 'sicherheit-light.webp', dunkel: 'sicherheit-dark.webp', alt: 'Die Seite „Sicherheit und Löschung“ mit einer Kurzfassung zu Anmeldung, Agenten, Apps, Druckdienst und automatischen Sicherheits-Updates.' }],
     punkte: [

@@ -1,7 +1,8 @@
 // Serverseitige Seiten. Alles, was von Nutzer:innen kommt, wird escaped.
 import fs from 'node:fs'
 import crypto from 'node:crypto'
-import { PUBLIC_URL } from './auth.js'
+import { PUBLIC_URL, SELF_LINK_MINUTES } from './auth.js'
+import qrcode from 'qrcode-generator'
 import { CHANGELOG } from './changelog.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
@@ -16,6 +17,12 @@ const json = o => JSON.stringify(o).replace(/</g, '\\u003c')
 const when = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Berlin' })
 const initials = n => esc(String(n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase())
 const avatar = (p, extra = '') => `<span class="av${p.kind === 'agent' ? ' agent' : ''}" style="--c:${esc(p.color || '#64748b')}" title="${esc(p.name)}${p.kind === 'agent' ? ' (Agent)' : ''}"${extra}>${p.kind === 'agent' ? '✦' : initials(p.name)}</span>`
+
+// QR-Code als SVG (ohne Skript), dunkle Module auf weiß, damit Kameras ihn auch im Dunkelmodus lesen
+const qrSvg = text => {
+  const qr = qrcode(0, 'M'); qr.addData(text); qr.make()
+  return qr.createSvgTag({ cellSize: 4, margin: 3, scalable: true, alt: { text: 'QR-Code mit dem Login-Link' } })
+}
 
 export const FEEDBACK_URL = 'https://github.com/janrenz/collabhub/issues/new'
 // Rechtliches liegt nicht im Code: jede Instanz pflegt ihre eigenen Links (IMPRESSUM_URL, DATENSCHUTZ_URL).
@@ -184,12 +191,24 @@ document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');i
 }
 
 // Unterseiten der Hauptnavigation (#8)
-export function agentsPage ({ me, grants, newKey, kontoError }) {
+export function agentsPage ({ me, grants, newKey, kontoError, selfLink }) {
   const mcpUrl = `${PUBLIC_URL}/mcp`
   return layout('Agenten', `${top(me, '', '/agenten')}
 <main>
+  <h1>Agenten und Geräte</h1>
+  <section id="geraet" class="card device-card">
+    <div class="device-text">
+      <h2>Auf einem anderen Gerät anmelden</h2>
+      ${selfLink ? `<p class="small">Scanne den Code mit Handy oder Tablet oder öffne den Link auf dem anderen Rechner. Er gilt ${SELF_LINK_MINUTES} Minuten und nur einmal; danach bleibst du dort 30 Tage angemeldet.</p>
+      ${copyRow(selfLink)}
+      <form method="post" action="/login/link/selbst#geraet"><button class="btn ghost small">Neuen Link erzeugen</button></form>`
+    : `<p class="muted small">Ein Klick erzeugt einen Login-Link nur für dich, als QR-Code und zum Kopieren. Er gilt ${SELF_LINK_MINUTES} Minuten und nur einmal.</p>
+      <form method="post" action="/login/link/selbst#geraet"><button class="btn primary">Login-Link für mich erzeugen</button></form>`}
+    </div>
+    ${selfLink ? `<figure class="device-qr">${qrSvg(selfLink)}<figcaption class="muted small">QR-Code: Login-Link für ${esc(me.name)}</figcaption></figure>` : ''}
+  </section>
   <section id="verbinden">
-    <h1>Agenten verbinden</h1>
+    <h2>Agenten verbinden</h2>
     <div class="cols">
       <div class="card">
         <div class="card-art">${plugArt()}</div><h3>Claude, Nod und andere MCP-Programme</h3>
@@ -262,6 +281,7 @@ export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
     ${error ? `<p class="warn">${esc(error)}</p>` : ''}
     ${newLink ? `<div class="notice" id="neuer-link">Einmaliger Login-Link für <b>${esc(newLink.name)}</b> (7 Tage gültig):${copyRow(newLink.link)}</div>` : ''}
     <table class="people"><tbody>${people.map(p => personRow(me, p, people)).join('')}</tbody></table>
+    <div class="row small">Link für dich selbst, etwa für ein anderes Gerät? <form class="inline-form" method="post" action="/login/link/selbst#geraet"><button class="btn ghost small">Login-Link für mich (mit QR-Code)</button></form></div>
     <form class="inline" method="post" action="/people#neuer-link"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="${me.admin ? 'E-Mail' : `name@${esc(domain)}`}" required><button class="btn">Login-Link erzeugen</button></form>
     <p class="muted small">Gesperrte Personen können sich nicht mehr anmelden; ihre Agenten und Schlüssel verlieren sofort alle Rechte. Entsperren stellt alles wieder her.${me.admin ? ' Org-Admins verwalten die Personen ihrer E-Mail-Domain, aber keine Admins.' : ''}</p>
     <p class="muted small">${ms ? 'Microsoft-Anmeldung ist aktiv.' : 'Microsoft-Anmeldung ist noch nicht eingerichtet (Entra-App fehlt). Bis dahin: Login-Links.'}</p>

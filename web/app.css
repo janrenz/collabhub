@@ -770,3 +770,14 @@ main a.los-agent, main a.los-agent * { text-decoration: none; }
 main a.los-agent:hover b { text-decoration: underline; }
 @media (max-width: 600px) { .los-skip { margin-top: 0; } }
 main.narrow.los { max-width: 880px; padding-top: 28px; }
+
+/* Login-Link für mich selbst (Agenten und Geräte) */
+.device-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; margin: 16px 0 28px; }
+.device-card .device-text { min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.device-card .device-text > * { margin: 0; }
+.device-card .device-text .copy-row, .device-card .device-text > div { align-self: stretch; }
+@media (max-width: 640px) { .device-card { grid-template-columns: minmax(0, 1fr); } .device-qr { justify-self: center; } }
+.device-card h2 { margin-top: 0; }
+.device-qr { margin: 0; text-align: center; }
+.device-qr svg { width: 180px; height: 180px; display: block; border-radius: 8px; }
+.inline-form { display: inline; }

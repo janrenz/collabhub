@@ -29,10 +29,11 @@ export function endSession (req, res) {
   res.clearCookie(COOKIE, { path: '/' })
 }
 
-// ---------- Login-Links (einmalig, 7 Tage) ----------
-export function createLoginLink (personId) {
+// ---------- Login-Links (einmalig; Einladungen 7 Tage, für sich selbst kürzer) ----------
+export const SELF_LINK_MINUTES = 15
+export function createLoginLink (personId, ttl = 7 * DAY) {
   const s = secret('ll_')
-  db().loginLinks[hash(s)] = { personId, expires: now() + 7 * DAY }
+  db().loginLinks[hash(s)] = { personId, expires: now() + ttl }
   save()
   return `${PUBLIC_URL}/login/link?t=${s}`
 }

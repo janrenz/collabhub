@@ -682,6 +682,13 @@ app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
   res.redirect(303, '/personen')
 })
 
+// Login-Link für mich selbst (anderes Gerät): ein Klick, kurz gültig, einmalig, mit QR-Code
+app.post('/login/link/selbst', needLogin, sameOrigin, (req, res) => {
+  const link = auth.createLoginLink(req.person.id, auth.SELF_LINK_MINUTES * 60 * 1000)
+  audit.log(req.person, { tool: 'login_link_selbst', via: 'web' })
+  renderAgents(req, res, { selfLink: link })
+})
+
 // Eigenes Konto löschen (Löschkonzept): eigene Dokumente, Agenten, Zugänge und App-Daten gehen mit
 app.post('/konto/loeschen', needLogin, form, sameOrigin, (req, res) => {
   const me = req.person
