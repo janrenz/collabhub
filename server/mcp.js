@@ -12,7 +12,7 @@ import { parseRange as parseBox } from '../shared/analysis.js'
 import * as sheetio from './sheetio.js'
 import * as slidesio from './slidesio.js'
 import { saveMedia } from './media.js'
-import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS } from '../shared/analysis.js'
+import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells } from '../shared/analysis.js'
 import { APP_BASE, APP_GUIDE } from '../shared/app-guide.js'
 import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS } from '../shared/theme.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
@@ -58,6 +58,7 @@ function findSection (md, heading) {
 export function viewsView (cells, views, vals = computeAll(cells)) {
   return views.map(v => v.kind === 'pivot'
     ? { ...v, ergebnis: pivotText(pivotTable(vals, v)) }
+    : v.kind === 'scale' ? { ...v, eingefaerbt: scaleCells(vals, v).size }
     : { ...v, daten: (d => d.error || d.series.map(s => `${s.name}: ${s.values.map((x, i) => `${d.labels[i]}=${x ?? '–'}`).join(', ')}`).join('\n'))(chartData(vals, v)) })
 }
 // Tabelle als Text für Agenten. Grenzen aus den berechneten Werten, damit übergelaufene
@@ -204,7 +205,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     title: z.string(),
     markdown: z.string().optional().describe('text: Anfangsinhalt'),
     cells: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('sheet: {"A1":"Name","B1":"=SUMME(B2:B9)"}'),
-    slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(['bar', 'line', 'pie']).optional() })).optional().describe('slides: Folien'),
+    slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(Object.keys(CHART_TYPES)).optional() })).optional().describe('slides: Folien'),
     html: z.string().optional().describe('app: vollständige HTML-Datei. Zustand, der bleiben soll, mit collabhub.get/set speichern, nicht nur in Variablen.'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
   }, async ({ kind, title, markdown, cells, slides, html, fuer_alle }) => {
@@ -344,14 +345,15 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok(sheetView(room.cells.toJSON()).tabelle)
   })
 
-  tool('sheet_view', 'Tabelle: Diagramm oder Pivot-Auswertung anlegen, ändern oder entfernen. Beide rechnen live aus einem Bereich mit Kopfzeile und erscheinen neben der Tabelle. Diagramm: erste Spalte = Beschriftungen, weitere Spalten = Zahlenreihen. Pivot: gruppiert nach rows (und optional columns) und fasst values zusammen (ohne values: Anzahl). Felder sind die Überschriften der Kopfzeile. Gibt alle Auswertungen mit Ergebnis zurück.', {
+  tool('sheet_view', 'Tabelle: Diagramm, Pivot-Auswertung oder Farbskala anlegen, ändern oder entfernen. Farbskala (kind scale) färbt die Zahlen im Bereich nach Wert ein (scheme). Beide rechnen live aus einem Bereich mit Kopfzeile und erscheinen neben der Tabelle. Diagramm: erste Spalte = Beschriftungen, weitere Spalten = Zahlenreihen. Pivot: gruppiert nach rows (und optional columns) und fasst values zusammen (ohne values: Anzahl). Felder sind die Überschriften der Kopfzeile. Gibt alle Auswertungen mit Ergebnis zurück.', {
     id: z.string(),
     view_id: z.string().optional().describe('ändern/entfernen: ID einer bestehenden Auswertung'),
     remove: z.boolean().optional(),
-    kind: z.enum(['chart', 'pivot']).optional().describe('beim Anlegen nötig'),
+    kind: z.enum(['chart', 'pivot', 'scale']).optional().describe('beim Anlegen nötig'),
+    scheme: z.enum(Object.keys(SCALES)).optional().describe('Farbskala: gruen (Weiß→Grün), rotgruen (Rot→Gelb→Grün, hoch = gut), gruenrot (hoch = schlecht), blau'),
     range: z.string().optional().describe('z. B. A1:C13, mit Kopfzeile'),
     title: z.string().optional(),
-    type: z.enum(Object.keys(CHART_TYPES)).optional().describe('Diagramm: bar (Balken), line (Linie), pie (Torte, nutzt die erste Reihe)'),
+    type: z.enum(Object.keys(CHART_TYPES)).optional().describe('Diagramm: bar (Balken), stacked (gestapelte Balken), line (Linie), area (Fläche), pie (Torte) und doughnut (Ring) nutzen die erste Reihe, scatter (Streudiagramm, erste Spalte = x-Zahlen), kpi (Kennzahl: letzter Wert der ersten Reihe mit Veränderung)'),
     rows: z.string().optional().describe('Pivot: Überschrift der Spalte, nach der gruppiert wird'),
     columns: z.string().optional().describe('Pivot: optionale zweite Gruppierung als Spalten'),
     values: z.string().optional().describe('Pivot: Überschrift der Spalte mit den Zahlen'),
@@ -423,7 +425,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   const slide = z.object({
     layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(),
     body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(),
-    chart: z.enum(['bar', 'line', 'pie']).optional().describe('Diagrammart bei layout chart: bar = Säulen, line = Linie, pie = Torte'),
+    chart: z.enum(Object.keys(CHART_TYPES)).optional().describe('Diagrammart bei layout chart: bar = Säulen, stacked = gestapelte Säulen, line = Linie, area = Fläche, pie = Torte, doughnut = Ring, scatter = Streudiagramm (erste Spalte = x-Zahlen), kpi = Kennzahl (letzter Wert der ersten Reihe groß, mit Veränderung zum vorletzten)'),
     from_sheet: z.object({ doc: z.string(), range: z.string() }).optional().describe('Bei table/chart: body aus einem Bereich einer CollabHub-Tabelle füllen, z. B. {"doc":"<id>","range":"A1:C6"} (erste Zeile = Kopf/Reihennamen)')
   })
   // from_sheet: Werte jetzt lesen und als Markdown-Tabelle in body schreiben (Quelle bleibt in source)

@@ -7,7 +7,8 @@ import { deckToPptx } from './vendor/cf-pptx.js'
 import { localMedia } from './media.js'
 import { normalizeTheme, themeFromOoxml, FONTS } from '../shared/theme.js'
 import { parseTable, parseItems, parseSeries, mix } from '../shared/slidedata.js'
-import { withCharts, CHART_MARK } from './pptxchart.js'
+import { withCharts, CHART_MARK, PPTX_CHARTS } from './pptxchart.js'
+import { kpiOf } from '../shared/analysis.js'
 
 const W = 1200; const H = 675; const M = 80
 
@@ -70,6 +71,16 @@ async function slideBlocks (s, th) {
     // Platzhalter, den withCharts durch ein echtes PowerPoint-Diagramm ersetzt
     case 'chart': {
       const data = parseSeries(s.body)
+      // Kennzahl: als Text (große Zahl, Veränderung), kein PowerPoint-Diagramm
+      const k = s.chart === 'kpi' && !data.error ? kpiOf(data) : null
+      if (k) {
+        const fmt = v => v.toLocaleString('de-DE', { maximumFractionDigits: 2 })
+        const d = k.delta == null ? '' : `${k.delta > 0 ? '▲ +' : k.delta < 0 ? '▼ ' : '● '}${fmt(k.delta)}${k.pct != null && Number.isFinite(k.pct) ? ` (${k.pct > 0 ? '+' : ''}${fmt(Math.round(k.pct * 10) / 10)} %)` : ''} ggü. ${k.beforeLabel}`
+        return [bar, ...title(56, 40),
+          { type: 'text', x: M, y: 190, w: W - 2 * M, props: { text: `${k.name} · ${k.label}`, fontSize: 22, color: th.fg, fontFamily: ff, align: 'center' } },
+          { type: 'text', x: M, y: 250, w: W - 2 * M, props: { text: fmt(k.value), fontSize: 120, weight: 700, color: th.accent, fontFamily: ff, align: 'center' } },
+          ...(d ? [{ type: 'text', x: M, y: 450, w: W - 2 * M, props: { text: d, fontSize: 24, color: k.delta > 0 ? '#2a9d78' : k.delta < 0 ? '#e5484d' : th.fg, fontFamily: ff, align: 'center' } }] : [])]
+      }
       return [bar, ...title(56, 40), data.error ? { type: 'box', x: M, y: 150, w: W - 2 * M, h: 450, props: { title: 'Diagramm', body: data.error } } : { type: 'shape', x: M, y: 150, w: W - 2 * M, h: 460, props: { kind: 'rect', fill: CHART_MARK } }]
     }
     case 'cards': return [bar, ...title(56, 40), ...cardBlocks(s.body, th)]
@@ -159,7 +170,7 @@ export async function toPptx (slides, theme = {}) {
   const bg = { title: th.titleBg, section: th.sectionBg }
   const deck = { slides: await Promise.all(list.map(async (s, i) => ({ background: { color: bg[s.layout] || th.bg, inset: false }, blocks: [...await slideBlocks(s, th), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length)] }))) }
   let buf = Buffer.from(await new Response(deckToPptx(deck)).arrayBuffer())
-  const charts = list.map((s, i) => s.layout === 'chart' ? { slide: i, data: parseSeries(s.body), type: ['bar', 'line', 'pie'].includes(s.chart) ? s.chart : 'bar' } : null).filter(c => c && !c.data.error)
+  const charts = list.map((s, i) => s.layout === 'chart' && s.chart !== 'kpi' ? { slide: i, data: parseSeries(s.body), type: PPTX_CHARTS.includes(s.chart) ? s.chart : 'bar' } : null).filter(c => c && !c.data.error)
   buf = withCharts(buf, charts, th)
   buf = withTheme(buf, th)
   if (list.some(s => String(s.notes || '').trim())) buf = withNotes(buf, list.map(s => plain(s.notes || '')))

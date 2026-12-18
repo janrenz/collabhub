@@ -495,3 +495,13 @@ table.people tr.blocked td:first-child { opacity: .6; }
 .row-actions form { margin: 0; }
 .row-actions select { padding: 4px 8px; width: auto; max-width: 160px; }
 @media (prefers-color-scheme: dark) { .warn { background: #3a2f10; color: #f5d98a; border-color: #6b5520; } }
+/* Weitere Diagramme (#3) */
+.chart .area { fill-opacity: .22; stroke: none !important; }
+.chart .dot { fill-opacity: .8; }
+.chart .kpi-v { font-size: 64px; font-weight: 600; fill: currentColor; }
+.chart .kpi-l { font-size: 14px; fill: var(--muted); }
+.chart .kpi-r { font-size: 22px; font-weight: 600; fill: currentColor; }
+.chart .kpi-d { font-size: 14px; fill: var(--muted); } .chart .kpi-d.up { fill: #2a9d78; } .chart .kpi-d.down { fill: #e5484d; }
+.grid td.tinted { background-image: linear-gradient(var(--tint), var(--tint)); }
+.scale-legend { display: flex; align-items: center; gap: 8px; }
+.scale-bar { flex: 1; height: 12px; border-radius: 6px; border: 1px solid var(--border); }

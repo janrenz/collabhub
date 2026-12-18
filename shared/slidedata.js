@@ -113,6 +113,12 @@ export function slideChartSvg (body, type, theme, W = 680, H = 290) {
     const si = c.find(k => /^s\d$/.test(k)); const col = si ? cols[Number(si.slice(1)) % cols.length] : null
     let a = ''
     if (c.includes('line') && col) a = `fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`
+    else if (c.includes('area') && col) a = `fill="${col}" fill-opacity="0.22"`
+    else if (c.includes('dot') && col) a = `fill="${col}" fill-opacity="0.85"`
+    else if (c.includes('kpi-v')) a = `fill="${theme.fg}" font-size="64" font-weight="600"`
+    else if (c.includes('kpi-r')) a = `fill="${theme.fg}" font-size="22" font-weight="600"`
+    else if (c.includes('kpi-l')) a = `fill="${muted}" font-size="14"`
+    else if (c.includes('kpi-d')) a = `fill="${c.includes('up') ? '#2a9d78' : c.includes('down') ? '#e5484d' : muted}" font-size="14"`
     else if (c.includes('slice') && col) a = `fill="${col}" stroke="${theme.bg}" stroke-width="2"`
     else if (col) a = `fill="${col}"`
     else if (c.includes('grid')) a = `stroke="${c.includes('zero') ? zero : grid}" stroke-width="1"`

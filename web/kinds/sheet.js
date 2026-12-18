@@ -4,8 +4,9 @@ import { esc } from '../core.js'
 import * as Y from 'yjs'
 import { shiftCells, shiftRangeText, sortRange } from '../../shared/sheetops.js'
 import { hiddenRows, distinctValues, isActive, cellText } from '../../shared/sheetfilter.js'
-import { parseRange, rangeText, guessRange, fields, chartData, chartSvg, pivotTable, pivotHtml, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS } from '../../shared/analysis.js'
+import { parseRange, rangeText, guessRange, fields, chartData, chartSvg, pivotTable, pivotHtml, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells, scaleLegend } from '../../shared/analysis.js'
 
+const CHART_NAMES = { bar: 'Balkendiagramm', stacked: 'Gestapelte Balken', line: 'Liniendiagramm', area: 'Flächendiagramm', pie: 'Tortendiagramm', doughnut: 'Ringdiagramm', scatter: 'Streudiagramm', kpi: 'Kennzahl' }
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
 const MOD = mac ? '⌘' : 'Strg+'
 const SHIFT = mac ? '⇧' : 'Umschalt+'
@@ -33,7 +34,7 @@ export function mount (ctx) {
     const cfg = ctx.cfg || {}
     const base = cfg.embed ? (cfg.base || '') : ''
     const id = encodeURIComponent(cfg.docId || '')
-    ctx.tools.innerHTML = `<a class="btn small" href="${base}/d/${id}/export.xlsx" target="_blank" rel="noopener" title="Als Excel-Datei herunterladen (mit Formeln)">↓ xlsx</a><a class="btn small" href="${base}/d/${id}/export.csv" target="_blank" rel="noopener" title="Berechnete Werte als CSV herunterladen">↓ csv</a><button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen (${MOD}${SHIFT}Z)" aria-label="Wiederholen" disabled>↷</button><button type="button" class="btn small" id="filterbtn" aria-pressed="false" title="Spaltenfilter für die Tabelle um die markierte Zelle (nur in deiner Ansicht)">Filter</button><details class="dropdown" id="structmenu"><summary class="btn small" title="Zeilen, Spalten, Sortieren">Zeilen &amp; Spalten ▾</summary><div class="dropdown-menu">${STRUCT_MENU}</div></details><button type="button" class="btn small" id="addchart" title="Diagramm aus dem markierten Bereich">+ Diagramm</button><button type="button" class="btn small" id="addpivot" title="Pivot-Tabelle aus dem markierten Bereich">+ Pivot</button>`
+    ctx.tools.innerHTML = `<a class="btn small" href="${base}/d/${id}/export.xlsx" target="_blank" rel="noopener" title="Als Excel-Datei herunterladen (mit Formeln)">↓ xlsx</a><a class="btn small" href="${base}/d/${id}/export.csv" target="_blank" rel="noopener" title="Berechnete Werte als CSV herunterladen">↓ csv</a><button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen (${MOD}${SHIFT}Z)" aria-label="Wiederholen" disabled>↷</button><button type="button" class="btn small" id="filterbtn" aria-pressed="false" title="Spaltenfilter für die Tabelle um die markierte Zelle (nur in deiner Ansicht)">Filter</button><details class="dropdown" id="structmenu"><summary class="btn small" title="Zeilen, Spalten, Sortieren">Zeilen &amp; Spalten ▾</summary><div class="dropdown-menu">${STRUCT_MENU}</div></details><button type="button" class="btn small" id="addchart" title="Diagramm aus dem markierten Bereich">+ Diagramm</button><button type="button" class="btn small" id="addpivot" title="Pivot-Tabelle aus dem markierten Bereich">+ Pivot</button><button type="button" class="btn small" id="addscale" title="Zahlen im markierten Bereich nach Wert einfärben">+ Farbskala</button>`
   }
   let sel = [0, 0]
   let anchor = null // Bereichsauswahl: Startzelle, sel ist das andere Ende
@@ -64,6 +65,9 @@ export function mount (ctx) {
     for (const [anchor, rng] of Object.entries(spills(vals))) { const [a, z] = rng.split(':').map(parseRef); for (let rr = a[1]; rr <= z[1]; rr++) for (let cc = a[0]; cc <= z[0]; cc++) if (rr !== a[1] || cc !== a[0]) spilledFrom.set(ref(cc, rr), anchor) }
     spillOf = spilledFrom
     hidden = hiddenRows(vals, filter)
+    // Farbskalen (#3): spätere Skala gewinnt bei Überschneidung
+    const tint = new Map()
+    for (const v of views.toArray()) if (v.kind === 'scale') for (const [k, c] of scaleCells(vals, v)) tint.set(k, c.bg)
     const [nc, nr] = size()
     const b = box()
     const focusMap = new Map()
@@ -80,7 +84,8 @@ export function mount (ctx) {
         const p = focusMap.get(k)
         const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', sel[0] === c && sel[1] === r ? 'sel' : '', inBox(b, c, r) ? 'inrange' : '', p ? 'peer' : '', String(raw[k] ?? '').startsWith('=') ? 'fx' : '', spilledFrom.has(k) ? 'spill' : ''].filter(Boolean).join(' ')
         const fb = filter && r === filter.hr && c >= filter.c1 && c <= filter.c2 ? `<button type="button" class="fbtn${isActive({ cols: { [c]: filter.cols[c] } }) ? ' on' : ''}" data-fc="${c}" aria-label="Filter für Spalte ${colName(c)}" title="Filtern und sortieren"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ''
-        html += `<td data-k="${k}" class="${cls}${fb ? ' has-f' : ''}"${p ? ` style="--c:${esc(p.color)}" data-who="${esc(p.name)}"` : ''}>${esc(v === undefined ? '' : display(v))}${fb}</td>`
+        const st = [p ? `--c:${esc(p.color)}` : '', tint.has(k) ? `--tint:${tint.get(k)}` : ''].filter(Boolean).join(';')
+        html += `<td data-k="${k}" class="${cls}${fb ? ' has-f' : ''}${tint.has(k) ? ' tinted' : ''}"${st ? ` style="${st}"` : ''}${p ? ` data-who="${esc(p.name)}"` : ''}>${esc(v === undefined ? '' : display(v))}${fb}</td>`
       }
       html += '</tr>'
     }
@@ -366,6 +371,7 @@ export function mount (ctx) {
   }
   const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`
   function preview (v, vals) {
+    if (v.kind === 'scale') return scaleLegend(vals, v)
     return v.kind === 'chart' ? `<div class="chart-box">${chartSvg(chartData(vals, v), v.type)}</div>` : `<div class="pivot-box">${pivotHtml(pivotTable(vals, v))}</div>`
   }
   function formHtml (vals) {
@@ -379,10 +385,10 @@ export function mount (ctx) {
     }
     const fieldSel = (name, label, cur, none) => `<label>${label}<select data-f="${name}">${none ? opt('', none, cur) : ''}${names.map(n => opt(n, n, cur)).join('')}</select></label>`
     return `<form class="view-card editing" id="viewform">
-      <div class="view-head"><b>${f.id ? 'Bearbeiten' : f.kind === 'chart' ? 'Neues Diagramm' : 'Neue Pivot-Tabelle'}</b></div>
-      <label>Titel<input data-f="title" value="${esc(f.title)}" placeholder="${f.kind === 'chart' ? 'z. B. Umsatz je Monat' : 'z. B. Kosten je Team'}"></label>
-      <label>Bereich mit Kopfzeile<span class="row"><input data-f="range" value="${esc(f.range)}" placeholder="A1:C10" spellcheck="false" style="flex:1"><button type="button" class="btn small" id="userange" title="Markierten Bereich übernehmen">Auswahl</button></span></label>
-      ${f.kind === 'chart'
+      <div class="view-head"><b>${f.id ? 'Bearbeiten' : { chart: 'Neues Diagramm', scale: 'Neue Farbskala' }[f.kind] || 'Neue Pivot-Tabelle'}</b></div>
+      <label>Titel<input data-f="title" value="${esc(f.title)}" placeholder="${{ chart: 'z. B. Umsatz je Monat', scale: 'z. B. Noten' }[f.kind] || 'z. B. Kosten je Team'}"></label>
+      <label>${f.kind === 'scale' ? 'Bereich' : 'Bereich mit Kopfzeile'}<span class="row"><input data-f="range" value="${esc(f.range)}" placeholder="A1:C10" spellcheck="false" style="flex:1"><button type="button" class="btn small" id="userange" title="Markierten Bereich übernehmen">Auswahl</button></span></label>
+      ${f.kind === 'scale' ? `<label>Farben<select data-f="scheme">${Object.entries(SCALES).map(([k, l]) => opt(k, l, f.scheme)).join('')}</select></label>` : f.kind === 'chart'
         ? `<label>Art<select data-f="type">${Object.entries(CHART_TYPES).map(([k, l]) => opt(k, l, f.type)).join('')}</select></label>`
         : `${fieldSel('rows', 'Zeilen', f.rows)}${fieldSel('columns', 'Spalten (optional)', f.columns, '– keine –')}${fieldSel('values', 'Werte', f.values, '– nur zählen –')}
            <label>Berechnung<select data-f="aggregate"${f.values ? '' : ' disabled'}>${Object.entries(AGGREGATES).filter(([k]) => f.values || k === 'count').map(([k, l]) => opt(k, l, f.values ? f.aggregate : 'count')).join('')}</select></label>`}
@@ -398,13 +404,13 @@ export function mount (ctx) {
     const vals = computeAll(cells.toJSON())
     const keepFocus = form && document.activeElement?.closest?.('#viewform') ? document.activeElement.dataset.f : null
     viewsEl.innerHTML = (form && !form.id ? formHtml(vals) : '') + list.map(v => form?.id === v.id ? formHtml(vals) : `<section class="view-card" data-id="${esc(v.id)}">
-      <div class="view-head"><b>${esc(v.title || (v.kind === 'chart' ? CHART_TYPES[v.type] + 'diagramm' : 'Pivot ' + v.rows))}</b><span class="muted small">${esc(v.range)}</span><span class="spacer"></span>
+      <div class="view-head"><b>${esc(v.title || (v.kind === 'chart' ? CHART_NAMES[v.type] || CHART_TYPES[v.type] : v.kind === 'scale' ? 'Farbskala' : 'Pivot ' + v.rows))}</b><span class="muted small">${esc(v.range)}</span><span class="spacer"></span>
       <button type="button" class="btn ghost small" data-act="edit" title="Bearbeiten">✎</button><button type="button" class="btn ghost small" data-act="del" title="Entfernen">✕</button></div>
       ${preview(v, vals)}</section>`).join('')
     if (keepFocus) { const el = viewsEl.querySelector(`[data-f="${keepFocus}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length) } }
   }
   function openForm (kind, v) {
-    form = v ? { ...v } : { kind, title: '', range: selRange(), type: 'bar', rows: '', columns: '', values: '', aggregate: 'sum' }
+    form = v ? { ...v } : { kind, title: '', range: selRange(), type: 'bar', scheme: 'gruen', rows: '', columns: '', values: '', aggregate: 'sum' }
     if (!v && kind === 'pivot') {
       const range = parseRange(form.range)
       if (range) { const vals = computeAll(cells.toJSON()); const fs = fields(vals, range); form.rows = fs[0]?.name || ''; const numeric = fs.find((f, i) => i > 0 && typeof vals[ref(f.column, range.r1 + 1)] === 'number'); form.values = numeric?.name || '' }
@@ -414,6 +420,7 @@ export function mount (ctx) {
   }
   ctx.tools.querySelector('#addchart').onclick = () => openForm('chart')
   ctx.tools.querySelector('#addpivot').onclick = () => openForm('pivot')
+  ctx.tools.querySelector('#addscale').onclick = () => openForm('scale')
   viewsEl.addEventListener('input', e => {
     const f = e.target.dataset.f; if (!form || !f) return
     form[f] = e.target.value
@@ -441,6 +448,7 @@ export function mount (ctx) {
     if (btn.dataset.act === 'edit') openForm(null, views.get(i))
   })
   views.observe(renderViews)
+  views.observe(render)
   cells.observe(() => { if (views.length || form) renderViews() })
 
   cells.observe(render)

@@ -3,7 +3,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { renderSlide } from './kinds/slides.js'
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
-import { chartData, chartSvg, pivotTable, pivotHtml } from '../shared/analysis.js'
+import { chartData, chartSvg, pivotTable, pivotHtml, scaleLegend } from '../shared/analysis.js'
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 // Links öffnen in neuem Tab, ohne Verweis zurück
@@ -45,8 +45,8 @@ function sheet () {
   }
   const views = (Array.isArray(data.views) ? data.views : []).map(v => {
     let body = ''
-    try { body = v.kind === 'chart' ? `<div class="chart-box">${chartSvg(chartData(vals, v), v.type)}</div>` : `<div class="pivot-box">${pivotHtml(pivotTable(vals, v))}</div>` } catch { body = '<p class="muted">Auswertung nicht darstellbar.</p>' }
-    return `<section class="card pub-view"><h2>${esc(v.title || (v.kind === 'chart' ? 'Diagramm' : 'Pivot'))}</h2>${body}</section>`
+    try { body = v.kind === 'scale' ? scaleLegend(vals, v) : v.kind === 'chart' ? `<div class="chart-box">${chartSvg(chartData(vals, v), v.type)}</div>` : `<div class="pivot-box">${pivotHtml(pivotTable(vals, v))}</div>` } catch { body = '<p class="muted">Auswertung nicht darstellbar.</p>' }
+    return `<section class="card pub-view"><h2>${esc(v.title || (v.kind === 'chart' ? 'Diagramm' : v.kind === 'scale' ? 'Farbskala' : 'Pivot'))}</h2>${body}</section>`
   }).join('')
   root.innerHTML = `<div class="grid-wrap pub-grid"><table class="grid">${h}</tbody></table></div>${views ? `<div class="pub-views">${views}</div>` : ''}`
 }

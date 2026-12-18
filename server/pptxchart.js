@@ -7,6 +7,8 @@ import * as XLSX from '@e965/xlsx'
 import { seriesColors, mix } from '../shared/slidedata.js'
 
 export const CHART_MARK = '#C0FFEE'
+// Diagrammarten mit echtem PowerPoint-Diagramm (kpi wird als Text gesetzt)
+export const PPTX_CHARTS = ['bar', 'stacked', 'line', 'area', 'pie', 'doughnut', 'scatter']
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const SHEET = 'Tabelle1'
 const x = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -23,7 +25,8 @@ export function chartXml (data, type, th) {
   const n = data.labels.length
   const colors = seriesColors(th.accent)
   const grid = mix(th.fg, th.bg, 0.15); const axis = mix(th.fg, th.bg, 0.4)
-  const series = type === 'pie' ? data.series.slice(0, 1) : data.series
+  const round = type === 'pie' || type === 'doughnut'
+  const series = round ? data.series.slice(0, 1) : data.series
   const single = series.length === 1
   const ser = series.map((s, i) => {
     const c = colors[i % colors.length]
@@ -31,26 +34,42 @@ export function chartXml (data, type, th) {
     const cat = `<c:cat><c:strRef><c:f>${SHEET}!$A$2:$A$${n + 1}</c:f>${strCache(data.labels)}</c:strRef></c:cat>`
     const val = `<c:val><c:numRef><c:f>${SHEET}!$${col(i + 1)}$2:$${col(i + 1)}$${n + 1}</c:f>${numCache(s.values)}</c:numRef></c:val>`
     const head = `<c:idx val="${i}"/><c:order val="${i}"/>${tx}`
-    if (type === 'pie') {
+    if (type === 'scatter') {
+      const xs = data.labels.map((l, j) => { const v = Number(String(l).replace(',', '.')); return Number.isFinite(v) ? v : j + 1 })
+      const xv = `<c:xVal><c:numRef><c:f>${SHEET}!$A$2:$A$${n + 1}</c:f>${numCache(xs)}</c:numRef></c:xVal>`
+      const yv = `<c:yVal><c:numRef><c:f>${SHEET}!$${col(i + 1)}$2:$${col(i + 1)}$${n + 1}</c:f>${numCache(s.values)}</c:numRef></c:yVal>`
+      return `<c:ser>${head}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="8"/><c:spPr>${fill(c)}<a:ln>${fill(c)}</a:ln></c:spPr></c:marker>${xv}${yv}<c:smooth val="0"/></c:ser>`
+    }
+    if (type === 'area') return `<c:ser>${head}<c:spPr><a:solidFill><a:srgbClr val="${hex(c)}"><a:alpha val="45000"/></a:srgbClr></a:solidFill><a:ln w="28575">${fill(c)}</a:ln></c:spPr>${cat}${val}</c:ser>`
+    if (round) {
       const pts = data.labels.map((_, j) => `<c:dPt><c:idx val="${j}"/><c:bubble3D val="0"/><c:spPr>${fill(colors[j % colors.length])}<a:ln w="19050">${fill(th.bg)}</a:ln></c:spPr></c:dPt>`).join('')
-      const lbl = `<c:dLbls><c:numFmt formatCode="0 %" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr(1400, th.fg, th.ff)}<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/><c:showLeaderLines val="1"/></c:dLbls>`
+      const lbl = `<c:dLbls><c:numFmt formatCode="0 %" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr(1400, th.fg, th.ff)}${type === 'pie' ? '<c:dLblPos val="outEnd"/>' : ''}<c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/><c:showLeaderLines val="1"/></c:dLbls>`
       return `<c:ser>${head}${pts}${lbl}${cat}${val}</c:ser>`
     }
     if (type === 'line') {
       return `<c:ser>${head}<c:spPr><a:ln w="38100" cap="rnd">${fill(c)}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr>${fill(c)}<a:ln>${fill(c)}</a:ln></c:spPr></c:marker>${cat}${val}<c:smooth val="0"/></c:ser>`
     }
     // Säulen: bei einer Reihe Werte über den Säulen, wie auf Folien üblich
-    const lbl = single && n <= 12 ? `<c:dLbls><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr(1400, th.fg, th.ff)}<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>` : ''
+    const lbl = type === 'bar' && single && n <= 12 ? `<c:dLbls><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr(1400, th.fg, th.ff)}<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>` : ''
     return `<c:ser>${head}<c:spPr>${fill(c)}</c:spPr><c:invertIfNegative val="0"/>${lbl}${cat}${val}</c:ser>`
   }).join('')
   const axes = `<c:catAx><c:axId val="5001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:spPr><a:ln w="9525">${fill(axis)}</a:ln></c:spPr>${txPr(1300, th.fg, th.ff)}<c:crossAx val="5002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>` +
     `<c:valAx><c:axId val="5002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr><a:ln w="9525">${fill(grid)}</a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${txPr(1200, mix(th.fg, th.bg, 0.7), th.ff)}<c:crossAx val="5001"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>`
+  const valAx2 = (id, cross, pos) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/>${pos === 'l' ? `<c:majorGridlines><c:spPr><a:ln w="9525">${fill(grid)}</a:ln></c:spPr></c:majorGridlines>` : ''}<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln w="9525">${fill(axis)}</a:ln></c:spPr>${txPr(1200, mix(th.fg, th.bg, 0.7), th.ff)}<c:crossAx val="${cross}"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>`
   const plot = type === 'pie'
     ? `<c:pieChart><c:varyColors val="1"/>${ser}<c:firstSliceAng val="0"/></c:pieChart>`
-    : type === 'line'
+    : type === 'doughnut'
+      ? `<c:doughnutChart><c:varyColors val="1"/>${ser}<c:firstSliceAng val="0"/><c:holeSize val="58"/></c:doughnutChart>`
+      : type === 'scatter'
+        ? `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${ser}<c:axId val="5001"/><c:axId val="5002"/></c:scatterChart>${valAx2(5001, 5002, 'b')}${valAx2(5002, 5001, 'l')}`
+        : type === 'area'
+          ? `<c:areaChart><c:grouping val="standard"/><c:varyColors val="0"/>${ser}<c:axId val="5001"/><c:axId val="5002"/></c:areaChart>${axes}`
+          : type === 'stacked'
+            ? `<c:barChart><c:barDir val="col"/><c:grouping val="stacked"/><c:varyColors val="0"/>${ser}<c:gapWidth val="60"/><c:overlap val="100"/><c:axId val="5001"/><c:axId val="5002"/></c:barChart>${axes}`
+            : type === 'line'
       ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${ser}<c:marker val="1"/><c:axId val="5001"/><c:axId val="5002"/></c:lineChart>${axes}`
       : `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${ser}<c:gapWidth val="60"/><c:axId val="5001"/><c:axId val="5002"/></c:barChart>${axes}`
-  const legend = type === 'pie' || !single ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${txPr(1300, th.fg, th.ff)}</c:legend>` : ''
+  const legend = round || !single ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${txPr(1300, th.fg, th.ff)}</c:legend>` : ''
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}"><c:lang val="de-DE"/><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:layout/>${plot}<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr></c:plotArea>${legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr(1400, th.fg, th.ff)}<c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`
 }

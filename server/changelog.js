@@ -4,6 +4,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Neue Diagramme und Farbskala',
+    medien: [{ hell: 'diagrammarten-light.webp', dunkel: 'diagrammarten-dark.webp', alt: 'Flächen-, Torten-, Ring- und Streudiagramm, eine Kennzahl mit Trendlinie, eine Farbskala von Rot über Gelb nach Grün und ein Liniendiagramm.' }],
+    punkte: [
+      ['neu', 'Neue Diagrammarten in Tabellen und auf Folien: gestapelte Balken, Fläche, Ring (mit Summe in der Mitte), Streudiagramm und Kennzahl (große Zahl mit Veränderung zum Vorwert und Verlauf).'],
+      ['neu', 'Farbskala für Tabellen: „+ Farbskala“ färbt die Zahlen im markierten Bereich nach ihrem Wert ein, wahlweise Grün, Blau, Rot → Grün oder Grün → Rot. Sie rechnet live mit.'],
+      ['besser', 'Im PowerPoint-Export werden auch die neuen Arten echte, bearbeitbare Diagramme; die Kennzahl wird als große Zahl gesetzt.'],
+      ['neu', 'Agenten nutzen die neuen Arten mit sheet_view (type, kind scale) und im Folien-Layout chart.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Org-Admins verwalten ihre Domain',
     medien: [{ hell: 'org-admin-light.webp', dunkel: 'org-admin-dark.webp', alt: 'Seite Personen aus Sicht einer Org-Admin: Personen der eigenen Domain mit den Knöpfen Sperren, Entsperren und Dokumente übertragen.' }],
     punkte: [
