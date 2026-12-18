@@ -19,7 +19,7 @@ const avatar = (p, extra = '') => `<span class="av${p.kind === 'agent' ? ' agent
 
 export const FEEDBACK_URL = 'https://github.com/janrenz/collabhub/issues/new'
 const footer = () => `<footer class="foot"><span class="muted small">KI-CollabHub · Beta · Version ${VERSION}</span><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
-const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype html>
+export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · KI-CollabHub</title><link rel="stylesheet" href="/static/app.css?v=${V}">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#7ddcbc"/><path d="M9 11h14M9 16h14M9 21h9" stroke="#191919" stroke-width="2.5" stroke-linecap="round"/></svg>')}">
@@ -28,12 +28,12 @@ const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype
 // Hauptnavigation (#8): Artefakte, Agenten, Protokoll, Personen (nur Admins) als eigene Seiten
 const NAV = [['/', 'Artefakte'], ['/agenten', 'Agenten'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin']]
 const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.filter(n => !n[2] || me.admin || me.orgAdmin).map(([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>` : ''
-const top = (me, extra = '', cur = '') => `<header class="top">
+export const top = (me, extra = '', cur = '') => `<header class="top">
   <a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}">Beta · ${VERSION}</span></a>
   ${mainNav(me, cur)}<div class="spacer"></div>${extra}
   <a class="btn ghost small" href="/neu">Neu</a>
   <a class="btn ghost small" href="/hilfe"><span class="hide-narrow">Einbinden &amp; </span>Hilfe</a>
-  ${me ? `<span class="me">${avatar(me)} <span class="hide-narrow">${esc(me.name)}</span></span>
+  ${me ? `<a class="me" href="/los" title="Einstieg mit Assistent">${avatar(me)} <span class="hide-narrow">${esc(me.name)}</span></a>
   <form method="post" action="/logout"><button class="btn ghost small">Abmelden</button></form>` : ''}
 </header>`
 
@@ -257,10 +257,10 @@ export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
 }
 
 // Wert zum Kopieren: Feld plus Knopf „Kopieren“ (Login-Links, Agenten-Schlüssel)
-function copyRow (value) {
+export function copyRow (value) {
   return `<div class="copy-row"><pre><code>${esc(value)}</code></pre><button type="button" class="btn small copy-btn" data-copy="${esc(value)}">Kopieren</button></div>`
 }
-const COPY_SCRIPT = `<script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
+export const COPY_SCRIPT = `<script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
 
 export function editor ({ title, cfg }) {
   return layout(title, '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script>window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
@@ -312,26 +312,25 @@ const TOOLS = [
   ['app_guide', 'Leitfaden und Grundgerüst für Apps', 'liest'],
   ['share', 'für das Team oder eine Person freigeben', 'ändert']
 ]
-export function help ({ me }) {
+// Anleitungen je Programm: auf /hilfe alle, im Einstieg (/los) die passende
+export const GUIDE_ORDER = ['claude', 'chatgpt', 'code', 'codex', 'cursor', 'nod', 'buzz', 'cli', 'andere']
+export function guides () {
   const mcp = `${PUBLIC_URL}/mcp`
   const step = (n, t) => `<li><span class="nr">${n}</span><div>${t}</div></li>`
-  return layout('Einbinden & Hilfe', `${top(me)}
-<main class="help">
-  <div class="hero">${heroArt()}<span class="badge">Einbinden</span><h1>KI-CollabHub mit deinem Agenten</h1>
-    <p class="muted">Ein MCP-Server für alle Agenten: Claude, Nod, eigene Skripte. Jeder Agent arbeitet im Namen einer Person, mit genau ihren Rechten, und ist in den Dokumenten mit Namen sichtbar.</p>
-    <div class="row" style="justify-content:center"><code class="pill-code">${esc(mcp)}</code></div>
-  </div>
-
-  <nav class="chips toc"><a class="chip" href="#claude">Claude (App &amp; Web)</a><a class="chip" href="#code">Claude Code</a><a class="chip" href="#nod">Nod</a><a class="chip" href="#buzz">Buzz</a><a class="chip" href="#cli">Kommandozeile</a><a class="chip" href="#andere">Andere Programme</a><a class="chip" href="#werkzeuge">Werkzeuge</a><a class="chip" href="#sicherheit">Sicherheit</a><a class="chip" href="#feedback">Feedback</a></nav>
-
-  <section id="claude"><h2>Claude Desktop und claude.ai</h2><div class="card"><ol class="steps">
+  return {
+    claude: { title: 'Claude Desktop und claude.ai', html: `<div class="card"><ol class="steps">
     ${step(1, 'In Claude <b>Einstellungen → Konnektoren</b> öffnen und <b>Benutzerdefinierten Konnektor hinzufügen</b> wählen. In Team- und Enterprise-Organisationen macht das eine Person mit Admin-Rechten einmal für alle (<b>Organisationseinstellungen → Konnektoren</b>).')}
     ${step(2, `Name <b>KI-CollabHub</b>, URL <code>${esc(mcp)}</code>. Client-ID und Secret leer lassen.`)}
     ${step(3, '<b>Verbinden</b> klicken. Es öffnet sich dieses Fenster: anmelden, Agentennamen prüfen, <b>Erlauben</b>.')}
     ${step(4, 'Im Chat über das Werkzeug-Symbol „KI-CollabHub“ einschalten. Probier: <i>„Leg im CollabHub eine Tabelle mit unserem Budget an und öffne sie.“</i> Claude zeigt das Werkzeug dann direkt im Chat (MCP App), du kannst mittippen.')}
-  </ol><p class="muted small">Lesende Werkzeuge sind als „nur lesen“ markiert. Du kannst sie in Claude auf „Immer erlauben“ stellen und Änderungen weiter einzeln bestätigen.</p></div></section>
-
-  <section id="code"><h2>Claude Code</h2><div class="card">
+  </ol><p class="muted small">Lesende Werkzeuge sind als „nur lesen“ markiert. Du kannst sie in Claude auf „Immer erlauben“ stellen und Änderungen weiter einzeln bestätigen.</p></div>` },
+    chatgpt: { title: 'ChatGPT', html: `<div class="card"><ol class="steps">
+    ${step(1, 'In ChatGPT <b>Einstellungen → Apps &amp; Konnektoren → Erweitert</b> öffnen und den <b>Entwicklermodus</b> einschalten. In Business- und Enterprise-Arbeitsbereichen macht das eine Person mit Admin-Rechten.')}
+    ${step(2, `Unter <b>Apps &amp; Konnektoren</b> auf <b>Erstellen</b> klicken: Name <b>KI-CollabHub</b>, MCP-Server-URL <code>${esc(mcp)}</code>, Authentifizierung <b>OAuth</b>.`)}
+    ${step(3, 'Speichern. Es öffnet sich dieses Fenster: anmelden, Agentennamen prüfen, <b>Erlauben</b>.')}
+    ${step(4, 'Im Chat über <b>+ → Mehr → Entwicklermodus</b> den Konnektor KI-CollabHub auswählen und loslegen.')}
+  </ol><p class="muted small">Die Menüs heißen je nach Version etwas anders. Gesucht ist immer: eigener MCP-Konnektor mit der Adresse oben.</p></div>` },
+    code: { title: 'Claude Code', html: `<div class="card">
     <pre><code>claude mcp add --transport http collabhub ${esc(mcp)}</code></pre>
     <p class="small">Danach in Claude Code <code>/mcp</code> → <b>collabhub</b> → <b>Authenticate</b>. Für Server, CI oder Buzz-Agenten ohne Browser einen Agenten-Schlüssel nutzen (Seite <a href="/agenten">Agenten</a>):</p>
     <pre><code>claude mcp add --transport http collabhub ${esc(mcp)} \\
@@ -339,23 +338,34 @@ export function help ({ me }) {
     <p class="small">Als Projektdatei <code>.mcp.json</code> (der Schlüssel kommt aus der Umgebung, nicht ins Repo):</p>
     <pre><code>{ "mcpServers": { "collabhub": { "type": "http", "url": "${esc(mcp)}",
   "headers": { "Authorization": "Bearer \${COLLABHUB_KEY}" } } } }</code></pre>
-  </div></section>
-
-  <section id="nod"><h2>Nod (n8n)</h2><div class="card"><ol class="steps">
+  </div>` },
+    codex: { title: 'Codex', html: `<div class="card">
+    <pre><code>codex mcp add collabhub --url ${esc(mcp)}
+codex mcp login collabhub</code></pre>
+    <p class="small">Die Anmeldung öffnet dieses Fenster im Browser: anmelden, <b>Erlauben</b>. Ohne Browser (Server, CI) mit einem Agenten-Schlüssel von der Seite <a href="/agenten">Agenten</a>, in <code>~/.codex/config.toml</code>:</p>
+    <pre><code>[mcp_servers.collabhub]
+url = "${esc(mcp)}"
+bearer_token_env_var = "COLLABHUB_KEY"</code></pre>
+  </div>` },
+    cursor: { title: 'Cursor und VS Code', html: `<div class="card">
+    <p class="small"><b>Cursor:</b> in <code>~/.cursor/mcp.json</code> (oder <code>.cursor/mcp.json</code> im Projekt) eintragen, danach in den Cursor-Einstellungen unter <b>MCP</b> auf <b>Anmelden</b> klicken.</p>
+    <pre><code>{ "mcpServers": { "collabhub": { "url": "${esc(mcp)}" } } }</code></pre>
+    <p class="small"><b>VS Code:</b> in <code>.vscode/mcp.json</code> eintragen und im Chat (Agent-Modus) unter den Werkzeugen <b>collabhub</b> starten. VS Code fragt einmal nach der Anmeldung.</p>
+    <pre><code>{ "servers": { "collabhub": { "type": "http", "url": "${esc(mcp)}" } } }</code></pre>
+  </div>` },
+    nod: { title: 'Nod (n8n)', html: `<div class="card"><ol class="steps">
     ${step(1, 'In Nod <b>Apps</b> öffnen und <b>Connect MCP</b> wählen.')}
     ${step(2, `Name z. B. <b>KI-CollabHub</b>, Server-URL <code>${esc(mcp)}</code>.`)}
     ${step(3, '<b>Browser sign-in</b> wählen (Client-ID leer lassen, Nod registriert sich selbst) und hier erlauben. Alternativ <b>Access token</b> mit einem Agenten-Schlüssel von der Seite Agenten.')}
     ${step(4, 'Jede ändernde Aktion geht in Nod zusätzlich durch dessen Trust-Check, hier landet sie im Protokoll.')}
-  </ol></div></section>
-
-  <section id="buzz"><h2>Buzz-Agenten</h2><div class="card"><ol class="steps">
+  </ol></div>` },
+    buzz: { title: 'Buzz-Agenten', html: `<div class="card"><ol class="steps">
     ${step(1, 'Auf der Seite <a href="/agenten"><b>Agenten</b></a> einen Agenten-Schlüssel mit dem Namen des Agenten erzeugen.')}
     ${step(2, `In Buzz die Einstellungen des Agenten öffnen, <b>MCP-Server</b> → hinzufügen: Transport <b>HTTP</b>, Name <code>collabhub</code>, URL <code>${esc(mcp)}</code>.`)}
     ${step(3, 'Header <code>Authorization</code> mit dem Wert <code>Bearer wk_…</code> eintragen. Der Wert bleibt auf deinem Gerät und wird nicht mit synchronisiert.')}
     ${step(4, 'Agent neu starten. Er sieht dann die Werkzeuge und arbeitet sichtbar unter seinem Namen mit.')}
-  </ol><p class="muted small">Buzz zeigt MCP Apps (die Live-Ansicht im Chat) noch nicht an. Der Agent schickt dann den Link, und du arbeitest im Browser mit.</p></div></section>
-
-  <section id="cli"><h2>Kommandozeile</h2><div class="card">
+  </ol><p class="muted small">Buzz zeigt MCP Apps (die Live-Ansicht im Chat) noch nicht an. Der Agent schickt dann den Link, und du arbeitest im Browser mit.</p></div>` },
+    cli: { title: 'Kommandozeile', html: `<div class="card">
     <p class="small">Ein kleines Programm ohne Abhängigkeiten (Node 18 oder neuer). Gut für Skripte, Cronjobs und Agenten, die lieber Shell als MCP sprechen.</p>
     <pre><code>curl -fsSL ${esc(PUBLIC_URL)}/cli.mjs -o ~/.local/bin/collabhub && chmod +x ~/.local/bin/collabhub
 collabhub login wk_…            # Agenten-Schlüssel von der Seite Agenten
@@ -368,12 +378,29 @@ collabhub tools                 # alle Werkzeuge mit Beschreibung</code></pre>
     <pre><code>curl -s ${esc(mcp)} -H "Authorization: Bearer $COLLABHUB_KEY" \\
   -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list","arguments":{}}}'</code></pre>
-  </div></section>
-
-  <section id="andere"><h2>Andere Programme</h2><div class="card">
+  </div>` },
+    andere: { title: 'Andere Programme', html: `<div class="card">
     <p class="small">Alles, was MCP über HTTP („Streamable HTTP“) spricht, funktioniert: Cursor, VS Code, ChatGPT-Konnektoren, n8n (MCP Client Tool), eigene Agenten mit dem MCP-SDK. Anmeldung per OAuth 2.1 mit dynamischer Registrierung und PKCE, oder per <code>Authorization: Bearer</code> mit Agenten-Schlüssel.</p>
     <p class="small">Zum Ausprobieren: <code>npx @modelcontextprotocol/inspector</code>, Transport „Streamable HTTP“, URL wie oben.</p>
-  </div></section>
+  </div>` },
+  }
+}
+export const guideSection = (id, g, tag = 'h2') => `<section id="${id}"><${tag}>${g.title}</${tag}>${g.html}</section>`
+
+export function help ({ me }) {
+  const mcp = `${PUBLIC_URL}/mcp`
+  const step = (n, t) => `<li><span class="nr">${n}</span><div>${t}</div></li>`
+  return layout('Einbinden & Hilfe', `${top(me)}
+<main class="help">
+  <div class="hero">${heroArt()}<span class="badge">Einbinden</span><h1>KI-CollabHub mit deinem Agenten</h1>
+    <p class="muted">Ein MCP-Server für alle Agenten: Claude, Nod, eigene Skripte. Jeder Agent arbeitet im Namen einer Person, mit genau ihren Rechten, und ist in den Dokumenten mit Namen sichtbar.</p>
+    <div class="row" style="justify-content:center"><code class="pill-code">${esc(mcp)}</code></div>
+    ${me ? '<p><a class="btn primary" href="/los">Einstieg mit Assistent: verbinden, testen, Arten kennenlernen</a></p>' : ''}
+  </div>
+
+  <nav class="chips toc"><a class="chip" href="#claude">Claude (App &amp; Web)</a><a class="chip" href="#chatgpt">ChatGPT</a><a class="chip" href="#code">Claude Code</a><a class="chip" href="#codex">Codex</a><a class="chip" href="#cursor">Cursor &amp; VS Code</a><a class="chip" href="#nod">Nod</a><a class="chip" href="#buzz">Buzz</a><a class="chip" href="#cli">Kommandozeile</a><a class="chip" href="#andere">Andere Programme</a><a class="chip" href="#werkzeuge">Werkzeuge</a><a class="chip" href="#sicherheit">Sicherheit</a><a class="chip" href="#feedback">Feedback</a></nav>
+
+  ${(() => { const g = guides(); return GUIDE_ORDER.map(k => guideSection(k, g[k])).join('\n') })()}
 
   <section id="werkzeuge"><h2>Werkzeuge</h2><div class="card"><table><tbody>
     ${TOOLS.map(([n, d, k]) => `<tr><td><code>${n}</code></td><td class="small">${d}</td><td><span class="badge">${k}</span></td></tr>`).join('')}

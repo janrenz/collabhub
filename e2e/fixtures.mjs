@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test'
-import { SETUP_TOKEN } from '../test/helpers.mjs'
+import { loginLink } from '../test/helpers.mjs'
 
 export const BASE = () => process.env.E2E_BASE
 
@@ -7,15 +7,20 @@ export const BASE = () => process.env.E2E_BASE
 export const test = base.extend({
   person: async ({ browser, colorScheme }, use) => {
     const ctxs = []; const errors = []
-    await use(async ({ width = 1280 } = {}) => {
+    await use(async ({ width = 1280, onboarding = '' } = {}) => {
       const ctx = await browser.newContext({ baseURL: BASE(), viewport: { width, height: 860 }, colorScheme })
       ctxs.push(ctx)
       const page = await ctx.newPage()
       page.on('pageerror', e => errors.push(e.message))
-      const j = await (await fetch(BASE() + '/admin/login-link', { method: 'POST', headers: { authorization: 'Bearer ' + SETUP_TOKEN } })).json()
-      await page.goto(j.link)
+      // 'zeigen': eine neu eingeladene Person, die den Einstieg noch vor sich hat
+      await page.goto(await loginLink(BASE(), onboarding === 'zeigen' ? 'Neue Person' : ''))
       await page.getByRole('button', { name: 'Anmelden' }).click()
-      await page.waitForURL(BASE() + '/')
+      await page.waitForURL(u => u.pathname === '/' || u.pathname === '/los')
+      // Neue Personen landen im Einstieg; Tests außer dem Einstieg selbst überspringen ihn
+      if (onboarding !== 'zeigen' && new URL(page.url()).pathname === '/los') {
+        await page.getByRole('button', { name: 'Überspringen' }).click()
+        await page.waitForURL(BASE() + '/')
+      }
       return page
     })
     for (const c of ctxs) await c.close()

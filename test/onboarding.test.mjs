@@ -1,0 +1,58 @@
+// Einstieg mit Assistent: Umleiten beim ersten Besuch, Anleitungen je Agent, Live-Test, Abschluss
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { startServer, session, mcpClient, loginLink } from './helpers.mjs'
+
+const fresh = async name => session(srv, await loginLink(srv.base, name))
+
+let srv
+before(async () => { srv = await startServer() })
+after(async () => { await srv?.stop() })
+
+test('Erster Besuch führt zum Einstieg, Abschluss beendet das Umleiten', async () => {
+  const s = await fresh('Neu')
+  let r = await s.req('/')
+  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/los')
+  assert.equal((await s.req('/?q=x')).status, 200, 'mit Suchparametern kein Umleiten')
+  const html = await (await s.req('/los')).text()
+  for (const n of ['Claude', 'Claude Code', 'ChatGPT', 'Codex', 'Cursor / VS Code', 'Sonstige (MCP)']) assert.ok(html.includes(n), n)
+  r = await s.form('/los/fertig', {})
+  assert.equal(r.status, 303)
+  assert.equal((await s.req('/')).status, 200)
+})
+
+test('Überspringen zählt als erledigt; ohne gleiche Herkunft abgelehnt', async () => {
+  const s = await fresh('Neu')
+  const bad = await fetch(srv.base + '/los/fertig', { method: 'POST', redirect: 'manual', headers: { cookie: s.cookie, origin: 'https://evil.example', 'content-type': 'application/x-www-form-urlencoded' }, body: 'skip=1' })
+  assert.ok(bad.status >= 400)
+  assert.equal((await s.req('/')).status, 302)
+  await s.form('/los/fertig', { skip: '1' })
+  assert.equal((await s.req('/')).status, 200)
+})
+
+test('Passende Anleitung je Agent, Unbekanntes führt zur Auswahl', async () => {
+  const s = await fresh('Neu')
+  const page = async q => (await s.req('/los?' + new URLSearchParams(q))).text()
+  assert.match(await page({ agent: 'codex', schritt: 2 }), /codex mcp add collabhub --url http:\/\/localhost:\d+\/mcp/)
+  assert.match(await page({ agent: 'claude-code', schritt: 2 }), /claude mcp add --transport http collabhub/)
+  const andere = await page({ agent: 'andere', schritt: 2 })
+  for (const id of ['andere', 'nod', 'buzz', 'cli']) assert.ok(andere.includes(`id="anleitung-${id}"`), id)
+  assert.match(await page({ agent: 'gibtsnicht', schritt: 3 }), /Welchen Agenten nutzt du\?/)
+  assert.match(await page({ agent: 'chatgpt', schritt: 4 }), /als Tabelle|eine Tabelle/)
+  const hilfe = await (await s.req('/hilfe')).text()
+  for (const id of ['claude', 'chatgpt', 'code', 'codex', 'cursor', 'nod', 'buzz', 'cli', 'andere']) assert.ok(hilfe.includes(`<section id="${id}">`), id)
+})
+
+test('Live-Test meldet erst die Arbeit eines eigenen Agenten', async () => {
+  const a = await fresh('Anna'); const b = await fresh('Ben')
+  const since = Date.now() - 1000
+  const check = async s => (await s.req('/api/los/test?seit=' + since)).json()
+  assert.deepEqual(await check(a), { ok: false })
+  const c = await mcpClient(srv, await b.agentKey('Fremdagent'))('create', { kind: 'text', title: 'Fremd', markdown: 'x' })
+  assert.ok(!c.isError, c.text)
+  assert.deepEqual(await check(a), { ok: false }, 'fremder Agent zählt nicht')
+  const mine = await mcpClient(srv, await a.agentKey('Meiner'))('create', { kind: 'text', title: 'Hallo CollabHub', markdown: 'Hallo' })
+  const j = await check(a)
+  assert.equal(j.ok, true); assert.equal(j.agent, 'Meiner'); assert.equal(j.doc, mine.json.id); assert.equal(j.title, 'Hallo CollabHub')
+  assert.equal((await (await a.req('/api/los/test?seit=' + (Date.now() + 60000))).json()).ok, false, 'ältere Arbeit zählt nicht')
+})

@@ -4,6 +4,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Neu: Einstieg mit Assistent',
+    medien: [{ hell: 'einstieg-light.webp', dunkel: 'einstieg-dark.webp', alt: 'Schritt 4 des Einstiegs: sechs Karten für Text, Tabelle, Folien, App, Datenbank und Lerneinheit, jede mit einem kurzen Zweck und einem Beispielauftrag zum Kopieren.' }],
+    punkte: [
+      ['neu', 'Wer zum ersten Mal kommt, landet im Einstieg: Agent wählen (Claude, Claude Code, ChatGPT, Codex, Cursor/VS Code oder ein anderes MCP-Programm), passende Anleitung zum Verbinden, dann ein Probelauf, der live meldet, sobald dein Agent in KI-CollabHub gearbeitet hat.'],
+      ['neu', 'Rundgang durch die sechs Arten mit Beispielaufträgen: So formulierst du, damit dein Agent die richtige Art wählt.'],
+      ['neu', 'Der Einstieg bleibt erreichbar: über deinen Namen oben rechts und unter Einbinden & Hilfe. Überspringen geht jederzeit.'],
+      ['besser', 'Neue Anleitungen für ChatGPT, Codex sowie Cursor und VS Code unter Einbinden & Hilfe.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Neu: Lerneinheiten',
     medien: [{ hell: 'lerneinheit-light.webp', dunkel: 'lerneinheit-dark.webp', alt: 'Eine Lerneinheit „Brüche vergleichen“ in der Ansicht für Lernende: links die Gliederung mit Abschnitten und Aufgaben, rechts ein Merksatz und eine Auswahlaufgabe, die nach „Prüfen“ als richtig markiert ist.' }],
     punkte: [

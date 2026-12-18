@@ -30,10 +30,22 @@ export async function startServer (env = {}) {
   }
 }
 
-// Browserlose Sitzung mit Cookie
-export async function session (srv) {
-  const j = await (await fetch(srv.base + '/admin/login-link', { method: 'POST', headers: { authorization: 'Bearer ' + SETUP_TOKEN } })).json()
-  const t = new URL(j.link).searchParams.get('t')
+// Login-Link für eine neue Person (die Admin-Person lädt ein); ohne Name: Link der Admin-Person
+let invited = 0
+export async function loginLink (base, name) {
+  const j = await (await fetch(base + '/admin/login-link', { method: 'POST', headers: { authorization: 'Bearer ' + SETUP_TOKEN } })).json()
+  if (!name) return j.link
+  const admin = await session({ base }, j.link)
+  const html = await (await admin.form('/people', { name, email: `person${Date.now()}${++invited}${Math.random().toString(36).slice(2, 6)}@schule.example` })).text()
+  const m = /id="neuer-link"[\s\S]*?data-copy="([^"]+)"/.exec(html)
+  if (!m) throw new Error('Kein Login-Link für ' + name)
+  return m[1].replace(/&amp;/g, '&')
+}
+
+// Browserlose Sitzung mit Cookie (Admin-Person oder eigener Login-Link)
+export async function session (srv, link) {
+  link = link || await loginLink(srv.base)
+  const t = new URL(link).searchParams.get('t')
   const r = await fetch(srv.base + '/login/link', { method: 'POST', redirect: 'manual', headers: { origin: srv.base, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ t }) })
   const cookie = (r.headers.getSetCookie?.() || []).map(c => c.split(';')[0]).join('; ')
   if (!cookie) throw new Error('Keine Sitzung erhalten')

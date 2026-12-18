@@ -726,7 +726,7 @@ table.people tr.blocked td:first-child { opacity: .6; }
 .lu-opts li.ok label::after { content: ' ✓'; color: var(--accent-text); }
 
 /* Barrierefreiheit: Links im Fließtext nicht nur an der Farbe erkennbar */
-main p a:not(.btn):not(.chip), main li a:not(.btn):not(.chip):not(.hit), .md a, .lu-doc a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+main p a:not(.btn):not(.chip), main li a:not(.btn):not(.chip):not(.hit):not(.los-agent), .md a, .lu-doc a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .dropdown-menu[hidden], .lu-pick[hidden] { display: none; }
 @media (max-width: 760px) {
   .tools { flex-wrap: wrap; max-width: 100%; min-width: 0; }
@@ -734,3 +734,34 @@ main p a:not(.btn):not(.chip), main li a:not(.btn):not(.chip):not(.hit), .md a, 
   .dropdown-menu { right: auto; left: 0; max-width: calc(100vw - 16px); }
 }
 .lu-pdf { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+/* Einstieg mit Assistent (/los) */
+a.me { color: inherit; text-decoration: none; border-radius: 999px; padding: 2px 6px 2px 2px; }
+a.me:hover { background: var(--gray); }
+.los { display: flex; flex-direction: column; gap: 14px; }
+.los-steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.los-steps li { display: flex; align-items: center; gap: 6px; }
+.los-steps .nr { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--gray); color: var(--text); font-size: 12px; font-weight: 600; }
+.los-steps li.on { color: var(--text); font-weight: 600; }
+.los-steps li.on .nr { background: var(--text); color: var(--bg); }
+.los-steps li.done .nr { background: var(--main-10, var(--soft)); }
+.los-skip { align-self: flex-end; margin-top: -40px; }
+.los-card h1 { font-size: clamp(26px, 4vw, 34px); margin: 0; }
+.los-card section h2 { font-size: 18px; margin: 6px 0; }
+.los-agents { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.los-agent { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; color: inherit; text-decoration: none; background: var(--bg); }
+.los-agent:hover, .los-agent:focus-visible { border-color: var(--text); }
+.los-nav { margin-top: 8px; }
+.los-wait .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; margin-right: 6px; animation: los-spin 1s linear infinite; }
+@keyframes los-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .los-wait .spin { animation: none; } }
+.notice.ok { background: var(--main-10, var(--soft)); }
+.los-tour { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.los-kind { box-shadow: none; padding: 14px; gap: 8px; }
+.los-kind h2 { font-size: 18px; margin: 0; }
+.los-prompt pre { white-space: normal; padding: 10px 12px; }
+.los-prompt pre code { font-family: inherit; font-size: 14px; white-space: normal; word-break: normal; overflow-wrap: break-word; }
+main a.los-agent, main a.los-agent * { text-decoration: none; }
+main a.los-agent:hover b { text-decoration: underline; }
+@media (max-width: 600px) { .los-skip { margin-top: 0; } }
+main.narrow.los { max-width: 880px; padding-top: 28px; }

@@ -18,6 +18,7 @@ import { buildServer } from './mcp.js'
 import * as kv from './kv.js'
 import * as pages from './pages.js'
 import * as audit from './audit.js'
+import * as onboarding from './onboarding.js'
 import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as slidesio from './slidesio.js'
@@ -213,6 +214,15 @@ app.get('/protokoll', needLogin, (req, res) => {
   }))
 })
 app.get('/personen', needLogin, (req, res) => isPeopleAdmin(req.person) ? renderPeople(req, res) : res.status(403).send(pages.message('Nicht erlaubt', 'Diese Seite ist nur für Admins und Org-Admins.')))
+// Einstieg mit Assistent: Agent wählen, verbinden, testen, Arten kennenlernen
+app.get('/los', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(onboarding.page({ me: req.person, agent: String(req.query.agent || ''), schritt: req.query.schritt })))
+app.post('/los/fertig', needLogin, form, sameOrigin, (req, res) => { onboarding.finish(req.person, req.body.skip === '1'); res.redirect(303, '/') })
+app.get('/api/los/test', needLogin, (req, res) => {
+  const hit = onboarding.agentSince(req.person, Number(req.query.seit) || Date.now() - 15 * 60 * 1000)
+  const meta = hit?.doc ? db().docs[hit.doc] : null
+  res.set('Cache-Control', 'no-store').json(hit ? { ok: true, agent: hit.agent, doc: meta ? meta.id : null, title: meta?.title || '' } : { ok: false })
+})
+app.get('/', needLogin, (req, res, next) => onboarding.needsOnboarding(req.person) && !Object.keys(req.query).length ? res.redirect('/los') : next())
 app.get('/', needLogin, (req, res) => renderHome(req, res, { seite: String(req.query.seite || '1'), von: String(req.query.von || ''), art: String(req.query.art || ''), sortierung: String(req.query.sortierung || ''), q: String(req.query.q || '').slice(0, 200) }))
 // Weitere Kacheln der Übersicht (seitenweise, gefiltert nach own=mine|shared und kind)
 app.get('/api/docs', needLogin, (req, res) => {
