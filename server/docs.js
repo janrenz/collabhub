@@ -431,10 +431,17 @@ export async function agentSlides (docId, actor, ops) {
   return done
 }
 
-export function addComment (docId, actor, quote, body) {
+export function addComment (docId, actor, quote, body, { slide } = {}) {
   const room = getRoom(docId)
   const c = new Y.Map()
   const entry = { id: newId(), author: actor.id, name: actor.name, kind: actor.kind, color: actor.color, quote: quote || '', text: body, at: now(), resolved: false }
+  if (room.kind === 'slides') {
+    // Kommentare hängen an der Folien-ID (per id, Nummer ab 1 oder exaktem Titel)
+    const list = room.slides.toArray()
+    const m = slide ? (list.find(x => x.get('id') === slide) || (/^\d+$/.test(slide) ? list[Number(slide) - 1] : null)) : quote ? list.find(x => x.get('title') === quote) : null
+    if (slide && !m) throw new Error('Folie nicht gefunden.')
+    if (m) { entry.anchor = `slide:${m.get('id')}`; if (!entry.quote) entry.quote = m.get('title') || '' }
+  }
   room.doc.transact(() => { for (const [k, v] of Object.entries(entry)) c.set(k, v); room.comments.push([c]) }, { actor: actor.id })
   const i = quote && (room.kind === 'text' || room.kind === 'app') ? room.text.toString().indexOf(quote) : -1
   if (actor.kind === 'agent' && i >= 0) agentPresence(room, actor, i, quote.length)

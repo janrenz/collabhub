@@ -123,7 +123,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
 
   // Seitenleiste
   let panel = null
-  const ctx = { cfg, conn, app, work, side, quote: '', onPresence: fn => { presenceListeners.push(fn); renderPresence() }, setQuote: q => { ctx.quote = q; updateQuote() } }
+  const ctx = { cfg, conn, app, work, side, quote: '', onPresence: fn => { presenceListeners.push(fn); renderPresence() }, setQuote: (q, anchor = null) => { ctx.quote = q; ctx.anchor = anchor; updateQuote() }, anchor: null }
   function openPanel (p) {
     panel = panel === p ? null : p
     side.hidden = !panel
@@ -145,33 +145,40 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     if (panel !== 'comments') return
     clist.innerHTML = all.reverse().map(c => `<div class="comment${c.resolved ? ' resolved' : ''}">
       <div class="row small"><span class="av${c.kind === 'agent' ? ' agent' : ''}" style="--c:${esc(c.color)}">${c.kind === 'agent' ? '✦' : esc(initials(c.name))}</span><b>${esc(c.name)}</b><span class="muted">${when(c.at)}</span></div>
-      ${c.quote ? `<button class="quote small" data-find="${esc(c.quote)}">„${esc(c.quote.slice(0, 140))}“</button>` : ''}
+      ${c.anchor && ctx.anchorLabel ? `<button class="quote small" data-anchor="${esc(c.anchor)}">${esc(ctx.anchorLabel(c.anchor, c.quote))}</button>` : c.quote ? `<button class="quote small" data-find="${esc(c.quote)}">„${esc(c.quote.slice(0, 140))}“</button>` : ''}
       <div class="ctext">${esc(c.text)}</div>
       ${c.resolved ? '<div class="muted small">erledigt</div>' : `<button class="btn ghost small" data-resolve="${c.i}">Erledigt</button>`}
     </div>`).join('') || '<p class="muted small">Noch keine Kommentare.</p>'
   }
+  // Offene Kommentare je Anker (z. B. Folien-ID), damit Arten Markierungen zeigen können
+  ctx.openComments = () => { const n = new Map(); for (const m of ycomments.toArray()) { const a = m.get('anchor'); if (a && !m.get('resolved')) n.set(a, (n.get(a) || 0) + 1) } return n }
+  ycomments.observeDeep(() => ctx.onComments?.())
   ycomments.observeDeep(renderComments)
+  ctx.refreshComments = renderComments // wenn sich die Bezeichnung eines Ankers ändert (z. B. Folientitel)
   conn.provider.on('sync', renderComments)
   clist.addEventListener('click', e => {
     const r = e.target.closest('[data-resolve]')
     if (r) { ycomments.get(Number(r.dataset.resolve)).set('resolved', true); return }
+    const an = e.target.closest('[data-anchor]')
+    if (an) { ctx.revealAnchor?.(an.dataset.anchor); return }
     const q = e.target.closest('[data-find]')
     if (q) ctx.reveal?.(q.dataset.find)
   })
   function updateQuote () {
     const el = $('#cquote', app)
-    el.hidden = !ctx.quote
-    el.textContent = ctx.quote ? `Zu: „${ctx.quote.slice(0, 140)}“` : ''
+    el.hidden = !(ctx.quote || ctx.anchor)
+    el.textContent = ctx.anchor && ctx.anchorLabel ? `Zu: ${ctx.anchorLabel(ctx.anchor, ctx.quote)}` : ctx.quote ? `Zu: „${ctx.quote.slice(0, 140)}“` : ''
   }
   $('#cform', app).onsubmit = e => {
     e.preventDefault()
     const text = $('#ctext', app).value.trim()
     if (!text) return
     const m = new Y.Map()
-    const entry = { id: Math.random().toString(16).slice(2), author: cfg.me.id, name: cfg.me.name, kind: 'human', color: cfg.me.color, quote: ctx.quote, text, at: Date.now(), resolved: false }
+    const entry = { id: Math.random().toString(16).slice(2), author: cfg.me.id, name: cfg.me.name, kind: 'human', color: cfg.me.color, quote: ctx.quote, ...(ctx.anchor ? { anchor: ctx.anchor } : {}), text, at: Date.now(), resolved: false }
     conn.ydoc.transact(() => { for (const [key, v] of Object.entries(entry)) m.set(key, v); ycomments.push([m]) })
     $('#ctext', app).value = ''
     ctx.setQuote('')
+    ctx.onCommented?.() // z. B. Folien: Bezug zur gewählten Folie bleibt
   }
 
   // Versionen

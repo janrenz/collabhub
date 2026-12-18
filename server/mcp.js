@@ -19,6 +19,7 @@ import { TYPES, GROUPS, fieldsOf, toUnit, fromUnit, check, newBlock, newBlockId,
 import { parseUnit } from './einheit.js'
 import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS } from '../shared/theme.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
+import { outlineToSlides } from '../shared/outline.js'
 
 const ok = (data, extra = {}) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }], ...extra })
 const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true })
@@ -34,7 +35,7 @@ const HOW = {
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
   sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
-  slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen). Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
+  slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen). Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
 
@@ -217,12 +218,14 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     markdown: z.string().optional().describe('text: Anfangsinhalt'),
     cells: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('sheet: {"A1":"Name","B1":"=SUMME(B2:B9)"}'),
     slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(Object.keys(CHART_TYPES)).optional() })).optional().describe('slides: Folien'),
+    gliederung: z.string().optional().describe('slides: statt slides eine Markdown-Gliederung (# Titel, ## Folie, Stichpunkte); Layouts werden passend gewählt'),
     html: z.string().optional().describe('app: vollständige HTML-Datei. Zustand, der bleiben soll, mit collabhub.get/set speichern, nicht nur in Variablen.'),
     fields: z.array(z.object({ name: z.string(), type: z.enum(Object.keys(FIELD_TYPES)).optional(), options: z.array(z.string()).optional() })).optional().describe('db: Felder; ohne Angabe Name, Status (Offen/In Arbeit/Erledigt), Verantwortlich, Fällig'),
     einheit: z.union([z.string(), z.record(z.string(), z.any())]).optional().describe('einheit: ganze Lerneinheit als Objekt oder YAML (Kopf + abschnitte mit bloecke); ohne Angabe ein Gerüst'),
     records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown"}'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
-  }, async ({ kind, title, markdown, cells, slides, html, fields, records, einheit, fuer_alle }) => {
+  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, fuer_alle }) => {
+    if (kind === 'slides' && !slides?.length && gliederung) slides = outlineToSlides(gliederung)
     let initial = ''
     if (kind === 'einheit') {
       let u
@@ -667,11 +670,12 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   })
 
   // ---------- Allgemein ----------
-  tool('comment', 'Schreibt einen Kommentar, optional zu einer Stelle (quote: Textstelle, Zelle wie B4 oder Folientitel). Gut für Fragen und Vorschläge an Menschen.', {
-    id: z.string(), text: z.string(), quote: z.string().optional()
-  }, async ({ id, text, quote }) => {
+  tool('comment', 'Schreibt einen Kommentar, optional zu einer Stelle (quote: Textstelle oder Zelle wie B4; bei Folien besser slide: Folien-ID oder Nummer ab 1). Gut für Fragen und Vorschläge an Menschen.', {
+    id: z.string(), text: z.string(), quote: z.string().optional(), slide: z.string().optional()
+  }, async ({ id, text, quote, slide }) => {
     need(id)
-    const c = docs.addComment(id, actor, quote, text)
+    let c
+    try { c = docs.addComment(id, actor, quote, text, { slide }) } catch (e) { return fail(e.message) }
     return ok({ kommentar: c.id })
   })
 

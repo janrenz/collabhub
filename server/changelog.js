@@ -4,6 +4,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Neu: Folien aus einer Gliederung',
+    medien: [
+      { hell: 'gliederung-light.webp', dunkel: 'gliederung-dark.webp', alt: 'Dialog „Folien aus einer Gliederung“ mit einer eingefügten Gliederung und der Vorschau „5 Folien: Titelfolie, Titel + Text, Große Zahl, Zeitstrahl, Karten“.' },
+      { hell: 'folien-kommentare-light.webp', dunkel: 'folien-kommentare-dark.webp', alt: 'Foliensatz mit Kommentar-Zählern an den Folien 3 und 5; rechts die Kommentare mit Bezug „Folie 3: 87 %“ und „Folie 5: Was wir gewinnen“.' }
+    ],
+    punkte: [
+      ['neu', 'Folien → ▾ → Aus Gliederung: Stichpunkte oder Überschriften einfügen, daraus wird ein ganzer Foliensatz. Das Layout wird passend gewählt, etwa große Zahl, Zeitstrahl, Karten, Diagramm, Zitat oder zwei Spalten; „Notiz: …“ landet in den Sprechernotizen. Lange Listen werden auf mehrere Folien verteilt.'],
+      ['neu', 'Agenten können Foliensätze direkt aus einer Gliederung anlegen.'],
+      ['besser', 'Kommentare hängen jetzt an der Folie selbst, nicht an ihrem Titel: Umbenennen oder Umsortieren löst sie nicht mehr. Jede Folie zeigt, wie viele offene Kommentare sie hat; ein Klick auf den Bezug springt zur Folie.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Besser: Sicherheit',
     punkte: [
       ['besser', 'Apps fragen einmal, bevor sie KI nutzen: Was sie dafür senden, geht an den KI-Anbieter des Servers.'],

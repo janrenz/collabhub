@@ -216,6 +216,7 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .rail { overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid var(--border); background: var(--panel); }
 .thumb { all: unset; cursor: pointer; display: flex; gap: 6px; align-items: flex-start; position: relative; }
 .thumb .nr { font-size: 11px; color: var(--muted); width: 14px; text-align: right; }
+.thumb .cbadge { position: absolute; right: 4px; top: 4px; z-index: 2; font-size: 11px; line-height: 1; padding: 3px 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); pointer-events: none; }
 .thumb .mini { flex: 1; border: 2px solid var(--border); border-radius: 6px; overflow: hidden; container-type: inline-size; }
 .thumb.on .mini { border-color: var(--accent-text); }
 .thumb.peer .mini { border-color: var(--c); }
@@ -781,3 +782,13 @@ main.narrow.los { max-width: 880px; padding-top: 28px; }
 .device-qr { margin: 0; text-align: center; }
 .device-qr svg { width: 180px; height: 180px; display: block; border-radius: 8px; }
 .inline-form { display: inline; }
+
+/* Folien aus einer Gliederung */
+dialog.outline-dlg { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 32px); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--panel); color: var(--text); padding: 20px; box-shadow: var(--shadow); }
+dialog.outline-dlg::backdrop { background: rgba(0,0,0,.45); }
+dialog.outline-dlg h2 { margin: 0; font-size: 18px; }
+dialog.outline-dlg textarea { width: 100%; box-sizing: border-box; }
+dialog.outline-dlg .outline-mode { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; flex-wrap: wrap; }
+dialog.outline-dlg .mono-area { font-family: var(--mono); font-size: 13px; }
+dialog.outline-dlg .outline-mode label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }

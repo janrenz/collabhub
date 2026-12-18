@@ -4,6 +4,7 @@ import { marked } from 'marked'
 import { clean } from '../purify.js'
 import { esc, api } from '../core.js'
 import { parseTable, parseItems, slideChartSvg, EXAMPLES, CHART_TYPES } from '../../shared/slidedata.js'
+import { outlineToSlides } from '../../shared/outline.js'
 import { toggleInline, toggleLines, insertLink } from './mdformat.js'
 import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS } from '../../shared/theme.js'
 
@@ -15,7 +16,8 @@ export const LAYOUTS = [
 // Formatierleiste für Textfelder auf der Folie (gleiche Markdown-Funktionen wie im Text-Editor)
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
 const KM = MAC ? '⌘' : 'Strg+'
-const sb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${label}">${icon}</button>`
+// Ist das Symbol lesbarer Text (z. B. „1.“), gehört es in den Namen (WCAG 2.5.3 Beschriftung im Namen)
+const sb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${/^[\w.]+$/.test(icon) ? `${icon} ${label}` : label}">${icon}</button>`
 const SLIDE_FMTBAR = `<div class="fmtbar slide-fmt" role="toolbar" aria-label="Text formatieren">
   ${sb('bold', 'Fett', '<b>B</b>', `${KM}B`)}${sb('italic', 'Kursiv', '<i>I</i>', `${KM}I`)}${sb('strike', 'Durchgestrichen', '<s>S</s>', '')}${sb('link', 'Link', '🔗', `${KM}K`)}
   <span class="fmt-sep"></span>
@@ -113,7 +115,7 @@ export function mount (ctx) {
   {
     const cfg = ctx.cfg || {}
     const base = cfg.embed ? (cfg.base || '') : ''
-    ctx.tools.innerHTML = `<button class="btn small" id="addslide">+ Folie</button>` +
+    ctx.tools.innerHTML = `<button class="btn small" id="addslide">+ Folie</button><details class="dropdown"><summary class="btn small" title="Weitere Arten, Folien anzulegen" aria-label="Weitere Arten, Folien anzulegen">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="outline" title="Stichpunkte oder Gliederung einfügen, daraus werden Folien">Aus Gliederung …</button></div></details>` +
       `<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><a class="btn ghost small" href="${base}/d/${encodeURIComponent(cfg.docId || '')}/export.pptx" target="_blank" rel="noopener">PowerPoint (.pptx)</a><button class="btn ghost small" id="pdf">PDF (Drucken)</button></div></details>` +
       `<button class="btn small primary" id="present">Präsentieren</button>` +
       `${cfg.embed ? '' : '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button></div></details>'}`
@@ -132,10 +134,11 @@ export function mount (ctx) {
 
   function renderRail () {
     const byFocus = new Map(peers.filter(p => p.focus?.slide).map(p => [p.focus.slide, p]))
+    const open = ctx.openComments?.() || new Map()
     rail.innerHTML = list().map((m, i) => {
       const s = m.toJSON(); const p = byFocus.get(s.id)
       return `<button class="thumb${s.id === current ? ' on' : ''}${p ? ' peer' : ''}" data-id="${esc(s.id)}" draggable="true"${p ? ` style="--c:${esc(p.color)}" data-who="${esc(p.name)}"` : ''}>
-        <span class="nr">${i + 1}</span><div class="mini">${rs(s, i)}</div></button>`
+        <span class="nr">${i + 1}</span>${open.get(`slide:${s.id}`) ? `<span class="cbadge" title="${open.get(`slide:${s.id}`)} offene Kommentare">💬 ${open.get(`slide:${s.id}`)}</span>` : ''}<div class="mini">${rs(s, i)}</div></button>`
     }).join('') || '<p class="muted small" style="padding:8px">Noch keine Folien.</p>'
   }
   // Direkt auf der Folie bearbeiten: Titel als Text, Inhalte als Markdown in einem Feld an Ort und Stelle.
@@ -154,7 +157,7 @@ export function mount (ctx) {
       el.focus()
       const r = document.createRange(); r.selectNodeContents(el); r.collapse(false)
       const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r)
-      el.oninput = () => { m.set('title', el.innerText.replace(/\s*\n\s*/g, ' ')); ctx.setQuote(m.get('title') || '') }
+      el.oninput = () => { m.set('title', el.innerText.replace(/\s*\n\s*/g, ' ')); ctx.setQuote(m.get('title') || '', `slide:${m.get('id')}`) }
       el.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); el.blur() } }
       // Beim Verlassen nur dieses Element zurücksetzen, nicht die ganze Bühne (sonst geht ein Klick auf das nächste Feld verloren)
       el.onblur = () => { editing = null; step(); el.removeAttribute('contenteditable'); el.oninput = el.onkeydown = el.onblur = null; if (!el.textContent.trim()) el.dataset.empty = 'Titel'; else delete el.dataset.empty }
@@ -286,7 +289,7 @@ export function mount (ctx) {
     if (id !== current) step()
     current = id
     conn.awareness.setLocalStateField('focus', { slide: id })
-    const m = find(id); if (m) ctx.setQuote(m.get('title') || '')
+    const m = find(id); if (m) ctx.setQuote(m.get('title') || '', `slide:${id}`)
     renderRail(); renderStage(); renderInspector(true)
     rail.querySelector('.thumb.on')?.scrollIntoView({ block: 'nearest' })
   }
@@ -406,6 +409,48 @@ export function mount (ctx) {
     select(m.get('id'))
   }
 
+  // Gliederung → Foliensatz: Stichpunkte einfügen, Vorschau sehen, Folien anhängen oder ersetzen
+  const LNAME = Object.fromEntries(LAYOUTS)
+  ctx.tools.querySelector('#outline').onclick = e => {
+    e.target.closest('details')?.removeAttribute('open')
+    const dlg = document.createElement('dialog')
+    dlg.className = 'outline-dlg'
+    dlg.setAttribute('aria-labelledby', 'outline-h')
+    dlg.innerHTML = `<form method="dialog" class="stack">
+      <h2 id="outline-h">Folien aus einer Gliederung</h2>
+      <p class="muted small">Überschriften (# Titel, ## Folie) oder Stichpunkte einfügen. Unterpunkte werden zum Inhalt. Das Layout wird passend gewählt: „## 87 %“ wird eine große Zahl, „- 2025: …“ ein Zeitstrahl, „- **Titel** Text“ Karten, „- Name: 12“ ein Diagramm, „&gt; …“ ein Zitat, „---“ teilt in zwei Spalten. „Notiz: …“ landet in den Notizen.</p>
+      <label>Gliederung<textarea id="outline-src" rows="12" class="mono-area" placeholder="# Titel des Vortrags&#10;Untertitel&#10;&#10;## Erste Folie&#10;- Punkt eins&#10;- Punkt zwei"></textarea></label>
+      <p id="outline-prev" class="muted small" aria-live="polite">Noch keine Folien.</p>
+      <fieldset class="outline-mode"><legend class="small">Bestehende Folien</legend>
+        <label class="small"><input type="radio" name="mode" value="append" checked> Neue Folien anhängen</label>
+        <label class="small"><input type="radio" name="mode" value="replace"> Alle Folien ersetzen</label></fieldset>
+      <div class="row"><button class="btn primary" value="ok" id="outline-ok" disabled>Folien erstellen</button><button class="btn" value="cancel" formnovalidate>Abbrechen</button></div>
+    </form>`
+    document.body.append(dlg)
+    const src = dlg.querySelector('#outline-src'); const prev = dlg.querySelector('#outline-prev'); const ok = dlg.querySelector('#outline-ok')
+    let made = []
+    src.oninput = () => {
+      made = outlineToSlides(src.value)
+      ok.disabled = !made.length
+      prev.textContent = made.length ? `${made.length} Folie${made.length === 1 ? '' : 'n'}: ${made.map(x => LNAME[x.layout] || x.layout).join(', ')}` : 'Noch keine Folien.'
+    }
+    dlg.addEventListener('close', () => {
+      if (dlg.returnValue === 'ok' && made.length) {
+        const replace = dlg.querySelector('input[name=mode]:checked')?.value === 'replace'
+        if (!replace || list().length <= 1 || confirm(`Alle ${list().length} Folien ersetzen? Rückgängig geht mit ${KM}Z.`)) {
+          step()
+          const ms = made.map(x => { const m = new Y.Map(); for (const [k, v] of Object.entries({ id: newId(), ...x })) m.set(k, v); return m })
+          conn.ydoc.transact(() => { if (replace) slides.delete(0, slides.length); slides.insert(slides.length, ms) })
+          step()
+          select(ms[0].get('id'))
+        }
+      }
+      dlg.remove()
+    })
+    dlg.showModal()
+    src.focus()
+  }
+
   // Präsentieren: Vollbild im Hauptfenster; mit Referentenansicht zusätzlich ein zweites Fenster
   // mit aktueller und nächster Folie, Notizen, Zeit. Beide Fenster steuern dieselbe Position.
   function present (withPresenter) {
@@ -483,6 +528,7 @@ export function mount (ctx) {
   ctx.tools.querySelector('#presenter')?.addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(true) })
 
   slides.observeDeep(all)
+  slides.observeDeep(() => ctx.refreshComments?.())
   themeMap.observe(() => { theme = normalizeTheme(themeMap.toJSON()); renderRail(); renderStage(); renderInspector() })
   conn.provider.on('sync', () => { theme = normalizeTheme(themeMap.toJSON()); all() })
   ctx.onPresence(ps => {
@@ -490,6 +536,14 @@ export function mount (ctx) {
     if (JSON.stringify(next.map(p => [p.name, p.focus.slide])) !== JSON.stringify(peers.map(p => [p.name, p.focus.slide]))) { peers = next; renderRail() }
   })
   ctx.reveal = q => { const m = list().find(x => x.get('title') === q); if (m) select(m.get('id')) }
+  // Kommentare hängen an der Folien-ID: Titeländerungen oder Umsortieren lösen sie nicht mehr
+  ctx.anchorLabel = (a, quote) => {
+    const id = String(a).replace(/^slide:/, ''); const i = list().findIndex(x => x.get('id') === id)
+    return i < 0 ? `Folie gelöscht${quote ? ` („${quote.slice(0, 60)}“)` : ''}` : `Folie ${i + 1}${list()[i].get('title') ? `: ${String(list()[i].get('title')).slice(0, 80)}` : ''}`
+  }
+  ctx.revealAnchor = a => { const id = String(a).replace(/^slide:/, ''); if (find(id)) select(id) }
+  ctx.onComments = () => renderRail()
+  ctx.onCommented = () => { const m = find(current); if (m) ctx.setQuote(m.get('title') || '', `slide:${current}`) }
   ctx.describe = data => { try { return JSON.parse(data).map((s, i) => `${i + 1}. ${s.title}\n${s.body || ''}`).join('\n\n') } catch { return data } }
   all()
 }
