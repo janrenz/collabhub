@@ -80,7 +80,7 @@ export function sheetView (cells, views = [], { range } = {}) {
   const c1 = want ? Math.min(want.c1, maxC) : maxC
   let r1 = want ? Math.min(want.r1, maxR) : maxR
   let rest = 0
-  if (!want && r1 + 1 > MAX_ROWS) { rest = r1 + 1 - MAX_ROWS; r1 = MAX_ROWS - 1 }
+  if (r1 - r0 + 1 > MAX_ROWS * (want ? 4 : 1)) { const lim = MAX_ROWS * (want ? 4 : 1); rest = r1 - r0 + 1 - lim; r1 = r0 + lim - 1 }
   const inside = k => { const r = parseRef(k); return r && r[0] >= c0 && r[0] <= c1 && r[1] >= r0 && r[1] <= r1 }
   const rows = []
   if (c1 >= c0 && r1 >= r0) {
@@ -94,7 +94,7 @@ export function sheetView (cells, views = [], { range } = {}) {
   if (Object.keys(sp).length) out.ueberlauf = { hinweis: 'Diese Bereiche füllt eine Formel automatisch (Überlauf). Nicht hineinschreiben, sonst entsteht #SPILL!.', bereiche: sp }
   if (want || rest) out.bereich = `${colName(c0)}${r0 + 1}:${colName(Math.max(c1, c0))}${Math.max(r1, r0) + 1}`
   if (maxR >= 0) out.groesse = `${colName(Math.max(maxC, 0))}${maxR + 1}`
-  if (rest) out.weitere_zeilen = `${rest} weitere Zeilen nicht gezeigt. Mit read und range (z. B. "A${MAX_ROWS + 1}:${colName(Math.max(maxC, 0))}${Math.min(maxR + 1, MAX_ROWS * 2)}") weiterlesen.`
+  if (rest) out.weitere_zeilen = `${rest} weitere Zeilen nicht gezeigt. Mit read und range (z. B. "A${r1 + 2}:${colName(Math.max(maxC, 0))}${Math.min(maxR + 1, r1 + 1 + MAX_ROWS)}") weiterlesen.`
   if (views.length) out.auswertungen = viewsView(cells, views, vals)
   return out
 }

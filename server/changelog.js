@@ -4,6 +4,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Sicherheit: Apps, Tabellen und Einbettung gehärtet',
+    punkte: [
+      ['besser', 'Apps sprechen mit CollabHub nur noch über eine eigene, private Verbindung. Lädt eine App eine fremde Seite, wird sie neu gestartet, und die fremde Seite bekommt weder Daten noch Werkzeuge.'],
+      ['besser', 'Bilder in Apps kommen nur noch aus der App selbst, von den Bibliotheks-Servern oder aus hochgeladenen Bildern. So können keine Daten über Bild-Adressen abfließen.'],
+      ['besser', 'Die Erlaubnis, Werkzeuge zu nutzen, gilt für genau diesen App-Code. Ändert jemand anderes oder ein Agent den Code, fragt die App neu. Eigene Änderungen behalten die Erlaubnis.'],
+      ['behoben', 'Bestimmte Suchmuster in Formeln (XVERWEIS mit Platzhaltern) konnten den Server lange blockieren. Sie werden jetzt in linearer Zeit geprüft.'],
+      ['behoben', 'Eine einzelne Zelle sehr weit unten rechts konnte Export und Vorschau lahmlegen. Tabellen reichen jetzt bis Spalte IV und Zeile 100.000.'],
+      ['besser', 'Im CSV-Export bekommen Texte, die mit =, +, - oder @ beginnen, ein Hochkomma, damit Excel sie nicht als Formel ausführt. Im xlsx-Export werden Formeln, die ins Netz gehen oder Programme starten (z. B. WEBSERVICE, DDE), nur als Wert gespeichert.'],
+      ['besser', 'Eingebettete Ansichten (MCP App) dürfen Werkzeuge nur noch für ihr eigenes Dokument aufrufen.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Tabellen: Rückgängig, Zeilen und Spalten, Sortieren',
     medien: [{ hell: 'tabelle-struktur-light.webp', dunkel: 'tabelle-struktur-dark.webp', alt: 'Rechtsklick auf eine Zelle öffnet ein Menü: Zeile oberhalb oder unterhalb einfügen, Zeile löschen, Spalte links oder rechts einfügen, Spalte löschen, Sortieren A bis Z und Z bis A.' }],
     punkte: [

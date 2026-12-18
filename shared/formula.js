@@ -9,13 +9,19 @@ export function colName (c) {
   for (c += 1; c > 0; c = Math.floor((c - 1) / 26)) s = String.fromCharCode(65 + ((c - 1) % 26)) + s
   return s
 }
+// Größe einer Tabelle: Zellen außerhalb gelten als ungültig (schützt Export, Vorschau und Lesen vor
+// riesigen leeren Rastern durch eine einzelne Zelle wie XFD1048576).
+export const MAX_COLS = 256 // A … IV
+export const MAX_ROWS = 100000
 // Liefert [Spalte, Zeile], beide ab 0.
 export function parseRef (ref) {
-  const m = /^\$?([A-Z]+)\$?(\d+)$/.exec(String(ref).toUpperCase().trim())
+  const m = /^\$?([A-Z]{1,3})\$?(\d{1,7})$/.exec(String(ref).toUpperCase().trim())
   if (!m || m[2] === '0') return null
   let c = 0
   for (const ch of m[1]) c = c * 26 + (ch.charCodeAt(0) - 64)
-  return [c - 1, Number(m[2]) - 1]
+  const r = Number(m[2])
+  if (c > MAX_COLS || r > MAX_ROWS) return null
+  return [c - 1, r - 1]
 }
 export const ref = (c, r) => colName(c) + (r + 1)
 export const isErr = cfIsErr
@@ -38,7 +44,23 @@ function order (a, b) {
   return a < b ? -1 : a > b ? 1 : 0
 }
 const sameKey = v => typeof v === 'string' ? 's' + v.toLowerCase() : typeof v + String(v?.value ?? v)
-const wild = (pat, v) => new RegExp('^' + String(pat).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/~\*/g, '\u0001').replace(/~\?/g, '\u0002').replace(/\*/g, '.*').replace(/\?/g, '.').replace(/\u0001/g, '\\*').replace(/\u0002/g, '\\?') + '$', 'i').test(String(v ?? ''))
+// Platzhalter * und ? (mit ~ maskiert) in linearer Zeit prüfen, ohne RegExp: ein Muster wie "*a*a*a*b"
+// darf den Server nicht blockieren (ReDoS).
+function wild (pat, v) {
+  const p = []; const src = String(pat).toLowerCase()
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === '~' && (src[i + 1] === '*' || src[i + 1] === '?' || src[i + 1] === '~')) { p.push(src[++i]); continue }
+    p.push(src[i] === '*' ? STAR : src[i] === '?' ? ONE : src[i])
+  }
+  const t = String(v ?? '').toLowerCase()
+  let i = 0; let j = 0; let star = -1; let mark = 0
+  while (i < t.length) {
+    if (j < p.length && (p[j] === ONE || p[j] === t[i])) { i++; j++ } else if (j < p.length && p[j] === STAR) { star = j++; mark = i } else if (star >= 0) { j = star + 1; i = ++mark } else return false
+  }
+  while (j < p.length && p[j] === STAR) j++
+  return j === p.length
+}
+const STAR = Symbol('*'); const ONE = Symbol('?')
 
 FUNCTIONS.XLOOKUP = (a, c, H) => {
   if (a.length < 3) return ERR.VALUE()

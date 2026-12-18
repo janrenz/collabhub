@@ -76,11 +76,11 @@ Eine App ist eine einzige HTML-Datei. Sie läuft abgeschottet (sandbox-iframe), 
 ## Was die Umgebung erlaubt
 - Kein Netz nach außen: fetch, XMLHttpRequest und WebSocket sind gesperrt. Daten kommen nur über collabhub.*.
 - Bibliotheken nur von cdn.jsdelivr.net, unpkg.com oder cdnjs.cloudflare.com (z. B. Chart.js); Schriften von fonts.googleapis.com. Lieber wenig davon: alles CSS in ein <style>, eigenes JavaScript inline.
-- Bilder als inline-SVG, data:-URI oder https-Adresse.
+- Bilder als inline-SVG, data:-URI, von den drei Bibliotheks-CDNs oder hochgeladen (/media dieses Servers). Andere Bild-Adressen sind gesperrt (sonst könnten Daten über die Adresse abfließen).
 - localStorage, sessionStorage und Cookies werfen Fehler. Zustand in Variablen oder im gemeinsamen Speicher.
 - Erlaubt: Zwischenablage schreiben (navigator.clipboard.writeText), Vollbild (requestFullscreen), Downloads (Blob + <a download>), Web Worker aus blob:-URLs, WebAssembly, Canvas.
 - Gesperrt: neue Fenster, Kamera, Mikrofon, Standort.
-- Nicht navigieren, keine Formulare absenden: jede Schaltfläche ist <button type="button">.
+- Nicht navigieren (location=…, Links), keine Formulare absenden: jede Schaltfläche ist <button type="button">. Lädt die App eine andere Seite, wird sie neu gestartet.
 - Kein alert(), prompt() oder confirm(): eigene Dialoge im Seiteninhalt bauen.
 
 ## Schnittstelle window.collabhub

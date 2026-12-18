@@ -449,6 +449,8 @@ app.post('/api/tool', cors, textJson, async (req, res) => {
   const a = docAccess(req, res, String(b.doc || '')); if (!a) return
   const t = buildServer(a.who, { via: req.query.t ? 'embed' : 'app' }).handlers[String(b.name)]
   if (!t || ['share', 'open', 'whoami'].includes(b.name)) return res.status(404).json({ error: `Unbekanntes Tool ${b.name}` })
+  // Einbett-Schlüssel gelten für genau ein Dokument: Werkzeuge nur für dieses, nichts Kontoweites (list, search, create …)
+  if (req.query.t && String(b.args?.id || '') !== a.meta.id) return res.status(403).json({ error: 'In der Einbettung gehen Werkzeuge nur für dieses Dokument.' })
   const blocked = toolBlocked(policyOf(a.meta), String(b.name), b.args)
   if (blocked) { audit.log(a.who, { tool: String(b.name), doc: a.meta.id, via: req.query.t ? 'embed' : 'app', ok: false, note: blocked }); return res.status(403).json({ error: blocked }) }
   const r = await t(b.args || {})

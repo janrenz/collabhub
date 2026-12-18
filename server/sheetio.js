@@ -13,6 +13,7 @@ function bounds (cells) {
   return { mc, mr }
 }
 
+const RISKY = /\b(WEBSERVICE|FILTERXML|DDE|DDEAUTO|CALL|REGISTER(\.ID)?|EXEC|RTD|IMPORTXML|IMPORTDATA|IMPORTHTML|IMPORTRANGE|IMAGE)\s*\(|\||!\s*'?[A-Za-z]:\\/i
 function worksheet (cells) {
   const vals = computeAll(cells)
   const ws = {}
@@ -28,7 +29,8 @@ function worksheet (cells) {
     const v = vals[k]
     const cell = {}
     if (isErr(v)) { cell.t = 'e'; cell.w = String(v.value) } else if (typeof v === 'number') { cell.t = 'n'; cell.v = v } else if (typeof v === 'boolean') { cell.t = 'b'; cell.v = v } else { cell.t = 's'; cell.v = String(v ?? '') }
-    if (String(raw).startsWith('=')) cell.f = excelFormula(raw)
+    // Formeln, die in Excel ins Netz gehen oder Programme starten (DDE), nur als Wert exportieren
+    if (String(raw).startsWith('=') && !RISKY.test(String(raw))) cell.f = excelFormula(raw)
     if (sp[k.toUpperCase()]) cell.F = sp[k.toUpperCase()]
     ws[k.toUpperCase()] = cell
   }
@@ -55,14 +57,26 @@ export function toXlsx (cells, title = 'Tabelle', views = []) {
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx', compression: true })
 }
 
+// Text, der in Excel/LibreOffice als Formel starten würde (=, +, -, @, Tab, CR), bekommt ein ' davor
+// (CSV-Injection, OWASP). Zahlen bleiben Zahlen.
+export const csvSafe = v => typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v
 export function toCsv (cells) {
   const vals = computeAll(cells)
-  const { mc, mr } = bounds(vals)
   const q = s => /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  // Nur belegte Zellen durchgehen (nicht das ganze Rechteck)
+  const byRow = new Map(); let mc = 0; let mr = -1
+  for (const [k, v] of Object.entries(vals)) {
+    const p = parseRef(k); if (!p) continue
+    if (!byRow.has(p[1])) byRow.set(p[1], [])
+    byRow.get(p[1]).push([p[0], v]); mc = Math.max(mc, p[0]); mr = Math.max(mr, p[1])
+  }
+  const empty = ','.repeat(mc)
   const lines = []
   for (let r = 0; r <= mr; r++) {
-    const row = []
-    for (let c = 0; c <= mc; c++) { const v = vals[colName(c) + (r + 1)]; row.push(q(v == null ? '' : isErr(v) ? String(v.value) : String(v))) }
+    const got = byRow.get(r)
+    if (!got) { lines.push(empty); continue }
+    const row = new Array(mc + 1).fill('')
+    for (const [c, v] of got) row[c] = q(v == null ? '' : isErr(v) ? String(v.value) : String(csvSafe(v)))
     lines.push(row.join(','))
   }
   return '\uFEFF' + lines.join('\r\n') + '\r\n'
