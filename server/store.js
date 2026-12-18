@@ -40,7 +40,11 @@ export const secret = (prefix = '') => prefix + crypto.randomBytes(24).toString(
 export const newId = () => crypto.randomBytes(8).toString('hex')
 export const now = () => Date.now()
 
-const COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#65a30d']
+// Kräftige Töne: weiße Initialen darauf erreichen mindestens 4,5:1 (WCAG AA).
+export const COLORS = ['#2563eb', '#be185d', '#047857', '#b45309', '#7c3aed', '#0e7490', '#dc2626', '#4d7c0f']
+// Frühere, zu helle Töne bestehender Personen beim Laden ersetzen.
+const DARKER = { '#db2777': '#be185d', '#059669': '#047857', '#d97706': '#b45309', '#0891b2': '#0e7490', '#65a30d': '#4d7c0f' }
+for (const p of Object.values(state.people || {})) if (DARKER[p.color]) p.color = DARKER[p.color]
 export const pickColor = seed => COLORS[parseInt(hash(seed).slice(0, 6), 16) % COLORS.length]
 
 export function createPerson ({ name, email = '', kind = 'human', principal = null, admin = false }) {
