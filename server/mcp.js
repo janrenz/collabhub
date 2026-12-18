@@ -20,6 +20,7 @@ import { parseUnit } from './einheit.js'
 import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS } from '../shared/theme.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 import { outlineToSlides } from '../shared/outline.js'
+import { APP_VERSION } from './version.js'
 
 const ok = (data, extra = {}) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }], ...extra })
 const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true })
@@ -143,7 +144,7 @@ const READ = new Set(['whoami', 'list', 'read', 'open', 'history', 'search', 'ac
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
-  const server = new McpServer({ name: 'collabhub', title: 'KI-CollabHub', version: '0.2.0' }, {
+  const server = new McpServer({ name: 'collabhub', title: 'KI-CollabHub', version: APP_VERSION }, {
     instructions: 'KI-CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken und Lerneinheiten. ' +
       'Alles ist live geteilt: Menschen sehen im Browser deinen Namen und was du gerade änderst. Lies vor dem Ändern (read), ändere gezielt ' +
       'statt alles zu ersetzen, und nutze comment für Rückfragen. Mit open zeigst du ein Werkzeug direkt im Chat an (wo der Client das kann); ' +

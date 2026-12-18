@@ -42,6 +42,10 @@ npm run e2e     # Ende-zu-Ende in Chromium und WebKit, inkl. Barrierefreiheit (a
 
 Beide laufen bei jedem Push in GitHub Actions (`.github/workflows/test.yml`). Neue Funktionen bekommen Tests: Logik in `test/`, Abläufe im Browser in `e2e/`.
 
+## Versionen
+
+Semantic Versioning, Ablauf und Regeln: [docs/VERSIONIERUNG.md](docs/VERSIONIERUNG.md). Änderungen stehen unter `/neu` und als [Releases](../../releases).
+
 ## Lizenz
 
 Apache License 2.0, siehe `LICENSE`. Übernommene Teile und Schriften stehen in `NOTICE`.

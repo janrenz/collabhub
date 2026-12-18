@@ -1,10 +1,18 @@
 // Änderungsprotokoll für /neu. Neueste Einträge oben. Bei jeder sichtbaren Änderung ergänzen.
+// version: Semantic Versioning (docs/VERSIONIERUNG.md), Pflicht für jeden neuen Eintrag; gleich package.json beim neuesten.
 // art: neu | besser | behoben
 // medien (optional): Bilder (.webp) oder kurze Clips (.mp4, ohne Ton, Schleife) aus web/neu, je hell und dunkel.
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    datum: '2026-12-18', titel: 'Neu: Papierkorb',
+    version: '0.9.0', datum: '2026-12-18', titel: 'Neu: Versionsnummern',
+    punkte: [
+      ['neu', 'KI-CollabHub hat jetzt Versionsnummern nach Semantic Versioning, oben in der Kopfzeile und hier bei jedem Eintrag. Die erste Nummer steigt bei Änderungen, die bestehende Agenten-Anbindungen oder Daten brechen, die zweite bei neuen Funktionen, die dritte bei Fehlerbehebungen.'],
+      ['neu', 'Jede Version erscheint auch als Release im öffentlichen Code, mit diesen Änderungen als Beschreibung.']
+    ]
+  },
+  {
+    version: '0.9.0', datum: '2026-12-18', titel: 'Neu: Papierkorb',
     medien: [{ hell: 'papierkorb-light.webp', dunkel: 'papierkorb-dark.webp', alt: 'Seite „Papierkorb“ mit zwei gelöschten Dokumenten, je mit „Wiederherstellen“ und „Endgültig löschen“ und dem Hinweis „noch 30 Tage“.' }],
     punkte: [
       ['neu', 'Löschen legt Dokumente jetzt in den Papierkorb (Link unter der Übersicht). Dort bleiben sie 30 Tage und lassen sich mit einem Klick wiederherstellen; danach werden sie automatisch endgültig gelöscht.'],
@@ -12,7 +20,7 @@ export const CHANGELOG = [
     ]
   },
   {
-    datum: '2026-12-18', titel: 'Neu: Folien aus einer Gliederung',
+    version: '0.9.0', datum: '2026-12-18', titel: 'Neu: Folien aus einer Gliederung',
     medien: [
       { hell: 'gliederung-light.webp', dunkel: 'gliederung-dark.webp', alt: 'Dialog „Folien aus einer Gliederung“ mit einer eingefügten Gliederung und der Vorschau „5 Folien: Titelfolie, Titel + Text, Große Zahl, Zeitstrahl, Karten“.' },
       { hell: 'folien-kommentare-light.webp', dunkel: 'folien-kommentare-dark.webp', alt: 'Foliensatz mit Kommentar-Zählern an den Folien 3 und 5; rechts die Kommentare mit Bezug „Folie 3: 87 %“ und „Folie 5: Was wir gewinnen“.' }

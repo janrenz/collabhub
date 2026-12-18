@@ -37,7 +37,7 @@ jobs:
           [ -n "$PUBLIC" ] || { echo "Ausrollen angestoßen (ohne PUBLIC_URL keine Prüfung)."; exit 0; }
           short=${SHA:0:7}
           for _ in $(seq 1 90); do
-            if curl -fsS "$PUBLIC/hilfe" | grep -q "Beta · $short"; then echo "Live: $short"; exit 0; fi
+            if [ "$(curl -fsS "$PUBLIC/healthz" | jq -r .commit)" = "$short" ]; then echo "Live: $short"; exit 0; fi
             sleep 10
           done
           echo "::error::$short ist nach 15 Minuten nicht live"; exit 1

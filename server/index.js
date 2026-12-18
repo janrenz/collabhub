@@ -11,6 +11,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { defaultFields, toCsv, orderedRecords } from '../shared/dbmodel.js'
 import { starter as einheitStarter } from '../shared/lehrmodel.js'
 import * as loeschen from './loeschen.js'
+import { APP_VERSION, COMMIT } from './version.js'
 import * as einheit from './einheit.js'
 import { db, save, person, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
 import * as auth from './auth.js'
@@ -37,7 +38,7 @@ app.disable('x-powered-by')
 app.use(cookieParser())
 app.use('/static/fonts', (req, res, next) => { res.set('Access-Control-Allow-Origin', '*'); next() })
 app.use('/static', express.static(new URL('../dist', import.meta.url).pathname, { maxAge: '1h' }))
-app.get('/healthz', (_, res) => res.json({ ok: true }))
+app.get('/healthz', (_, res) => res.json({ ok: true, version: APP_VERSION, commit: COMMIT }))
 // Sandbox für Apps: leere Startseite, die App-Code per postMessage bekommt. Die Regeln stehen als HTTP-Kopfzeilen
 // fest (CSP mit „sandbox“: eigener, leerer Ursprung ohne Cookies und Speicher, auch wenn jemand die Seite direkt
 // öffnet), kein Netz, keine fremden Bilder. Nur der Hub selbst darf sie einbetten.

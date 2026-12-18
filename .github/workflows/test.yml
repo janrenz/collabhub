@@ -35,3 +35,29 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
+
+  # Neue Version (package.json) nach dem Ausrollen als Tag und GitHub-Release veröffentlichen.
+  # Ohne neue Versionsnummer passiert nichts; Text aus dem Changelog (scripts/release-notes.mjs).
+  release:
+    needs: deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Tag und Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if gh release view "v$v" -R "$REPO" > /dev/null 2>&1; then echo "v$v gibt es schon."; exit 0; fi
+          node scripts/release-notes.mjs "$v" > notes.md
+          pre=""; case "$v" in 0.*|*-*) pre="--prerelease";; esac
+          gh release create "v$v" -R "$REPO" --target "$SHA" --title "KI-CollabHub $v" --notes-file notes.md $pre
