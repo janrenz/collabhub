@@ -24,7 +24,7 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 const K = mac ? '⌘' : 'Strg+'
 const SH = mac ? '⇧' : 'Umschalt+'
 const ALT = mac ? '⌥' : 'Alt+'
-const fb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${label}">${icon}</button>`
+const fb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${/[a-z0-9]/i.test(icon) ? `${icon} ${label}` : label}">${icon}</button>`
 const FMTBAR = `<div class="fmtbar" role="toolbar" aria-label="Formatieren">
   <select class="fmt-h" aria-label="Absatzformat" title="Absatzformat (${K}${ALT}0–3)"><option value="0">Text</option><option value="1">Überschrift 1</option><option value="2">Überschrift 2</option><option value="3">Überschrift 3</option></select>
   <span class="fmt-sep"></span>
