@@ -15,6 +15,8 @@ import { saveMedia } from './media.js'
 import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells } from '../shared/analysis.js'
 import { APP_BASE, APP_GUIDE } from '../shared/app-guide.js'
 import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFields, findField, newRecordId, recordsByName, orderedRecords } from '../shared/dbmodel.js'
+import { TYPES, GROUPS, fieldsOf, toUnit, fromUnit, check, newBlock, newBlockId, newSectionId, starter as einheitStarter, cleanMeta, MAX_ITEMS } from '../shared/lehrmodel.js'
+import { parseUnit } from './einheit.js'
 import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS } from '../shared/theme.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 
@@ -23,16 +25,21 @@ const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true }
 const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
-const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db'])
+const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit'])
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline']
 
+const TYPE_HELP = Object.entries(GROUPS).map(([g, gl]) => `${gl}: ${Object.entries(TYPES).filter(([, d]) => d[1] === g).map(([k, d]) => d[2] ? `${k} (${(d[3] ? ['auftrag'] : []).concat(d[2].map(fd => fd.t === 'table' ? 'kopf[], zeilen[[]]' : fd.k + (fd.req ? '' : '?'))).join(', ')})` : `${k} (frei)`).join('; ')}`).join('\n')
 const HOW = {
+  einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
   sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
   slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen). Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
+
+// Herkunft eines Blocks, den ein Agent schreibt
+const agentOrigin = actor => ({ von: 'ki', autor: `agent:${String(actor?.name || 'agent').slice(0, 60)}` })
 
 // ---------- Hilfen ----------
 function headings (md) {
@@ -105,6 +112,7 @@ function content (room, opts = {}) {
   if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), opts)
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
+  if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
   if (room.kind === 'db') { const fields = room.fields.toArray(); return { felder: fields.map(({ id, ...f }) => ({ ...f, id })), eintraege: recordsByName(fields, room.records.toJSON(), docs.personNames()), anzahl: room.records.size } }
   const md = room.text.toString()
   return { gliederung: headings(md).map(h => `${'#'.repeat(h.level)} ${h.text}`), markdown: md }
@@ -135,7 +143,7 @@ const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
   const server = new McpServer({ name: 'collabhub', title: 'KI-CollabHub', version: '0.2.0' }, {
-    instructions: 'KI-CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien und Apps (wie Claude-Artefakte). ' +
+    instructions: 'KI-CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken und Lerneinheiten. ' +
       'Alles ist live geteilt: Menschen sehen im Browser deinen Namen und was du gerade änderst. Lies vor dem Ändern (read), ändere gezielt ' +
       'statt alles zu ersetzen, und nutze comment für Rückfragen. Mit open zeigst du ein Werkzeug direkt im Chat an (wo der Client das kann); ' +
       'nenne Menschen sonst den Link.'
@@ -191,7 +199,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`Höchstens so viele (Standard ${DEFAULT_LIMIT}, max. ${MAX_LIMIT})`),
     cursor: z.string().max(200).optional().describe('Für die nächste Seite: next aus der vorigen Antwort')
   }
-  tool('list', 'Listet Texte, Tabellen, Folien, Apps und Datenbanken, auf die du Zugriff hast, zuletzt geänderte zuerst. Seitenweise: gibt next zurück, wenn es mehr gibt (dann mit cursor weiterlesen).', { kind: KIND.optional(), ...PAGE }, async ({ kind, limit, cursor }) => {
+  tool('list', 'Listet Texte, Tabellen, Folien, Apps, Datenbanken und Lerneinheiten, auf die du Zugriff hast, zuletzt geänderte zuerst. Seitenweise: gibt next zurück, wenn es mehr gibt (dann mit cursor weiterlesen).', { kind: KIND.optional(), ...PAGE }, async ({ kind, limit, cursor }) => {
     const page = paginate(docs.listDocs(actor).filter(m => !kind || docs.kindOf(m) === kind), { limit, cursor })
     return ok({
       eintraege: page.items.map(m => ({
@@ -203,7 +211,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     })
   })
 
-  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen). Besitzer ist die Person, für die du arbeitest.', {
+  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen), einheit (Lerneinheit mit Abschnitten und Aufgaben, als PDF druckbar). Besitzer ist die Person, für die du arbeitest.', {
     kind: KIND,
     title: z.string(),
     markdown: z.string().optional().describe('text: Anfangsinhalt'),
@@ -211,10 +219,17 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(Object.keys(CHART_TYPES)).optional() })).optional().describe('slides: Folien'),
     html: z.string().optional().describe('app: vollständige HTML-Datei. Zustand, der bleiben soll, mit collabhub.get/set speichern, nicht nur in Variablen.'),
     fields: z.array(z.object({ name: z.string(), type: z.enum(Object.keys(FIELD_TYPES)).optional(), options: z.array(z.string()).optional() })).optional().describe('db: Felder; ohne Angabe Name, Status (Offen/In Arbeit/Erledigt), Verantwortlich, Fällig'),
+    einheit: z.union([z.string(), z.record(z.string(), z.any())]).optional().describe('einheit: ganze Lerneinheit als Objekt oder YAML (Kopf + abschnitte mit bloecke); ohne Angabe ein Gerüst'),
     records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown"}'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
-  }, async ({ kind, title, markdown, cells, slides, html, fields, records, fuer_alle }) => {
+  }, async ({ kind, title, markdown, cells, slides, html, fields, records, einheit, fuer_alle }) => {
     let initial = ''
+    if (kind === 'einheit') {
+      let u
+      try { u = einheit ? (typeof einheit === 'string' ? parseUnit(einheit) : fromUnit({ titel: title, ...einheit })) : { ...einheitStarter(title) } } catch (e) { return fail(e.message) }
+      if (einheit) u.items = u.items.map(b => (b._k || b.herkunft ? b : { ...b, herkunft: agentOrigin(actor) }))
+      initial = JSON.stringify({ meta: u.meta, items: u.items })
+    }
     if (kind === 'text') initial = markdown || `# ${title}\n\n`
     if (kind === 'sheet') initial = Object.fromEntries(Object.entries(cells || {}).map(([k, v]) => [k.toUpperCase(), String(v)]))
     if (kind === 'slides') initial = (slides?.length ? slides : [{ layout: 'title', title }]).map(s => ({ ...s, id: undefined }))
@@ -392,6 +407,77 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (docs.serialize(room) !== before) docs.restoreContent(room, before, { actor: actor.id })
       return fail(`${e.message} Nichts wurde geändert.`)
     }
+    docs.addVersion(room, [actor.id])
+    return ok({ erledigt: done, ...content(room) })
+  })
+
+  tool('einheit_edit', 'Lerneinheit: Kopf, Abschnitte und Blöcke ändern. ops nacheinander: {"op":"set_meta","werte":{"fach":"…","lernziele":[…]}}, {"op":"add_section","titel","nach?":Abschnitt-ID}, {"op":"update_section","abschnitt","titel?","zusatz?"}, {"op":"remove_section","abschnitt"} (mit seinen Blöcken), {"op":"add_block","block":{"typ":…,…},"abschnitt?":ID (ans Ende),"nach?":Block-ID}, {"op":"update_block","block":ID,"werte":{…}} (null löscht ein Feld), {"op":"remove_block","block"}, {"op":"move_block","block","abschnitt?","nach?"}, {"op":"replace_all","einheit":{…} oder YAML}. Alles oder nichts. Gibt die Einheit und Warnungen zurück.', {
+    id: z.string(),
+    ops: z.array(z.object({
+      op: z.enum(['set_meta', 'add_section', 'update_section', 'remove_section', 'add_block', 'update_block', 'remove_block', 'move_block', 'replace_all']),
+      werte: z.record(z.string(), z.any()).optional(),
+      titel: z.string().max(300).optional(), zusatz: z.boolean().optional(),
+      abschnitt: z.string().optional(), nach: z.string().optional(),
+      block: z.union([z.string(), z.record(z.string(), z.any())]).optional(),
+      einheit: z.union([z.string(), z.record(z.string(), z.any())]).optional()
+    })).min(1).max(200)
+  }, async ({ id, ops }) => {
+    const meta = need(id, ['einheit'])
+    const room = docs.getRoom(id)
+    const done = []
+    const before = docs.serialize(room)
+    try {
+      room.doc.transact(() => {
+        const list = () => room.litems.toArray()
+        const idx = bid => { const i = list().findIndex(m => m.get('id') === bid); if (i < 0) throw new Error(`„${bid}“ nicht gefunden`); return i }
+        const secEnd = sid => { const i = idx(sid); if (room.litems.get(i).get('_k') !== 'abschnitt') throw new Error(`${sid} ist kein Abschnitt`); let j = i + 1; while (j < room.litems.length && room.litems.get(j).get('_k') !== 'abschnitt') j++; return j }
+        const ins = (pos, obj) => { if (room.litems.length >= MAX_ITEMS) throw new Error(`Höchstens ${MAX_ITEMS} Blöcke.`); room.litems.insert(pos, [docs.recordMap(obj)]) }
+        const where = o => o.nach ? idx(o.nach) + 1 : o.abschnitt ? secEnd(o.abschnitt) : room.litems.length
+        for (const o of ops) {
+          if (o.op === 'set_meta') {
+            const m = cleanMeta({ ...room.lmeta.toJSON(), ...(o.werte || {}) }, false)
+            for (const k of [...room.lmeta.keys()]) if (!(k in m)) room.lmeta.delete(k)
+            for (const [k, v] of Object.entries(m)) room.lmeta.set(k, v)
+            if (o.werte?.titel) meta.title = String(o.werte.titel).slice(0, 200)
+            done.push('Kopf geändert')
+          } else if (o.op === 'add_section') {
+            const sid = newSectionId()
+            ins(o.nach ? secEnd(o.nach) : room.litems.length, { _k: 'abschnitt', id: sid, titel: o.titel || 'Abschnitt' }); done.push(`Abschnitt ${sid} angelegt`)
+          } else if (o.op === 'update_section') {
+            const m = room.litems.get(idx(o.abschnitt)); if (m.get('_k') !== 'abschnitt') throw new Error(`${o.abschnitt} ist kein Abschnitt`)
+            if (o.titel !== undefined) m.set('titel', o.titel)
+            if (o.zusatz !== undefined) { if (o.zusatz) m.set('zusatz', true); else m.delete('zusatz') }
+            done.push(`Abschnitt ${o.abschnitt} geändert`)
+          } else if (o.op === 'remove_section') {
+            const i = idx(o.abschnitt); const j = secEnd(o.abschnitt); room.litems.delete(i, j - i); done.push(`Abschnitt ${o.abschnitt} entfernt`)
+          } else if (o.op === 'add_block') {
+            const b = typeof o.block === 'object' && o.block ? o.block : {}
+            if (!TYPES[b.typ]) throw new Error(`Unbekannter Blocktyp „${b.typ}“. Typen: ${Object.keys(TYPES).join(', ')}`)
+            const nb = { ...newBlock(b.typ), ...b, id: newBlockId(), herkunft: agentOrigin(actor) }
+            ins(where(o), nb); done.push(`Block ${nb.id} (${b.typ}) angelegt`)
+          } else if (o.op === 'update_block') {
+            const m = room.litems.get(idx(String(o.block))); if (m.get('_k') === 'abschnitt') throw new Error(`${o.block} ist ein Abschnitt (update_section nehmen)`)
+            for (const [k, v] of Object.entries(o.werte || {})) { if (k === 'id' || k === '_k') continue; if (k === 'typ' && !TYPES[v]) throw new Error(`Unbekannter Blocktyp „${v}“`); if (v === null) m.delete(k); else m.set(k, v) }
+            const h = m.get('herkunft'); if (!h || h.von === 'mensch') m.set('herkunft', { ...(h || {}), von: h ? 'ki+mensch' : 'ki', autor: h?.autor || agentOrigin(actor).autor })
+            done.push(`Block ${o.block} geändert`)
+          } else if (o.op === 'remove_block') {
+            room.litems.delete(idx(String(o.block)), 1); done.push(`Block ${o.block} entfernt`)
+          } else if (o.op === 'move_block') {
+            const i = idx(String(o.block)); const obj = room.litems.get(i).toJSON(); room.litems.delete(i, 1)
+            ins(where(o), obj); done.push(`Block ${o.block} verschoben`)
+          } else if (o.op === 'replace_all') {
+            const u = typeof o.einheit === 'string' ? parseUnit(o.einheit) : fromUnit({ titel: meta.title, ...(o.einheit || {}) })
+            docs.restoreContent(room, JSON.stringify({ meta: u.meta, items: u.items }), { actor: actor.id })
+            if (u.title) meta.title = u.title.slice(0, 200)
+            done.push('Ganze Einheit ersetzt')
+          }
+        }
+      }, { actor: actor.id })
+    } catch (e) {
+      if (docs.serialize(room) !== before) docs.restoreContent(room, before, { actor: actor.id })
+      return fail(`${e.message} Nichts wurde geändert.`)
+    }
+    save()
     docs.addVersion(room, [actor.id])
     return ok({ erledigt: done, ...content(room) })
   })

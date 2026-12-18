@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { peek } from './docs.js'
 import { orderedRecords, showValue } from '../shared/dbmodel.js'
+import { isTask } from '../shared/lehrmodel.js'
 import { save, DATA_DIR } from './store.js'
 import { normalizeTheme, FONTS } from '../shared/theme.js'
 import { computeAll, display, colName, isErr } from '../shared/formula.js'
@@ -122,6 +123,22 @@ function dbThumb (fields, records) {
   return svg(out, '#f6f8fa')
 }
 
+function einheitThumb (meta, items) {
+  const its = items || []
+  const secs = its.filter(b => b._k === 'abschnitt').slice(0, 4)
+  const tasks = its.filter(b => isTask(b.typ)).length
+  let out = `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="8" fill="#ffffff" stroke="${LINE}"/>`
+  const sub = [meta?.fach, meta?.stufe ? `Klasse ${meta.stufe}` : '', meta?.dauer_minuten ? `${meta.dauer_minuten} min` : ''].filter(Boolean).join(' · ')
+  out += `<text x="28" y="40" font-size="11" font-weight="600" fill="${SOFT}">${x(cut(sub || 'Lerneinheit', 34))}</text>`
+  secs.forEach((s, i) => {
+    const y = 64 + i * 24
+    out += `<circle cx="34" cy="${y - 4}" r="8" fill="${MINT}" opacity=".6"/><text x="34" y="${y}" text-anchor="middle" font-size="10" font-weight="700" fill="${INK}">${i + 1}</text><text x="50" y="${y}" font-size="12" fill="${INK}">${x(cut(s.titel || 'Abschnitt', 26))}</text>`
+  })
+  if (!secs.length) out += `<text x="${W / 2}" y="${H / 2 + 10}" text-anchor="middle" font-size="12" fill="${SOFT}">Noch leer</text>`
+  if (tasks) out += `<rect x="${W - 104}" y="${H - 44}" width="78" height="20" rx="10" fill="${MINT}" opacity=".55"/><text x="${W - 65}" y="${H - 30}" text-anchor="middle" font-size="10.5" fill="${INK}">${tasks} ${tasks === 1 ? 'Aufgabe' : 'Aufgaben'}</text>`
+  return svg(out, '#f6f8fa')
+}
+
 function appThumb (html) {
   const t = (/<title>([^<]*)<\/title>/i.exec(html || '') || [])[1] || (/<h1[^>]*>([^<]*)</i.exec(html || '') || [])[1] || 'App'
   const out = `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="10" fill="#ffffff" stroke="${LINE}"/>` +
@@ -139,7 +156,7 @@ export function thumbSvg (meta, kind) {
   const c = peek(meta.id)
   let out
   try {
-    out = kind === 'db' ? dbThumb(c.fields, c.records) : kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
+    out = kind === 'einheit' ? einheitThumb(c.lmeta, c.litems) : kind === 'db' ? dbThumb(c.fields, c.records) : kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
   } catch { out = svg('', PAPER) }
   for (const k of cache.keys()) if (k.startsWith(meta.id + ':')) cache.delete(k)
   if (cache.size > 2000) cache.delete(cache.keys().next().value)

@@ -1,0 +1,37 @@
+// Barrierefreiheit (axe, WCAG 2.1 A/AA) und Darstellung auf schmalen Bildschirmen
+import AxeBuilder from '@axe-core/playwright'
+import { test, expect, createDoc } from './fixtures.mjs'
+
+const audit = async (page) => {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  return r.violations.map(v => `${v.id} (${v.impact}): ${v.nodes.length}× ${v.nodes[0]?.target?.join(' ')} – ${v.help}`)
+}
+
+const PAGES = [['Übersicht', '/'], ['Agenten', '/agenten'], ['Protokoll', '/protokoll'], ['Neu', '/neu'], ['Hilfe', '/hilfe']]
+for (const [name, path] of PAGES) {
+  test(`axe: ${name}`, async ({ person }) => {
+    const p = await person()
+    await p.goto(path)
+    expect(await audit(p)).toEqual([])
+  })
+}
+
+for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', 'Folien'], ['db', 'Datenbank'], ['einheit', 'Lerneinheit']]) {
+  test(`axe: Editor ${name}`, async ({ person }) => {
+    const p = await person()
+    await createDoc(p, kind, `A11y ${name}`)
+    await expect(p.locator('#status')).toHaveAttribute('data-s', 'connected')
+    await p.waitForTimeout(300)
+    expect(await audit(p)).toEqual([])
+  })
+}
+
+for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['db', 'Datenbank'], ['einheit', 'Lerneinheit']]) {
+  test(`mobil 390 px: ${name} ohne seitliches Scrollen der Seite`, async ({ person }) => {
+    const p = await person({ width: 390 })
+    await createDoc(p, kind, `Mobil ${name}`)
+    await p.waitForTimeout(300)
+    const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(over).toBeLessThanOrEqual(1)
+  })
+}

@@ -4,6 +4,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Neu: Lerneinheiten',
+    medien: [{ hell: 'lerneinheit-light.webp', dunkel: 'lerneinheit-dark.webp', alt: 'Eine Lerneinheit „Brüche vergleichen“ in der Ansicht für Lernende: links die Gliederung mit Abschnitten und Aufgaben, rechts ein Merksatz und eine Auswahlaufgabe, die nach „Prüfen“ als richtig markiert ist.' }],
+    punkte: [
+      ['neu', 'Neue Art Lerneinheit im offenen Lehrwerk-Format: Kopf mit Fach, Stufe und Lernzielen, Abschnitte und 35 Blocktypen, vom Einstieg über Merksatz und Lösungsbeispiel bis zu Aufgaben wie Lückentext, Zuordnung oder Wahr/Falsch. Gemeinsam live bearbeitbar, mit Hinweisen auf fehlende Angaben.'],
+      ['neu', 'Drei Ansichten: Bearbeiten, Lernende (Aufgaben lassen sich prüfen, mit gestuften Hilfen) und Lehrkraft (mit Lösungen und Hinweisen für Lehrkräfte).'],
+      ['neu', 'Herunterladen als YAML und als PDF (Arbeitsblatt und Lehrkraftfassung). YAML-Dateien lassen sich über „Importieren“ wieder einlesen. Öffentliche Links zeigen die Fassung für Lernende.'],
+      ['neu', 'Agenten legen Lerneinheiten mit create (kind einheit) an und ändern sie mit einheit_edit.'],
+      ['besser', 'Barrierefreiheit: Texteditor mit Namen für Bildschirmleser, besserer Kontrast, Links im Text unterstrichen, Werkzeugleisten brechen auf dem Handy um.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Neu: Datenbanken',
     medien: [{ hell: 'datenbank-light.webp', dunkel: 'datenbank-dark.webp', alt: 'Eine Datenbank als Board: Spalten Offen, In Arbeit und Erledigt mit Karten. Rechts ist ein Eintrag geöffnet, mit seinen Feldern und einer eigenen Seite in Markdown.' }],
     punkte: [

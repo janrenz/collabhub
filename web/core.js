@@ -21,7 +21,8 @@ export const KINDS = {
   sheet: { label: 'Tabelle', icon: '▦' },
   slides: { label: 'Folien', icon: '▭' },
   app: { label: 'App', icon: '⧉' },
-  db: { label: 'Datenbank', icon: '☷' }
+  db: { label: 'Datenbank', icon: '☷' },
+  einheit: { label: 'Lerneinheit', icon: '✎' }
 }
 
 // cfg: { base, docId, kind, title, me, token?, embed?, isOwner?, share? }

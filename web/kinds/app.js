@@ -75,7 +75,7 @@ export function mount (ctx) {
   ctx.tools.innerHTML = `<button class="btn small" id="reload" title="App neu starten">↻</button><a class="btn small" href="${cfg.embed ? (cfg.base || '') : ''}/d/${encodeURIComponent(cfg.docId)}/export.html" target="_blank" rel="noopener" title="App als HTML-Datei herunterladen (ohne gespeicherte Daten), z. B. zum Importieren in einem anderen Konto">↓ HTML</a>`
   const view = new EditorView({
     parent: edEl,
-    state: EditorState.create({ doc: ytext.toString(), extensions: [basicSetup, html(), EditorView.lineWrapping, editorTheme, yCollab(ytext, conn.awareness)] })
+    state: EditorState.create({ doc: ytext.toString(), extensions: [basicSetup, html(), EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'App-Code (HTML)' }), editorTheme, yCollab(ytext, conn.awareness)] })
   })
 
   let last = null

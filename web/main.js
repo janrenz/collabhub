@@ -4,8 +4,9 @@ import * as sheet from './kinds/sheet.js'
 import * as slides from './kinds/slides.js'
 import * as app from './kinds/app.js'
 import * as db from './kinds/db.js'
+import * as einheit from './kinds/einheit.js'
 
-const KINDS = { text, sheet, slides, app, db }
+const KINDS = { text, sheet, slides, app, db, einheit }
 
 export function start (root, cfg) {
   const mod = KINDS[cfg.kind] || text

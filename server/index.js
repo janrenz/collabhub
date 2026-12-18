@@ -9,6 +9,8 @@ import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelconte
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { defaultFields, toCsv, orderedRecords } from '../shared/dbmodel.js'
+import { starter as einheitStarter } from '../shared/lehrmodel.js'
+import * as einheit from './einheit.js'
 import { db, save, person, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
 import * as auth from './auth.js'
 import * as docs from './docs.js'
@@ -55,6 +57,10 @@ app.use((req, res, next) => {
   next()
 })
 app.get('/media/:file', mediaRoute)
+// Druckdienst für Lerneinheiten holt die Einheit hier ab (geheimer Pfad, kurzlebige Marke)
+einheit.werkRoutes(app)
+// QR-Codes auf gedruckten Arbeitsblättern führen zurück zur Lerneinheit
+app.get(['/lernen/:id', '/r/:id'], (req, res) => res.redirect(302, `/d/${encodeURIComponent(String(req.params.id).slice(0, 40))}`))
 
 // Alte Adresse (direkt auf den Ursprung): Seiten im Browser auf die öffentliche Adresse umleiten.
 // Sonst fehlen dort Anmeldung und Live-Verbindung (Cookies gelten nur für die öffentliche Adresse).
@@ -231,7 +237,8 @@ app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
     sheet: { A1: t },
     slides: JSON.stringify([{ layout: 'title', title: t, body: '' }]),
     app: STARTER_APP(t),
-    db: JSON.stringify({ fields: defaultFields(), records: {} })
+    db: JSON.stringify({ fields: defaultFields(), records: {} }),
+    einheit: JSON.stringify(einheitStarter(t))
   }[kind]
   const m = docs.createDoc(req.person, t, initial, kind)
   res.redirect(`/d/${m.id}`)
@@ -290,12 +297,22 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'] }[kind] || []
+  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'] }[kind] || []
   if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
   const fmt = req.params.fmt
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
-  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
+  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank', einheit: 'lerneinheit' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
+  if (kind === 'einheit') {
+    const unit = einheit.unitOf(meta, docs.getRoom(meta.id))
+    if (fmt === 'yaml') return res.type('application/yaml; charset=utf-8').send(einheit.toYaml(unit))
+    const lk = req.query.fassung === 'lehrkraft'
+    try {
+      const buf = await einheit.pdf(meta.id, unit, lk ? 'lehrkraft' : 'lernende')
+      const fname = `${name} – ${lk ? 'Lehrkraft' : 'Arbeitsblatt'}.pdf`
+      return res.type('application/pdf').set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="${lk ? 'lehrkraft' : 'arbeitsblatt'}.pdf"; filename*=UTF-8''${encodeURIComponent(fname)}`).send(buf)
+    } catch (e) { return res.status(e.status || 500).set('Content-Disposition', 'inline').send(pages.message('PDF nicht möglich', e.message)) }
+  }
   if (fmt === 'pptx') {
     res.type('application/vnd.openxmlformats-officedocument.presentationml.presentation')
     try { (await slidesio.toPptx(docs.getRoom(meta.id).slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))).pipe(res) } catch (e) { res.status(500).type('text/plain').send('Export fehlgeschlagen: ' + e.message) }
@@ -323,7 +340,17 @@ app.get('/d/:id/range.md', needLogin, (req, res) => {
 })
 app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit: '10mb' }), (req, res) => {
   const filename = decodeURIComponent(String(req.get('x-filename') || 'Import.xlsx'))
-  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html oder .md wählen.' })
+  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md|ya?ml)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html, .md oder .yaml (Lerneinheit) wählen.' })
+  // Lerneinheit im offenen Lehrwerk-Format
+  if (/\.ya?ml$/i.test(filename)) {
+    const src = Buffer.from(req.body || '').toString('utf8')
+    if (src.length > 2e6) return res.status(400).json({ error: 'Die Datei ist zu groß (höchstens 2 MB).' })
+    let u
+    try { u = einheit.parseUnit(src) } catch (e) { return res.status(400).json({ error: e.message }) }
+    const m = docs.createDoc(req.person, u.title, JSON.stringify({ meta: u.meta, items: u.items }), 'einheit')
+    audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
+    return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
+  }
   // App (HTML) oder Text (Markdown): Inhalt unverändert übernehmen
   if (/\.(html?|md)$/i.test(filename)) {
     const src = Buffer.from(req.body || '').toString('utf8')
@@ -384,6 +411,7 @@ app.get('/d/:id', needLogin, (req, res) => {
       isOwner: docs.isOwner(req.person, meta),
       policy: policyOf(meta),
       // Datenbank: wen man im Feld Person auswählen kann (wer Zugriff hat)
+      ...(docs.kindOf(meta) === 'einheit' ? { druck: einheit.druckBereit() } : {}),
       ...(docs.kindOf(meta) === 'db' ? { people: (meta.team ? humans() : [owner, ...editors].filter(Boolean)).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),
       share: {
         owner: owner?.name, team: meta.team,
@@ -454,7 +482,8 @@ app.get('/s/:token', (req, res) => {
   const data = kind === 'slides'
     ? { slides: d.slides.map(({ notes, ...s }) => s), theme: d.theme }
     : kind === 'sheet' ? { cells: d.cells, views: d.views }
-      : kind === 'db' ? pubDb(d) : { md: d.text }
+      : kind === 'db' ? pubDb(d)
+        : kind === 'einheit' ? { title: meta.title, meta: d.lmeta, items: (d.litems || []).filter(b => b.typ !== 'lehrkraft-hinweis' && b.fuer !== 'lehrkraft').map(({ herkunft, ...b }) => b) } : { md: d.text }
   publink.counted(meta)
   res.send(pages.publicView({ title: meta.title, kind, data, expires: p.expires }))
 })

@@ -18,7 +18,11 @@ export const KIND_ART = {
   // Datenbank: drei gestapelte Karten (Board) mit Zeilen
   db: P('p1', '8,10 30,10 30,54 8,54') + P('p2', '8,54 30,54 30,30') + P('p1', '34,10 56,10 56,40 34,40') + P('p2', '34,40 56,40 56,24') +
     P('m1', '11,14 27,14 27,22 11,22') + P('m3', '11,26 27,26 27,34 11,34') + P('m2', '37,14 53,14 53,22 37,22') +
-    '<rect class="pf-ink" x="11" y="40" width="12" height="2.6" rx="1.3"/><rect class="pf-ink" x="37" y="28" width="12" height="2.6" rx="1.3"/>'
+    '<rect class="pf-ink" x="11" y="40" width="12" height="2.6" rx="1.3"/><rect class="pf-ink" x="37" y="28" width="12" height="2.6" rx="1.3"/>',
+  // Lerneinheit: aufgeschlagenes Heft mit Zeilen und einem Haken
+  einheit: P('p1', '8,14 32,18 32,56 8,52') + P('p2', '32,18 56,14 56,52 32,56') + P('m4', '30,17 34,17 34,57 30,57') +
+    '<rect class="pf-ink" x="12" y="24" width="15" height="2.6" rx="1.3"/><rect class="pf-ink" x="12" y="31" width="13" height="2.6" rx="1.3"/><rect class="pf-ink" x="12" y="38" width="15" height="2.6" rx="1.3"/>' +
+    P('m1', '38,24 51,22 51,34 38,36') + '<path class="pf-ink" d="M41 30 l3 3 l5 -7" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
 }
 export const kindArt = (kind, size = 36) => `<svg class="pf" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${KIND_ART[kind] || KIND_ART.text}</svg>`
 

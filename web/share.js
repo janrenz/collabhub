@@ -3,6 +3,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { renderSlide } from './kinds/slides.js'
 import { showValue } from '../shared/dbmodel.js'
+import { unitHtml, attach } from './kinds/einheit-view.js'
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
 import { chartData, chartSvg, pivotTable, pivotHtml, scaleLegend } from '../shared/analysis.js'
 
@@ -91,8 +92,14 @@ function db () {
   root.innerHTML = `<div class="card pub-db"><table class="dbt"><thead><tr>${fields.map(f => `<th>${esc(f.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${fields.map(f => `<td${cls(f)}>${f.type === 'select' && r[f.id] ? `<span class="db-chip">${esc(showValue(f, r[f.id]))}</span>` : esc(showValue(f, r[f.id]))}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length ? '' : '<p class="muted">Noch keine Einträge.</p>'}</div>`
 }
 
+function einheit () {
+  const items = data.items || []
+  root.innerHTML = `<article class="lu-doc">${unitHtml(data.title || '', data.meta || {}, items, { lk: false })}</article>`
+  attach(root, id => items.find(b => b.id === id))
+}
+
 try {
-  ({ text, sheet, slides, db }[kind] || text)()
+  ({ text, sheet, slides, db, einheit }[kind] || text)()
 } catch (e) {
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
 }

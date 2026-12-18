@@ -80,7 +80,7 @@ export function mount (ctx) {
   })
   const view = new EditorView({
     parent: edEl,
-    state: EditorState.create({ doc: ytext.toString(), extensions: [fmtKeys, basicSetup, markdown(), EditorView.lineWrapping, editorTheme, yCollab(ytext, conn.awareness, { undoManager }), syncBar] })
+    state: EditorState.create({ doc: ytext.toString(), extensions: [fmtKeys, basicSetup, markdown(), EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'Text (Markdown)' }), editorTheme, yCollab(ytext, conn.awareness, { undoManager }), syncBar] })
   })
   // Klick auf die Leiste nimmt dem Editor nicht den Fokus (Auswahl bleibt erhalten)
   bar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() })

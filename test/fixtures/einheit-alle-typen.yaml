@@ -1,0 +1,409 @@
+# Testeinheit mit allen Blocktypen des offenen Lehrwerk-Formats (frei erfundener Inhalt)
+id: alle-typen
+titel: Alle Blocktypen
+untertitel: Eine Einheit nur für Tests
+fach: Mathematik
+stufe: 7
+land: BE
+schulart: Gymnasium
+dauer_minuten: 90
+lehrplan:
+- https://example.org/lehrplan/1
+lernziele:
+- id: z1
+  text: Brüche vergleichen
+  operator: vergleichen
+- id: z2
+  text: Prozente berechnen
+schlagworte:
+- Brüche
+- Prozent
+lizenz: CC-BY-SA-4.0
+autorinnen:
+- name: Test Person
+  rolle: Autorin
+abschnitte:
+- id: a1
+  titel: Erschließen
+  bloecke:
+  - id: b1
+    herkunft:
+      von: ki
+      autor: agent:test
+      modell: test-modell
+    typ: einstieg
+    impuls: Was ist mehr, die Hälfte oder ein Drittel?
+    denkzeit_sekunden: 30
+  - id: b2
+    ziele:
+    - z1
+    herkunft:
+      von: mensch
+    typ: text
+    text: |-
+      Ein **Bruch** hat Zähler und Nenner.
+
+      Zweiter Absatz.
+  - id: b3
+    herkunft:
+      von: mensch
+    typ: definition
+    begriff: Nenner
+    erklaerung: Die Zahl unter dem Bruchstrich.
+    beispiele:
+    - 4 in 3/4
+    abgrenzung: Nicht der Zähler.
+  - id: b4
+    herkunft:
+      von: mensch
+    typ: merksatz
+    text: Gleicher Nenner, größerer Zähler, größerer Bruch.
+  - id: b5
+    herkunft:
+      von: mensch
+    typ: loesungsbeispiel
+    aufgabe: Vergleiche 2/5 und 3/5.
+    strategie: Zähler vergleichen
+    schritte:
+    - text: Nenner sind gleich.
+      warum: Beide sind 5.
+    - text: 3 ist größer als 2.
+    ergebnis: 3/5 ist größer.
+  - id: b6
+    herkunft:
+      von: mensch
+    typ: fehlvorstellung
+    annahme: Größerer Nenner heißt größerer Bruch.
+    richtig: Größerer Nenner heißt kleinere Teile.
+    warum: Das Ganze wird in mehr Teile geteilt.
+  - id: b7
+    herkunft:
+      von: mensch
+    typ: medium
+    art: bild
+    url: https://example.org/pizza.png
+    alt: Eine Pizza in acht Stücken
+    bildunterschrift: Pizza
+    lizenz:
+      name: CC0
+      urheber: Test
+      quelle: example.org
+  - id: b8
+    herkunft:
+      von: mensch
+    typ: diagramm
+    quelle: graph LR; A-->B
+    beschreibung: A führt zu B.
+  - id: b9
+    herkunft:
+      von: mensch
+    typ: formel
+    latex: \frac{a}{b}
+    gesprochen: a durch b
+    legende:
+    - symbol: a
+      bedeutung: Zähler
+  - id: b10
+    herkunft:
+      von: mensch
+    typ: code
+    sprache: python
+    code: print(3/4)
+    ausgabe: '0.75'
+  - id: b11
+    herkunft:
+      von: mensch
+    typ: vergleich
+    kopf:
+    - Bruch
+    - Wert
+    zeilen:
+    - - 1/2
+      - '0,5'
+    - - 1/4
+      - '0,25'
+    fazit: Halbe sind mehr als Viertel.
+  - id: b12
+    herkunft:
+      von: mensch
+    typ: zeitleiste
+    ereignisse:
+    - zeit: '1202'
+      titel: Liber Abaci
+  - id: b13
+    herkunft:
+      von: mensch
+    typ: ki-dialog
+    modell: test-modell
+    zuege:
+    - rolle: mensch
+      text: Was ist 1/2 + 1/4?
+    - rolle: modell
+      text: 3/4
+    einordnung: Stimmt.
+  - id: b14
+    herkunft:
+      von: mensch
+    typ: umformung
+    art: gleichung
+    schritte:
+    - links: 2x
+      zeichen: '='
+      rechts: '6'
+      umformung: '| :2'
+      gesprochen: zwei x gleich sechs
+    - links: x
+      rechts: '3'
+      gesprochen: x gleich drei
+  - id: b15
+    herkunft:
+      von: mensch
+    typ: material
+    kennung: M1
+    titel: Rezept
+    text: Für 4 Personen 1/2 Liter Milch.
+    quelle:
+      urheber: Test
+      titel: Kochbuch
+      lizenz: CC0
+  - id: b16
+    herkunft:
+      von: mensch
+    typ: einbettung
+    anbieter: geogebra
+    url: https://www.geogebra.org/m/abc
+    titel: Bruchrechner
+    beschreibung: Brüche auf dem Zahlenstrahl.
+  - id: b17
+    herkunft:
+      von: mensch
+    typ: simulation
+    titel: Zähler
+    auftrag: Zähle weiter.
+    modell:
+      art: binaer
+      bits: 4
+      start: 3
+    beschreibung: Vier Schalter.
+- id: a2
+  titel: Üben
+  bloecke:
+  - id: b20
+    ziele:
+    - z1
+    niveau: basis
+    herkunft:
+      von: mensch
+    typ: einfachauswahl
+    auftrag: Welcher Bruch ist größer?
+    operator: vergleichen
+    hilfen:
+    - Schau auf die Nenner.
+    rueckmeldung:
+      richtig: Genau.
+      falsch: Vergleiche die Zähler.
+    optionen:
+    - text: 3/5
+      richtig: true
+      rueckmeldung: Richtig.
+    - text: 2/5
+      richtig: false
+      fehlvorstellung: Kleinerer Zähler.
+  - id: b21
+    herkunft:
+      von: mensch
+    typ: mehrfachauswahl
+    auftrag: Welche sind größer als 1/2?
+    optionen:
+    - text: 3/4
+      richtig: true
+    - text: 2/3
+      richtig: true
+    - text: 1/3
+      richtig: false
+  - id: b22
+    herkunft:
+      von: mensch
+    typ: wahr-falsch
+    auftrag: Wahr oder falsch?
+    aussagen:
+    - text: 1/2 = 2/4
+      wahr: true
+    - text: 1/3 > 1/2
+      wahr: false
+      begruendung: Drittel sind kleiner.
+  - id: b23
+    herkunft:
+      von: mensch
+    typ: lueckentext
+    auftrag: Ergänze.
+    text: Oben steht der {{Zähler|Zaehler}}, unten der {{Nenner}}.
+    wortliste: true
+    modus: tippen
+    ablenker:
+    - Bruchstrich
+  - id: b24
+    herkunft:
+      von: mensch
+    typ: kurzantwort
+    auftrag: Wie heißt die Zahl unten?
+    akzeptiert:
+    - Nenner
+    gross_klein_egal: true
+  - id: b25
+    herkunft:
+      von: mensch
+    typ: zahlenantwort
+    auftrag: Wie viel Prozent sind 1/4?
+    wert: 25.0
+    toleranz: 0.5
+    einheit: '%'
+  - id: b26
+    herkunft:
+      von: mensch
+    typ: reihenfolge
+    auftrag: Ordne der Größe nach.
+    elemente:
+    - 1/4
+    - 1/2
+    - 3/4
+    code: false
+  - id: b27
+    herkunft:
+      von: mensch
+    typ: zuordnung
+    auftrag: Ordne zu.
+    paare:
+    - links: 1/2
+      rechts: 50 %
+    - links: 1/4
+      rechts: 25 %
+  - id: b28
+    herkunft:
+      von: mensch
+    typ: sortieren
+    auftrag: Sortiere.
+    kategorien:
+    - name: kleiner als 1/2
+      elemente:
+      - 1/3
+    - name: größer als 1/2
+      elemente:
+      - 3/4
+      - 2/3
+  - id: b29
+    herkunft:
+      von: mensch
+    typ: offene-aufgabe
+    auftrag: Erkläre, warum 1/3 kleiner als 1/2 ist.
+    musterloesung: Das Ganze wird in mehr Teile geteilt.
+    kriterien:
+    - text: Nennt die Teile.
+      punkte: 2
+    umfang: 2 Sätze
+    minuten: 5
+  - id: b30
+    herkunft:
+      von: mensch
+    typ: lernkarten
+    titel: Begriffe
+    karten:
+    - vorne: Zähler
+      hinten: oben
+  - id: b31
+    herkunft:
+      von: mensch
+    typ: bild-beschriften
+    auftrag: Beschrifte.
+    bild:
+      art: bild
+      url: https://example.org/bruch.png
+      alt: Ein Bruch
+    zonen:
+    - x: 50.0
+      y: 20.0
+      beschriftung: Zähler
+    - x: 50.0
+      y: 80.0
+      beschriftung: Nenner
+    ablenker:
+    - Komma
+  - id: b32
+    herkunft:
+      von: mensch
+    typ: roboter
+    auftrag: Fahre zum Ziel.
+    breite: 3
+    hoehe: 3
+    start:
+      x: 0
+      y: 0
+      richtung: osten
+    ziel:
+      x: 2
+      y: 0
+    hindernisse: []
+    loesung:
+    - vor
+    - vor
+- id: a3
+  titel: Abschluss
+  bloecke:
+  - id: b40
+    herkunft:
+      von: mensch
+    typ: selbsteinschaetzung
+    aussagen:
+    - text: Ich kann Brüche vergleichen.
+      ziel: z1
+  - id: b41
+    herkunft:
+      von: mensch
+    typ: reflexion
+    impuls: Was war schwer?
+  - id: b42
+    herkunft:
+      von: mensch
+    typ: kooperation
+    methode: Think-Pair-Share
+    phasen:
+    - name: Think
+      minuten: 3
+      auftrag: Allein überlegen.
+    gruppengroesse: 2
+  - id: b43
+    herkunft:
+      von: mensch
+    typ: experiment
+    frage: Wie viel Wasser passt in 1/4 Liter?
+    material:
+    - Messbecher
+    sicherheit:
+    - Nichts verschütten
+    durchfuehrung:
+    - Füllen
+    beobachtung: 250 ml
+    auswertung: 1/4 Liter sind 250 ml.
+  - id: b44
+    herkunft:
+      von: mensch
+    typ: lehrkraft-hinweis
+    art: didaktik
+    text: Mit echten Pizzastücken arbeiten.
+  - id: b45
+    fuer: lehrkraft
+    herkunft:
+      von: mensch
+    typ: text
+    text: Nur für Lehrkräfte.
+- id: a4
+  titel: Weiter üben
+  zusatz: true
+  bloecke:
+  - id: b50
+    herkunft:
+      von: mensch
+    typ: kurzantwort
+    auftrag: Wie heißt die Zahl oben?
+    akzeptiert:
+    - Zähler

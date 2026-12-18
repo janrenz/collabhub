@@ -2,3 +2,5 @@ node_modules
 dist
 .data
 .scratch.log
+playwright-report/
+test-results/
