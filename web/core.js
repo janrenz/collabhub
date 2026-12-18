@@ -58,7 +58,7 @@ export function avatar (u) {
 }
 
 // Kopfzeile, Arbeitsfläche und Seitenleiste aufbauen
-export function shell (root, cfg, conn, { views, narrowView } = {}) {
+export function shell (root, cfg, conn, { views, narrowView, defaultView } = {}) {
   const k = KINDS[cfg.kind]
   root.innerHTML = ''
   const app = h(`<div class="app">
@@ -248,7 +248,7 @@ export function shell (root, cfg, conn, { views, narrowView } = {}) {
   if (views) {
     const narrow = matchMedia('(max-width: 760px)')
     const key = `wk.view.${cfg.kind}`
-    let mode = store.get(key) || views[1]?.[0] || views[0][0]
+    let mode = store.get(key) || defaultView || views[1]?.[0] || views[0][0]
     const set = v => {
       mode = v
       store.set(key, v)

@@ -247,17 +247,20 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'] }[kind] || []
+  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'] }[kind] || []
   if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
   const fmt = req.params.fmt
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
-  res.set('Content-Disposition', `attachment; filename="${kind === 'slides' ? 'folien' : 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
+  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
   if (fmt === 'pptx') {
     res.type('application/vnd.openxmlformats-officedocument.presentationml.presentation')
     try { (await slidesio.toPptx(docs.getRoom(meta.id).slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))).pipe(res) } catch (e) { res.status(500).type('text/plain').send('Export fehlgeschlagen: ' + e.message) }
     return
   }
+  // App-Code nur als Download, nie hier ausführen (sie läuft nur abgeschottet im Editor)
+  if (fmt === 'html') return res.type('text/html; charset=utf-8').set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox' }).send(docs.getRoom(meta.id).text.toString())
+  if (fmt === 'md') return res.type('text/markdown; charset=utf-8').send(docs.getRoom(meta.id).text.toString())
   const cells = docs.getRoom(meta.id).cells.toJSON()
   if (fmt === 'csv') return res.type('text/csv; charset=utf-8').send(sheetio.toCsv(cells))
   res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray()))
@@ -276,7 +279,18 @@ app.get('/d/:id/range.md', needLogin, (req, res) => {
 })
 app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit: '10mb' }), (req, res) => {
   const filename = decodeURIComponent(String(req.get('x-filename') || 'Import.xlsx'))
-  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv oder .pptx wählen.' })
+  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html oder .md wählen.' })
+  // App (HTML) oder Text (Markdown): Inhalt unverändert übernehmen
+  if (/\.(html?|md)$/i.test(filename)) {
+    const src = Buffer.from(req.body || '').toString('utf8')
+    if (!src.trim()) return res.status(400).json({ error: 'Die Datei ist leer.' })
+    if (src.length > 2e6) return res.status(400).json({ error: 'Die Datei ist zu groß (höchstens 2 MB).' })
+    const isApp = !/\.md$/i.test(filename)
+    const named = isApp && /<title>([^<]{1,200})<\/title>/i.exec(src)?.[1].trim()
+    const m = docs.createDoc(req.person, named || filename.replace(/\.[^.]+$/, '') || 'Import', src, isApp ? 'app' : 'text')
+    audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
+    return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
+  }
   if (/\.pptx$/i.test(filename)) {
     let d
     try { d = slidesio.fromPptx(req.body, { saveImage: saveMedia }) } catch { return res.status(400).json({ error: 'Die PowerPoint-Datei ließ sich nicht lesen.' }) }

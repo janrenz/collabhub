@@ -78,12 +78,17 @@ Eine App ist eine einzige HTML-Datei. Sie läuft abgeschottet (sandbox-iframe), 
 - Bibliotheken nur von cdn.jsdelivr.net, unpkg.com oder cdnjs.cloudflare.com (z. B. Chart.js); Schriften von fonts.googleapis.com. Lieber wenig davon: alles CSS in ein <style>, eigenes JavaScript inline.
 - Bilder als inline-SVG, data:-URI oder https-Adresse.
 - localStorage, sessionStorage und Cookies werfen Fehler. Zustand in Variablen oder im gemeinsamen Speicher.
+- Erlaubt: Zwischenablage schreiben (navigator.clipboard.writeText), Vollbild (requestFullscreen), Downloads (Blob + <a download>), Web Worker aus blob:-URLs, WebAssembly, Canvas.
+- Gesperrt: neue Fenster, Kamera, Mikrofon, Standort.
 - Nicht navigieren, keine Formulare absenden: jede Schaltfläche ist <button type="button">.
 - Kein alert(), prompt() oder confirm(): eigene Dialoge im Seiteninhalt bauen.
 
 ## Schnittstelle window.collabhub
 - Gemeinsamer Speicher (für alle): await collabhub.get(key), await collabhub.set(key, value), await collabhub.delete(key), await collabhub.keys(), collabhub.onChange((key, value) => …)
-- Wer gerade schaut: await collabhub.me()
+- Viele Einträge auf einmal: await collabhub.entries('prefix:') gibt {schlüssel: wert} für alle Schlüssel mit diesem Anfang.
+- Gleichzeitig schreiben: Ein Schlüssel gehört dem, der zuletzt schreibt. Darum je Eintrag oder Person ein eigener Schlüssel (stimme:<id>, aufgabe:<id>) statt einer großen Liste, sonst gehen gleichzeitige Änderungen verloren.
+- Wer gerade schaut: await collabhub.me() gibt { id, name, isOwner }; isOwner für Verwaltungsfunktionen (Zurücksetzen, Einstellungen).
+- Ein Dokument des Hubs öffnen: collabhub.open(id) (z. B. nach create).
 - Pro Person: collabhub.mine.get(key) / collabhub.mine.set(key, value)
 - KI: await collabhub.llm.complete(prompt)
 - Werkzeuge des Hubs: await collabhub.tools.call(name, args); vorher in <meta name="collabhub-tools" content="list,read"> nennen. Wer die App nutzt, stimmt jedem Werkzeug einzeln zu; schreibende Aufrufe werden jedes Mal bestätigt.

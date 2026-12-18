@@ -10,11 +10,13 @@ import { api, esc, store } from '../core.js'
 
 export const VIEWS = [['code', 'Code'], ['split', 'Beides'], ['run', 'App']]
 export const NARROW_VIEW = 'run'
+// Wer die App nicht besitzt, will sie benutzen, nicht den Code lesen
+export const defaultView = cfg => cfg.isOwner ? 'split' : 'run'
 const READ_ONLY = new Set(READ_TOOLS)
 
 const CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; " +
   "style-src 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://fonts.googleapis.com; " +
-  "img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; connect-src 'none'; frame-src 'none'; form-action 'none'"
+  "img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; connect-src 'none'; worker-src blob:; frame-src 'none'; form-action 'none'"
 
 // Wird vor den App-Code gesetzt
 const BRIDGE = `<script>(()=>{let n=0;const w=new Map(),L=new Set();
@@ -23,7 +25,7 @@ addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{};if
 if(d.change){for(const f of L)try{f(d.change.key,d.change.value)}catch(x){console.error(x)}return}
 const p=w.get(d.id);if(!p)return;w.delete(d.id);d.error?p.no(new Error(d.error)):p.ok(d.result)});
 window.collabhub={get:k=>call('get',{k}),set:(k,v)=>call('set',{k,v}),delete:k=>call('del',{k}),keys:()=>call('keys',{}),
-onChange:f=>{L.add(f);return()=>L.delete(f)},me:()=>call('me',{}),
+entries:p=>call('entries',{p}),onChange:f=>{L.add(f);return()=>L.delete(f)},me:()=>call('me',{}),open:id=>call('open',{id}),
 mine:{get:k=>call('mine.get',{k}),set:(k,v)=>call('mine.set',{k,v})},
 llm:{complete:o=>call('llm',typeof o==='string'?{prompt:o}:o)},
 tools:{list:()=>call('tools.list',{}),call:(name,args)=>call('tools.call',{name,args:args||{}})}};
@@ -47,12 +49,12 @@ export function mount (ctx) {
   const data = conn.ydoc.getMap('data')
   work.classList.add('split-work', 'app-work')
   work.innerHTML = `<div class="pane editor-pane"></div>
-    <div class="pane run-pane"><div class="gate" id="gate" hidden></div><div class="applog small" id="applog" hidden></div><iframe id="frame" title="App" sandbox="allow-scripts allow-forms allow-modals allow-downloads"></iframe></div>`
+    <div class="pane run-pane"><div class="gate" id="gate" hidden></div><div class="applog small" id="applog" hidden></div><iframe id="frame" title="App" sandbox="allow-scripts allow-forms allow-modals allow-downloads" allow="clipboard-write *; fullscreen *"></iframe></div>`
   const [edEl, runEl] = work.children
-  const frame = runEl.querySelector('#frame')
+  let frame = runEl.querySelector('#frame')
   const gate = runEl.querySelector('#gate')
   const log = runEl.querySelector('#applog')
-  ctx.tools.innerHTML = '<button class="btn small" id="reload" title="App neu starten">↻</button>'
+  ctx.tools.innerHTML = `<button class="btn small" id="reload" title="App neu starten">↻</button><a class="btn small" href="${cfg.embed ? (cfg.base || '') : ''}/d/${encodeURIComponent(cfg.docId)}/export.html" target="_blank" rel="noopener" title="App als HTML-Datei herunterladen (ohne gespeicherte Daten), z. B. zum Importieren in einem anderen Konto">↓ HTML</a>`
   const view = new EditorView({
     parent: edEl,
     state: EditorState.create({ doc: ytext.toString(), extensions: [basicSetup, html(), EditorView.lineWrapping, editorTheme, yCollab(ytext, conn.awareness)] })
@@ -61,11 +63,17 @@ export function mount (ctx) {
   let last = null
   let timer = 0
   const run = (force) => {
+    if (!force && !conn.provider.synced) return // erst nach dem Laden starten, nicht mit leerem Code
     const code = ytext.toString()
     if (!force && code === last) return
     last = code
     log.hidden = true; log.textContent = ''
-    frame.srcdoc = wrapApp(code)
+    // Jedes Mal ein frisches iframe: WebKit (Safari, Buzz) zeigt sonst manchmal eine leere Seite,
+    // wenn srcdoc kurz hintereinander zweimal gesetzt wird
+    const fresh = frame.cloneNode(false)
+    fresh.srcdoc = wrapApp(code)
+    frame.replaceWith(fresh)
+    frame = fresh
   }
   ytext.observe(() => { clearTimeout(timer); timer = setTimeout(() => { if (work.dataset.view !== 'code') run() }, 700) })
   ctx.onView = v => { if (v !== 'code') run() }
@@ -110,7 +118,10 @@ export function mount (ctx) {
     set: ({ k, v }) => { if (policy.shared === 'ro') throw new Error('Gemeinsamer Speicher ist für diese App nur lesbar.'); const s = JSON.stringify(v ?? null); if (s.length > 256 * 1024) throw new Error('Wert zu groß (max. 256 KB)'); data.set(String(k), JSON.parse(s)); return true },
     del: ({ k }) => { if (policy.shared === 'ro') throw new Error('Gemeinsamer Speicher ist für diese App nur lesbar.'); data.delete(String(k)); return true },
     keys: () => [...data.keys()],
-    me: () => ({ name: cfg.me.name, id: cfg.me.id }),
+    entries: ({ p }) => Object.fromEntries([...data.entries()].filter(([k]) => k.startsWith(String(p ?? '')))),
+    me: () => ({ name: cfg.me.name, id: cfg.me.id, isOwner: !!cfg.isOwner }),
+    // Nur Dokumente dieses Hubs öffnen (gleiche Herkunft), keine fremden Adressen
+    open: ({ id }) => { const m = /(?:^|\/d\/)([a-f0-9]{8,32})(?:[/?#]|$)/.exec(String(id ?? '')); if (!m) throw new Error('Unbekanntes Dokument'); if (cfg.embed && cfg.host) cfg.host.openLink(`${cfg.base}/d/${m[1]}`); else location.href = `/d/${m[1]}`; return true },
     'mine.get': async ({ k }) => (await (await api(cfg, `/api/kv/${cfg.docId}?k=${encodeURIComponent(k)}`)).json()).value ?? null,
     'mine.set': async ({ k, v }) => { const r = await api(cfg, `/api/kv/${cfg.docId}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k, v }) }); if (!r.ok) throw new Error((await r.json()).error); return true },
     llm: async (args) => { const r = await api(cfg, '/api/llm', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ ...args, doc: cfg.docId }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j.text },
@@ -134,11 +145,13 @@ export function mount (ctx) {
     if (d.wk !== 1) return
     if (d.op === 'log') { log.hidden = false; log.textContent = `Fehler in der App: ${d.args.msg}`; return }
     const fn = handlers[d.op]
+    const src = e.source // antwortet der App, die gefragt hat, auch wenn sie inzwischen neu gestartet wurde
     try {
       if (!fn) throw new Error(`Unbekannt: ${d.op}`)
-      frame.contentWindow.postMessage({ wk: 1, id: d.id, result: await fn(d.args || {}) }, '*')
+      const result = await fn(d.args || {})
+      src.postMessage({ wk: 1, id: d.id, result }, '*')
     } catch (err) {
-      frame.contentWindow?.postMessage({ wk: 1, id: d.id, error: err.message }, '*')
+      src.postMessage({ wk: 1, id: d.id, error: err.message }, '*')
     }
   })
   conn.provider.on('sync', () => { if (work.dataset.view !== 'code') run() })

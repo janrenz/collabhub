@@ -4,6 +4,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Apps: mehr Möglichkeiten, Import und Export',
+    punkte: [
+      ['behoben', 'In Safari und Buzz blieb eine App manchmal weiß und leer, vor allem im dunklen Modus. Sie startet jetzt zuverlässig und erst, wenn ihr Code geladen ist.'],
+      ['neu', 'Apps lassen sich als HTML-Datei herunterladen (↓ HTML) und über „Importieren“ auf der Übersicht wieder anlegen, etwa in einem anderen Konto. Markdown-Dateien werden dort zu Texten.'],
+      ['neu', 'Apps dürfen jetzt in die Zwischenablage kopieren, in den Vollbildmodus gehen und Web Worker nutzen.'],
+      ['besser', 'Wer eine App nicht besitzt, sieht sie gleich als App statt mit dem Code daneben.'],
+      ['neu', 'Für App-Bauer: collabhub.entries(prefix) liest viele Einträge auf einmal, collabhub.open(id) öffnet ein Dokument des Hubs, collabhub.me() sagt mit isOwner, ob man die App besitzt. Der Leitfaden (app_guide) erklärt, wie gleichzeitiges Schreiben ohne Verluste klappt.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Login-Links leichter weitergeben',
     punkte: [
       ['besser', 'Nach „Login-Link erzeugen“ springt die Seite nicht mehr nach oben, sondern bleibt beim neuen Link stehen. Daneben kopiert ein Knopf „Kopieren“ den Link in die Zwischenablage.'],
