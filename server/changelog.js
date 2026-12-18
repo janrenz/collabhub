@@ -4,6 +4,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Suche, Sortierung und eigene Seiten im Menü',
+    medien: [{ hell: 'suche-light.webp', dunkel: 'suche-dark.webp', alt: 'Oben auf der Übersicht steht ein Suchfeld. Darunter erscheint ein Treffer mit Titel und einem Ausschnitt, in dem das Suchwort markiert ist. Im Kopf stehen Artefakte, Agenten, Protokoll und Personen.' }],
+    punkte: [
+      ['neu', 'Suche über alles, worauf du Zugriff hast: Titel und Inhalt von Texten, Tabellen, Folien und Apps. Die Taste / springt ins Suchfeld, Enter öffnet den ersten Treffer, Esc leert die Suche. Agenten suchen wie bisher mit dem Werkzeug search.'],
+      ['neu', 'Die Übersicht lässt sich sortieren: zuletzt geändert, zuletzt erstellt, Titel A–Z oder nach Art. Die Wahl bleibt gespeichert.'],
+      ['besser', 'Im Kopf gibt es jetzt ein Menü: Artefakte (früher „Werkzeuge“), Agenten, Protokoll und für Admins Personen. Jede hat eine eigene Seite, die Übersicht zeigt nur noch die Artefakte.'],
+      ['besser', 'Beim Teilen schlägt die Liste zuerst Personen aus deiner eigenen E-Mail-Domain vor. Andere Domains zeigt ein Häkchen.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Öffentliche Links zum Lesen',
     medien: [{ hell: 'oeffentlich-light.webp', dunkel: 'oeffentlich-dark.webp', alt: 'Im Bereich Teilen: Hinweise vor dem öffentlichen Teilen, ein optionaler Passcode, die Gültigkeit und ein Häkchen zur Bestätigung.' }],
     punkte: [

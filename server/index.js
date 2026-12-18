@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws'
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { db, save, person, humans, createPerson, personByEmail, flush } from './store.js'
+import { db, save, person, humans, createPerson, personByEmail, flush, domainOf, sameDomain } from './store.js'
 import * as auth from './auth.js'
 import * as docs from './docs.js'
 import { buildServer } from './mcp.js'
@@ -166,20 +166,32 @@ function renderHome (req, res, extra = {}) {
   res.set('Cache-Control', 'no-store').send(pages.home({
     me,
     docs: docs.listDocs(me).map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) })),
-    grants: auth.listGrants(me.id),
-    activity: audit.recent({ forPerson: me.id, limit: 12 }).map(e => ({ ...e, docTitle: docs.getMeta(e.doc)?.title })),
-    people: me.admin ? humans() : null,
-    ms: auth.msEnabled(),
     ...extra
   }))
 }
-app.get('/', needLogin, (req, res) => renderHome(req, res, { seite: String(req.query.seite || '1'), von: String(req.query.von || ''), art: String(req.query.art || '') }))
+// Unterseiten der Hauptnavigation (#8)
+const renderAgents = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.agentsPage({ me: req.person, grants: auth.listGrants(req.person.id), ...extra }))
+const renderPeople = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.peoplePage({ me: req.person, people: humans(), ms: auth.msEnabled(), ...extra }))
+app.get('/agenten', needLogin, (req, res) => renderAgents(req, res))
+app.get('/protokoll', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.activityPage({
+  me: req.person,
+  activity: audit.recent({ forPerson: req.person.id, limit: 100 }).map(e => ({ ...e, docTitle: docs.getMeta(e.doc)?.title }))
+})))
+app.get('/personen', needLogin, (req, res) => req.person.admin ? renderPeople(req, res) : res.status(403).send(pages.message('Nicht erlaubt', 'Diese Seite ist nur für Admins.')))
+app.get('/', needLogin, (req, res) => renderHome(req, res, { seite: String(req.query.seite || '1'), von: String(req.query.von || ''), art: String(req.query.art || ''), sortierung: String(req.query.sortierung || ''), q: String(req.query.q || '').slice(0, 200) }))
 // Weitere Kacheln der Übersicht (seitenweise, gefiltert nach own=mine|shared und kind)
 app.get('/api/docs', needLogin, (req, res) => {
   const me = req.person
   const list = docs.listDocs(me).map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) }))
   try {
-    res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, own: String(req.query.own || ''), kind: String(req.query.kind || ''), page: String(req.query.page || '1'), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
+    res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, own: String(req.query.own || ''), kind: String(req.query.kind || ''), sort: String(req.query.sort || ''), page: String(req.query.page || '1'), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
+  } catch (e) { res.status(400).json({ error: e.message }) }
+})
+// Suche über alle zugänglichen Artefakte (#1); dieselbe Suche wie das MCP-Werkzeug search
+app.get('/api/search', needLogin, (req, res) => {
+  try {
+    const { hits, next } = docs.searchDocs(req.person, String(req.query.q || ''), { kind: docs.KINDS[req.query.kind] ? String(req.query.kind) : undefined, limit: 50, cursor: req.query.cursor ? String(req.query.cursor) : undefined })
+    res.set('Cache-Control', 'no-store').json({ html: pages.searchHits(hits.map(h => ({ ...h, meta: docs.getMeta(h.id) })), String(req.query.q || '')), count: hits.length, next })
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
@@ -343,7 +355,10 @@ app.get('/d/:id', needLogin, (req, res) => {
       share: {
         owner: owner?.name, team: meta.team,
         editors: editors.map(e => ({ id: e.id, name: e.name, color: e.color, kind: e.kind })),
-        candidates: humans().filter(p => p.id !== owner?.id && !editors.some(e => e.id === p.id)).map(p => ({ id: p.id, name: p.name })),
+        // Vorschläge zuerst aus der eigenen E-Mail-Domain (#2); andere Domains nur auf Wunsch
+        candidates: humans().filter(p => p.id !== owner?.id && !editors.some(e => e.id === p.id))
+          .map(p => ({ id: p.id, name: p.name, own: sameDomain(req.person, p), domain: domainOf(p) || '' }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'de')),
         // Öffentlicher Link: alle sehen, DASS er besteht; Adresse und Zahlen nur die besitzende Person
         pub: (() => { const i = publink.info(meta, URL_); return i && !docs.isOwner(req.person, meta) ? { on: !i.expired, pass: i.pass, expires: i.expires } : i })(),
         pubKinds: publink.KINDS, pubDays: publink.DAYS, passMin: publink.PASS_MIN,
@@ -519,11 +534,11 @@ app.post('/api/tool', cors, textJson, async (req, res) => {
 app.post('/keys', needLogin, form, sameOrigin, (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 60) || 'Agent'
   const { key } = auth.createAgentKey(req.person, name)
-  renderHome(req, res, { newKey: { key, name } })
+  renderAgents(req, res, { newKey: { key, name } })
 })
 app.post('/keys/revoke', needLogin, form, sameOrigin, (req, res) => {
   auth.revokeGrant(req.person.id, String(req.body.id || 'x'))
-  res.redirect('/#verbinden')
+  res.redirect(303, '/agenten')
 })
 
 // Personen einladen (Admins)
@@ -531,7 +546,7 @@ app.post('/people', needLogin, form, sameOrigin, (req, res) => {
   if (!req.person.admin) return res.status(403).send('Nur Admins')
   const email = String(req.body.email || '').trim()
   const p = (email && personByEmail(email)) || createPerson({ name: String(req.body.name || email).trim(), email })
-  renderHome(req, res, { newLink: { link: auth.createLoginLink(p.id), name: p.name } })
+  renderPeople(req, res, { newLink: { link: auth.createLoginLink(p.id), name: p.name } })
 })
 
 // ---------- MCP ----------

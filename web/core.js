@@ -259,13 +259,25 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       ? `<form method="post" action="${action}" class="stack"><input type="hidden" name="team" value="${sh.team ? '0' : '1'}">
           <label class="check"><input type="checkbox" ${sh.team ? 'checked' : ''} onchange="this.form.submit()"> Für alle im Team</label></form>
         <div class="stack">${(sh.editors || []).map(e => `<form method="post" action="${action}" class="row">${avatar(e)} ${esc(e.name)}<span class="spacer"></span><input type="hidden" name="remove" value="${esc(e.id)}"><button class="btn ghost small">Entfernen</button></form>`).join('')}</div>
-        ${(sh.candidates || []).length ? `<form method="post" action="${action}" class="row"><select name="add">${sh.candidates.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select><button class="btn small">Hinzufügen</button></form>` : ''}
+        ${(sh.candidates || []).length ? `<form method="post" action="${action}" class="row" id="addform"><select name="add" aria-label="Person"></select><button class="btn small">Hinzufügen</button></form>${sh.candidates.some(p => !p.own) ? `<label class="check small"><input type="checkbox" id="alldomains"> Auch andere Domains (${sh.candidates.filter(p => !p.own).length})</label>` : ''}` : ''}
         <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>
         <form method="post" action="${action}" id="delform"><input type="hidden" name="delete" value="1"><button class="btn danger small" type="button" id="delbtn">Löschen</button></form>`
       : `<p class="muted small">${sh.team ? 'Für alle im Team sichtbar.' : 'Mit dir geteilt.'}</p>`) +
       publicSection(sh) +
       (cfg.kind === 'app' ? appRights() : '') +
       `<form method="post" action="/d/${esc(cfg.docId)}/copy" class="stack mt"><h3>Als Vorlage nutzen</h3><p class="muted small">Legt eine eigene Kopie an, die dir gehört. Bei Apps wird nur der Code kopiert, nicht die gespeicherten Daten.</p><button class="btn small">Als Vorlage kopieren</button></form>`
+    // Vorschläge: standardmäßig nur Personen aus der eigenen Domain (#2)
+    const addf = $('#addform', s)
+    if (addf) {
+      const all = $('#alldomains', s)
+      const fill = () => {
+        const list = (sh.candidates || []).filter(p => p.own || all?.checked)
+        addf.querySelector('select').innerHTML = list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.own ? '' : ` (${esc(p.domain || 'ohne Domain')})`}</option>`).join('')
+        addf.hidden = !list.length
+      }
+      if (all) all.onchange = fill
+      fill()
+    }
     const rs = $('#resetconsent', s)
     if (rs) rs.onclick = () => { ctx.resetConsent?.(); rs.textContent = 'Zurückgesetzt'; rs.disabled = true }
     const pc = $('#pubcopy', s)

@@ -496,30 +496,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   tool('search', 'Sucht in allen Werkzeugen, auf die du Zugriff hast (Titel und Inhalt, ohne Groß-/Kleinschreibung), zuletzt geänderte zuerst. Gibt Treffer mit Ausschnitt zurück; next, wenn weiter gesucht werden kann (dann mit cursor).', {
     query: z.string().min(2), kind: KIND.optional(), ...PAGE
   }, async ({ query, kind, limit, cursor }) => {
-    const q = query.toLowerCase()
-    const n = Math.max(1, Math.min(MAX_LIMIT, limit || 25))
-    const after = decodeCursor(cursor)
-    const all = docs.listDocs(actor).filter(m => !kind || docs.kindOf(m) === kind).sort(order)
-    const hits = []
-    let next = null
-    for (const m of all) {
-      if (after && order(m, after) <= 0) continue
-      if (hits.length >= n) { next = encodeCursor(hits.at(-1)._m); break }
-      const inTitle = m.title.toLowerCase().includes(q)
-      let text = ''
-      try {
-        const room = docs.getRoom(m.id)
-        if (room.kind === 'sheet') text = Object.entries(room.cells.toJSON()).map(([k, v]) => `${k}: ${v}`).join(' · ')
-        else if (room.kind === 'slides') text = room.slides.toArray().map((sl, i) => `Folie ${i + 1}: ${[sl.get('title'), sl.get('body'), sl.get('body2'), sl.get('notes')].filter(Boolean).join(' – ')}`).join(' · ')
-        else text = room.text.toString()
-      } catch {}
-      const i = text.toLowerCase().indexOf(q)
-      if (!inTitle && i < 0) continue
-      const snip = i < 0 ? '' : (i > 60 ? '…' : '') + text.slice(Math.max(0, i - 60), i + q.length + 80).replace(/\s+/g, ' ') + '…'
-      hits.push({ id: m.id, art: docs.kindOf(m), titel: m.title, ausschnitt: snip, link: link(m.id), _m: m })
-    }
+    const { hits, next } = docs.searchDocs(actor, query, { kind, limit: Math.min(MAX_LIMIT, limit || 25), cursor })
+    hits.forEach(h => { h.link = link(h.id) })
     if (!hits.length) return ok(`Nichts ${cursor ? 'mehr ' : ''}gefunden für „${query}“.`)
-    return ok({ treffer: hits.map(({ _m, ...h }) => h), next })
+    return ok({ treffer: hits, next })
   })
 
   tool('copy', 'Kopiert ein Werkzeug als Vorlage (Blaupause): neuer Besitzer ist die Person, für die du arbeitest. Bei Apps wird nur der Code kopiert, nicht die gespeicherten Daten.', {

@@ -64,3 +64,6 @@ export function gc () {
   save()
 }
 setInterval(gc, 60 * 60 * 1000).unref()
+// E-Mail-Domain einer Person ('' ohne E-Mail). Ohne eigene Domain gilt jede als passend.
+export const domainOf = p => String(p?.email || '').toLowerCase().split('@')[1] || ''
+export const sameDomain = (me, p) => !domainOf(me) || domainOf(me) === domainOf(p)

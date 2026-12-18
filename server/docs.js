@@ -8,6 +8,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import * as encoding from 'lib0/encoding'
 import * as decoding from 'lib0/decoding'
 import { db, save, newId, now, person, principalOf, DATA_DIR } from './store.js'
+import { order, decodeCursor, encodeCursor } from '../shared/page.js'
 
 const DOCS = path.join(DATA_DIR, 'docs')
 const MSG_SYNC = 0
@@ -23,6 +24,35 @@ export function canAccess (actor, meta) {
 export const isOwner = (actor, meta) => principalOf(actor)?.id === meta.owner
 export const listDocs = actor => Object.values(db().docs).filter(m => canAccess(actor, m)).sort((a, b) => b.updated - a.updated)
 export const getMeta = id => db().docs[id]
+
+// Volltextsuche über alles, worauf actor Zugriff hat (Titel und Inhalt, ohne Groß-/Kleinschreibung),
+// zuletzt geänderte zuerst. Für MCP search und die Suche in der Oberfläche (#1).
+export function searchDocs (actor, query, { kind, limit = 25, cursor } = {}) {
+  const q = String(query || '').trim().toLowerCase()
+  if (q.length < 2) return { hits: [], next: null }
+  const n = Math.max(1, Math.min(200, Number(limit) || 25))
+  const after = decodeCursor(cursor)
+  const all = listDocs(actor).filter(m => !kind || kindOf(m) === kind).sort(order)
+  const hits = []
+  let next = null
+  for (const m of all) {
+    if (after && order(m, after) <= 0) continue
+    if (hits.length >= n) { next = encodeCursor(hits.at(-1)._m); break }
+    const inTitle = String(m.title || '').toLowerCase().includes(q)
+    let text = ''
+    try {
+      const room = getRoom(m.id)
+      if (room.kind === 'sheet') text = Object.entries(room.cells.toJSON()).map(([k, v]) => `${k}: ${v}`).join(' · ')
+      else if (room.kind === 'slides') text = room.slides.toArray().map((sl, i) => `Folie ${i + 1}: ${[sl.get('title'), sl.get('body'), sl.get('body2'), sl.get('notes')].filter(Boolean).join(' – ')}`).join(' · ')
+      else text = room.text.toString()
+    } catch {}
+    const i = text.toLowerCase().indexOf(q)
+    if (!inTitle && i < 0) continue
+    const snip = i < 0 ? '' : (i > 60 ? '…' : '') + text.slice(Math.max(0, i - 60), i + q.length + 80).replace(/\s+/g, ' ') + '…'
+    hits.push({ id: m.id, art: kindOf(m), titel: m.title, ausschnitt: snip, _m: m })
+  }
+  return { hits: hits.map(({ _m, ...h }) => h), next }
+}
 
 export const KINDS = {
   text: { label: 'Text', plural: 'Texte', icon: '¶' },

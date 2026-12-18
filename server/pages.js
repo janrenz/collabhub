@@ -25,9 +25,12 @@ const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#7ddcbc"/><path d="M9 11h14M9 16h14M9 21h9" stroke="#191919" stroke-width="2.5" stroke-linecap="round"/></svg>')}">
 </head><body class="${bodyClass}">${body}${bodyClass.includes('full') ? '' : footer()}${script}</body></html>`
 
-const top = (me, extra = '') => `<header class="top">
-  <a class="brand" href="/"><span class="logo">K</span> KI-CollabHub <span class="badge hide-narrow" title="Version ${VERSION}">Beta · ${VERSION}</span></a>
-  <div class="spacer"></div>${extra}
+// Hauptnavigation (#8): Artefakte, Agenten, Protokoll, Personen (nur Admins) als eigene Seiten
+const NAV = [['/', 'Artefakte'], ['/agenten', 'Agenten'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin']]
+const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.filter(n => !n[2] || me.admin).map(([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>` : ''
+const top = (me, extra = '', cur = '') => `<header class="top">
+  <a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}">Beta · ${VERSION}</span></a>
+  ${mainNav(me, cur)}<div class="spacer"></div>${extra}
   <a class="btn ghost small" href="/neu">Neu</a>
   <a class="btn ghost small" href="/hilfe"><span class="hide-narrow">Einbinden &amp; </span>Hilfe</a>
   ${me ? `<span class="me">${avatar(me)} <span class="hide-narrow">${esc(me.name)}</span></span>
@@ -72,7 +75,7 @@ export const consent = ({ me, reqId, client }) => layout('Zugriff erlauben', `${
   <label>Name des Agenten<input name="agent" value="${esc(client?.client_name || 'Agent')}" maxlength="60" required></label>
   <div class="row"><button class="btn primary" name="action" value="allow">Erlauben</button>
   <button class="btn ghost" name="action" value="deny">Ablehnen</button></div>
-  <p class="muted small">Du kannst den Zugriff jederzeit in der Übersicht unter „Agenten verbinden“ entziehen.</p>
+  <p class="muted small">Du kannst den Zugriff jederzeit unter „Agenten“ entziehen.</p>
 </form></main>`)
 
 const PAGE = 24
@@ -84,25 +87,43 @@ const tile = (d, me) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return 
       <div class="muted small">${esc(d.ownerName)} · ${when(d.updated)}${d.team ? ' · für alle' : ''}</div>
       <div class="avs">${(d.here || []).map(u => avatar(u)).join('')}</div></a>` }
 
+// Suchtreffer (#1): Titel, Art, Ausschnitt mit markiertem Suchwort
+const mark = (text, q) => { const t = String(text || ''); const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length))}` }
+export function searchHits (hits, q) {
+  if (!hits.length) return `<p class="muted small">Nichts gefunden für „${esc(q)}“.</p>`
+  return hits.map(h => { const k = HOME_KIND[h.art] || HOME_KIND.text; return `<a class="hit" href="/d/${esc(h.id)}"><span class="tile-art" title="${k[1]}">${kindArt(h.art || 'text', 24)}</span><span class="hit-main"><span class="hit-title">${mark(h.titel, q)}</span>${h.ausschnitt ? `<span class="muted small hit-snip">${mark(h.ausschnitt, q)}</span>` : ''}</span><span class="muted small hit-when">${h.meta ? when(h.meta.updated) : ''}</span></a>` }).join('')
+}
+
 // Seitenleiste unter den Kacheln: echte Links (gehen auch ohne JavaScript), das Skript lädt sie nach.
-const homeHref = (seite, own, kind) => { const q = new URLSearchParams(); if (seite > 1) q.set('seite', seite); if (own) q.set('von', own); if (kind) q.set('art', kind); const s = q.toString(); return s ? `/?${s}` : '/' }
-export function pager ({ page, pages, own = '', kind = '' }) {
+const homeHref = (seite, own, kind, sort) => { const q = new URLSearchParams(); if (seite > 1) q.set('seite', seite); if (own) q.set('von', own); if (kind) q.set('art', kind); if (sort) q.set('sortierung', sort); const s = q.toString(); return s ? `/?${s}` : '/' }
+// Sortierung der Übersicht (#7): '' = zuletzt geändert
+export const SORTS = { '': 'Zuletzt geändert', erstellt: 'Zuletzt erstellt', titel: 'Titel A–Z', art: 'Art' }
+const kindLabel = d => (HOME_KIND[d.kind] || HOME_KIND.text)[1]
+const byTitle = (a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'de', { numeric: true, sensitivity: 'base' })
+const SORT_FN = {
+  '': order,
+  erstellt: (a, b) => ((b.created || 0) - (a.created || 0)) || order(a, b),
+  titel: (a, b) => byTitle(a, b) || order(a, b),
+  art: (a, b) => kindLabel(a).localeCompare(kindLabel(b), 'de') || order(a, b)
+}
+export function pager ({ page, pages, own = '', kind = '', sort = '' }) {
   if (pages <= 1) return ''
   const nums = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b)
   const parts = []
   nums.forEach((n, i) => {
     if (i && n - nums[i - 1] > 1) parts.push('<span class="gap" aria-hidden="true">…</span>')
-    parts.push(n === page ? `<a class="pg on" href="${esc(homeHref(n, own, kind))}" data-p="${n}" aria-current="page">${n}</a>` : `<a class="pg" href="${esc(homeHref(n, own, kind))}" data-p="${n}" aria-label="Seite ${n}">${n}</a>`)
+    parts.push(n === page ? `<a class="pg on" href="${esc(homeHref(n, own, kind, sort))}" data-p="${n}" aria-current="page">${n}</a>` : `<a class="pg" href="${esc(homeHref(n, own, kind, sort))}" data-p="${n}" aria-label="Seite ${n}">${n}</a>`)
   })
-  const step = (n, label, cls) => n >= 1 && n <= pages ? `<a class="pg ${cls}" href="${esc(homeHref(n, own, kind))}" data-p="${n}">${label}</a>` : `<span class="pg ${cls} off" aria-disabled="true">${label}</span>`
+  const step = (n, label, cls) => n >= 1 && n <= pages ? `<a class="pg ${cls}" href="${esc(homeHref(n, own, kind, sort))}" data-p="${n}">${label}</a>` : `<span class="pg ${cls} off" aria-disabled="true">${label}</span>`
   return `${step(page - 1, '‹ Zurück', 'prev')}${parts.join('')}${step(page + 1, 'Weiter ›', 'next')}`
 }
 
 // Eine Seite Kacheln, gefiltert nach own (mine|shared) und kind. Für die Übersicht und GET /api/docs.
 // page: Seitennummer ab 1 (Übersicht); cursor: Keyset-Blättern wie bisher (für Skripte).
-export function tilePage ({ me, docs, own = '', kind = '', page, cursor, limit = PAGE }) {
+export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, cursor, limit = PAGE }) {
   if (own !== 'mine' && own !== 'shared') own = ''
   if (!HOME_KIND[kind]) kind = ''
+  if (!SORT_FN[sort]) sort = ''
   const list = docs.filter(d => (!own || (own === 'mine') === (d.owner === me.id)) && (!kind || (d.kind || 'text') === kind))
   if (cursor) {
     const pg = paginate(list, { limit, cursor })
@@ -110,42 +131,61 @@ export function tilePage ({ me, docs, own = '', kind = '', page, cursor, limit =
   }
   const pages = Math.max(1, Math.ceil(list.length / limit))
   const p = Math.max(1, Math.min(pages, parseInt(page, 10) || 1))
-  const items = [...list].sort(order).slice((p - 1) * limit, p * limit)
-  return { html: items.map(d => tile(d, me)).join(''), page: p, pages, total: list.length, pager: pager({ page: p, pages, own, kind }) }
+  const items = [...list].sort(SORT_FN[sort]).slice((p - 1) * limit, p * limit)
+  return { html: items.map(d => tile(d, me)).join(''), page: p, pages, total: list.length, sort, pager: pager({ page: p, pages, own, kind, sort }) }
 }
 
-export function home ({ me, docs, grants, people, ms, newKey, newLink, activity = [], seite = 1, von = '', art = '' }) {
+export function home ({ me, docs, seite = 1, von = '', art = '', sortierung = '', q = '' }) {
   const mine = docs.filter(d => d.owner === me.id).length
-  const first = docs.length ? tilePage({ me, docs, own: von, kind: art, page: seite }) : null
+  const first = docs.length ? tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite }) : null
   const tiles = first ? first.html : ''
-  const mcpUrl = `${PUBLIC_URL}/mcp`
-  return layout('Übersicht', `${top(me)}
+  return layout('Artefakte', `${top(me, '', '/')}
 <main>
   <div class="hero">${heroArt()}<span class="badge">Menschen + Agenten</span><h1>Hallo ${esc(String(me.name || '').split(/\s+/)[0])}</h1><p class="muted">Woran arbeiten wir heute?</p></div>
   <section>
-    <div class="section-head"><h2>Werkzeuge</h2>
+    <div class="section-head"><h2>Artefakte</h2>
       <form class="inline" method="post" action="/docs"><select name="kind" aria-label="Art"><option value="text">¶ Text</option><option value="sheet">▦ Tabelle</option><option value="slides">▭ Folien</option><option value="app">⧉ App</option></select><input name="title" placeholder="Titel" aria-label="Titel" required><button class="btn primary">Neu</button></form><label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text übernehmen">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md" hidden></label><span class="muted small" id="importstatus" role="status"></span>
     </div>
+    <div class="searchbar"><input type="search" id="q" placeholder="In allen Artefakten suchen (Titel und Inhalt) …" aria-label="Suchen" autocomplete="off" value="${esc(q)}"><kbd class="hide-narrow" title="Taste / springt in die Suche">/</kbd></div>
+    <div class="hits" id="hits" role="region" aria-live="polite" aria-label="Suchtreffer" hidden></div>
     <div class="filters"><div class="chips" id="ownchips" role="group" aria-label="Wem gehört es"><button class="chip on" data-o="" aria-pressed="true">Alle <span class="n">${docs.length}</span></button><button class="chip" data-o="mine" aria-pressed="false">Meine <span class="n">${mine}</span></button><button class="chip" data-o="shared" aria-pressed="false">Mit mir geteilt <span class="n">${docs.length - mine}</span></button></div>
-    <div class="chips" id="chips" role="group" aria-label="Art"><button class="chip on" data-k="" aria-pressed="true">Alle Arten</button><button class="chip" data-k="text">Texte</button><button class="chip" data-k="sheet">Tabellen</button><button class="chip" data-k="slides">Folien</button><button class="chip" data-k="app">Apps</button></div></div>
+    <div class="chips" id="chips" role="group" aria-label="Art"><button class="chip on" data-k="" aria-pressed="true">Alle Arten</button><button class="chip" data-k="text">Texte</button><button class="chip" data-k="sheet">Tabellen</button><button class="chip" data-k="slides">Folien</button><button class="chip" data-k="app">Apps</button></div>
+    <label class="sortsel small muted">Sortieren <select id="sortsel" aria-label="Sortierung">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === (SORT_FN[sortierung] ? sortierung : '') ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>
     <div class="tiles" id="tiles">${tiles || `<div class="empty">${emptyArt()}<p class="muted">Noch nichts da. Lege etwas an oder lass einen Agenten etwas anlegen.</p></div>`}</div>
     <p class="muted small" id="nofilter" hidden>Nichts passt zu diesem Filter.</p>
     <nav class="pager" id="pager" aria-label="Seiten">${first?.pager || ''}</nav><p class="muted small pager-status" id="morestatus" role="status"></p>
   </section>
   <script>document.getElementById('importfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=document.getElementById('importstatus');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name)},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);st.textContent=j.notes&&j.notes.length?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,j.notes&&j.notes.length?2500:200)}catch(err){st.textContent='Import fehlgeschlagen: '+err.message;st.classList.add('error')}e.target.value=''}</script>
-  <script>(()=>{const u=new URLSearchParams(location.search);const f={o:u.get('von')||'',k:u.get('art')||''};if(!u.has('von')){try{f.o=localStorage.getItem('hub-own')||''}catch{}}
+  <script>(()=>{const inp=document.getElementById('q'),hits=document.getElementById('hits'),rest=['.filters','#tiles','#pager','#morestatus'].map(s=>document.querySelector(s));let t=0,seq=0
+// Suche (#1): Treffer ersetzen die Kacheln, solange etwas im Feld steht; die Adresse merkt sich ?q=
+const show=on=>{hits.hidden=!on;for(const e of rest)if(e)e.hidden=on;document.getElementById('nofilter').hidden=true}
+const run=async()=>{const q=inp.value.trim();const u=new URL(location.href);if(q)u.searchParams.set('q',q);else u.searchParams.delete('q');history.replaceState(null,'',u);if(q.length<2){show(false);return}const my=++seq;try{const r=await fetch('/api/search?'+new URLSearchParams({q}));const j=await r.json();if(my!==seq)return;if(!r.ok)throw new Error(j.error||r.status);hits.innerHTML=j.html+(j.next?'<p class="muted small">Weitere Treffer: Suchwort genauer fassen.</p>':'');show(true)}catch(e){if(my===seq){hits.innerHTML='<p class="error small">Suche fehlgeschlagen ('+e.message+').</p>';show(true)}}}
+inp.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,250)})
+inp.addEventListener('keydown',e=>{if(e.key==='Escape'){inp.value='';run()}else if(e.key==='Enter'){const a=hits.querySelector('a.hit');if(a&&!hits.hidden)location.href=a.href}})
+addEventListener('keydown',e=>{if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&!document.activeElement?.isContentEditable){e.preventDefault();inp.focus()}})
+if(inp.value.trim())run()})()</script>
+  <script>(()=>{const u=new URLSearchParams(location.search);const f={o:u.get('von')||'',k:u.get('art')||'',s:u.get('sortierung')||''};if(!u.has('von')){try{f.o=localStorage.getItem('hub-own')||''}catch{}}if(!u.has('sortierung')){try{f.s=localStorage.getItem('hub-sort')||''}catch{}}const sel=document.getElementById('sortsel');if(![...sel.options].some(o=>o.value===f.s))f.s=''
 const tiles=document.getElementById('tiles'),pager=document.getElementById('pager'),st=document.getElementById('morestatus');let page=parseInt(u.get('seite'),10)||1
-const mark=()=>{for(const[id,key,attr]of[['ownchips','o','data-o'],['chips','k','data-k']])for(const c of document.querySelectorAll('#'+id+' .chip')){const on=c.getAttribute(attr)===f[key];c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)}}
-const url=()=>{const q=new URLSearchParams();if(page>1)q.set('seite',page);if(f.o)q.set('von',f.o);if(f.k)q.set('art',f.k);const s=q.toString();return s?'/?'+s:'/'}
+const mark=()=>{sel.value=f.s;for(const[id,key,attr]of[['ownchips','o','data-o'],['chips','k','data-k']])for(const c of document.querySelectorAll('#'+id+' .chip')){const on=c.getAttribute(attr)===f[key];c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)}}
+const url=()=>{const q=new URLSearchParams();if(page>1)q.set('seite',page);if(f.o)q.set('von',f.o);if(f.k)q.set('art',f.k);if(f.s)q.set('sortierung',f.s);const s=q.toString();return s?'/?'+s:'/'}
 // Jede Seite und jeder Filter kommt vom Server; die Adresse merkt sich Seite und Filter (Zurück-Taste, Lesezeichen).
-const load=async(push)=>{st.textContent='Lädt …';try{const r=await fetch('/api/docs?'+new URLSearchParams({own:f.o,kind:f.k,page}));if(!r.ok)throw new Error(r.status);const j=await r.json();if(!tiles.querySelector('.empty')||j.total)tiles.innerHTML=j.html;page=j.page;pager.innerHTML=j.pager||'';document.getElementById('nofilter').hidden=j.total>0||!!tiles.querySelector('.empty');st.textContent='';if(push)history.pushState(null,'',url());else history.replaceState(null,'',url())}catch(e){st.textContent='Konnte nicht laden ('+e.message+').'}}
+const load=async(push)=>{st.textContent='Lädt …';try{const r=await fetch('/api/docs?'+new URLSearchParams({own:f.o,kind:f.k,sort:f.s,page}));if(!r.ok)throw new Error(r.status);const j=await r.json();if(!tiles.querySelector('.empty')||j.total)tiles.innerHTML=j.html;page=j.page;pager.innerHTML=j.pager||'';document.getElementById('nofilter').hidden=j.total>0||!!tiles.querySelector('.empty');st.textContent='';if(push)history.pushState(null,'',url());else history.replaceState(null,'',url())}catch(e){st.textContent='Konnte nicht laden ('+e.message+').'}}
 pager.onclick=e=>{const a=e.target.closest('a.pg');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();page=parseInt(a.dataset.p,10)||1;load(true).then(()=>document.getElementById('tiles').scrollIntoView({block:'nearest',behavior:'smooth'}))}
-addEventListener('popstate',()=>{const q=new URLSearchParams(location.search);page=parseInt(q.get('seite'),10)||1;f.o=q.get('von')||'';f.k=q.get('art')||'';mark();load(false)})
+addEventListener('popstate',()=>{const q=new URLSearchParams(location.search);page=parseInt(q.get('seite'),10)||1;f.o=q.get('von')||'';f.k=q.get('art')||'';f.s=q.get('sortierung')||'';mark();load(false)})
+sel.onchange=()=>{f.s=sel.value;try{localStorage.setItem('hub-sort',f.s)}catch{}page=1;load(true)}
 document.getElementById('ownchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;f.o=b.dataset.o;try{localStorage.setItem('hub-own',f.o)}catch{}page=1;mark();load(true)}
-document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;f.k=b.dataset.k;page=1;mark();load(true)};mark();if(f.o!==(u.get('von')||''))load(false)})()</script>
+document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;f.k=b.dataset.k;page=1;mark();load(true)};mark();if(f.o!==(u.get('von')||'')||f.s!==(u.get('sortierung')||''))load(false)})()</script>
 
+</main>`)
+}
+
+// Unterseiten der Hauptnavigation (#8)
+export function agentsPage ({ me, grants, newKey }) {
+  const mcpUrl = `${PUBLIC_URL}/mcp`
+  return layout('Agenten', `${top(me, '', '/agenten')}
+<main>
   <section id="verbinden">
-    <h2>Agenten verbinden</h2>
+    <h1>Agenten verbinden</h1>
     <div class="cols">
       <div class="card">
         <div class="card-art">${plugArt()}</div><h3>Claude, Nod und andere MCP-Programme</h3>
@@ -169,20 +209,32 @@ document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');i
     </div>
   </section>
 
+</main>${COPY_SCRIPT}`)
+}
+
+export function activityPage ({ me, activity = [] }) {
+  return layout('Protokoll', `${top(me, '', '/protokoll')}
+<main>
   <section id="aktivitaet">
-    <h2>Protokoll</h2>
+    <h1>Protokoll</h1>
     <div class="card">
       <p class="muted small">Wer was geändert hat: ${whoArt('human', 22)} Mensch · ${whoArt('agent', 22)} Agent · ${whoArt('both', 22)} gemeinsam (Agent arbeitet, während ein Mensch im Dokument ist, oder ein Mensch über die App im Agenten-Chat). Lesen wird nicht protokolliert.</p>
       ${activity.length ? `<table><tbody>${activity.map(e => `<tr><td class="who-cell">${whoArt(e.who, 30)}</td><td class="muted small">${when(e.at)}</td><td>${esc(e.actorName)}${e.kind === 'agent' && e.forName ? ` <span class="muted small">für ${esc(e.forName)}</span>` : ''}${e.via === 'app' || e.via === 'embed' ? ' <span class="badge">App</span>' : ''}</td><td><code>${esc(e.tool)}</code>${e.ok ? '' : ' <span class="error small">fehlgeschlagen</span>'}</td><td class="small">${e.doc && e.docTitle ? `<a href="/d/${esc(e.doc)}">${esc(e.docTitle)}</a>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Noch nichts.</p>'}
     </div>
   </section>
 
-  ${people ? `<section id="personen"><h2>Personen</h2><div class="card">
+</main>`)
+}
+
+export function peoplePage ({ me, people, ms, newLink }) {
+  return layout('Personen', `${top(me, '', '/personen')}
+<main>
+    <section id="personen"><h1>Personen</h1><div class="card">
     ${newLink ? `<div class="notice" id="neuer-link">Einmaliger Login-Link für <b>${esc(newLink.name)}</b> (7 Tage gültig):${copyRow(newLink.link)}</div>` : ''}
     <table><tbody>${people.map(p => `<tr><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="muted small">${p.admin ? 'Admin' : ''}</td></tr>`).join('')}</tbody></table>
     <form class="inline" method="post" action="/people#neuer-link"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="E-Mail" required><button class="btn">Login-Link erzeugen</button></form>
     <p class="muted small">${ms ? 'Microsoft-Anmeldung ist aktiv.' : 'Microsoft-Anmeldung ist noch nicht eingerichtet (Entra-App fehlt). Bis dahin: Login-Links.'}</p>
-  </div></section>` : ''}
+  </div></section>
 </main>${COPY_SCRIPT}`)
 }
 
@@ -261,7 +313,7 @@ export function help ({ me }) {
 
   <section id="code"><h2>Claude Code</h2><div class="card">
     <pre><code>claude mcp add --transport http collabhub ${esc(mcp)}</code></pre>
-    <p class="small">Danach in Claude Code <code>/mcp</code> → <b>collabhub</b> → <b>Authenticate</b>. Für Server, CI oder Buzz-Agenten ohne Browser einen Agenten-Schlüssel nutzen (Startseite → Agenten verbinden):</p>
+    <p class="small">Danach in Claude Code <code>/mcp</code> → <b>collabhub</b> → <b>Authenticate</b>. Für Server, CI oder Buzz-Agenten ohne Browser einen Agenten-Schlüssel nutzen (Seite <a href="/agenten">Agenten</a>):</p>
     <pre><code>claude mcp add --transport http collabhub ${esc(mcp)} \\
   --header "Authorization: Bearer $COLLABHUB_KEY"</code></pre>
     <p class="small">Als Projektdatei <code>.mcp.json</code> (der Schlüssel kommt aus der Umgebung, nicht ins Repo):</p>
@@ -277,7 +329,7 @@ export function help ({ me }) {
   </ol></div></section>
 
   <section id="buzz"><h2>Buzz-Agenten</h2><div class="card"><ol class="steps">
-    ${step(1, 'Auf der Startseite unter <b>Agenten verbinden</b> einen Agenten-Schlüssel mit dem Namen des Agenten erzeugen.')}
+    ${step(1, 'Auf der Seite <a href="/agenten"><b>Agenten</b></a> einen Agenten-Schlüssel mit dem Namen des Agenten erzeugen.')}
     ${step(2, `In Buzz die Einstellungen des Agenten öffnen, <b>MCP-Server</b> → hinzufügen: Transport <b>HTTP</b>, Name <code>collabhub</code>, URL <code>${esc(mcp)}</code>.`)}
     ${step(3, 'Header <code>Authorization</code> mit dem Wert <code>Bearer wk_…</code> eintragen. Der Wert bleibt auf deinem Gerät und wird nicht mit synchronisiert.')}
     ${step(4, 'Agent neu starten. Er sieht dann die Werkzeuge und arbeitet sichtbar unter seinem Namen mit.')}
