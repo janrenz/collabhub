@@ -17,7 +17,7 @@ import * as audit from './audit.js'
 import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as slidesio from './slidesio.js'
-import { thumbSvg } from './thumbs.js'
+import { thumbSvg, saveAppShot } from './thumbs.js'
 import { handleHuddle } from './huddle.js'
 import { APP_BASE } from '../shared/app-guide.js'
 import { policyOf, toolBlocked, DEFAULT_POLICY } from '../shared/policy.js'
@@ -314,11 +314,18 @@ app.get('/hilfe', (req, res) => res.send(pages.help({ me: auth.currentPerson(req
 const CLI = fs.readFileSync(new URL('../dist/cli.mjs', import.meta.url), 'utf8').replace('__PUBLIC_URL__', URL_)
 app.get('/cli.mjs', (req, res) => res.type('text/javascript; charset=utf-8').set('Cache-Control', 'no-cache').send(CLI))
 
+// App-Vorschau: Abbild der laufenden App, von der Besitzer:in gesendet (siehe web/kinds/app.js, snap)
+app.post('/d/:id/thumb', needLogin, sameOrigin, express.text({ type: () => true, limit: '700kb' }), (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || docs.kindOf(meta) !== 'app' || !docs.isOwner(req.person, meta)) return res.status(404).json({ error: 'Nicht gefunden' })
+  let b; try { b = JSON.parse(req.body || '{}') } catch { return res.status(400).json({ error: 'Ungültig' }) }
+  try { saveAppShot(meta, b); res.json({ ok: true }) } catch (e) { res.status(400).json({ error: e.message }) }
+})
 // Vorschaubild für die Kachel (SVG, ohne Skripte; Version im Query, daher lange cachebar)
 app.get('/d/:id/thumb.svg', needLogin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).end()
-  res.set('Cache-Control', 'private, max-age=86400').set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'").type('image/svg+xml').send(thumbSvg(meta, docs.kindOf(meta)))
+  res.set('Cache-Control', 'private, max-age=86400').set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox").set('X-Content-Type-Options', 'nosniff').type('image/svg+xml').send(thumbSvg(meta, docs.kindOf(meta)))
 })
 app.get('/d/:id', needLogin, (req, res) => {
   const meta = docs.getMeta(req.params.id)

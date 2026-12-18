@@ -1,6 +1,9 @@
 // Vorschaubilder für die Kacheln der Übersicht: kleines SVG aus dem Inhalt (erste Folie, Tabellenausschnitt,
 // Textanfang, App-Fenster). Zwischengespeichert je Dokument und Änderungszeit.
+import fs from 'node:fs'
+import path from 'node:path'
 import { peek } from './docs.js'
+import { save, DATA_DIR } from './store.js'
 import { normalizeTheme, FONTS } from '../shared/theme.js'
 import { computeAll, display, colName, isErr } from '../shared/formula.js'
 
@@ -70,6 +73,34 @@ function slideThumb (slides, themeRaw) {
   return svg(out, bg)
 }
 
+// Abbild der laufenden App (XHTML + CSS aus dem iframe). Wird bereinigt gespeichert und als SVG mit
+// foreignObject gezeigt; als <img> lädt es weder Skripte noch fremde Inhalte, die Antwort hat zusätzlich CSP sandbox.
+const SHOTS = path.join(DATA_DIR, 'appshots')
+const shotFile = id => path.join(SHOTS, `${String(id).replace(/[^a-z0-9]/gi, '')}.json`)
+export function cleanMarkup (html) {
+  return String(html)
+    .replace(/<(script|iframe|object|embed|link|meta|base|foreignObject|audio|video|form)\b[^>]*\/>/gi, '')
+    .replace(/<(script|iframe|object|embed|link|meta|base|foreignObject|audio|video|form)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/\s(on[a-z]+|formaction|srcset|xlink:href)\s*=\s*("[^"]*"|'[^']*')/gi, '')
+    .replace(/\s(href|src|action|poster)\s*=\s*("|')\s*(?!data:image\/(?:png|jpeg|gif|webp);)[^"']*\2/gi, '')
+}
+export const cleanCss = css => String(css).replace(/(^|[{},;\s])(html\s+)?body\b/g, '$1.__b').replace(/@import[^;]*;?/gi, '').replace(/url\(\s*(['"]?)(?!data:image\/)[^)]*\)/gi, 'none').replace(/<\//g, '<\\/').replace(/]]>/g, '')
+export function saveAppShot (meta, b) {
+  const html = cleanMarkup(b.html || '')
+  if (!/^<body[\s>]/i.test(html.trim())) throw new Error('Kein Abbild')
+  fs.mkdirSync(SHOTS, { recursive: true })
+  fs.writeFileSync(shotFile(meta.id), JSON.stringify({ html, css: cleanCss(b.css || '').slice(0, 200000) }))
+  meta.thumbAt = Date.now(); save()
+}
+function shotThumb (id) {
+  let s; try { s = JSON.parse(fs.readFileSync(shotFile(id), 'utf8')) } catch { return null }
+  const w = 720; const h = Math.round(w * H / W) // feste Breite, damit die App die Kachel füllt
+  // body → div, damit das Abbild in foreignObject als normaler Block gilt
+  const inner = s.html.trim().replace(/^<body/i, '<div class="__b"').replace(/<\/body>\s*$/i, '</div>')
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${w}" height="${h}">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden"><style><![CDATA[${s.css}\n.__b{margin:0;min-height:${h}px}.__b img{max-width:100%;height:auto}]]></style>${inner}</div></foreignObject></svg>`
+}
+
 function appThumb (html) {
   const t = (/<title>([^<]*)<\/title>/i.exec(html || '') || [])[1] || (/<h1[^>]*>([^<]*)</i.exec(html || '') || [])[1] || 'App'
   const out = `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="10" fill="#ffffff" stroke="${LINE}"/>` +
@@ -82,12 +113,12 @@ function appThumb (html) {
 
 const cache = new Map()
 export function thumbSvg (meta, kind) {
-  const key = `${meta.id}:${meta.updated || 0}`
+  const key = `${meta.id}:${meta.updated || 0}:${meta.thumbAt || 0}`
   if (cache.has(key)) return cache.get(key)
   const c = peek(meta.id)
   let out
   try {
-    out = kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? appThumb(c.text) : textThumb(c.text)
+    out = kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
   } catch { out = svg('', PAPER) }
   for (const k of cache.keys()) if (k.startsWith(meta.id + ':')) cache.delete(k)
   if (cache.size > 2000) cache.delete(cache.keys().next().value)

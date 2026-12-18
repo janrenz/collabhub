@@ -30,7 +30,16 @@ mine:{get:k=>call('mine.get',{k}),set:(k,v)=>call('mine.set',{k,v})},
 llm:{complete:o=>call('llm',typeof o==='string'?{prompt:o}:o)},
 tools:{list:()=>call('tools.list',{}),call:(name,args)=>call('tools.call',{name,args:args||{}})}};
 window.werkzeuge=window.collabhub;window.claude=window.claude||{complete:p=>window.collabhub.llm.complete(p)};
-addEventListener('error',e=>parent.postMessage({wk:1,op:'log',args:{level:'error',msg:String(e.message)}},'*'));})()</script>`
+addEventListener('error',e=>parent.postMessage({wk:1,op:'log',args:{level:'error',msg:String(e.message)}},'*'));
+const snap=()=>{try{const b=document.body;if(!b)return;const c=b.cloneNode(true);const src=b.querySelectorAll('canvas'),dst=c.querySelectorAll('canvas');
+src.forEach((cv,i)=>{try{const k=Math.min(1,600/(cv.width||1)),t=document.createElement('canvas');t.width=Math.max(1,cv.width*k|0);t.height=Math.max(1,cv.height*k|0);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);
+const im=document.createElement('img');im.src=t.toDataURL('image/png');im.style.cssText='width:'+cv.clientWidth+'px;height:'+cv.clientHeight+'px';dst[i].replaceWith(im)}catch(x){}});
+c.querySelectorAll('script,iframe,object,embed,link').forEach(n=>n.remove());
+b.querySelectorAll('input,textarea,select').forEach((n,i)=>{const m=c.querySelectorAll('input,textarea,select')[i];if(m&&n.type!=='password'){m.setAttribute('value',n.value);if(n.tagName==='TEXTAREA')m.textContent=n.value}});
+const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\\n');
+const html=new XMLSerializer().serializeToString(c);if(html.length+css.length>500000)return;
+parent.postMessage({wk:1,op:'snap',args:{html,css,w:innerWidth,h:innerHeight}},'*')}catch(x){}};
+addEventListener('load',()=>setTimeout(snap,1800));})()</script>`
 
 export function wrapApp (code) {
   const head = `<meta http-equiv="Content-Security-Policy" content="${CSP}"><meta charset="utf-8">${BRIDGE}`
@@ -62,6 +71,7 @@ export function mount (ctx) {
 
   let last = null
   let timer = 0
+  let lastSnap = 0
   const run = (force) => {
     if (!force && !conn.provider.synced) return // erst nach dem Laden starten, nicht mit leerem Code
     const code = ytext.toString()
@@ -143,6 +153,13 @@ export function mount (ctx) {
     if (e.source !== frame.contentWindow) return
     const d = e.data || {}
     if (d.wk !== 1) return
+    if (d.op === 'snap') {
+      if (cfg.isOwner && !cfg.embed && Date.now() - lastSnap > 30e3 && typeof d.args?.html === 'string') {
+        lastSnap = Date.now()
+        api(cfg, `/d/${encodeURIComponent(cfg.docId)}/thumb`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(d.args) }).catch(() => {})
+      }
+      return
+    }
     if (d.op === 'log') { log.hidden = false; log.textContent = `Fehler in der App: ${d.args.msg}`; return }
     const fn = handlers[d.op]
     const src = e.source // antwortet der App, die gefragt hat, auch wenn sie inzwischen neu gestartet wurde

@@ -10,6 +10,7 @@ export const CHANGELOG = [
       ['neu', 'Apps lassen sich als HTML-Datei herunterladen (↓ HTML) und über „Importieren“ auf der Übersicht wieder anlegen, etwa in einem anderen Konto. Markdown-Dateien werden dort zu Texten.'],
       ['neu', 'Apps dürfen jetzt in die Zwischenablage kopieren, in den Vollbildmodus gehen und Web Worker nutzen.'],
       ['besser', 'Wer eine App nicht besitzt, sieht sie gleich als App statt mit dem Code daneben.'],
+      ['besser', 'Die Kachel einer App auf der Übersicht zeigt jetzt ein Bild der App, wie sie zuletzt bei der Besitzer:in aussah, statt eines leeren Fensters.'],
       ['neu', 'Für App-Bauer: collabhub.entries(prefix) liest viele Einträge auf einmal, collabhub.open(id) öffnet ein Dokument des Hubs, collabhub.me() sagt mit isOwner, ob man die App besitzt. Der Leitfaden (app_guide) erklärt, wie gleichzeitiges Schreiben ohne Verluste klappt.']
     ]
   },

@@ -106,6 +106,7 @@ export function deleteDoc (id) {
   const room = rooms.get(id)
   if (room) { for (const c of room.conns.keys()) c.close(4404, 'gelöscht'); rooms.delete(id) }
   for (const f of [`${id}.bin`, `${id}.versions.json`]) fs.rmSync(path.join(DOCS, f), { force: true })
+  fs.rmSync(path.join(DATA_DIR, 'appshots', `${String(id).replace(/[^a-z0-9]/gi, '')}.json`), { force: true })
   delete db().docs[id]
   save()
 }
