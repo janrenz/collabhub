@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { PUBLIC_URL } from './auth.js'
 import { CHANGELOG } from './changelog.js'
-import { paginate } from '../shared/page.js'
+import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 
 // Versionskennung der gebauten Dateien, damit Cloudflare nach einem Deploy keine alten Stände ausliefert.
@@ -84,16 +84,39 @@ const tile = (d, me) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return 
       <div class="muted small">${esc(d.ownerName)} · ${when(d.updated)}${d.team ? ' · für alle' : ''}</div>
       <div class="avs">${(d.here || []).map(u => avatar(u)).join('')}</div></a>` }
 
-// Eine Seite Kacheln, gefiltert nach own (mine|shared) und kind. Für die Übersicht und GET /api/docs.
-export function tilePage ({ me, docs, own = '', kind = '', cursor, limit = PAGE }) {
-  const list = docs.filter(d => (!own || (own === 'mine') === (d.owner === me.id)) && (!kind || (d.kind || 'text') === kind))
-  const page = paginate(list, { limit, cursor })
-  return { html: page.items.map(d => tile(d, me)).join(''), next: page.next, total: page.total }
+// Seitenleiste unter den Kacheln: echte Links (gehen auch ohne JavaScript), das Skript lädt sie nach.
+const homeHref = (seite, own, kind) => { const q = new URLSearchParams(); if (seite > 1) q.set('seite', seite); if (own) q.set('von', own); if (kind) q.set('art', kind); const s = q.toString(); return s ? `/?${s}` : '/' }
+export function pager ({ page, pages, own = '', kind = '' }) {
+  if (pages <= 1) return ''
+  const nums = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b)
+  const parts = []
+  nums.forEach((n, i) => {
+    if (i && n - nums[i - 1] > 1) parts.push('<span class="gap" aria-hidden="true">…</span>')
+    parts.push(n === page ? `<a class="pg on" href="${esc(homeHref(n, own, kind))}" data-p="${n}" aria-current="page">${n}</a>` : `<a class="pg" href="${esc(homeHref(n, own, kind))}" data-p="${n}" aria-label="Seite ${n}">${n}</a>`)
+  })
+  const step = (n, label, cls) => n >= 1 && n <= pages ? `<a class="pg ${cls}" href="${esc(homeHref(n, own, kind))}" data-p="${n}">${label}</a>` : `<span class="pg ${cls} off" aria-disabled="true">${label}</span>`
+  return `${step(page - 1, '‹ Zurück', 'prev')}${parts.join('')}${step(page + 1, 'Weiter ›', 'next')}`
 }
 
-export function home ({ me, docs, grants, people, ms, newKey, newLink, activity = [] }) {
+// Eine Seite Kacheln, gefiltert nach own (mine|shared) und kind. Für die Übersicht und GET /api/docs.
+// page: Seitennummer ab 1 (Übersicht); cursor: Keyset-Blättern wie bisher (für Skripte).
+export function tilePage ({ me, docs, own = '', kind = '', page, cursor, limit = PAGE }) {
+  if (own !== 'mine' && own !== 'shared') own = ''
+  if (!HOME_KIND[kind]) kind = ''
+  const list = docs.filter(d => (!own || (own === 'mine') === (d.owner === me.id)) && (!kind || (d.kind || 'text') === kind))
+  if (cursor) {
+    const pg = paginate(list, { limit, cursor })
+    return { html: pg.items.map(d => tile(d, me)).join(''), next: pg.next, total: pg.total }
+  }
+  const pages = Math.max(1, Math.ceil(list.length / limit))
+  const p = Math.max(1, Math.min(pages, parseInt(page, 10) || 1))
+  const items = [...list].sort(order).slice((p - 1) * limit, p * limit)
+  return { html: items.map(d => tile(d, me)).join(''), page: p, pages, total: list.length, pager: pager({ page: p, pages, own, kind }) }
+}
+
+export function home ({ me, docs, grants, people, ms, newKey, newLink, activity = [], seite = 1, von = '', art = '' }) {
   const mine = docs.filter(d => d.owner === me.id).length
-  const first = docs.length ? tilePage({ me, docs, limit: PAGE }) : null
+  const first = docs.length ? tilePage({ me, docs, own: von, kind: art, page: seite }) : null
   const tiles = first ? first.html : ''
   const mcpUrl = `${PUBLIC_URL}/mcp`
   return layout('Übersicht', `${top(me)}
@@ -107,19 +130,19 @@ export function home ({ me, docs, grants, people, ms, newKey, newLink, activity 
     <div class="chips" id="chips" role="group" aria-label="Art"><button class="chip on" data-k="" aria-pressed="true">Alle Arten</button><button class="chip" data-k="text">Texte</button><button class="chip" data-k="sheet">Tabellen</button><button class="chip" data-k="slides">Folien</button><button class="chip" data-k="app">Apps</button></div></div>
     <div class="tiles" id="tiles">${tiles || `<div class="empty">${emptyArt()}<p class="muted">Noch nichts da. Lege etwas an oder lass einen Agenten etwas anlegen.</p></div>`}</div>
     <p class="muted small" id="nofilter" hidden>Nichts passt zu diesem Filter.</p>
-    <div class="more"><button class="btn" id="more" data-next="${esc(first?.next || '')}" ${first?.next ? '' : 'hidden'}>Mehr laden</button> <span class="muted small" id="morestatus" role="status"></span></div>
+    <nav class="pager" id="pager" aria-label="Seiten">${first?.pager || ''}</nav><p class="muted small pager-status" id="morestatus" role="status"></p>
   </section>
   <script>document.getElementById('importfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=document.getElementById('importstatus');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name)},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);st.textContent=j.notes&&j.notes.length?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,j.notes&&j.notes.length?2500:200)}catch(err){st.textContent='Import fehlgeschlagen: '+err.message;st.classList.add('error')}e.target.value=''}</script>
-  <script>(()=>{const f={o:'',k:''};try{f.o=localStorage.getItem('hub-own')||''}catch{}
-const tiles=document.getElementById('tiles'),more=document.getElementById('more'),st=document.getElementById('morestatus');let partial=!!more.dataset.next
+  <script>(()=>{const u=new URLSearchParams(location.search);const f={o:u.get('von')||'',k:u.get('art')||''};if(!u.has('von')){try{f.o=localStorage.getItem('hub-own')||''}catch{}}
+const tiles=document.getElementById('tiles'),pager=document.getElementById('pager'),st=document.getElementById('morestatus');let page=parseInt(u.get('seite'),10)||1
 const mark=()=>{for(const[id,key,attr]of[['ownchips','o','data-o'],['chips','k','data-k']])for(const c of document.querySelectorAll('#'+id+' .chip')){const on=c.getAttribute(attr)===f[key];c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)}}
-const shown=()=>{let n=0;for(const t of tiles.querySelectorAll('.tile')){t.hidden=(!!f.k&&t.dataset.kind!==f.k)||(!!f.o&&t.dataset.own!==f.o);if(!t.hidden)n++}document.getElementById('nofilter').hidden=n>0||!!tiles.querySelector('.empty')}
-const load=async(append)=>{st.textContent='Lädt …';more.disabled=true;try{const q=new URLSearchParams({own:f.o,kind:f.k});if(append)q.set('cursor',more.dataset.next);const r=await fetch('/api/docs?'+q);if(!r.ok)throw new Error(r.status);const j=await r.json();if(append)tiles.insertAdjacentHTML('beforeend',j.html);else tiles.innerHTML=j.html;more.dataset.next=j.next||'';more.hidden=!j.next;st.textContent=''}catch(e){st.textContent='Konnte nicht laden ('+e.message+').'}more.disabled=false;shown()}
-// Solange alles auf der Seite ist, filtert der Browser; bei mehr Dokumenten fragt er den Server.
-const apply=()=>{mark();if(partial&&(f.o||f.k||tiles.dataset.filtered)){tiles.dataset.filtered='1';load(false)}else shown()}
-more.onclick=()=>load(true)
-document.getElementById('ownchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;f.o=b.dataset.o;try{localStorage.setItem('hub-own',f.o)}catch{}apply()}
-document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;f.k=b.dataset.k;apply()};apply()})()</script>
+const url=()=>{const q=new URLSearchParams();if(page>1)q.set('seite',page);if(f.o)q.set('von',f.o);if(f.k)q.set('art',f.k);const s=q.toString();return s?'/?'+s:'/'}
+// Jede Seite und jeder Filter kommt vom Server; die Adresse merkt sich Seite und Filter (Zurück-Taste, Lesezeichen).
+const load=async(push)=>{st.textContent='Lädt …';try{const r=await fetch('/api/docs?'+new URLSearchParams({own:f.o,kind:f.k,page}));if(!r.ok)throw new Error(r.status);const j=await r.json();if(!tiles.querySelector('.empty')||j.total)tiles.innerHTML=j.html;page=j.page;pager.innerHTML=j.pager||'';document.getElementById('nofilter').hidden=j.total>0||!!tiles.querySelector('.empty');st.textContent='';if(push)history.pushState(null,'',url());else history.replaceState(null,'',url())}catch(e){st.textContent='Konnte nicht laden ('+e.message+').'}}
+pager.onclick=e=>{const a=e.target.closest('a.pg');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();page=parseInt(a.dataset.p,10)||1;load(true).then(()=>document.getElementById('tiles').scrollIntoView({block:'nearest',behavior:'smooth'}))}
+addEventListener('popstate',()=>{const q=new URLSearchParams(location.search);page=parseInt(q.get('seite'),10)||1;f.o=q.get('von')||'';f.k=q.get('art')||'';mark();load(false)})
+document.getElementById('ownchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;f.o=b.dataset.o;try{localStorage.setItem('hub-own',f.o)}catch{}page=1;mark();load(true)}
+document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;f.k=b.dataset.k;page=1;mark();load(true)};mark();if(f.o!==(u.get('von')||''))load(false)})()</script>
 
   <section id="verbinden">
     <h2>Agenten verbinden</h2>

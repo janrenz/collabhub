@@ -172,13 +172,13 @@ function renderHome (req, res, extra = {}) {
     ...extra
   }))
 }
-app.get('/', needLogin, (req, res) => renderHome(req, res))
+app.get('/', needLogin, (req, res) => renderHome(req, res, { seite: String(req.query.seite || '1'), von: String(req.query.von || ''), art: String(req.query.art || '') }))
 // Weitere Kacheln der Übersicht (seitenweise, gefiltert nach own=mine|shared und kind)
 app.get('/api/docs', needLogin, (req, res) => {
   const me = req.person
   const list = docs.listDocs(me).map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) }))
   try {
-    res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, own: String(req.query.own || ''), kind: String(req.query.kind || ''), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
+    res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, own: String(req.query.own || ''), kind: String(req.query.kind || ''), page: String(req.query.page || '1'), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {

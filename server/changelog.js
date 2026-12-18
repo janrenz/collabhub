@@ -4,6 +4,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Übersicht mit Seiten',
+    medien: [{ hell: 'seiten-light.webp', dunkel: 'seiten-dark.webp', alt: 'Seitenleiste unter den Kacheln: Zurück, die Seiten 1 bis 6 mit Seite 4 hervorgehoben, Weiter.' }],
+    punkte: [
+      ['besser', 'Die Übersicht blättert jetzt in Seiten zu je 24 Kacheln statt mit „Mehr laden“. Unter den Kacheln stehen Zurück, Weiter und die Seitenzahlen.'],
+      ['besser', 'Seite und Filter stehen in der Adresse (z. B. ?seite=2&art=slides). So lassen sie sich als Lesezeichen speichern, und die Zurück-Taste des Browsers springt auf die vorige Seite.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Kacheln mit Vorschau',
     medien: [{ hell: 'kacheln-light.webp', dunkel: 'kacheln-dark.webp', alt: 'Vier Kacheln auf der Übersicht mit Vorschaubildern: eine App, die erste Folie eines Foliensatzes, ein Tabellenausschnitt und der Anfang eines Textes.' }],
     punkte: [
