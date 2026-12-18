@@ -161,7 +161,7 @@ export const themeOf = id => normalizeTheme(getRoom(id).theme.toJSON())
 
 export function deleteDoc (id) {
   const room = rooms.get(id)
-  if (room) { for (const c of room.conns.keys()) c.close(4404, 'gelöscht'); rooms.delete(id) }
+  if (room) { clearTimeout(room.saveTimer); room.deleted = true; for (const c of room.conns.keys()) c.close(4404, 'gelöscht'); rooms.delete(id) }
   for (const f of [`${id}.bin`, `${id}.versions.json`]) fs.rmSync(path.join(DOCS, f), { force: true })
   fs.rmSync(path.join(DATA_DIR, 'appshots', `${String(id).replace(/[^a-z0-9]/gi, '')}.json`), { force: true })
   delete db().docs[id]
@@ -219,6 +219,7 @@ export function getRoom (id) {
 }
 
 function persist (room) {
+  if (room.deleted) return
   fs.writeFileSync(path.join(DOCS, `${room.id}.bin`), Y.encodeStateAsUpdate(room.doc))
   // Menschliche Änderungen: höchstens alle 5 Minuten eine Version
   if (room.editors.size && now() - room.lastVersion > 5 * 60 * 1000) addVersion(room, [...room.editors])

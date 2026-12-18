@@ -20,6 +20,8 @@ MCP-Gateway mit Anmeldung für Menschen und Agenten und einem gemeinsamen Markdo
 | `MS_ALLOWED_TENANTS` | optional: erlaubte Entra-Tenant-IDs (kommagetrennt). Ohne Angabe gilt nur `MS_TENANT_ID`, wenn das eine Tenant-ID ist; sonst ist die Microsoft-Anmeldung gesperrt. Konten werden an die feste Microsoft-ID gebunden, nicht an die E-Mail. |
 | `ANTHROPIC_API_KEY`, `LLM_MODEL`, `LLM_PER_HOUR` | optional: KI-Aufrufe aus Apps über das Gateway |
 | `DRUCK_URL`, `DRUCK_SECRET` | optional: PDF für Lerneinheiten. `DRUCK_URL` zeigt auf eine eigene Instanz des Lehrwerk-Druckdiensts; der holt die Einheit unter `<collabhub>/druck-werk/<DRUCK_SECRET>` ab (Dienst-Variable `WERK_URL`). `DRUCK_SECRET` mindestens 24 Zeichen. `DRUCK_HERAUSGEBER` setzt den Namen im Fuß. |
+| `IMPRESSUM_URL`, `DATENSCHUTZ_URL` | optional: Links auf Impressum und Datenschutzerklärung der Instanz (im Fuß jeder Seite). Rechtliches liegt bewusst nicht im Code. |
+| `AUDIT_TAGE` | optional: Aufbewahrung des Protokolls in Tagen (Standard 365, mindestens 30). |
 | `ALLOWED_EMAIL_DOMAINS` | optional: Domains, deren Microsoft-Konten automatisch angelegt werden (kommagetrennt) |
 
 ## Lokal
@@ -46,3 +48,7 @@ Apache License 2.0, siehe `LICENSE`. Übernommene Teile und Schriften stehen in 
 ## Änderungsprotokoll
 
 Sichtbare Änderungen in `server/changelog.js` eintragen; sie erscheinen unter `/neu`.
+
+## Sicherheit und Löschung
+
+[Sicherheitskonzept](docs/SICHERHEIT.md), [Löschkonzept](docs/LOESCHKONZEPT.md), Lücken vertraulich melden: [SECURITY.md](SECURITY.md). Automatisches Ausrollen braucht im Repository die Geheimnisse `COOLIFY_URL`, `COOLIFY_DEPLOY_TOKEN` (nur Deploy-Recht) und `COOLIFY_APP_UUID`.

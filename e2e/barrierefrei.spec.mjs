@@ -7,7 +7,7 @@ const audit = async (page) => {
   return r.violations.map(v => `${v.id} (${v.impact}): ${v.nodes.length}× ${v.nodes[0]?.target?.join(' ')} – ${v.help}`)
 }
 
-const PAGES = [['Übersicht', '/'], ['Agenten', '/agenten'], ['Protokoll', '/protokoll'], ['Neu', '/neu'], ['Hilfe', '/hilfe']]
+const PAGES = [['Übersicht', '/'], ['Agenten', '/agenten'], ['Protokoll', '/protokoll'], ['Neu', '/neu'], ['Hilfe', '/hilfe'], ['Sicherheit', '/sicherheit'], ['Personen', '/personen']]
 for (const [name, path] of PAGES) {
   test(`axe: ${name}`, async ({ person }) => {
     const p = await person()

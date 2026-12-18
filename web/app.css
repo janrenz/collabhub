@@ -6,7 +6,7 @@
   /* Hauptfarbe: nur hier ändern */
   --main: #7ddcbc; --main-hover: #62d1ab; --main-10: #e2f7ef; --on-main: #191919;
   --bg: #fafafa; --panel: #ffffff; --text: #191919; --muted: #1919199e; --border: #eaeaea; --border-strong: #d6d6d6;
-  --gray: #eaeaea; --gray-hover: #e0e0e0; --danger: #d92d20; --soft: var(--main-10);
+  --gray: #eaeaea; --gray-hover: #e0e0e0; --danger: #d92d20; --danger-text: #b42318; --soft: var(--main-10);
   --accent: var(--main); --accent-text: #0e7a57; --on-accent: var(--on-main);
   --radius: 16px; --radius-lg: 24px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
   --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -15,7 +15,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #141414; --panel: #1d1d1d; --text: #f1f1f1; --muted: #f1f1f19e; --border: #2b2b2b; --border-strong: #3a3a3a;
-    --gray: #2b2b2b; --gray-hover: #353535; --danger: #ff6b5e; --main-10: #17322a; --accent-text: #7ddcbc;
+    --gray: #2b2b2b; --gray-hover: #353535; --danger: #ff6b5e; --danger-text: #ff8a80; --main-10: #17322a; --accent-text: #7ddcbc;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); }
 }
 * { box-sizing: border-box; }
@@ -45,6 +45,8 @@ pre { background: var(--bg); border: 1px solid var(--border); border-radius: 10p
 @media (prefers-reduced-transparency: reduce) { .top:not(.doc) { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .foot { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; max-width: 1080px; margin: 0 20px; padding: 18px 0 28px; border-top: 1px solid var(--border); }
 @media (min-width: 1120px) { .foot { margin: 0 auto; } }
+.foot .legal { display: flex; gap: 14px; flex-wrap: wrap; }
+.foot .legal a { color: var(--muted); }
 .more-neu { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 8px 0 32px; }
 html { scroll-padding-top: 72px; }
 .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; color: var(--text); }
@@ -53,6 +55,9 @@ html { scroll-padding-top: 72px; }
 
 main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 72px; display: flex; flex-direction: column; gap: 36px; }
 main.narrow { max-width: 520px; padding-top: 72px; }
+main.legal-page { max-width: 760px; }
+main.legal-page .card { margin: 16px 0; }
+main.legal-page li { margin: 6px 0; }
 .hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 0 8px; }
 .hero h1 { font-size: clamp(34px, 6vw, 52px); margin: 0; }
 .hero p { font-size: 18px; margin: 0; max-width: 560px; }
@@ -488,7 +493,7 @@ main > section > h1 { margin: 8px 0 18px; }
 .filter-pop .row { flex-wrap: nowrap; align-items: center; }
 /* Personen verwalten (#4) */
 .badge.danger { color: var(--danger); border-color: var(--danger); }
-.btn.danger-text { color: var(--danger); }
+.btn.danger-text { color: var(--danger-text); }
 table.people td { vertical-align: middle; }
 table.people tr.blocked td:first-child { opacity: .6; }
 .row-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }

@@ -10,6 +10,7 @@ import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middlew
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { defaultFields, toCsv, orderedRecords } from '../shared/dbmodel.js'
 import { starter as einheitStarter } from '../shared/lehrmodel.js'
+import * as loeschen from './loeschen.js'
 import * as einheit from './einheit.js'
 import { db, save, person, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
 import * as auth from './auth.js'
@@ -54,7 +55,7 @@ app.get('/sandbox', (req, res) => {
 // Seiten dürfen nicht in fremde Rahmen (Clickjacking, z. B. auf der OAuth-Zustimmung).
 // Bilder unter /media bleiben einbettbar (MCP App).
 app.use((req, res, next) => {
-  if (!req.path.startsWith('/media/')) res.set({ 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "frame-ancestors 'self'", 'Referrer-Policy': 'strict-origin-when-cross-origin' })
+  if (!req.path.startsWith('/media/')) res.set({ 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "frame-ancestors 'self'", 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Content-Type-Options': 'nosniff', 'Permissions-Policy': 'camera=(), geolocation=(), payment=()', ...(URL_.startsWith('https:') ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) })
   next()
 })
 app.get('/media/:file', mediaRoute)
@@ -446,7 +447,7 @@ app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   if (req.body.team) meta.team = req.body.team === '1'
   if (req.body.add) meta.editors = [...new Set([...(meta.editors || []), req.body.add])]
   if (req.body.remove) meta.editors = (meta.editors || []).filter(e => e !== req.body.remove)
-  if (req.body.delete === '1') { docs.deleteDoc(meta.id); return res.redirect('/') }
+  if (req.body.delete === '1') { loeschen.deleteDocFully(meta.id); return res.redirect('/') }
   save()
   res.redirect(`/d/${meta.id}`)
 })
@@ -663,6 +664,12 @@ app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
     if (b.orgadmin === '1' && !domainOf(p)) return peopleErr(req, res, `${p.name} hat keine E-Mail-Adresse, also keine Domain.`)
     p.orgAdmin = b.orgadmin === '1'
     audit.log(me, { tool: p.orgAdmin ? 'org_admin_an' : 'org_admin_aus', via: 'web', note: `${p.name} (${domainOf(p)})` })
+  } else if (b.delete === '1') {
+    if (!p.blocked) return peopleErr(req, res, 'Löschen geht nur bei gesperrten Personen. Vorher bei Bedarf Dokumente übertragen.')
+    if (p.admin) return peopleErr(req, res, 'Admins können nicht gelöscht werden. Erst die Admin-Rolle entziehen.')
+    const name = p.name
+    const r = loeschen.deletePerson(p.id)
+    audit.log(me, { tool: 'person_loeschen', via: 'web', note: `${name}: ${r.docs} eigene Dokumente, ${r.agents} Agenten gelöscht` })
   } else if (b.transfer) {
     const to = person(String(b.transfer))
     if (!p.blocked) return peopleErr(req, res, 'Übertragen geht nur bei gesperrten Personen.')
@@ -674,6 +681,19 @@ app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
   save()
   res.redirect(303, '/personen')
 })
+
+// Eigenes Konto löschen (Löschkonzept): eigene Dokumente, Agenten, Zugänge und App-Daten gehen mit
+app.post('/konto/loeschen', needLogin, form, sameOrigin, (req, res) => {
+  const me = req.person
+  if (String(req.body.confirm || '').trim().toUpperCase() !== 'LÖSCHEN') return renderAgents(req, res, { kontoError: 'Zum Bestätigen bitte LÖSCHEN eintippen.' })
+  if (me.admin && humans().filter(h => h.admin && !h.blocked).length <= 1) return renderAgents(req, res, { kontoError: 'Du bist die einzige Admin-Person. Ernenne erst eine weitere, dann kannst du dein Konto löschen.' })
+  const r = loeschen.deletePerson(me.id)
+  audit.log({ id: me.id, kind: 'human' }, { tool: 'konto_loeschen', via: 'web', note: `${r.docs} eigene Dokumente, ${r.agents} Agenten gelöscht` })
+  auth.endSession(req, res)
+  res.send(pages.message('Konto gelöscht', `Dein Konto, deine ${r.docs} eigenen Dokumente und deine ${r.agents} Agenten-Zugänge sind gelöscht. In geteilten Dokumenten anderer bleibt, was du dort geschrieben hast; dein Name steht in deren Versionsliste nicht mehr.`))
+})
+
+app.get('/sicherheit', (req, res) => res.send(pages.security({ me: auth.currentPerson(req) })))
 
 // ---------- MCP ----------
 const bearer = requireBearerAuth({

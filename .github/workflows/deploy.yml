@@ -1,0 +1,45 @@
+# Ausrollen über die Coolify-API. Geheimnisse (nur im Repository hinterlegt, nie im Code):
+# COOLIFY_URL, COOLIFY_DEPLOY_TOKEN (Token nur mit Deploy-Recht), COOLIFY_APP_UUID.
+# Ohne diese Geheimnisse wird der Schritt übersprungen (z. B. in Forks).
+name: Deploy
+on:
+  workflow_call:
+    inputs:
+      force:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Ohne Build-Cache neu bauen (holt Patches des Basisimages)
+        type: boolean
+        default: false
+  schedule:
+    # Wöchentlich ohne Cache neu bauen, damit Sicherheits-Patches des Basisimages ankommen
+    - cron: '17 3 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Ausrollen
+        env:
+          URL: ${{ secrets.COOLIFY_URL }}
+          TOKEN: ${{ secrets.COOLIFY_DEPLOY_TOKEN }}
+          APP: ${{ secrets.COOLIFY_APP_UUID }}
+          FORCE: ${{ github.event_name == 'schedule' || inputs.force }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$TOKEN" ] || [ -z "$APP" ]; then echo "Keine Deploy-Geheimnisse hinterlegt, übersprungen."; exit 0; fi
+          d=$(curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$URL/api/v1/deploy?uuid=$APP&force=$FORCE" | jq -r '.deployments[0].deployment_uuid')
+          echo "Deployment $d"
+          for i in $(seq 1 90); do
+            s=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/api/v1/deployments/$d" | jq -r '.status')
+            case "$s" in finished) echo "fertig"; exit 0;; failed|cancelled*) echo "::error::Deploy $s"; exit 1;; esac
+            sleep 10
+          done
+          echo "::error::Deploy dauert zu lange"; exit 1

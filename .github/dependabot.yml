@@ -1,0 +1,25 @@
+# Abhängigkeiten aktuell halten. Patch- und Minor-Updates (auch Sicherheits-Updates) werden
+# nach grünen Tests automatisch gemergt und ausgerollt (.github/workflows/auto-merge.yml).
+# Major-Updates kommen einzeln und werden von Hand geprüft.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: daily }
+    open-pull-requests-limit: 10
+    groups:
+      npm-sicherheit:
+        applies-to: security-updates
+        update-types: [minor, patch]
+      npm-aktualisierung:
+        applies-to: version-updates
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }

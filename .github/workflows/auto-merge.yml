@@ -1,0 +1,46 @@
+# Dependabot-PRs mit Patch-/Minor-Updates (inkl. Sicherheits-Updates) nach grünen Tests
+# automatisch mergen und ausrollen. Major-Updates bleiben offen für eine Prüfung von Hand.
+name: Auto-Merge
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.m.outputs.merged }}
+    steps:
+      - id: m
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh pr list -R "$REPO" --head "$BRANCH" --state open --json number,title,headRefOid,author -q '.[0]')
+          [ -n "$pr" ] || { echo "Kein offener PR"; exit 0; }
+          num=$(jq -r .number <<<"$pr"); title=$(jq -r .title <<<"$pr"); head=$(jq -r .headRefOid <<<"$pr"); who=$(jq -r .author.login <<<"$pr")
+          [ "$who" = "app/dependabot" ] || [ "$who" = "dependabot[bot]" ] || { echo "Nicht von Dependabot: $who"; exit 0; }
+          [ "$head" = "$SHA" ] || { echo "PR hat sich seit dem Testlauf geändert"; exit 0; }
+          ok=no
+          # Gruppen enthalten laut dependabot.yml nur Patch/Minor
+          if grep -qE 'the (npm-sicherheit|npm-aktualisierung|actions) group' <<<"$title"; then ok=yes; fi
+          # Einzel-PR: „Bump x from 1.2.3 to 1.4.0“ → gleiche Major-Version
+          if [[ "$title" =~ from\ v?([0-9]+)\.[^\ ]*\ to\ v?([0-9]+)\. ]] && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] && [ "${BASH_REMATCH[1]}" != 0 ]; then ok=yes; fi
+          [ "$ok" = yes ] || { echo "Major-Update oder unklar, bleibt zur Prüfung offen: $title"; exit 0; }
+          gh pr merge -R "$REPO" "$num" --squash --match-head-commit "$SHA" --delete-branch
+          echo "merged=yes" >> "$GITHUB_OUTPUT"
+  # Ein Merge mit GITHUB_TOKEN löst keinen neuen Push-Lauf aus, deshalb hier direkt ausrollen
+  deploy:
+    needs: merge
+    if: needs.merge.outputs.merged == 'yes'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

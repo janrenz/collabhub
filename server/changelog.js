@@ -4,6 +4,19 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Neu: Sicherheit und Löschung',
+    medien: [{ hell: 'sicherheit-light.webp', dunkel: 'sicherheit-dark.webp', alt: 'Die Seite „Sicherheit und Löschung“ mit einer Kurzfassung zu Anmeldung, Agenten, Apps, Druckdienst und automatischen Sicherheits-Updates.' }],
+    punkte: [
+      ['neu', 'Neue Seite „Sicherheit und Löschung“ (unten in jeder Seite verlinkt) mit Kurzfassungen des Sicherheits- und des Löschkonzepts; die Langfassungen stehen im öffentlichen Code.'],
+      ['neu', 'Konto löschen: unter Agenten → Konto löschen. Deine eigenen Dokumente, Agenten-Zugänge und App-Daten gehen mit. Admins können gesperrte Personen löschen.'],
+      ['neu', 'Täglich automatisch aufräumen: abgelaufene öffentliche Links, nicht mehr verwendete Bilder und Protokolleinträge, die älter als ein Jahr sind.'],
+      ['neu', 'Impressum und Datenschutz verlinkt jede Instanz selbst, sie stehen nicht im Code.'],
+      ['besser', 'Sicherheits-Updates der Bibliotheken werden automatisch eingespielt, getestet und ausgerollt; wöchentliche Scans von Code, Abhängigkeiten und Container.'],
+      ['behoben', 'Ein gelöschtes Dokument konnte kurz nach dem Löschen wieder auf der Platte landen, wenn gerade noch eine Änderung gespeichert wurde.'],
+      ['behoben', 'Avatar-Farben und rote Schaltflächen haben jetzt genug Kontrast.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Neu: Einstieg mit Assistent',
     medien: [{ hell: 'einstieg-light.webp', dunkel: 'einstieg-dark.webp', alt: 'Schritt 4 des Einstiegs: sechs Karten für Text, Tabelle, Folien, App, Datenbank und Lerneinheit, jede mit einem kurzen Zweck und einem Beispielauftrag zum Kopieren.' }],
     punkte: [

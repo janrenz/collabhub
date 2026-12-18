@@ -37,3 +37,19 @@ export function recent ({ forPerson, forPeople, doc, limit = 50 } = {}) {
   }
   return out
 }
+
+// Löschkonzept: Einträge älter als AUDIT_TAGE (Standard 365) entfernen, auch aus der rotierten Datei.
+export const AUDIT_TAGE = Math.max(30, Number(process.env.AUDIT_TAGE) || 365)
+export function prune (cutoff = Date.now() - AUDIT_TAGE * 86400000) {
+  const before = load().length
+  cache = load().filter(e => e.at >= cutoff)
+  try {
+    fs.writeFileSync(FILE, cache.map(e => JSON.stringify(e)).join('\n') + (cache.length ? '\n' : ''))
+    const old = FILE + '.1'
+    if (fs.existsSync(old)) {
+      const keep = fs.readFileSync(old, 'utf8').split('\n').filter(Boolean).filter(l => { try { return JSON.parse(l).at >= cutoff } catch { return false } })
+      if (keep.length) fs.writeFileSync(old, keep.join('\n') + '\n'); else fs.rmSync(old, { force: true })
+    }
+  } catch (err) { console.error('audit prune', err.message) }
+  return before - cache.length
+}

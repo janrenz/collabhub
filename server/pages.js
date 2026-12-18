@@ -18,7 +18,11 @@ const initials = n => esc(String(n || '?').split(/\s+/).map(w => w[0]).join('').
 const avatar = (p, extra = '') => `<span class="av${p.kind === 'agent' ? ' agent' : ''}" style="--c:${esc(p.color || '#64748b')}" title="${esc(p.name)}${p.kind === 'agent' ? ' (Agent)' : ''}"${extra}>${p.kind === 'agent' ? '✦' : initials(p.name)}</span>`
 
 export const FEEDBACK_URL = 'https://github.com/janrenz/collabhub/issues/new'
-const footer = () => `<footer class="foot"><span class="muted small">KI-CollabHub · Beta · Version ${VERSION}</span><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
+// Rechtliches liegt nicht im Code: jede Instanz pflegt ihre eigenen Links (IMPRESSUM_URL, DATENSCHUTZ_URL).
+const httpUrl = v => { try { const u = new URL(String(v || '')); return /^https?:$/.test(u.protocol) ? u.href : '' } catch { return '' } }
+export const LEGAL = [['Impressum', httpUrl(process.env.IMPRESSUM_URL)], ['Datenschutz', httpUrl(process.env.DATENSCHUTZ_URL)]].filter(([, u]) => u)
+const legalLinks = () => LEGAL.map(([t, u]) => `<a class="small" href="${esc(u)}" rel="noopener">${t}</a>`).join('')
+const footer = () => `<footer class="foot"><span class="muted small">KI-CollabHub · Beta · Version ${VERSION}</span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
 export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · KI-CollabHub</title><link rel="stylesheet" href="/static/app.css?v=${V}">
@@ -180,7 +184,7 @@ document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');i
 }
 
 // Unterseiten der Hauptnavigation (#8)
-export function agentsPage ({ me, grants, newKey }) {
+export function agentsPage ({ me, grants, newKey, kontoError }) {
   const mcpUrl = `${PUBLIC_URL}/mcp`
   return layout('Agenten', `${top(me, '', '/agenten')}
 <main>
@@ -206,6 +210,14 @@ export function agentsPage ({ me, grants, newKey }) {
       <h3>Zugriffe in deinem Namen</h3>
       ${grants.length ? `<table><tbody>${grants.map(g => `<tr><td>${esc(g.agent)}</td><td class="muted small">${g.type === 'key' ? 'Schlüssel' : 'Anmeldung (OAuth)'}</td><td class="muted small">${g.created ? when(g.created) : ''}</td>
         <td><form method="post" action="/keys/revoke"><input type="hidden" name="id" value="${esc(g.id)}"><button class="btn ghost small">Entziehen</button></form></td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Noch keine.</p>'}
+    </div>
+  </section>
+  <section id="konto">
+    <h2>Konto löschen</h2>
+    <div class="card">
+      <p class="small">Löscht dein Konto mit allen Dokumenten, die dir gehören, deinen Agenten-Zugängen und deinen App-Daten. In Dokumenten anderer bleibt, was du dort geschrieben hast; dein Name verschwindet aus deren Versionsliste. Das lässt sich nicht rückgängig machen. Mehr dazu unter <a href="/sicherheit#loeschen">Sicherheit und Löschung</a>.</p>
+      ${kontoError ? `<p class="error small" role="alert">${esc(kontoError)}</p>` : ''}
+      <form method="post" action="/konto/loeschen#konto" class="row"><label class="small" for="konto-confirm">Zum Bestätigen LÖSCHEN eintippen</label><input id="konto-confirm" name="confirm" autocomplete="off" required maxlength="20"><button class="btn danger-text">Konto endgültig löschen</button></form>
     </div>
   </section>
 
@@ -236,7 +248,8 @@ const personRow = (me, p, people) => {
   const actions = emailForm + (!p.manage ? '' : [
     p.blocked ? act('block', '0', 'Entsperren') : act('block', '1', 'Sperren', 'ghost danger-text'),
     me.admin && !p.admin && p.email ? act('orgadmin', p.orgAdmin ? '0' : '1', p.orgAdmin ? 'Org-Admin entziehen' : 'Zum Org-Admin') : '',
-    p.blocked && p.owned && targets.length ? `<form method="post" action="/people/${esc(p.id)}" class="row"><select name="transfer" aria-label="Übertragen an">${targets.map(t => `<option value="${esc(t.id)}"${t.id === me.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="btn ghost small">${p.owned} Dok. übertragen</button></form>` : ''
+    p.blocked && p.owned && targets.length ? `<form method="post" action="/people/${esc(p.id)}" class="row"><select name="transfer" aria-label="Übertragen an">${targets.map(t => `<option value="${esc(t.id)}"${t.id === me.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="btn ghost small">${p.owned} Dok. übertragen</button></form>` : '',
+    p.blocked && !p.admin ? `<details class="email-edit"><summary class="btn ghost small danger-text">Löschen</summary><form method="post" action="/people/${esc(p.id)}" class="row"><input type="hidden" name="delete" value="1"><span class="small">${p.owned ? `Auch ${p.owned} eigene Dok. werden gelöscht. ` : ''}Endgültig?</span><button class="btn small danger-text">Ja, ${esc(p.name)} löschen</button></form></details>` : ''
   ].filter(Boolean).join(''))
   return `<tr${p.blocked ? ' class="blocked"' : ''}><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="small">${badges}</td><td class="muted small">${p.owned ? `${p.owned} Dok.` : ''}</td><td><div class="row-actions">${actions}</div></td></tr>`
 }
@@ -443,4 +456,37 @@ function medium (m) {
     return `<figure class="chg-media">${m.dunkel ? vid(m.hell, 'only-light') + vid(m.dunkel, 'only-dark') : vid(m.hell, '')}<figcaption class="muted small">${esc(m.alt)}</figcaption></figure>`
   }
   return `<figure class="chg-media"><picture>${m.dunkel ? `<source srcset="${src(m.dunkel)}" media="(prefers-color-scheme: dark)">` : ''}<img src="${src(m.hell)}" alt="${esc(m.alt)}" loading="lazy"></picture><figcaption class="muted small">${esc(m.alt)}</figcaption></figure>`
+}
+
+// Sicherheit und Löschung: Kurzfassung für alle; die Langfassung liegt im Repository (docs/).
+const REPO = 'https://github.com/janrenz/collabhub/blob/main'
+export function security ({ me }) {
+  const li = items => `<ul>${items.map(t => `<li>${t}</li>`).join('')}</ul>`
+  return layout('Sicherheit und Löschung', `${top(me)}
+<main class="legal-page">
+  <h1>Sicherheit und Löschung</h1>
+  <p class="muted">Kurzfassung. Die ausführlichen Fassungen stehen im öffentlichen Code: <a href="${REPO}/docs/SICHERHEIT.md" rel="noopener">Sicherheitskonzept</a> und <a href="${REPO}/docs/LOESCHKONZEPT.md" rel="noopener">Löschkonzept</a>.</p>
+  <section id="sicherheit" class="card">
+    <h2>Sicherheit</h2>
+    ${li([
+      'Anmeldung über Microsoft oder Einmal-Links, kein Passwortspeicher. Sitzungen, Schlüssel und Tokens liegen nur als Hash vor.',
+      'Agenten arbeiten immer im Namen einer Person und nur mit ihren Rechten. Du siehst und entziehst ihre Zugriffe unter „Agenten“; jede Änderung durch Agenten steht im Protokoll.',
+      'Apps laufen abgeschottet in einer Sandbox ohne Zugriff auf deine Anmeldung.',
+      'Der Druckdienst für PDFs ist nicht aus dem Internet erreichbar und sieht nur die eine Einheit, die gerade gedruckt wird.',
+      'Sicherheits-Updates der verwendeten Bibliotheken werden automatisch eingespielt, getestet und ausgerollt. Zusätzlich prüfen automatische Scans Code, Abhängigkeiten und Container jede Woche.'
+    ])}
+    <p class="small">Lücke gefunden? Bitte vertraulich melden: <a href="https://github.com/janrenz/collabhub/security/advisories/new" rel="noopener">Sicherheitslücke melden</a>, nicht als öffentliches Issue.</p>
+  </section>
+  <section id="loeschen" class="card">
+    <h2>Löschung</h2>
+    ${li([
+      'Löschst du ein Dokument, gehen sofort mit: alle Versionen, App-Daten, Vorschau und öffentlicher Link.',
+      'Dein Konto löschst du selbst unter <a href="/agenten#konto">Agenten → Konto löschen</a>. Dabei gehen deine eigenen Dokumente, deine Agenten-Zugänge und deine App-Daten. Was du in Dokumenten anderer geschrieben hast, bleibt dort; dein Name verschwindet aus deren Versionsliste.',
+      'Sitzungen enden nach 30 Tagen, Agenten-Zugriffe nach 90 Tagen ohne Erneuerung, Schlüssel nach einem Jahr.',
+      'Täglich automatisch: abgelaufene öffentliche Links und nicht mehr verwendete Bilder werden entfernt, Protokolleinträge nach einem Jahr.',
+      'Lesen wird nicht protokolliert. KI-Aufrufe aus Apps werden nicht gespeichert.'
+    ])}
+  </section>
+  ${LEGAL.length ? `<p class="small">${LEGAL.map(([t, u]) => `<a href="${esc(u)}" rel="noopener">${t}</a>`).join(' · ')}</p>` : ''}
+</main>`)
 }

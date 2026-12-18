@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -25,3 +28,10 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  # Jeder grüne Stand von main wird ausgerollt (nur wenn die Instanz ihre Deploy-Geheimnisse hinterlegt hat)
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
