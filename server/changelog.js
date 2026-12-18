@@ -4,6 +4,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Tabellen: Spaltenfilter',
+    medien: [{ hell: 'spaltenfilter-light.webp', dunkel: 'spaltenfilter-dark.webp', alt: 'In der Kopfzeile einer Tabelle hat jede Spalte einen kleinen Pfeil. Das geöffnete Menü zeigt Sortieren, ein Suchfeld „Enthält“ und die Werte der Spalte zum An- und Abhaken. Zeilen mit Mathe sind ausgeblendet.' }],
+    punkte: [
+      ['neu', 'Filter wie in Excel: Zelle in der Tabelle markieren, „Filter“ drücken. Jede Spalte der Kopfzeile bekommt einen Pfeil, darüber blendest du Werte aus, suchst nach Text oder sortierst.'],
+      ['neu', 'Der Filter gilt nur in deiner Ansicht und bleibt im Browser gemerkt. Andere sehen weiter alle Zeilen. Pfeiltasten springen über ausgeblendete Zeilen, Kopieren und Löschen betreffen nur sichtbare Zeilen.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Suche, Sortierung und eigene Seiten im Menü',
     medien: [{ hell: 'suche-light.webp', dunkel: 'suche-dark.webp', alt: 'Oben auf der Übersicht steht ein Suchfeld. Darunter erscheint ein Treffer mit Titel und einem Ausschnitt, in dem das Suchwort markiert ist. Im Kopf stehen Artefakte, Agenten, Protokoll und Personen.' }],
     punkte: [

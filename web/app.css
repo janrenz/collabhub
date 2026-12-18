@@ -471,3 +471,18 @@ main > section > h1 { margin: 8px 0 18px; }
 .hit-when { white-space: nowrap; }
 .hit mark { background: color-mix(in srgb, #7ddcbc 45%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .top .me { white-space: nowrap; }
+/* Tabelle: Spaltenfilter (#5) */
+.grid td.has-f { position: relative; padding-right: 22px; }
+.grid .fbtn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); color: var(--muted); line-height: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.grid .fbtn:hover { color: var(--text); }
+.grid .fbtn.on { background: var(--accent, #7ddcbc); border-color: transparent; color: #191919; }
+.grid tr.filter-head td { font-weight: 600; }
+.grid th.gap-below { box-shadow: inset 0 -2px 0 var(--accent, #7ddcbc); }
+#filterbtn.on { background: color-mix(in srgb, #7ddcbc 30%, var(--gray)); }
+.filter-pop { left: 0; right: auto; top: 0; width: 260px; gap: 8px; padding: 10px; }
+.filter-pop .fsort { gap: 4px; }
+.filter-pop .fq { width: 100%; }
+.filter-pop .fvals { max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
+.filter-pop .fvals label { justify-content: flex-start; gap: 8px; }
+.filter-pop .fvals label span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-pop .row { flex-wrap: nowrap; align-items: center; }

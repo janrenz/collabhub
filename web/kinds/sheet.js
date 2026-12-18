@@ -3,6 +3,7 @@ import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../.
 import { esc } from '../core.js'
 import * as Y from 'yjs'
 import { shiftCells, shiftRangeText, sortRange } from '../../shared/sheetops.js'
+import { hiddenRows, distinctValues, isActive, cellText } from '../../shared/sheetfilter.js'
 import { parseRange, rangeText, guessRange, fields, chartData, chartSvg, pivotTable, pivotHtml, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS } from '../../shared/analysis.js'
 
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
@@ -32,7 +33,7 @@ export function mount (ctx) {
     const cfg = ctx.cfg || {}
     const base = cfg.embed ? (cfg.base || '') : ''
     const id = encodeURIComponent(cfg.docId || '')
-    ctx.tools.innerHTML = `<a class="btn small" href="${base}/d/${id}/export.xlsx" target="_blank" rel="noopener" title="Als Excel-Datei herunterladen (mit Formeln)">↓ xlsx</a><a class="btn small" href="${base}/d/${id}/export.csv" target="_blank" rel="noopener" title="Berechnete Werte als CSV herunterladen">↓ csv</a><button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen (${MOD}${SHIFT}Z)" aria-label="Wiederholen" disabled>↷</button><details class="dropdown" id="structmenu"><summary class="btn small" title="Zeilen, Spalten, Sortieren">Zeilen &amp; Spalten ▾</summary><div class="dropdown-menu">${STRUCT_MENU}</div></details><button type="button" class="btn small" id="addchart" title="Diagramm aus dem markierten Bereich">+ Diagramm</button><button type="button" class="btn small" id="addpivot" title="Pivot-Tabelle aus dem markierten Bereich">+ Pivot</button>`
+    ctx.tools.innerHTML = `<a class="btn small" href="${base}/d/${id}/export.xlsx" target="_blank" rel="noopener" title="Als Excel-Datei herunterladen (mit Formeln)">↓ xlsx</a><a class="btn small" href="${base}/d/${id}/export.csv" target="_blank" rel="noopener" title="Berechnete Werte als CSV herunterladen">↓ csv</a><button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen (${MOD}${SHIFT}Z)" aria-label="Wiederholen" disabled>↷</button><button type="button" class="btn small" id="filterbtn" aria-pressed="false" title="Spaltenfilter für die Tabelle um die markierte Zelle (nur in deiner Ansicht)">Filter</button><details class="dropdown" id="structmenu"><summary class="btn small" title="Zeilen, Spalten, Sortieren">Zeilen &amp; Spalten ▾</summary><div class="dropdown-menu">${STRUCT_MENU}</div></details><button type="button" class="btn small" id="addchart" title="Diagramm aus dem markierten Bereich">+ Diagramm</button><button type="button" class="btn small" id="addpivot" title="Pivot-Tabelle aus dem markierten Bereich">+ Pivot</button>`
   }
   let sel = [0, 0]
   let anchor = null // Bereichsauswahl: Startzelle, sel ist das andere Ende
@@ -40,6 +41,12 @@ export function mount (ctx) {
   const inBox = (b, c, r) => b && c >= b.c1 && c <= b.c2 && r >= b.r1 && r <= b.r2
   let editing = null // {input, key}
   let others = []
+  // Spaltenfilter (#5): gilt nur in dieser Ansicht, gemerkt pro Dokument im Browser
+  const fkey = 'hub-filter-' + ((ctx.cfg || {}).docId || '')
+  let filter = null
+  try { filter = JSON.parse(localStorage.getItem(fkey) || 'null') } catch {}
+  let hidden = new Set()
+  const saveFilter = () => { try { filter ? localStorage.setItem(fkey, JSON.stringify(filter)) : localStorage.removeItem(fkey) } catch {} }
 
   let lastVals = {}
   let spillOf = new Map() // übergelaufene Zelle -> Ankerzelle
@@ -56,6 +63,7 @@ export function mount (ctx) {
     const spilledFrom = new Map()
     for (const [anchor, rng] of Object.entries(spills(vals))) { const [a, z] = rng.split(':').map(parseRef); for (let rr = a[1]; rr <= z[1]; rr++) for (let cc = a[0]; cc <= z[0]; cc++) if (rr !== a[1] || cc !== a[0]) spilledFrom.set(ref(cc, rr), anchor) }
     spillOf = spilledFrom
+    hidden = hiddenRows(vals, filter)
     const [nc, nr] = size()
     const b = box()
     const focusMap = new Map()
@@ -64,13 +72,15 @@ export function mount (ctx) {
     for (let c = 0; c < nc; c++) html += `<th>${colName(c)}</th>`
     html += '</tr></thead><tbody>'
     for (let r = 0; r < nr; r++) {
-      html += `<tr><th>${r + 1}</th>`
+      if (hidden.has(r)) continue
+      html += `<tr${filter && r === filter.hr ? ' class="filter-head"' : ''}><th${filter && hidden.has(r + 1) ? ' class="gap-below"' : ''}>${r + 1}</th>`
       for (let c = 0; c < nc; c++) {
         const k = ref(c, r)
         const v = vals[k]
         const p = focusMap.get(k)
         const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', sel[0] === c && sel[1] === r ? 'sel' : '', inBox(b, c, r) ? 'inrange' : '', p ? 'peer' : '', String(raw[k] ?? '').startsWith('=') ? 'fx' : '', spilledFrom.has(k) ? 'spill' : ''].filter(Boolean).join(' ')
-        html += `<td data-k="${k}" class="${cls}"${p ? ` style="--c:${esc(p.color)}" data-who="${esc(p.name)}"` : ''}>${esc(v === undefined ? '' : display(v))}</td>`
+        const fb = filter && r === filter.hr && c >= filter.c1 && c <= filter.c2 ? `<button type="button" class="fbtn${isActive({ cols: { [c]: filter.cols[c] } }) ? ' on' : ''}" data-fc="${c}" aria-label="Filter für Spalte ${colName(c)}" title="Filtern und sortieren"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ''
+        html += `<td data-k="${k}" class="${cls}${fb ? ' has-f' : ''}"${p ? ` style="--c:${esc(p.color)}" data-who="${esc(p.name)}"` : ''}>${esc(v === undefined ? '' : display(v))}${fb}</td>`
       }
       html += '</tr>'
     }
@@ -153,11 +163,11 @@ export function mount (ctx) {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
       e.preventDefault(); if (e.key.toLowerCase() === 'y' || e.shiftKey) undo.redo(); else undo.undo(); return
     }
-    if (mv) { e.preventDefault(); select(sel[0] + mv[0], sel[1] + mv[1], true, e.shiftKey && e.key.startsWith('Arrow')); return }
+    if (mv) { e.preventDefault(); let r = sel[1] + mv[1]; while (mv[1] && hidden.has(r)) r += mv[1]; if (r < 0) r = sel[1]; select(sel[0] + mv[0], r, true, e.shiftKey && e.key.startsWith('Arrow')); return }
     if (e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault()
       const b = box() || { c1: sel[0], r1: sel[1], c2: sel[0], r2: sel[1] }
-      conn.ydoc.transact(() => { for (let r = b.r1; r <= b.r2; r++) for (let c = b.c1; c <= b.c2; c++) commit(ref(c, r), '') })
+      conn.ydoc.transact(() => { for (let r = b.r1; r <= b.r2; r++) if (!hidden.has(r)) for (let c = b.c1; c <= b.c2; c++) commit(ref(c, r), '') })
       return
     }
     if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); startEdit(e.key) }
@@ -181,7 +191,7 @@ export function mount (ctx) {
     e.preventDefault()
     const b = box() || { c1: sel[0], r1: sel[1], c2: sel[0], r2: sel[1] }
     const rows = []
-    for (let r = b.r1; r <= b.r2; r++) { const row = []; for (let c = b.c1; c <= b.c2; c++) row.push(cells.get(ref(c, r)) ?? ''); rows.push(row.join('\t')) }
+    for (let r = b.r1; r <= b.r2; r++) { if (hidden.has(r)) continue; const row = []; for (let c = b.c1; c <= b.c2; c++) row.push(cells.get(ref(c, r)) ?? ''); rows.push(row.join('\t')) }
     e.clipboardData.setData('text/plain', rows.join('\n'))
   })
 
@@ -271,6 +281,81 @@ export function mount (ctx) {
     e.preventDefault(); wrap.focus()
   })
 
+  // ---------- Spaltenfilter (#5) ----------
+  const filterBtn = ctx.tools.querySelector('#filterbtn')
+  const fpop = document.createElement('div')
+  fpop.className = 'dropdown-menu filter-pop'
+  fpop.setAttribute('role', 'dialog')
+  fpop.hidden = true
+  work.append(fpop)
+  let fcol = null
+  const syncFilterBtn = () => {
+    const on = !!filter
+    filterBtn.setAttribute('aria-pressed', String(on))
+    filterBtn.classList.toggle('on', on)
+    filterBtn.textContent = on ? (isActive(filter) ? `Filter ● ${hidden.size} ausgeblendet` : 'Filter ●') : 'Filter'
+  }
+  const closePop = () => { fpop.hidden = true; fcol = null }
+  function toggleFilter () {
+    closePop()
+    if (filter) { filter = null; saveFilter(); render(); syncFilterBtn(); wrap.focus(); return }
+    const raw = cells.toJSON()
+    const b = box()
+    const range = b && (b.c1 !== b.c2 || b.r1 !== b.r2) ? b : guessRange(raw, sel[0], sel[1])
+    if (!range) { filterBtn.textContent = 'Erst eine Zelle der Tabelle markieren'; setTimeout(syncFilterBtn, 2000); return }
+    filter = { hr: range.r1, c1: range.c1, c2: range.c2, cols: {} }
+    saveFilter(); render(); syncFilterBtn(); wrap.focus()
+  }
+  filterBtn.onclick = toggleFilter
+  function openPop (c, at) {
+    fcol = c
+    const col = filter.cols[c] || {}
+    const off = new Set(col.off || [])
+    const list = distinctValues(lastVals, filter, c)
+    const head = cellText(lastVals, c, filter.hr)
+    fpop.innerHTML = `<b class="small">Spalte ${colName(c)}${head ? ': ' + esc(head) : ''}</b>
+      <div class="row fsort">${mi('fsort-asc', 'A → Z')}${mi('fsort-desc', 'Z → A')}</div>
+      <input type="search" class="fq" placeholder="Enthält …" aria-label="Enthält" value="${esc(col.q || '')}">
+      <div class="fvals"><label class="check small"><input type="checkbox" data-all ${off.size ? '' : 'checked'}> (Alle)</label>${list.map(({ value, count }) => `<label class="check small"><input type="checkbox" data-v="${esc(value)}" ${off.has(value) ? '' : 'checked'}> <span>${value === '' ? '<i>(leer)</i>' : esc(value)}</span><span class="muted">${count}</span></label>`).join('')}</div>
+      <div class="row"><button type="button" class="btn ghost small" data-op="freset">Zurücksetzen</button><span class="spacer"></span><button type="button" class="btn small" data-op="fclose">Fertig</button></div>`
+    const host = work.getBoundingClientRect()
+    fpop.hidden = false
+    const w = fpop.offsetWidth
+    fpop.style.left = Math.max(8, Math.min(at.left - host.left, host.width - w - 8)) + 'px'
+    fpop.style.top = (at.bottom - host.top + 4) + 'px'
+    fpop.querySelector('.fq').focus()
+  }
+  const setCol = (c, next) => {
+    const cur = { ...(filter.cols[c] || {}), ...next }
+    if (!(cur.off && cur.off.length) && !String(cur.q || '').trim()) delete filter.cols[c]; else filter.cols[c] = cur
+    saveFilter(); render(); syncFilterBtn()
+  }
+  grid.addEventListener('mousedown', e => {
+    const b = e.target.closest('.fbtn'); if (!b) return
+    e.preventDefault(); e.stopImmediatePropagation()
+    const c = Number(b.dataset.fc)
+    if (fcol === c && !fpop.hidden) return closePop()
+    openPop(c, b.getBoundingClientRect())
+  }, true)
+  fpop.addEventListener('input', e => {
+    if (fcol === null) return
+    if (e.target.classList.contains('fq')) return setCol(fcol, { q: e.target.value })
+    const boxes = [...fpop.querySelectorAll('input[data-v]')]
+    if (e.target.matches('[data-all]')) boxes.forEach(x => { x.checked = e.target.checked })
+    else fpop.querySelector('[data-all]').checked = boxes.every(x => x.checked)
+    setCol(fcol, { off: boxes.filter(x => !x.checked).map(x => x.dataset.v) })
+  })
+  fpop.addEventListener('click', e => {
+    const b = e.target.closest('[data-op]'); if (!b || fcol === null) return
+    const op = b.dataset.op
+    if (op === 'fclose') { closePop(); wrap.focus() }
+    else if (op === 'freset') { setCol(fcol, { off: [], q: '' }); openPop(fcol, fpop.getBoundingClientRect()) }
+    else if (op === 'fsort-asc' || op === 'fsort-desc') { const c = fcol; closePop(); anchor = null; sel = [c, filter.hr]; structOp(op === 'fsort-asc' ? 'sort-asc' : 'sort-desc') }
+  })
+  fpop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePop(); wrap.focus() } })
+  document.addEventListener('mousedown', e => { if (!fpop.hidden && !fpop.contains(e.target) && !e.target.closest('.fbtn')) closePop() })
+  syncFilterBtn()
+
   // ---------- Auswertungen (Diagramme, Pivots) ----------
   let form = null // { kind, id?, title, range, type, rows, columns, values, aggregate }
   const selRange = () => {
@@ -359,6 +444,7 @@ export function mount (ctx) {
   cells.observe(() => { if (views.length || form) renderViews() })
 
   cells.observe(render)
+  cells.observe(syncFilterBtn)
   conn.provider.on('sync', () => { render(); renderViews() })
   ctx.onPresence(ps => {
     const next = ps.filter(p => !p.self && p.focus?.cells?.length)
