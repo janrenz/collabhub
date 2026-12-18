@@ -4,6 +4,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { esc, api } from '../core.js'
 import { parseTable, parseItems, slideChartSvg, EXAMPLES, CHART_TYPES } from '../../shared/slidedata.js'
+import { toggleInline, toggleLines, insertLink } from './mdformat.js'
 import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS } from '../../shared/theme.js'
 
 export const LAYOUTS = [
@@ -11,6 +12,25 @@ export const LAYOUTS = [
   ['quote', 'Zitat'], ['number', 'Große Zahl'], ['image', 'Bild'],
   ['table', 'Tabelle'], ['chart', 'Diagramm'], ['cards', 'Karten'], ['timeline', 'Zeitstrahl']
 ]
+// Formatierleiste für Textfelder auf der Folie (gleiche Markdown-Funktionen wie im Text-Editor)
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
+const KM = MAC ? '⌘' : 'Strg+'
+const sb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${label}">${icon}</button>`
+const SLIDE_FMTBAR = `<div class="fmtbar slide-fmt" role="toolbar" aria-label="Text formatieren">
+  ${sb('bold', 'Fett', '<b>B</b>', `${KM}B`)}${sb('italic', 'Kursiv', '<i>I</i>', `${KM}I`)}${sb('strike', 'Durchgestrichen', '<s>S</s>', '')}${sb('link', 'Link', '🔗', `${KM}K`)}
+  <span class="fmt-sep"></span>
+  ${sb('bullet', 'Aufzählung', '•≡', '')}${sb('number', 'Nummerierte Liste', '1.', '')}${sb('quote', 'Zitat', '❝', '')}
+  <span class="fmt-hint muted small">Klick außerhalb oder Esc beendet</span>
+</div>`
+const SLIDE_FMT = {
+  bold: (t, a, b) => toggleInline(t, a, b, 'bold'),
+  italic: (t, a, b) => toggleInline(t, a, b, 'italic'),
+  strike: (t, a, b) => toggleInline(t, a, b, 'strike'),
+  link: insertLink,
+  bullet: (t, a, b) => toggleLines(t, a, b, 'bullet'),
+  number: (t, a, b) => toggleLines(t, a, b, 'number'),
+  quote: (t, a, b) => toggleLines(t, a, b, 'quote')
+}
 const md = s => DOMPurify.sanitize(marked.parse(String(s || '')))
 const mdi = s => DOMPurify.sanitize(marked.parseInline(String(s || '')))
 // https-Bilder; dazu eigene Medien beim lokalen Testen (http://localhost/media/…)
@@ -70,11 +90,26 @@ export function mount (ctx) {
   let tab = 'slide' // Seitenbereich: Folie oder Design
   work.classList.add('slides-work')
   work.innerHTML = `<nav class="rail" id="rail" aria-label="Folien"></nav>
-    <div class="stage-wrap"><div class="stage" id="stage"></div></div>
+    <div class="stage-wrap">${SLIDE_FMTBAR}<div class="stage" id="stage"></div></div>
     <div class="inspector" id="insp"></div>`
   const rail = work.querySelector('#rail')
   const stage = work.querySelector('#stage')
   const insp = work.querySelector('#insp')
+  const fbar = work.querySelector('.slide-fmt')
+  // Klick auf die Leiste nimmt dem Feld nicht den Fokus (Auswahl bleibt erhalten)
+  fbar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() })
+  fbar.addEventListener('click', e => {
+    const b = e.target.closest('button[data-fmt]'); const ta = stage.querySelector('textarea.inline-md')
+    if (b && ta) applyFmt(ta, SLIDE_FMT[b.dataset.fmt])
+  })
+  function applyFmt (ta, fn) {
+    const r = fn && fn(ta.value, ta.selectionStart, ta.selectionEnd)
+    if (!r) return
+    ta.focus()
+    ta.setRangeText(r.insert, r.from, r.to, 'preserve')
+    ta.setSelectionRange(Math.min(r.anchor, r.head), Math.max(r.anchor, r.head))
+    ta.dispatchEvent(new Event('input'))
+  }
   {
     const cfg = ctx.cfg || {}
     const base = cfg.embed ? (cfg.base || '') : ''
@@ -136,8 +171,15 @@ export function mount (ctx) {
     const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px' }
     fit(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length)
     ta.oninput = () => { m.set(f, ta.value); fit() }
-    ta.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); ta.blur() } }
+    ta.onkeydown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); ta.blur(); return }
+      const k = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && { b: 'bold', i: 'italic', k: 'link' }[e.key.toLowerCase()]
+      if (k && SLIDE_FMT[k]) { e.preventDefault(); applyFmt(ta, SLIDE_FMT[k]) }
+    }
+    // Leiste nur für Fließtext, nicht für Diagrammdaten
+    fbar.classList.toggle('on', m.get('layout') !== 'chart')
     ta.onblur = () => {
+      fbar.classList.remove('on')
       editing = null; step()
       el.classList.remove('editing')
       el.innerHTML = md(m.get(f) || '')

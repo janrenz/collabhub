@@ -4,6 +4,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Folien: Formatierleiste auf der Folie',
+    medien: [{ hell: 'folien-leiste-light.webp', dunkel: 'folien-leiste-dark.webp', alt: 'Über der Folie erscheint eine Leiste mit Fett, Kursiv, Durchgestrichen, Link, Aufzählung, nummerierter Liste und Zitat, während im Textfeld der Folie getippt wird.' }],
+    punkte: [
+      ['neu', 'Wer auf einer Folie in ein Textfeld klickt, bekommt über der Folie eine Formatierleiste: fett, kursiv, durchgestrichen, Link, Aufzählung, nummerierte Liste und Zitat. Ein zweiter Klick nimmt das Format wieder weg.'],
+      ['neu', 'Tastenkürzel im Textfeld: ⌘B (Strg+B) fett, ⌘I kursiv, ⌘K Link.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Übersicht mit Seiten',
     medien: [{ hell: 'seiten-light.webp', dunkel: 'seiten-dark.webp', alt: 'Seitenleiste unter den Kacheln: Zurück, die Seiten 1 bis 6 mit Seite 4 hervorgehoben, Weiter.' }],
     punkte: [

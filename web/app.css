@@ -209,7 +209,10 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .thumb.on .mini { border-color: var(--accent-text); }
 .thumb.peer .mini { border-color: var(--c); }
 .thumb.peer::after { content: attr(data-who) " arbeitet"; position: absolute; right: 4px; bottom: 4px; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--c); color: #fff; }
-.stage-wrap { overflow: auto; padding: 24px; display: grid; place-items: center; background: var(--bg); }
+.stage-wrap { overflow: auto; padding: 24px; display: grid; place-items: center; align-content: center; gap: 10px; background: var(--bg); }
+.slide-fmt { margin: 0; max-width: 1000px; width: auto; justify-self: center; }
+.slide-fmt:not(.on) { visibility: hidden; }
+.slide-fmt .fmt-hint { margin: 0 6px 0 8px; }
 .stage { width: 100%; max-width: 1000px; container-type: inline-size; box-shadow: var(--shadow); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .inspector { overflow: auto; padding: 14px; border-left: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; gap: 10px; }
 .inspector textarea { font-family: var(--mono); font-size: 13px; }
