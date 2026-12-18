@@ -4,6 +4,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Org-Admins verwalten ihre Domain',
+    medien: [{ hell: 'org-admin-light.webp', dunkel: 'org-admin-dark.webp', alt: 'Seite Personen aus Sicht einer Org-Admin: Personen der eigenen Domain mit den Knöpfen Sperren, Entsperren und Dokumente übertragen.' }],
+    punkte: [
+      ['neu', 'Neue Rolle Org-Admin: Admins ernennen sie auf der Seite Personen. Eine Org-Admin lädt Personen ihrer E-Mail-Domain ein, sperrt und entsperrt sie und sieht im Protokoll, was in ihrer Domain passiert. Inhalte sieht sie nur, wenn sie mit ihr geteilt sind.'],
+      ['neu', 'Personen sperren: Wer gesperrt ist, kann sich nicht mehr anmelden, offene Sitzungen und Login-Links enden sofort, Agenten und Schlüssel dieser Person verlieren alle Rechte. Entsperren stellt alles wieder her.'],
+      ['neu', 'Die Dokumente einer gesperrten Person lassen sich auf eine andere Person übertragen.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Tabellen: Spaltenfilter',
     medien: [{ hell: 'spaltenfilter-light.webp', dunkel: 'spaltenfilter-dark.webp', alt: 'In der Kopfzeile einer Tabelle hat jede Spalte einen kleinen Pfeil. Das geöffnete Menü zeigt Sortieren, ein Suchfeld „Enthält“ und die Werte der Spalte zum An- und Abhaken. Zeilen mit Mathe sind ausgeblendet.' }],
     punkte: [

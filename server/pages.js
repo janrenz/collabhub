@@ -27,7 +27,7 @@ const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype
 
 // Hauptnavigation (#8): Artefakte, Agenten, Protokoll, Personen (nur Admins) als eigene Seiten
 const NAV = [['/', 'Artefakte'], ['/agenten', 'Agenten'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin']]
-const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.filter(n => !n[2] || me.admin).map(([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>` : ''
+const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.filter(n => !n[2] || me.admin || me.orgAdmin).map(([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>` : ''
 const top = (me, extra = '', cur = '') => `<header class="top">
   <a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}">Beta · ${VERSION}</span></a>
   ${mainNav(me, cur)}<div class="spacer"></div>${extra}
@@ -212,27 +212,44 @@ export function agentsPage ({ me, grants, newKey }) {
 </main>${COPY_SCRIPT}`)
 }
 
-export function activityPage ({ me, activity = [] }) {
+export function activityPage ({ me, activity = [], scope = '', orgLabel = '' }) {
   return layout('Protokoll', `${top(me, '', '/protokoll')}
 <main>
   <section id="aktivitaet">
     <h1>Protokoll</h1>
+    ${me.admin || me.orgAdmin ? `<div class="chips" role="group" aria-label="Bereich"><a class="chip${scope ? '' : ' on'}" href="/protokoll"${scope ? '' : ' aria-current="page"'}>Meins</a><a class="chip${scope ? ' on' : ''}" href="/protokoll?bereich=org"${scope ? ' aria-current="page"' : ''}>${esc(orgLabel)}</a></div>` : ''}
     <div class="card">
       <p class="muted small">Wer was geändert hat: ${whoArt('human', 22)} Mensch · ${whoArt('agent', 22)} Agent · ${whoArt('both', 22)} gemeinsam (Agent arbeitet, während ein Mensch im Dokument ist, oder ein Mensch über die App im Agenten-Chat). Lesen wird nicht protokolliert.</p>
-      ${activity.length ? `<table><tbody>${activity.map(e => `<tr><td class="who-cell">${whoArt(e.who, 30)}</td><td class="muted small">${when(e.at)}</td><td>${esc(e.actorName)}${e.kind === 'agent' && e.forName ? ` <span class="muted small">für ${esc(e.forName)}</span>` : ''}${e.via === 'app' || e.via === 'embed' ? ' <span class="badge">App</span>' : ''}</td><td><code>${esc(e.tool)}</code>${e.ok ? '' : ' <span class="error small">fehlgeschlagen</span>'}</td><td class="small">${e.doc && e.docTitle ? `<a href="/d/${esc(e.doc)}">${esc(e.docTitle)}</a>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Noch nichts.</p>'}
+      ${activity.length ? `<table><tbody>${activity.map(e => `<tr><td class="who-cell">${whoArt(e.who, 30)}</td><td class="muted small">${when(e.at)}</td><td>${esc(e.actorName)}${e.kind === 'agent' && e.forName ? ` <span class="muted small">für ${esc(e.forName)}</span>` : ''}${e.via === 'app' || e.via === 'embed' ? ' <span class="badge">App</span>' : ''}</td><td><code>${esc(e.tool)}</code>${e.note && e.via === 'web' ? ` <span class="muted small">${esc(e.note)}</span>` : ''}${e.ok ? '' : ' <span class="error small">fehlgeschlagen</span>'}</td><td class="small">${e.doc && e.docTitle ? `<a href="/d/${esc(e.doc)}">${esc(e.docTitle)}</a>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Noch nichts.</p>'}
     </div>
   </section>
 
 </main>`)
 }
 
-export function peoplePage ({ me, people, ms, newLink }) {
+// Personen verwalten (#4): Admins alle, Org-Admins ihre Domain. Aktionen je Zeile nur, wo man darf.
+const personRow = (me, p, people) => {
+  const act = (field, val, label, cls = 'ghost') => `<form method="post" action="/people/${esc(p.id)}"><input type="hidden" name="${field}" value="${val}"><button class="btn ${cls} small">${label}</button></form>`
+  const targets = people.filter(t => t.id !== p.id && !t.blocked)
+  const badges = [p.admin ? '<span class="badge">Admin</span>' : '', p.orgAdmin ? `<span class="badge">Org-Admin</span>` : '', p.blocked ? '<span class="badge danger">Gesperrt</span>' : ''].join(' ')
+  const actions = !p.manage ? '' : [
+    p.blocked ? act('block', '0', 'Entsperren') : act('block', '1', 'Sperren', 'ghost danger-text'),
+    me.admin && !p.admin && p.email ? act('orgadmin', p.orgAdmin ? '0' : '1', p.orgAdmin ? 'Org-Admin entziehen' : 'Zum Org-Admin') : '',
+    p.blocked && p.owned && targets.length ? `<form method="post" action="/people/${esc(p.id)}" class="row"><select name="transfer" aria-label="Übertragen an">${targets.map(t => `<option value="${esc(t.id)}"${t.id === me.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="btn ghost small">${p.owned} Dok. übertragen</button></form>` : ''
+  ].filter(Boolean).join('')
+  return `<tr${p.blocked ? ' class="blocked"' : ''}><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="small">${badges}</td><td class="muted small">${p.owned ? `${p.owned} Dok.` : ''}</td><td><div class="row-actions">${actions}</div></td></tr>`
+}
+export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
   return layout('Personen', `${top(me, '', '/personen')}
 <main>
-    <section id="personen"><h1>Personen</h1><div class="card">
+    <section id="personen"><h1>Personen</h1>
+    ${me.admin ? '' : `<p class="muted">Du bist Org-Admin für <b>@${esc(domain)}</b>: Du lädst Personen dieser Domain ein, sperrst und entsperrst sie und überträgst Dokumente gesperrter Personen. Inhalte siehst du nur, wenn sie mit dir geteilt sind.</p>`}
+    <div class="card">
+    ${error ? `<p class="warn">${esc(error)}</p>` : ''}
     ${newLink ? `<div class="notice" id="neuer-link">Einmaliger Login-Link für <b>${esc(newLink.name)}</b> (7 Tage gültig):${copyRow(newLink.link)}</div>` : ''}
-    <table><tbody>${people.map(p => `<tr><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="muted small">${p.admin ? 'Admin' : ''}</td></tr>`).join('')}</tbody></table>
-    <form class="inline" method="post" action="/people#neuer-link"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="E-Mail" required><button class="btn">Login-Link erzeugen</button></form>
+    <table class="people"><tbody>${people.map(p => personRow(me, p, people)).join('')}</tbody></table>
+    <form class="inline" method="post" action="/people#neuer-link"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="${me.admin ? 'E-Mail' : `name@${esc(domain)}`}" required><button class="btn">Login-Link erzeugen</button></form>
+    <p class="muted small">Gesperrte Personen können sich nicht mehr anmelden; ihre Agenten und Schlüssel verlieren sofort alle Rechte. Entsperren stellt alles wieder her.${me.admin ? ' Org-Admins verwalten die Personen ihrer E-Mail-Domain, aber keine Admins.' : ''}</p>
     <p class="muted small">${ms ? 'Microsoft-Anmeldung ist aktiv.' : 'Microsoft-Anmeldung ist noch nicht eingerichtet (Entra-App fehlt). Bis dahin: Login-Links.'}</p>
   </div></section>
 </main>${COPY_SCRIPT}`)

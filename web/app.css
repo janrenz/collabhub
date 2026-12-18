@@ -486,3 +486,12 @@ main > section > h1 { margin: 8px 0 18px; }
 .filter-pop .fvals label { justify-content: flex-start; gap: 8px; }
 .filter-pop .fvals label span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter-pop .row { flex-wrap: nowrap; align-items: center; }
+/* Personen verwalten (#4) */
+.badge.danger { color: var(--danger); border-color: var(--danger); }
+.btn.danger-text { color: var(--danger); }
+table.people td { vertical-align: middle; }
+table.people tr.blocked td:first-child { opacity: .6; }
+.row-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.row-actions form { margin: 0; }
+.row-actions select { padding: 4px 8px; width: auto; max-width: 160px; }
+@media (prefers-color-scheme: dark) { .warn { background: #3a2f10; color: #f5d98a; border-color: #6b5520; } }

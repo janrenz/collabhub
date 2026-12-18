@@ -19,7 +19,8 @@ export function sessionPerson (cookieValue) {
   if (!cookieValue) return null
   const s = db().sessions[hash(cookieValue)]
   if (!s || s.expires < now()) return null
-  return person(s.personId) || null
+  const p = person(s.personId)
+  return p && !p.blocked ? p : null
 }
 export function currentPerson (req) { return sessionPerson(req.cookies?.[COOKIE]) }
 export function endSession (req, res) {
@@ -37,12 +38,12 @@ export function createLoginLink (personId) {
 }
 export function peekLoginLink (token) {
   const l = db().loginLinks[hash(token || '')]
-  return Boolean(l && l.expires >= now())
+  return Boolean(l && l.expires >= now() && !person(l.personId)?.blocked)
 }
 export function redeemLoginLink (token) {
   const h = hash(token || '')
   const l = db().loginLinks[h]
-  if (!l || l.expires < now()) return null
+  if (!l || l.expires < now() || person(l.personId)?.blocked) return null
   delete db().loginLinks[h]
   save()
   return person(l.personId)
@@ -113,6 +114,7 @@ export async function msCallback ({ code, state }) {
     who.msId = msId
     save()
   }
+  if (who.blocked) throw new Error('Dieses Konto ist gesperrt. Bitte wende dich an die Verwaltung deiner Organisation.')
   return { who, next: p.next }
 }
 
@@ -128,7 +130,8 @@ export function createEmbedToken (actor, docId) {
 export function embedPerson (token, docId) {
   const t = token && db().tokens[hash(token)]
   if (!t || t.type !== 'embed' || t.expires < now() || t.docId !== docId) return null
-  return person(t.agentId) || null
+  const p = person(t.agentId)
+  return p && !p.blocked ? p : null
 }
 
 // ---------- Agenten ----------
@@ -147,6 +150,11 @@ export function listGrants (principalId) {
   return Object.entries(db().tokens)
     .filter(([, t]) => (t.type === 'key' || t.type === 'refresh') && person(t.agentId)?.principal === principalId)
     .map(([h, t]) => ({ id: h.slice(0, 12), type: t.type, agent: person(t.agentId)?.name, created: t.created, expires: t.expires }))
+}
+// Gesperrte Person (#4): alle Sitzungen und Login-Links sofort ungültig
+export function endAllSessions (personId) {
+  for (const key of ['sessions', 'loginLinks']) for (const [k, v] of Object.entries(db()[key])) if (v.personId === personId) delete db()[key][k]
+  save()
 }
 export function revokeGrant (principalId, shortId) {
   const tokens = db().tokens
@@ -214,6 +222,7 @@ export const provider = {
     if (!t || (t.type !== 'access' && t.type !== 'key') || t.expires < now()) throw new InvalidTokenError('Token ungültig oder abgelaufen')
     const agent = person(t.agentId)
     if (!agent || !person(agent.principal)) throw new InvalidTokenError('Agent nicht mehr vorhanden')
+    if (person(agent.principal).blocked) throw new InvalidTokenError('Die Person, für die der Agent arbeitet, ist gesperrt')
     return { token, clientId: t.clientId, scopes: ['werkzeuge'], expiresAt: Math.floor(t.expires / 1000), extra: { agentId: agent.id } }
   },
   async revokeToken (client, { token }) {

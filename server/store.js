@@ -54,7 +54,8 @@ export const personByEmail = email => Object.values(state.people).find(p => p.ki
 export const humans = () => Object.values(state.people).filter(p => p.kind === 'human')
 
 // Menschliche Person hinter einem Akteur (Agenten handeln im Auftrag)
-export const principalOf = p => (p && p.kind === 'agent' ? person(p.principal) : p)
+// Gesperrte Personen (#4) und ihre Agenten haben keine Rechte mehr: principalOf liefert dann null.
+export const principalOf = p => { const q = p && p.kind === 'agent' ? person(p.principal) : p; return q && !q.blocked ? q : null }
 
 export function gc () {
   const t = now()
@@ -67,3 +68,7 @@ setInterval(gc, 60 * 60 * 1000).unref()
 // E-Mail-Domain einer Person ('' ohne E-Mail). Ohne eigene Domain gilt jede als passend.
 export const domainOf = p => String(p?.email || '').toLowerCase().split('@')[1] || ''
 export const sameDomain = (me, p) => !domainOf(me) || domainOf(me) === domainOf(p)
+// Verwaltung von Personen (#4): Admins alle Menschen, Org-Admins die Menschen ihrer E-Mail-Domain (ohne Admins)
+export const isPeopleAdmin = me => !!me && !me.blocked && (!!me.admin || (!!me.orgAdmin && !!domainOf(me)))
+export const managedHumans = me => !isPeopleAdmin(me) ? [] : humans().filter(p => me.admin || domainOf(p) === domainOf(me))
+export const canManage = (me, p) => isPeopleAdmin(me) && !!p && p.kind === 'human' && p.id !== me.id && (me.admin || (domainOf(p) === domainOf(me) && !p.admin))

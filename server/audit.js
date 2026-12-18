@@ -25,12 +25,13 @@ export function log (actor, { tool, doc, via = 'mcp', ok = true, note, who }) {
 }
 
 // Einträge für eine Person (als Handelnde oder Auftraggeberin) bzw. ein Dokument, neueste zuerst
-export function recent ({ forPerson, doc, limit = 50 } = {}) {
+export function recent ({ forPerson, forPeople, doc, limit = 50 } = {}) {
   const out = []
   const all = load()
   for (let i = all.length - 1; i >= 0 && out.length < limit; i--) {
     const e = all[i]
     if (forPerson && e.for !== forPerson && e.actor !== forPerson) continue
+    if (forPeople && !forPeople.has(e.for) && !forPeople.has(e.actor)) continue
     if (doc && e.doc !== doc) continue
     out.push({ who: e.kind === 'agent' ? 'agent' : 'human', ...e, actorName: person(e.actor)?.name || '?', forName: person(e.for)?.name || '' })
   }

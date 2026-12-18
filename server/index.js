@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws'
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { db, save, person, humans, createPerson, personByEmail, flush, domainOf, sameDomain } from './store.js'
+import { db, save, person, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
 import * as auth from './auth.js'
 import * as docs from './docs.js'
 import { buildServer } from './mcp.js'
@@ -171,13 +171,26 @@ function renderHome (req, res, extra = {}) {
 }
 // Unterseiten der Hauptnavigation (#8)
 const renderAgents = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.agentsPage({ me: req.person, grants: auth.listGrants(req.person.id), ...extra }))
-const renderPeople = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.peoplePage({ me: req.person, people: humans(), ms: auth.msEnabled(), ...extra }))
+const renderPeople = (req, res, extra = {}) => {
+  const me = req.person
+  const owned = {}
+  for (const m of Object.values(db().docs)) owned[m.owner] = (owned[m.owner] || 0) + 1
+  const people = managedHumans(me).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'))
+    .map(p => ({ ...p, owned: owned[p.id] || 0, manage: canManage(me, p) }))
+  res.set('Cache-Control', 'no-store').send(pages.peoplePage({ me, people, domain: domainOf(me), ms: auth.msEnabled(), ...extra }))
+}
 app.get('/agenten', needLogin, (req, res) => renderAgents(req, res))
-app.get('/protokoll', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.activityPage({
-  me: req.person,
-  activity: audit.recent({ forPerson: req.person.id, limit: 100 }).map(e => ({ ...e, docTitle: docs.getMeta(e.doc)?.title }))
-})))
-app.get('/personen', needLogin, (req, res) => req.person.admin ? renderPeople(req, res) : res.status(403).send(pages.message('Nicht erlaubt', 'Diese Seite ist nur für Admins.')))
+// Protokoll: eigenes; Admins und Org-Admins (#4) zusätzlich das ihrer Personen. Titel nur von Dokumenten, die man sehen darf.
+app.get('/protokoll', needLogin, (req, res) => {
+  const me = req.person
+  const scope = isPeopleAdmin(me) && req.query.bereich === 'org' ? 'org' : ''
+  const rows = scope ? audit.recent({ forPeople: new Set(managedHumans(me).filter(p => p.id === me.id || canManage(me, p)).map(p => p.id)), limit: 200 }) : audit.recent({ forPerson: me.id, limit: 100 })
+  res.set('Cache-Control', 'no-store').send(pages.activityPage({
+    me, scope, orgLabel: me.admin ? 'Alle Personen' : `Domain ${domainOf(me)}`,
+    activity: rows.map(e => { const m = docs.getMeta(e.doc); return { ...e, docTitle: m && docs.canAccess(me, m) ? m.title : (m ? '(nicht mit dir geteilt)' : '') } })
+  }))
+})
+app.get('/personen', needLogin, (req, res) => isPeopleAdmin(req.person) ? renderPeople(req, res) : res.status(403).send(pages.message('Nicht erlaubt', 'Diese Seite ist nur für Admins und Org-Admins.')))
 app.get('/', needLogin, (req, res) => renderHome(req, res, { seite: String(req.query.seite || '1'), von: String(req.query.von || ''), art: String(req.query.art || ''), sortierung: String(req.query.sortierung || ''), q: String(req.query.q || '').slice(0, 200) }))
 // Weitere Kacheln der Übersicht (seitenweise, gefiltert nach own=mine|shared und kind)
 app.get('/api/docs', needLogin, (req, res) => {
@@ -541,12 +554,45 @@ app.post('/keys/revoke', needLogin, form, sameOrigin, (req, res) => {
   res.redirect(303, '/agenten')
 })
 
-// Personen einladen (Admins)
+// Personen einladen (Admins; Org-Admins nur in ihrer Domain)
+const peopleErr = (req, res, error) => res.status(400) && renderPeople(req, res, { error })
 app.post('/people', needLogin, form, sameOrigin, (req, res) => {
-  if (!req.person.admin) return res.status(403).send('Nur Admins')
-  const email = String(req.body.email || '').trim()
-  const p = (email && personByEmail(email)) || createPerson({ name: String(req.body.name || email).trim(), email })
+  const me = req.person
+  if (!isPeopleAdmin(me)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur Admins und Org-Admins.'))
+  const email = String(req.body.email || '').trim().toLowerCase()
+  if (!me.admin && email.split('@')[1] !== domainOf(me)) return peopleErr(req, res, `Du kannst nur Personen mit einer E-Mail-Adresse @${domainOf(me)} einladen.`)
+  const found = email && personByEmail(email)
+  if (found && found.id !== me.id && !canManage(me, found)) return peopleErr(req, res, 'Diese Person verwaltest du nicht.')
+  if (found?.blocked) return peopleErr(req, res, `${found.name} ist gesperrt. Erst entsperren, dann einen Link erzeugen.`)
+  const p = found || createPerson({ name: String(req.body.name || email).trim().slice(0, 100), email })
+  audit.log(me, { tool: 'login_link', via: 'web', note: p.name })
   renderPeople(req, res, { newLink: { link: auth.createLoginLink(p.id), name: p.name } })
+})
+// Sperren/Entsperren, Org-Admin vergeben, Dokumente übertragen (#4)
+app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
+  const me = req.person
+  const p = person(req.params.id)
+  if (!canManage(me, p)) return res.status(403).send(pages.message('Nicht erlaubt', 'Diese Person verwaltest du nicht.'))
+  const b = req.body
+  if (b.block === '1' || b.block === '0') {
+    p.blocked = b.block === '1'
+    if (p.blocked) auth.endAllSessions(p.id)
+    audit.log(me, { tool: p.blocked ? 'person_sperren' : 'person_entsperren', via: 'web', note: p.name })
+  } else if (b.orgadmin === '1' || b.orgadmin === '0') {
+    if (!me.admin) return res.status(403).send(pages.message('Nicht erlaubt', 'Org-Admins ernennen nur Admins.'))
+    if (b.orgadmin === '1' && !domainOf(p)) return peopleErr(req, res, `${p.name} hat keine E-Mail-Adresse, also keine Domain.`)
+    p.orgAdmin = b.orgadmin === '1'
+    audit.log(me, { tool: p.orgAdmin ? 'org_admin_an' : 'org_admin_aus', via: 'web', note: `${p.name} (${domainOf(p)})` })
+  } else if (b.transfer) {
+    const to = person(String(b.transfer))
+    if (!p.blocked) return peopleErr(req, res, 'Übertragen geht nur bei gesperrten Personen.')
+    if (!to || to.kind !== 'human' || to.blocked || !(to.id === me.id || canManage(me, to))) return peopleErr(req, res, 'An diese Person kannst du nicht übertragen.')
+    let n = 0
+    for (const m of Object.values(db().docs)) if (m.owner === p.id) { m.owner = to.id; m.editors = (m.editors || []).filter(e => e !== to.id); n++ }
+    audit.log(me, { tool: 'dokumente_uebertragen', via: 'web', note: `${n} von ${p.name} an ${to.name}` })
+  }
+  save()
+  res.redirect(303, '/personen')
 })
 
 // ---------- MCP ----------
