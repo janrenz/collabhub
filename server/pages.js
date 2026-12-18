@@ -17,7 +17,7 @@ const when = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'short', time
 const initials = n => esc(String(n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase())
 const avatar = (p, extra = '') => `<span class="av${p.kind === 'agent' ? ' agent' : ''}" style="--c:${esc(p.color || '#64748b')}" title="${esc(p.name)}${p.kind === 'agent' ? ' (Agent)' : ''}"${extra}>${p.kind === 'agent' ? '✦' : initials(p.name)}</span>`
 
-export const FEEDBACK_URL = 'https://github.com/UDS-Potsdam-Innovation-Lab/buzz-apps/issues/new'
+export const FEEDBACK_URL = 'https://github.com/janrenz/collabhub/issues/new'
 const footer = () => `<footer class="foot"><span class="muted small">KI-CollabHub · Beta · Version ${VERSION}</span><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
 const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
