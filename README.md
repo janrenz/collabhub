@@ -51,4 +51,4 @@ Sichtbare Änderungen in `server/changelog.js` eintragen; sie erscheinen unter `
 
 ## Sicherheit und Löschung
 
-[Sicherheitskonzept](docs/SICHERHEIT.md), [Löschkonzept](docs/LOESCHKONZEPT.md), Lücken vertraulich melden: [SECURITY.md](SECURITY.md). Automatisches Ausrollen braucht im Repository die Geheimnisse `COOLIFY_URL`, `COOLIFY_DEPLOY_TOKEN` (nur Deploy-Recht) und `COOLIFY_APP_UUID`.
+[Sicherheitskonzept](docs/SICHERHEIT.md), [Löschkonzept](docs/LOESCHKONZEPT.md), Lücken vertraulich melden: [SECURITY.md](SECURITY.md). Automatisches Ausrollen braucht im Repository die Geheimnisse `COOLIFY_URL` und `COOLIFY_WEBHOOK_SECRET` (Webhook-Geheimnis nur dieser App) sowie die Variable `PUBLIC_URL`.

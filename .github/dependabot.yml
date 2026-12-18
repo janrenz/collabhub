@@ -20,6 +20,11 @@ updates:
     groups:
       actions:
         update-types: [minor, patch]
+  # Basisimage per Digest gepinnt: jede neue Fassung von node:22-alpine (Alpine-Patches) kommt als PR.
+  # Major-Wechsel von Node nur von Hand (auf die nächste LTS-Version).
   - package-ecosystem: docker
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: daily }
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]

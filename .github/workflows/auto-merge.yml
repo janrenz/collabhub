@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       merged: ${{ steps.m.outputs.merged }}
+      sha: ${{ steps.m.outputs.sha }}
     steps:
       - id: m
         env:
@@ -35,12 +36,18 @@ jobs:
           if grep -qE 'the (npm-sicherheit|npm-aktualisierung|actions) group' <<<"$title"; then ok=yes; fi
           # Einzel-PR: „Bump x from 1.2.3 to 1.4.0“ → gleiche Major-Version
           if [[ "$title" =~ from\ v?([0-9]+)\.[^\ ]*\ to\ v?([0-9]+)\. ]] && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] && [ "${BASH_REMATCH[1]}" != 0 ]; then ok=yes; fi
+          # shellcheck disable=SC2016
+          # Nur der Digest ändert sich (z. B. Basisimage mit neuen Alpine-Patches): „from `abc1234` to `def5678`“
+          if grep -qE 'from `[0-9a-f]{7,}` to `[0-9a-f]{7,}`' <<<"$title"; then ok=yes; fi
           [ "$ok" = yes ] || { echo "Major-Update oder unklar, bleibt zur Prüfung offen: $title"; exit 0; }
           gh pr merge -R "$REPO" "$num" --squash --match-head-commit "$SHA" --delete-branch
           echo "merged=yes" >> "$GITHUB_OUTPUT"
+          echo "sha=$(gh pr view -R "$REPO" "$num" --json mergeCommit -q .mergeCommit.oid)" >> "$GITHUB_OUTPUT"
   # Ein Merge mit GITHUB_TOKEN löst keinen neuen Push-Lauf aus, deshalb hier direkt ausrollen
   deploy:
     needs: merge
     if: needs.merge.outputs.merged == 'yes'
     uses: ./.github/workflows/deploy.yml
+    with:
+      sha: ${{ needs.merge.outputs.sha }}
     secrets: inherit

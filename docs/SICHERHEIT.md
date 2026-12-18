@@ -40,9 +40,9 @@ Kurzfassung für Betreiber und Prüfende. Das Löschkonzept steht in [LOESCHKONZ
 | npm-Abhängigkeiten, GitHub Actions, Docker-Basisimage | Dependabot (Sicherheits- und Versions-Updates) | täglich / wöchentlich |
 | Prüfen | `.github/workflows/test.yml`: Unit-, Integrations- und E2E-Tests (Chromium, WebKit) inkl. Barrierefreiheit | jeder Push und PR |
 | Zusammenführen | `.github/workflows/auto-merge.yml`: Dependabot-PRs für Patch- und Minor-Updates (auch Sicherheits-Updates) werden nach grünen Tests automatisch gemergt und sofort ausgerollt | sobald die Tests grün sind |
-| Ausrollen | Deploy-Job nach grünen Tests auf `main` (Coolify-API, eigener Deploy-Token) | jeder grüne Stand von `main` |
+| Ausrollen | Deploy-Job nach grünen Tests auf `main`: signierter Webhook, der nur diese App ausrollen kann, danach Prüfung, dass der Commit live ist | jeder grüne Stand von `main` |
 | Finden | CodeQL (JavaScript), `npm audit` (hoch/kritisch), gitleaks, Trivy-Scan des Images | jeder Push und wöchentlich |
-| Basisimage auffrischen | wöchentlicher Neuaufbau, damit Alpine-Patches ankommen | wöchentlich |
+| Basisimage auffrischen | Basisimage per Digest gepinnt, Dependabot meldet jede neue Fassung (Alpine-Patches) als PR, der nach grünen Tests gemergt und ausgerollt wird | täglich |
 
 Major-Updates werden nicht automatisch gemergt; sie bleiben als PR offen und werden von Hand geprüft. Rote Tests stoppen jedes automatische Ausrollen.
 
