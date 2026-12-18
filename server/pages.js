@@ -155,11 +155,11 @@ document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');i
       </div>
       <div class="card">
         <h3>Agenten-Schlüssel (für Buzz-Agenten und Skripte)</h3>
-        ${newKey ? `<div class="notice"><b>Schlüssel für ${esc(newKey.name)}</b>, wird nur jetzt angezeigt:
-          <pre><code>${esc(newKey.key)}</code></pre>
+        ${newKey ? `<div class="notice" id="neuer-schluessel"><b>Schlüssel für ${esc(newKey.name)}</b>, wird nur jetzt angezeigt:
+          ${copyRow(newKey.key)}
           <p class="small">Claude Code: <code>claude mcp add --transport http collabhub ${esc(mcpUrl)} --header "Authorization: Bearer ${esc(newKey.key)}"</code></p>
           <p class="small">Kommandozeile: <code>collabhub login ${esc(newKey.key)}</code></p></div>` : ''}
-        <form class="inline" method="post" action="/keys"><input name="name" placeholder="Name, z. B. Infra" required maxlength="60"><button class="btn">Schlüssel erzeugen</button></form>
+        <form class="inline" method="post" action="/keys#neuer-schluessel"><input name="name" placeholder="Name, z. B. Infra" required maxlength="60"><button class="btn">Schlüssel erzeugen</button></form>
       </div>
     </div>
     <div class="card">
@@ -178,13 +178,19 @@ document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');i
   </section>
 
   ${people ? `<section id="personen"><h2>Personen</h2><div class="card">
-    ${newLink ? `<div class="notice">Einmaliger Login-Link für <b>${esc(newLink.name)}</b> (7 Tage gültig):<pre><code>${esc(newLink.link)}</code></pre></div>` : ''}
+    ${newLink ? `<div class="notice" id="neuer-link">Einmaliger Login-Link für <b>${esc(newLink.name)}</b> (7 Tage gültig):${copyRow(newLink.link)}</div>` : ''}
     <table><tbody>${people.map(p => `<tr><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="muted small">${p.admin ? 'Admin' : ''}</td></tr>`).join('')}</tbody></table>
-    <form class="inline" method="post" action="/people"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="E-Mail" required><button class="btn">Login-Link erzeugen</button></form>
+    <form class="inline" method="post" action="/people#neuer-link"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="E-Mail" required><button class="btn">Login-Link erzeugen</button></form>
     <p class="muted small">${ms ? 'Microsoft-Anmeldung ist aktiv.' : 'Microsoft-Anmeldung ist noch nicht eingerichtet (Entra-App fehlt). Bis dahin: Login-Links.'}</p>
   </div></section>` : ''}
-</main>`)
+</main>${COPY_SCRIPT}`)
 }
+
+// Wert zum Kopieren: Feld plus Knopf „Kopieren“ (Login-Links, Agenten-Schlüssel)
+function copyRow (value) {
+  return `<div class="copy-row"><pre><code>${esc(value)}</code></pre><button type="button" class="btn small copy-btn" data-copy="${esc(value)}">Kopieren</button></div>`
+}
+const COPY_SCRIPT = `<script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
 
 export function editor ({ title, cfg }) {
   return layout(title, '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script>window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })

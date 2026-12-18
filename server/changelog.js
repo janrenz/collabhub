@@ -4,6 +4,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    datum: '2026-12-18', titel: 'Login-Links leichter weitergeben',
+    punkte: [
+      ['besser', 'Nach „Login-Link erzeugen“ springt die Seite nicht mehr nach oben, sondern bleibt beim neuen Link stehen. Daneben kopiert ein Knopf „Kopieren“ den Link in die Zwischenablage.'],
+      ['besser', 'Dasselbe gilt für neue Agenten-Schlüssel.']
+    ]
+  },
+  {
     datum: '2026-12-18', titel: 'Folien: Formatierleiste auf der Folie',
     medien: [{ hell: 'folien-leiste-light.webp', dunkel: 'folien-leiste-dark.webp', alt: 'Über der Folie erscheint eine Leiste mit Fett, Kursiv, Durchgestrichen, Link, Aufzählung, nummerierter Liste und Zitat, während im Textfeld der Folie getippt wird.' }],
     punkte: [
