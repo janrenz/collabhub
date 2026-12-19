@@ -51,6 +51,11 @@ test('Anlegen im Kanal, Liste nur mit Zugriff, Abgleich gibt Mitgliedern Zugriff
   ben1 = await (await ben.api('/api/buzz/docs?' + q)).json()
   assert.equal(ben1.docs.length, 1)
   assert.equal((await ben.api(`/d/${doc.id}/thumb.svg`)).status, 200, 'Bearer reicht für Vorschaubild')
+  // Bild-Upload aus dem Plugin: Bearer und JSON/Base64; Fremde bekommen 404
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+  const up = await ben.api(`/d/${doc.id}/media`, { method: 'POST', body: JSON.stringify({ data: png }) })
+  assert.equal(up.status, 200); assert.match((await up.json()).url, /\/media\/[a-f0-9]{40}\.png$/)
+  assert.equal((await fremd.api(`/d/${doc.id}/media`, { method: 'POST', body: JSON.stringify({ data: png }) })).status, 404)
   assert.equal((await (await fremd.api('/api/buzz/docs?' + q)).json()).docs.length, 0)
   // Ben verlässt den Kanal
   await anna.api('/api/buzz/members', { method: 'POST', body: JSON.stringify({ relay: RELAY, channel: CH, pubkeys: [anna.pubkey] }) })

@@ -384,6 +384,9 @@ const cors = (req, res, next) => {
 const textJson = express.text({ type: ['text/plain', 'application/json'], limit: '1mb' })
 function actorFor (req, docId) {
   if (req.query.t) return auth.embedPerson(String(req.query.t), docId)
+  // Buzz-Plugins: Bearer im Kopf (kein Cookie, daher kein CSRF-Risiko, Herkunft egal)
+  const bp = auth.bearerPerson(req)
+  if (bp) return bp.kind === 'human' ? bp : null
   const p = auth.currentPerson(req)
   if (!p) return null
   const o = req.get('origin')
@@ -713,8 +716,14 @@ const imageExt = b => {
   return null
 }
 const mediaUse = new Map()
-app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '8mb' }), (req, res) => {
+// Buzz-Plugins können nur Text schicken: dann JSON { data: <Base64> }
+const mediaBody = req => {
+  if (!/^application\/json\b/i.test(req.get('content-type') || '')) return req.body
+  try { const d = JSON.parse(req.body.toString('utf8'))?.data; return typeof d === 'string' ? Buffer.from(d, 'base64') : null } catch { return null }
+}
+app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '12mb' }), (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
+  req.body = mediaBody(req)
   const ext = imageExt(req.body)
   if (!ext) return res.status(400).json({ error: 'Bitte ein Bild als PNG, JPEG, GIF oder WebP wählen.' })
   // Audit #12: Tageskontingent je Person für Bild-Uploads

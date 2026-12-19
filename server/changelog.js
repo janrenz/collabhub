@@ -5,6 +5,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.14.1', datum: '2026-12-19', titel: 'Whiteboards auch in Buzz',
+    punkte: [
+      ['besser', 'Whiteboards lassen sich jetzt in Buzz öffnen und bearbeiten (Plugin Whiteboards), live zusammen mit dem Web. Bilder lassen sich auch von dort einfügen.'],
+      ['behoben', 'Das Hauptmenü eines Whiteboards (☰) ging seitlich versetzt und halb abgeschnitten auf. Es öffnet sich jetzt direkt unter dem Knopf.']
+    ]
+  },
+  {
     version: '0.14.0', datum: '2026-12-19', titel: 'Neu: Whiteboards',
     medien: [{ hell: 'whiteboard-light.webp', dunkel: 'whiteboard-dark.webp', alt: 'Whiteboard „Projektideen“: in der Mitte eine blaue Ellipse „Projektwoche“, Pfeile zu vier Haftnotizen (Schulgarten, Podcast, Robotik-AG, Theater), darüber die Werkzeugleiste mit Rechteck, Raute, Ellipse, Pfeil, Linie, Stift, Text, Bild und Radierer.' }],
     punkte: [
