@@ -377,3 +377,5 @@ export function bearerPerson (req) {
   const p = person(t.personId)
   return p && !p.blocked ? p : null
 }
+
+export const tokenHash = hash

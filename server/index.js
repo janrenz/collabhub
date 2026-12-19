@@ -13,7 +13,7 @@ import { starter as einheitStarter } from '../shared/lehrmodel.js'
 import * as loeschen from './loeschen.js'
 import { APP_VERSION, COMMIT } from './version.js'
 import * as einheit from './einheit.js'
-import { db, save, person, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
+import { db, save, person, principalOf, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
 import * as auth from './auth.js'
 import * as docs from './docs.js'
 import { buildServer } from './mcp.js'
@@ -288,19 +288,85 @@ app.get('/api/search', needLogin, (req, res) => {
     res.set('Cache-Control', 'no-store').json({ html: pages.searchHits(hits.map(h => ({ ...h, meta: docs.getMeta(h.id) })), String(req.query.q || '')), count: hits.length, next })
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
+const starterFor = (kind, t) => ({
+  text: `# ${t}\n\n`,
+  sheet: { A1: t },
+  slides: JSON.stringify([{ layout: 'title', title: t, body: '' }]),
+  app: STARTER_APP(t),
+  db: JSON.stringify({ fields: defaultFields(), records: {} }),
+  einheit: JSON.stringify(einheitStarter(t))
+}[kind])
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
   const t = String(req.body.title || '').trim() || 'Ohne Titel'
   const kind = docs.KINDS[req.body.kind] ? req.body.kind : 'text'
-  const initial = {
-    text: `# ${t}\n\n`,
-    sheet: { A1: t },
-    slides: JSON.stringify([{ layout: 'title', title: t, body: '' }]),
-    app: STARTER_APP(t),
-    db: JSON.stringify({ fields: defaultFields(), records: {} }),
-    einheit: JSON.stringify(einheitStarter(t))
-  }[kind]
-  const m = docs.createDoc(req.person, t, initial, kind)
+  const m = docs.createDoc(req.person, t, starterFor(kind, t), kind)
   res.redirect(`/d/${m.id}`)
+})
+
+// ---------- Buzz-Kanäle (Buzz-Plugins, Bearer nt_ für Menschen oder wk_ für Agenten) ----------
+// Ein Dokument gehört zu höchstens einem Kanal (meta.buzz). Zugriff bleibt CollabHub-Zugriff:
+// Das Plugin eines Mitglieds mit Zugriff gleicht die Kanalmitglieder als editors ab (/api/buzz/members).
+const buzzActor = req => {
+  const p = auth.bearerPerson(req)
+  if (p) return p
+  const tok = req.get('authorization')?.match(/^Bearer (wk_\S+)$/)?.[1]
+  const t = tok && db().tokens[auth.tokenHash(tok)]
+  if (!t || (t.type !== 'key' && t.type !== 'access') || t.expires < Date.now()) return null
+  const a = person(t.agentId)
+  return a && a.kind === 'agent' && principalOf(a) ? a : null
+}
+const needBuzz = (req, res, next) => {
+  req.actor = buzzActor(req)
+  if (!req.actor) return res.status(401).json({ error: 'Schlüssel ungültig oder abgelaufen' })
+  next()
+}
+const buzzChannel = src => {
+  const relay = String(src?.relay || '').trim().toLowerCase().replace(/\/+$/, '')
+  const channel = String(src?.channel || '').trim().toLowerCase()
+  if (!/^wss:\/\/[a-z0-9.-]+(:\d+)?$/.test(relay) || !/^[0-9a-f-]{8,64}$/.test(channel)) throw new Error('relay (wss://…) und channel nötig')
+  return { relay, channel }
+}
+const sameChannel = (m, c) => m.buzz && m.buzz.relay === c.relay && m.buzz.channel === c.channel && !m.trashed
+const buzzDoc = m => ({ id: m.id, kind: docs.kindOf(m), title: m.title, owner: person(m.owner)?.name || '', updated: new Date(m.updated).toISOString(), url: `${URL_}/d/${m.id}`, thumb: `${URL_}/d/${m.id}/thumb.svg` })
+app.get('/api/buzz/me', needBuzz, (req, res) => res.set('Cache-Control', 'no-store').json({ name: req.actor.name, kind: req.actor.kind, base: URL_ }))
+app.get('/api/buzz/docs', needBuzz, (req, res) => {
+  let c
+  try { c = buzzChannel(req.query) } catch (e) { return res.status(400).json({ error: e.message }) }
+  const kind = docs.KINDS[req.query.kind] ? String(req.query.kind) : null
+  const all = Object.values(db().docs).filter(m => sameChannel(m, c) && (!kind || docs.kindOf(m) === kind))
+  const mine = all.filter(m => docs.canAccess(req.actor, m)).sort((a, b) => b.updated - a.updated)
+  // hidden: Dokumente des Kanals ohne Zugriff (noch nicht abgeglichen); nur die Zahl, keine Titel
+  res.set('Cache-Control', 'no-store').json({ docs: mine.map(buzzDoc), hidden: all.length - mine.length })
+})
+app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
+  let c
+  try { c = buzzChannel(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
+  const t = String(req.body.title || '').trim().slice(0, 200) || 'Ohne Titel'
+  const kind = docs.KINDS[req.body.kind] ? String(req.body.kind) : 'text'
+  const m = docs.createDoc(req.actor, t, starterFor(kind, t), kind)
+  m.buzz = c
+  save()
+  audit.log(req.actor, { tool: 'buzz_create', via: 'buzz', doc: m.id })
+  res.status(201).json(buzzDoc(m))
+})
+app.post('/api/buzz/members', needBuzz, json, (req, res) => {
+  let c
+  try { c = buzzChannel(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
+  const pubkeys = Array.isArray(req.body.pubkeys) ? [...new Set(req.body.pubkeys.map(String).filter(k => /^[0-9a-f]{64}$/.test(k)))] : null
+  if (!pubkeys || pubkeys.length > 2000) return res.status(400).json({ error: 'pubkeys (Liste) nötig' })
+  const people = new Set(); const unlinked = []
+  for (const k of pubkeys) {
+    const p = principalOf(person(auth.nostrLinkOf(k)?.personId))
+    p ? people.add(p.id) : unlinked.push(k)
+  }
+  let changed = 0
+  for (const m of Object.values(db().docs)) {
+    if (!sameChannel(m, c) || !docs.canAccess(req.actor, m)) continue
+    const next = [...people].filter(id => id !== m.owner).sort()
+    if (JSON.stringify(next) !== JSON.stringify([...(m.editors || [])].sort())) { m.editors = next; changed++ }
+  }
+  if (changed) { save(); audit.log(req.actor, { tool: 'buzz_members', via: 'buzz', note: `${changed} Dokumente, ${people.size} Personen` }) }
+  res.json({ changed, linked: people.size, unlinked })
 })
 const STARTER_APP = t => APP_BASE(t)
 

@@ -5,6 +5,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.13.0', datum: '2026-12-19', titel: 'Neu: Dokumente für Buzz-Kanäle',
+    punkte: [
+      ['neu', 'Buzz-Plugins legen Dokumente jetzt für einen Buzz-Kanal an. Wer im Kanal ist und seinen Nostr-Schlüssel verbunden hat, bekommt automatisch Zugriff, sobald ein Mitglied den Kanal in Buzz öffnet. Wer den Kanal verlässt, verliert den Zugriff wieder.'],
+      ['neu', 'Bei Kanal-Dokumenten bestimmt der Kanal, wer mitarbeitet: Freigaben für einzelne Personen werden beim nächsten Abgleich durch die Kanalmitglieder ersetzt. Die besitzende Person behält immer Zugriff.']
+    ]
+  },
+  {
     version: '0.12.0', datum: '2026-12-19', titel: 'Neu: Live-Verbindung für Buzz-Plugins',
     punkte: [
       ['neu', 'Buzz-Plugins können Dokumente jetzt live mitbearbeiten: Ein kleines Programm auf dem eigenen Rechner (buzz/bridge.mjs, braucht Node 22) hält die Verbindung und reicht jede Änderung sofort weiter, in beide Richtungen. Was ein Agent ändert, erscheint damit auch in Buzz ohne Neuladen.']
