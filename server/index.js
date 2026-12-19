@@ -167,7 +167,7 @@ app.get('/login/microsoft/callback', async (req, res) => {
   }
 })
 // ---------- Nostr-Anmeldung für Buzz-Plugins (siehe auth.js) ----------
-app.get('/api/nostr/challenge', (req, res) => res.set('Cache-Control', 'no-store').json({ ...auth.nostrChallenge(), kind: auth.NOSTR_KIND, d: auth.NOSTR_D, origin: new URL(URL_).origin }))
+app.get('/api/nostr/challenge', (req, res) => res.set('Cache-Control', 'no-store').json({ ...auth.nostrChallenge(), kind: auth.NOSTR_KIND, kinds: auth.NOSTR_KINDS, d: auth.NOSTR_D, origin: new URL(URL_).origin }))
 app.post('/api/nostr/login', json, (req, res) => {
   let pubkey
   try { pubkey = auth.verifyNostrLogin(req.body?.event, req.body?.secret) } catch (e) { return res.status(401).json({ error: e.message }) }

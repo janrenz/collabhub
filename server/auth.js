@@ -273,6 +273,7 @@ export const pendingInfo = reqId => {
 // POST /api/nostr/login. Ein unbekannter Schlüssel muss einmal im Browser von einer
 // angemeldeten Person verbunden werden (für sich selbst oder für einen eigenen Agenten).
 export const NOSTR_KIND = 30078
+export const NOSTR_KINDS = [30078, 45010]
 export const NOSTR_D = 'collabhub-login'
 const CHALLENGE_TTL = 5 * 60 * 1000
 const LINK_TTL = 10 * 60 * 1000
@@ -303,8 +304,10 @@ export function verifyNostrLogin (ev, key) {
   if (!ev || typeof ev !== 'object') throw new Error('Kein Ereignis')
   const { id, pubkey, sig, kind, created_at: at, tags, content } = ev
   if (!HEX64.test(id || '') || !HEX64.test(pubkey || '') || !/^[0-9a-f]{128}$/.test(sig || '')) throw new Error('Ereignis unvollständig')
-  if (kind !== NOSTR_KIND || !Array.isArray(tags) || typeof content !== 'string') throw new Error('Falsche Ereignisart')
-  if (!tags.some(t => Array.isArray(t) && t[0] === 'd' && t[1] === NOSTR_D)) throw new Error('Falsches Ereignis')
+  // 30078 (allgemein) oder 45010 (NIP-AR): Buzz-Plugins können für die Person nur Artefakte (45010)
+  // signieren, und zwar ohne sie zu veröffentlichen. Kennzeichen: Tag d oder type = collabhub-login.
+  if (!NOSTR_KINDS.includes(kind) || !Array.isArray(tags) || typeof content !== 'string') throw new Error('Falsche Ereignisart')
+  if (!tags.some(t => Array.isArray(t) && (t[0] === 'd' || t[0] === 'type') && t[1] === NOSTR_D)) throw new Error('Falsches Ereignis')
   if (!Number.isInteger(at) || Math.abs(Date.now() / 1000 - at) > CHALLENGE_TTL / 1000) throw new Error('Ereignis zu alt')
   if (nostrEventId(ev) !== id) throw new Error('Ereignis-ID passt nicht')
   if (!schnorr.verify(hexToBytes(sig), hexToBytes(id), hexToBytes(pubkey))) throw new Error('Signatur ungültig')

@@ -10,9 +10,8 @@ before(async () => { srv = await startServer(); me = await session(srv) })
 after(() => srv?.stop())
 
 const hex = b => Buffer.from(b).toString('hex')
-function signed (sk, content, { kind = 30078, d = 'collabhub-login', at = Math.floor(Date.now() / 1000) } = {}) {
+function signed (sk, content, { kind = 30078, d = 'collabhub-login', at = Math.floor(Date.now() / 1000), tags = [['d', d]] } = {}) {
   const pubkey = hex(schnorr.getPublicKey(sk))
-  const tags = [['d', d]]
   const id = crypto.createHash('sha256').update(JSON.stringify([0, pubkey, at, kind, tags, content])).digest('hex')
   const sig = hex(schnorr.sign(Buffer.from(id, 'hex'), sk))
   return { id, pubkey, created_at: at, kind, tags, content, sig }
@@ -76,4 +75,16 @@ test('Abgefangenes Ereignis ohne Geheimnis, falsche Signatur, falsche Adresse, W
   const first = await attempt(sk)
   const replay = await fetch(srv.base + '/api/nostr/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event: first.ev, secret: 'egal' }) })
   assert.equal(replay.status, 401, 'Wiederholung')
+})
+
+test('Artefakt-Ereignis (45010, type=collabhub-login) wird angenommen, fremde Art nicht', async () => {
+  const sk = schnorr.utils.randomSecretKey()
+  const go = async opts => {
+    const ch = await (await fetch(srv.base + '/api/nostr/challenge')).json()
+    const ev = signed(sk, JSON.stringify({ challenge: ch.challenge, origin: ch.origin }), opts)
+    return fetch(srv.base + '/api/nostr/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event: ev, secret: ch.secret }) })
+  }
+  assert.equal((await go({ kind: 45010, tags: [['d', crypto.randomUUID()], ['type', 'collabhub-login']] })).status, 403, 'gültig, aber noch nicht verbunden')
+  assert.equal((await go({ kind: 1, tags: [['d', 'collabhub-login']] })).status, 401)
+  assert.equal((await go({ kind: 45010, tags: [['type', 'anderes']] })).status, 401)
 })
