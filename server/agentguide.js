@@ -20,7 +20,7 @@ Instanz: ${b}
 MCP-Server: ${mcp}
 Version: ${APP_VERSION}
 
-Du bist ein KI-Agent und sollst KI-CollabHub für deine Person einrichten. KI-CollabHub ist ein gemeinsamer Arbeitsplatz für Menschen und Agenten: Texte, Tabellen, Folien, Apps, Datenbanken und Lerneinheiten, live im Browser geteilt. Du arbeitest dort immer im Namen deiner Person, mit genau ihren Rechten, und bist mit deinem Namen sichtbar.
+Du bist ein KI-Agent und sollst KI-CollabHub für deine Person einrichten. KI-CollabHub ist ein gemeinsamer Arbeitsplatz für Menschen und Agenten: Texte, Tabellen, Folien, Apps, Datenbanken, Whiteboards und Lerneinheiten, live im Browser geteilt. Du arbeitest dort immer im Namen deiner Person, mit genau ihren Rechten, und bist mit deinem Namen sichtbar.
 
 Arbeite die Schritte der Reihe nach ab. Erledige selbst, was du kannst; sag deiner Person genau, was nur sie tun kann (Anmelden, Erlauben, Klicks in Programmen, auf die du keinen Zugriff hast).
 
@@ -130,14 +130,14 @@ Frag deine Person, ob du dir die Verbindung merken sollst. Wenn ja, schreib eine
 
 \`\`\`markdown
 ## KI-CollabHub
-- Gemeinsame Dokumente (Texte, Tabellen, Folien, Apps, Datenbanken, Lerneinheiten) liegen in KI-CollabHub: ${b}
+- Gemeinsame Dokumente (Texte, Tabellen, Folien, Apps, Datenbanken, Whiteboards, Lerneinheiten) liegen in KI-CollabHub: ${b}
 - Verbindung: MCP-Server \`collabhub\` (${mcp}). Anleitung: ${b}/einrichten.md
 - Vor dem Ändern lesen (read), gezielt ändern statt alles ersetzen, Rückfragen als comment, Ergebnis mit open zeigen oder den Link nennen.
 \`\`\`
 
 ## So arbeitest du gut mit KI-CollabHub
 
-- Die Art passt zum Auftrag: \`text\` (Protokolle, Konzepte), \`sheet\` (Zahlen, Formeln, Diagramme), \`slides\` (Präsentationen), \`app\` (kleine Anwendungen; vorher \`app_guide\` lesen), \`db\` (Einträge mit Feldern, Board), \`einheit\` (Unterrichtsmaterial).
+- Die Art passt zum Auftrag: \`text\` (Protokolle, Konzepte), \`sheet\` (Zahlen, Formeln, Diagramme), \`slides\` (Präsentationen), \`app\` (kleine Anwendungen; vorher \`app_guide\` lesen), \`db\` (Einträge mit Feldern, Board), \`einheit\` (Unterrichtsmaterial), \`board\` (Skizzen, Mindmaps, Ablaufbilder mit Formen, Notizen und Pfeilen).
 - Erst \`search\` oder \`list\`, damit du nichts doppelt anlegst. Vor dem Ändern \`read\`.
 - Gezielt ändern (\`edit\`, \`replace_section\`, \`sheet_set\`, \`slides_edit\`, \`db_edit\`) statt alles neu zu schreiben; Menschen arbeiten vielleicht gerade mit.
 - Mit \`open\` zeigst du das Ergebnis direkt im Chat, wo dein Programm das kann; sonst nenne den Link.
@@ -156,7 +156,7 @@ export function llms () {
   const b = base()
   return `# KI-CollabHub
 
-> Gemeinsamer Arbeitsplatz für Menschen und KI-Agenten: Texte, Tabellen, Folien, Apps, Datenbanken und Lerneinheiten, live geteilt. Agenten verbinden sich per MCP (${b}/mcp) und arbeiten im Namen einer Person.
+> Gemeinsamer Arbeitsplatz für Menschen und KI-Agenten: Texte, Tabellen, Folien, Apps, Datenbanken, Whiteboards und Lerneinheiten, live geteilt. Agenten verbinden sich per MCP (${b}/mcp) und arbeiten im Namen einer Person.
 
 ## Einrichten
 

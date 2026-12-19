@@ -22,7 +22,13 @@ export const KIND_ART = {
   // Lerneinheit: aufgeschlagenes Heft mit Zeilen und einem Haken
   einheit: P('p1', '8,14 32,18 32,56 8,52') + P('p2', '32,18 56,14 56,52 32,56') + P('m4', '30,17 34,17 34,57 30,57') +
     '<rect class="pf-ink" x="12" y="24" width="15" height="2.6" rx="1.3"/><rect class="pf-ink" x="12" y="31" width="13" height="2.6" rx="1.3"/><rect class="pf-ink" x="12" y="38" width="15" height="2.6" rx="1.3"/>' +
-    P('m1', '38,24 51,22 51,34 38,36') + '<path class="pf-ink" d="M41 30 l3 3 l5 -7" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    P('m1', '38,24 51,22 51,34 38,36') + '<path class="pf-ink" d="M41 30 l3 3 l5 -7" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  // Whiteboard: Tafel auf Beinen mit Kritzellinie, Haftnotiz und Pfeil
+  board: P('p1', '8,10 56,10 56,44 8,44') + P('p2', '8,44 56,44 56,26') + P('p3', '8,10 8,44 12,40 12,14') +
+    P('m4', '18,44 22,44 16,58 12,58') + P('m4', '42,44 46,44 52,58 48,58') +
+    P('m1', '38,15 51,15 51,28 38,28') + P('m3', '45,28 51,22 51,28') +
+    '<rect class="pf-ink" x="15" y="19" width="14" height="2.6" rx="1.3"/><polygon class="pf-ink" points="29,16 34,20.3 29,24.6"/>' +
+    '<rect class="pf-ink" x="15" y="28" width="18" height="2.6" rx="1.3"/><rect class="pf-ink" x="15" y="35" width="11" height="2.6" rx="1.3"/>'
 }
 export const kindArt = (kind, size = 36) => `<svg class="pf" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${KIND_ART[kind] || KIND_ART.text}</svg>`
 

@@ -17,6 +17,7 @@ import { APP_BASE, APP_GUIDE } from '../shared/app-guide.js'
 import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFields, findField, newRecordId, recordsByName, orderedRecords } from '../shared/dbmodel.js'
 import { TYPES, GROUPS, fieldsOf, toUnit, fromUnit, check, newBlock, newBlockId, newSectionId, starter as einheitStarter, cleanMeta, MAX_ITEMS } from '../shared/lehrmodel.js'
 import { parseUnit } from './einheit.js'
+import { applyOps as boardOps, summarize as boardSummary, SHAPES as BOARD_SHAPES, MAX_OPS as BOARD_MAX_OPS, COLORS as BOARD_COLORS } from '../shared/boardmodel.js'
 import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS } from '../shared/theme.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 import { outlineToSlides } from '../shared/outline.js'
@@ -27,11 +28,12 @@ const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true }
 const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
-const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit'])
+const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board'])
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline']
 
 const TYPE_HELP = Object.entries(GROUPS).map(([g, gl]) => `${gl}: ${Object.entries(TYPES).filter(([, d]) => d[1] === g).map(([k, d]) => d[2] ? `${k} (${(d[3] ? ['auftrag'] : []).concat(d[2].map(fd => fd.t === 'table' ? 'kopf[], zeilen[[]]' : fd.k + (fd.req ? '' : '?'))).join(', ')})` : `${k} (frei)`).join('; ')}`).join('\n')
 const HOW = {
+  board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster).`,
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
@@ -115,6 +117,7 @@ function content (room, opts = {}) {
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
+  if (room.kind === 'board') { const els = boardSummary(room.board.toJSON()); return { elemente: els, anzahl: els.length, bilder: room.bfiles.size } }
   if (room.kind === 'db') { const fields = room.fields.toArray(); return { felder: fields.map(({ id, ...f }) => ({ ...f, id })), eintraege: recordsByName(fields, room.records.toJSON(), docs.personNames()), anzahl: room.records.size } }
   const md = room.text.toString()
   return { gliederung: headings(md).map(h => `${'#'.repeat(h.level)} ${h.text}`), markdown: md }
@@ -213,7 +216,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     })
   })
 
-  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen), einheit (Lerneinheit mit Abschnitten und Aufgaben, als PDF druckbar). Besitzer ist die Person, für die du arbeitest.', {
+  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen), einheit (Lerneinheit mit Abschnitten und Aufgaben, als PDF druckbar), board (Whiteboard zum Skizzieren mit Formen, Notizen und Pfeilen). Besitzer ist die Person, für die du arbeitest.', {
     kind: KIND,
     title: z.string(),
     markdown: z.string().optional().describe('text: Anfangsinhalt'),
@@ -224,8 +227,9 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     fields: z.array(z.object({ name: z.string(), type: z.enum(Object.keys(FIELD_TYPES)).optional(), options: z.array(z.string()).optional() })).optional().describe('db: Felder; ohne Angabe Name, Status (Offen/In Arbeit/Erledigt), Verantwortlich, Fällig'),
     einheit: z.union([z.string(), z.record(z.string(), z.any())]).optional().describe('einheit: ganze Lerneinheit als Objekt oder YAML (Kopf + abschnitte mit bloecke); ohne Angabe ein Gerüst'),
     records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown"}'),
+    elements: z.array(z.record(z.string(), z.any())).max(BOARD_MAX_OPS).optional().describe('board: Elemente wie bei board_edit add, z. B. [{"type":"sticky","x":0,"y":0,"text":"Idee","ref":"a"},{"type":"arrow","start":"a","end":"b"}]'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
-  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, fuer_alle }) => {
+  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, elements, fuer_alle }) => {
     if (kind === 'slides' && !slides?.length && gliederung) slides = outlineToSlides(gliederung)
     let initial = ''
     if (kind === 'einheit') {
@@ -233,6 +237,9 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       try { u = einheit ? (typeof einheit === 'string' ? parseUnit(einheit) : fromUnit({ titel: title, ...einheit })) : { ...einheitStarter(title) } } catch (e) { return fail(e.message) }
       if (einheit) u.items = u.items.map(b => (b._k || b.herkunft ? b : { ...b, herkunft: agentOrigin(actor) }))
       initial = JSON.stringify({ meta: u.meta, items: u.items })
+    }
+    if (kind === 'board' && elements?.length) {
+      try { initial = JSON.stringify({ elements: boardOps({}, [{ op: 'add', elements }]).changed, files: {} }) } catch (e) { return fail(e.message) }
     }
     if (kind === 'text') initial = markdown || `# ${title}\n\n`
     if (kind === 'sheet') initial = Object.fromEntries(Object.entries(cells || {}).map(([k, v]) => [k.toUpperCase(), String(v)]))
@@ -413,6 +420,24 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     docs.addVersion(room, [actor.id])
     return ok({ erledigt: done, ...content(room) })
+  })
+
+  tool('board_edit', 'Whiteboard: Elemente anlegen, ändern, löschen. ops nacheinander: {"op":"add","elements":[{"type":"rectangle|ellipse|diamond|text|arrow|line|sticky","x","y","width?","height?","text?","strokeColor?","backgroundColor?","ref?"}]} (Pfeile mit "start"/"end" = ID oder ref verbinden Formen), {"op":"update","id","werte":{"x?","y?","width?","height?","text?","strokeColor?","backgroundColor?","link?","locked?"}}, {"op":"remove","id"}, {"op":"clear"}. Alles oder nichts. Gibt die Elemente zurück.', {
+    id: z.string(),
+    ops: z.array(z.object({
+      op: z.enum(['add', 'update', 'remove', 'clear']),
+      elements: z.array(z.record(z.string(), z.any())).optional(),
+      id: z.string().optional().describe('Element-ID bei update/remove'),
+      werte: z.record(z.string(), z.any()).optional()
+    })).min(1).max(BOARD_MAX_OPS)
+  }, async ({ id, ops }) => {
+    need(id, ['board'])
+    const room = docs.getRoom(id)
+    let r
+    try { r = boardOps(room.board.toJSON(), ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
+    room.doc.transact(() => { for (const [eid, e] of Object.entries(r.changed)) room.board.set(eid, e) }, { actor: actor.id })
+    docs.addVersion(room, [actor.id])
+    return ok({ erledigt: r.done, ...(Object.keys(r.refs).length ? { refs: r.refs } : {}), ...content(room) })
   })
 
   tool('einheit_edit', 'Lerneinheit: Kopf, Abschnitte und Blöcke ändern. ops nacheinander: {"op":"set_meta","werte":{"fach":"…","lernziele":[…]}}, {"op":"add_section","titel","nach?":Abschnitt-ID}, {"op":"update_section","abschnitt","titel?","zusatz?"}, {"op":"remove_section","abschnitt"} (mit seinen Blöcken), {"op":"add_block","block":{"typ":…,…},"abschnitt?":ID (ans Ende),"nach?":Block-ID}, {"op":"update_block","block":ID,"werte":{…}} (null löscht ein Feld), {"op":"remove_block","block"}, {"op":"move_block","block","abschnitt?","nach?"}, {"op":"replace_all","einheit":{…} oder YAML}. Alles oder nichts. Gibt die Einheit und Warnungen zurück.', {

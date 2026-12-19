@@ -10,6 +10,7 @@ import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middlew
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { defaultFields, toCsv, orderedRecords } from '../shared/dbmodel.js'
 import { starter as einheitStarter } from '../shared/lehrmodel.js'
+import { orderedElements, toFile, fromFile } from '../shared/boardmodel.js'
 import * as loeschen from './loeschen.js'
 import { APP_VERSION, COMMIT } from './version.js'
 import * as einheit from './einheit.js'
@@ -38,6 +39,8 @@ app.set('trust proxy', 1)
 app.disable('x-powered-by')
 app.use(cookieParser())
 app.use('/static/fonts', (req, res, next) => { res.set('Access-Control-Allow-Origin', '*'); next() })
+// Whiteboard-Bündel lädt auch in MCP Apps (fremder Ursprung): Module und Schriften brauchen CORS
+app.use('/static/board', (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() })
 app.use('/static', express.static(new URL('../dist', import.meta.url).pathname, { maxAge: '1h' }))
 app.get('/healthz', (_, res) => res.json({ ok: true, version: APP_VERSION, commit: COMMIT }))
 // Sandbox für Apps: leere Startseite, die App-Code per postMessage bekommt. Die Regeln stehen als HTTP-Kopfzeilen
@@ -294,7 +297,8 @@ const starterFor = (kind, t) => ({
   slides: JSON.stringify([{ layout: 'title', title: t, body: '' }]),
   app: STARTER_APP(t),
   db: JSON.stringify({ fields: defaultFields(), records: {} }),
-  einheit: JSON.stringify(einheitStarter(t))
+  einheit: JSON.stringify(einheitStarter(t)),
+  board: ''
 }[kind])
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
   const t = String(req.body.title || '').trim() || 'Ohne Titel'
@@ -443,12 +447,12 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'] }[kind] || []
+  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'] }[kind] || []
   if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
   const fmt = req.params.fmt
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
-  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank', einheit: 'lerneinheit' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
+  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank', einheit: 'lerneinheit', board: 'whiteboard' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
   if (kind === 'einheit') {
     const unit = einheit.unitOf(meta, docs.getRoom(meta.id))
     if (fmt === 'yaml') return res.type('application/yaml; charset=utf-8').send(einheit.toYaml(unit))
@@ -459,6 +463,7 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
       return res.type('application/pdf').set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="${lk ? 'lehrkraft' : 'arbeitsblatt'}.pdf"; filename*=UTF-8''${encodeURIComponent(fname)}`).send(buf)
     } catch (e) { return res.status(e.status || 500).set('Content-Disposition', 'inline').send(pages.message('PDF nicht möglich', e.message)) }
   }
+  if (kind === 'board') { const room = docs.getRoom(meta.id); return res.type('application/json; charset=utf-8').send(JSON.stringify(toFile(room.board.toJSON(), boardFiles(room.bfiles.toJSON())))) }
   if (fmt === 'pptx') {
     res.type('application/vnd.openxmlformats-officedocument.presentationml.presentation')
     try { (await slidesio.toPptx(docs.getRoom(meta.id).slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))).pipe(res) } catch (e) { res.status(500).type('text/plain').send('Export fehlgeschlagen: ' + e.message) }
@@ -486,7 +491,16 @@ app.get('/d/:id/range.md', needLogin, (req, res) => {
 })
 app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit: '10mb' }), (req, res) => {
   const filename = decodeURIComponent(String(req.get('x-filename') || 'Import.xlsx'))
-  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md|ya?ml)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html, .md oder .yaml (Lerneinheit) wählen.' })
+  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md|ya?ml|excalidraw)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html, .md, .yaml (Lerneinheit) oder .excalidraw (Whiteboard) wählen.' })
+  // Whiteboard aus einer Excalidraw-Datei; eingebettete Bilder landen unter /media
+  if (/\.excalidraw$/i.test(filename)) {
+    const src = Buffer.from(req.body || '').toString('utf8')
+    let byId, files
+    try { byId = fromFile(src); files = importFiles(JSON.parse(src).files) } catch (e) { return res.status(400).json({ error: e.message || 'Die Excalidraw-Datei ließ sich nicht lesen.' }) }
+    const m = docs.createDoc(req.person, filename.replace(/\.[^.]+$/, '') || 'Whiteboard', JSON.stringify({ elements: byId, files }), 'board')
+    audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
+    return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
+  }
   // Lerneinheit im offenen Lehrwerk-Format
   if (/\.ya?ml$/i.test(filename)) {
     const src = Buffer.from(req.body || '').toString('utf8')
@@ -613,10 +627,28 @@ const pubHeaders = res => res.set({
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
   'Referrer-Policy': 'no-referrer', // der Link (das Geheimnis) darf nicht über angeklickte Links abfließen
   'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+  // connect-src 'self': das Whiteboard bettet beim Darstellen seine Schriften ein (lädt sie von /static/board)
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 })
 const pubGone = res => res.status(404).send(pages.message('Link nicht gültig', 'Dieser öffentliche Link ist abgelaufen, wurde zurückgezogen oder hat nie existiert.'))
 // Datenbank öffentlich: ohne Personenfelder und ohne Seiten der Einträge
+// Whiteboard-Bilder: nur eigene /media-Adressen weitergeben (Export und öffentliche Ansicht)
+function boardFiles (files) {
+  const out = {}
+  for (const [id, f] of Object.entries(files || {})) if (f && typeof f.url === 'string' && f.url.startsWith(URL_.replace(/\/$/, '') + '/media/') && /\/media\/[a-f0-9]{40}\.(png|jpe?g|gif|webp)$/.test(f.url)) out[id] = { id, mimeType: { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[f.url.split('.').pop()], dataURL: f.url, created: Number(f.created) || 0 }
+  return out
+}
+// Excalidraw-Datei: Bilder (data:-URLs) unter /media ablegen, im Dokument nur die Adresse
+function importFiles (files) {
+  const out = {}
+  for (const [id, f] of Object.entries(files || {}).slice(0, 200)) {
+    const m = /^data:image\/(png|jpeg|gif|webp);base64,(.+)$/.exec(String(f?.dataURL || ''))
+    if (!m) continue
+    const url = saveMedia(Buffer.from(m[2], 'base64'), m[1] === 'jpeg' ? 'jpg' : m[1])
+    if (url) out[String(id).slice(0, 80)] = { id: String(id).slice(0, 80), mimeType: `image/${m[1]}`, url, created: Number(f.created) || Date.now() }
+  }
+  return out
+}
 const pubDb = d => {
   const fields = (d.fields || []).filter(f => f.type !== 'person')
   return { fields, records: orderedRecords(d.records).map(r => Object.fromEntries(fields.map(f => [f.id, r[f.id]]))) }
@@ -634,6 +666,7 @@ app.get('/s/:token', (req, res) => {
     ? { slides: d.slides.map(({ notes, ...s }) => s), theme: d.theme }
     : kind === 'sheet' ? { cells: d.cells, views: d.views }
       : kind === 'db' ? pubDb(d)
+        : kind === 'board' ? { elements: orderedElements(d.board), files: boardFiles(d.bfiles) }
         : kind === 'einheit' ? { title: meta.title, meta: d.lmeta, items: (d.litems || []).filter(b => b.typ !== 'lehrkraft-hinweis' && b.fuer !== 'lehrkraft').map(({ herkunft, ...b }) => b) } : { md: d.text }
   publink.counted(meta)
   res.send(pages.publicView({ title: meta.title, kind, data, expires: p.expires }))

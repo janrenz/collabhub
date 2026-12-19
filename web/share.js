@@ -99,8 +99,23 @@ function einheit () {
   attach(root, id => items.find(b => b.id === id))
 }
 
+// Whiteboard: als SVG über das Excalidraw-Bündel (nur lesen, keine Verbindung)
+async function board () {
+  root.innerHTML = '<p class="muted">Whiteboard wird geladen …</p>'
+  window.EXCALIDRAW_ASSET_PATH = `${location.origin}/static/board/`
+  const eng = await import(`${location.origin}/static/board/engine.js`)
+  const elements = eng.restoreElements(data.elements || [], null, { refreshDimensions: false })
+  if (!elements.length) { root.innerHTML = '<p class="muted">Dieses Whiteboard ist leer.</p>'; return }
+  const svg = await eng.exportToSvg({ elements, files: data.files || {}, appState: { exportBackground: true, viewBackgroundColor: '#ffffff', exportWithDarkMode: false }, exportPadding: 24 })
+  svg.removeAttribute('width'); svg.removeAttribute('height')
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Whiteboard')
+  const wrap = document.createElement('div'); wrap.className = 'card pub-board'; wrap.append(svg)
+  root.replaceChildren(wrap)
+}
+
 try {
-  ({ text, sheet, slides, db, einheit }[kind] || text)()
+  const r = ({ text, sheet, slides, db, einheit, board }[kind] || text)()
+  if (r?.catch) r.catch(e => { root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
 } catch (e) {
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
 }

@@ -4,7 +4,7 @@
 import crypto from 'node:crypto'
 import { db, save, hash, secret, now } from './store.js'
 
-export const KINDS = ['text', 'sheet', 'slides', 'db', 'einheit'] // Apps führen Code aus: vorerst nicht öffentlich
+export const KINDS = ['text', 'sheet', 'slides', 'db', 'einheit', 'board'] // Apps führen Code aus: vorerst nicht öffentlich
 export const DAYS = { 1: '1 Tag', 7: '7 Tage', 30: '30 Tage', 0: 'unbegrenzt' }
 export const PASS_MIN = 6
 const DAY = 24 * 3600 * 1000

@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.14.0', datum: '2026-12-19', titel: 'Neu: Whiteboards',
+    medien: [{ hell: 'whiteboard-light.webp', dunkel: 'whiteboard-dark.webp', alt: 'Whiteboard „Projektideen“: in der Mitte eine blaue Ellipse „Projektwoche“, Pfeile zu vier Haftnotizen (Schulgarten, Podcast, Robotik-AG, Theater), darüber die Werkzeugleiste mit Rechteck, Raute, Ellipse, Pfeil, Linie, Stift, Text, Bild und Radierer.' }],
+    punkte: [
+      ['neu', 'Neue Art Whiteboard zum gemeinsamen Skizzieren, auf Basis von Excalidraw: Formen, Haftnotizen, Pfeile, Freihand, Text und Bilder. Alle sehen Änderungen und Mauszeiger der anderen live.'],
+      ['neu', 'Agenten zeichnen mit: Mit dem neuen Werkzeug board_edit legen sie Formen, Notizen und Pfeile an, ändern und löschen sie. read liefert das Whiteboard als kurze Liste mit Texten und Verbindungen. So entstehen Mindmaps und Ablaufbilder direkt aus dem Chat.'],
+      ['neu', 'Export und Import als .excalidraw-Datei, im Menü auch als PNG oder SVG. Ein öffentlicher Link zeigt das Whiteboard als Bild. Versionen, Papierkorb, Teilen und Suche funktionieren wie bei allen Arten.']
+    ]
+  },
+  {
     version: '0.13.0', datum: '2026-12-19', titel: 'Neu: Dokumente für Buzz-Kanäle',
     punkte: [
       ['neu', 'Buzz-Plugins legen Dokumente jetzt für einen Buzz-Kanal an. Wer im Kanal ist und seinen Nostr-Schlüssel verbunden hat, bekommt automatisch Zugriff, sobald ein Mitglied den Kanal in Buzz öffnet. Wer den Kanal verlässt, verliert den Zugriff wieder.'],
