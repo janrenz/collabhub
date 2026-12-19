@@ -104,6 +104,17 @@ test('Whiteboard: create mit Elementen, Export und Import als .excalidraw', asyn
   assert.equal(broken.status, 400)
 })
 
+test('Bilder hochladen: roh oder als JSON mit Base64 (Buzz-Plugin)', async () => {
+  const c = await mcp('create', { kind: 'board', title: 'Bilder' })
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+  const raw = await (await s.req(`/d/${c.json.id}/media`, { method: 'POST', body: Buffer.from(png, 'base64') })).json()
+  assert.match(raw.url, /\/media\/[a-f0-9]{40}\.png$/)
+  const viaJson = await (await s.req(`/d/${c.json.id}/media`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: png }) })).json()
+  assert.equal(viaJson.url, raw.url)
+  const bad = await s.req(`/d/${c.json.id}/media`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{kaputt' })
+  assert.equal(bad.status, 400)
+})
+
 test('Whiteboard: öffentlicher Link liefert nur Elemente und eigene Bilder', async () => {
   const c = await mcp('create', { kind: 'board', title: 'Öffentlich', elements: [{ type: 'text', x: 0, y: 0, text: 'Hallo Welt' }] })
   const id = c.json.id

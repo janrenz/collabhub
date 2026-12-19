@@ -40,6 +40,12 @@ test('Whiteboard: zeichnen und live bei einer zweiten Person sehen', async ({ pe
   const file = await a.evaluate(async u => (await fetch(u + '/export.excalidraw')).json(), url)
   expect(file.type).toBe('excalidraw')
   expect(file.elements.filter(e => e.type === 'rectangle')).toHaveLength(2)
+  // Hauptmenü geht unter dem Knopf auf (CollabHubs eigenes .dropdown-menu darf es nicht verschieben)
+  await a.locator('.board-host .main-menu-trigger').click()
+  const menu = a.locator('.board-host .dropdown-menu')
+  await expect(menu).toBeVisible()
+  const [mb, tb] = await Promise.all([menu.boundingBox(), a.locator('.board-host .main-menu-trigger').boundingBox()])
+  expect(Math.abs(mb.x - tb.x)).toBeLessThan(24)
 })
 
 test('Whiteboard: Agent zeichnet per MCP, Mensch sieht es sofort', async ({ person }) => {

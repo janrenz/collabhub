@@ -45,9 +45,14 @@ export function mount (ctx) {
   const showErr = msg => { errEl.textContent = msg; errEl.hidden = !msg; if (msg) setTimeout(() => { if (errEl.textContent === msg) errEl.hidden = true }, 6000) }
   ctx.tools.innerHTML = `<a class="btn small" href="${esc(base)}/d/${encodeURIComponent(cfg.docId || '')}/export.excalidraw${cfg.token ? '?t=' + encodeURIComponent(cfg.token) : ''}" target="_blank" rel="noopener" title="Als Excalidraw-Datei herunterladen (lässt sich in excalidraw.com oder hier wieder importieren)">↓ excalidraw</a>`
 
-  // Hell/dunkel wie die Seite (MCP App: data-theme vom Host)
+  // Hell/dunkel wie die Seite (MCP App: data-theme vom Host). Im Schatten-DOM (Buzz-Plugin) entscheidet
+  // die Klasse "dark" am Wirt, weil der Host das Thema selbst schaltet.
   const dark = matchMedia('(prefers-color-scheme: dark)')
-  const theme = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && dark.matches) ? 'dark' : 'light' }
+  const shadowHost = work.getRootNode()?.host || null
+  const theme = () => {
+    if (shadowHost) return shadowHost.classList.contains('dark') ? 'dark' : 'light'
+    const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && dark.matches) ? 'dark' : 'light'
+  }
 
   const synced = new Promise(resolve => {
     if (conn.provider.synced) return resolve()
@@ -85,10 +90,16 @@ export function mount (ctx) {
     uploading.add(id)
     try {
       const blob = dataBlob(f.dataURL) // nicht per fetch: die CSP erlaubt keine data:-Verbindungen
-      const r = await api(cfg, `/d/${cfg.docId}/media`, { method: 'POST', body: blob })
-      const j = await r.json().catch(() => ({}))
-      if (!r.ok || !j.url) throw new Error(j.error || `Fehler ${r.status}`)
-      yfiles.set(id, { id, mimeType: f.mimeType, url: j.url, created: f.created || Date.now() })
+      let url
+      if (cfg.uploadImage) url = await cfg.uploadImage(blob) // Einbettung ohne direkten Netzzugang (Buzz-Plugin)
+      else {
+        const r = await api(cfg, `/d/${cfg.docId}/media`, { method: 'POST', body: blob })
+        const j = await r.json().catch(() => ({}))
+        if (!r.ok || !j.url) throw new Error(j.error || `Fehler ${r.status}`)
+        url = j.url
+      }
+      if (typeof url !== 'string' || !url) throw new Error('Keine Adresse für das Bild')
+      yfiles.set(id, { id, mimeType: f.mimeType, url, created: f.created || Date.now() })
     } catch (e) {
       showErr(`Bild konnte nicht gespeichert werden: ${e.message}`)
     } finally { uploading.delete(id) }
@@ -145,12 +156,16 @@ export function mount (ctx) {
   async function start () {
     // Excalidraw lädt Schriften von hier (sonst vom CDN, das die CSP sperrt)
     window.EXCALIDRAW_ASSET_PATH = `${base}/static/board/`
-    if (!document.querySelector('link[data-board-css]')) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${base}/static/board/engine.css`; l.dataset.boardCss = '1'
-      document.head.append(l)
-    }
-    const url = `${base}/static/board/engine.js`
-    ;[eng] = await Promise.all([import(/* @vite-ignore */ url), synced])
+    // Einbettungen, die keine Skripte von hier laden dürfen (Buzz-Plugin), bringen die Engine selbst mit
+    // (cfg.boardEngine: async host => Modul wie web/board-engine.jsx; hängt den Stil selbst ein, z. B. in host.getRootNode())
+    const loadEngine = cfg.boardEngine || (() => {
+      if (!document.querySelector('link[data-board-css]')) {
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${base}/static/board/engine.css`; l.dataset.boardCss = '1'
+        document.head.append(l)
+      }
+      return import(/* @vite-ignore */ `${base}/static/board/engine.js`)
+    })
+    ;[eng] = await Promise.all([loadEngine(host), synced])
     const els = orderedElements(ymap.toJSON(), { deleted: true })
     for (const e of els) known.set(e.id, key(e))
     const files = Object.values(yfiles.toJSON()).filter(f => f?.url).map(fileOf)
@@ -180,6 +195,7 @@ export function mount (ctx) {
     const retheme = () => ui?.setTheme(theme())
     dark.addEventListener('change', retheme)
     new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    if (shadowHost) new MutationObserver(retheme).observe(shadowHost, { attributes: true, attributeFilter: ['class'] })
   }
   start().catch(e => { host.innerHTML = `<p class="error board-msg" role="alert">Whiteboard konnte nicht geladen werden: ${esc(e.message)}</p>` })
   window.addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); flush() } })
