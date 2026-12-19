@@ -209,11 +209,13 @@ export function mount (ctx) {
     if (!g) { boardEl.innerHTML = '<div class="db-empty"><p class="muted">Für das Board braucht die Datenbank ein Auswahlfeld, zum Beispiel Status.</p><button type="button" class="btn small" data-act="mkstatus">Feld „Status“ anlegen</button></div>'; return }
     const rs = list()
     const cols = [...(g.options || []), '']
-    const show = fs.filter(f => f.id !== g.id && f.type !== 'text').slice(0, 3)
+    // Eingebettet (z. B. Buzz-Tickets) kann die Karte bestimmte Felder und eine Kennung zeigen
+    const show = cfg.boardFields ? fs.filter(f => f.id !== g.id && cfg.boardFields.includes(f.name)) : fs.filter(f => f.id !== g.id && f.type !== 'text').slice(0, 3)
+    const tag = r => cfg.cardTag ? `<span class="small muted db-tag">${esc(cfg.cardTag(r.id))}</span>` : ''
     boardEl.innerHTML = cols.map((o, ci) => {
       const items = rs.filter(r => (r[g.id] || '') === o || (o === '' && r[g.id] && !(g.options || []).includes(r[g.id])))
       return `<section class="db-col" data-opt="${esc(o)}"><header><span class="db-chip" data-c="${o ? ci % 8 : 'none'}">${esc(o || `Ohne ${g.name}`)}</span><span class="muted small">${items.length}</span></header>
-        <div class="db-cards">${items.map(r => `<article class="db-card${r.id === openId ? ' open' : ''}" draggable="true" data-rid="${esc(r.id)}" tabindex="0"><b>${esc(recordTitle(fs, r))}</b>${show.map(f => r[f.id] != null && r[f.id] !== '' && r[f.id] !== false ? `<span class="small muted">${f.type === 'select' ? chip(f, r[f.id]) : `${TYPE_ICON[f.type]} ${esc(showValue(f, r[f.id], nm))}`}</span>` : '').join('')}${r._page ? '<span class="small muted">▤ Seite</span>' : ''}</article>`).join('')}</div>
+        <div class="db-cards">${items.map(r => `<article class="db-card${r.id === openId ? ' open' : ''}" draggable="true" data-rid="${esc(r.id)}" tabindex="0">${tag(r)}<b>${esc(recordTitle(fs, r))}</b>${show.map(f => r[f.id] != null && r[f.id] !== '' && r[f.id] !== false ? `<span class="small muted">${f.type === 'select' ? chip(f, r[f.id]) : `${cfg.boardFields ? esc(f.name) + ':' : TYPE_ICON[f.type]} ${esc(showValue(f, r[f.id], nm))}`}</span>` : '').join('')}${r._page ? '<span class="small muted">▤ Seite</span>' : ''}</article>`).join('')}</div>
         <button type="button" class="btn ghost small" data-act="addin" data-opt="${esc(o)}">+ Eintrag</button></section>`
     }).join('')
   }
