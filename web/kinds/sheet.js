@@ -21,6 +21,8 @@ export function mount (ctx) {
   const views = conn.ydoc.getArray('views')
   // Rückgängig nur für eigene Änderungen (Änderungen anderer Personen und Agenten bleiben stehen)
   const undo = new Y.UndoManager([cells, views], { captureTimeout: 500 })
+  // Im Schatten-DOM (Buzz-Plugin) meldet document nur den Wirt: Fokus über die eigene Wurzel lesen
+  const active = () => work.getRootNode().activeElement ?? document.activeElement
   work.classList.add('sheet-work')
   work.innerHTML = `<div class="formula-bar"><span class="cell-name" id="cellname">A1</span><input id="fx" placeholder="Wert oder =Formel, z. B. =SUMME(B2:B5) oder =SVERWEIS(…)" aria-label="Zellinhalt" spellcheck="false"></div>
     <div class="sheet-body"><div class="grid-wrap" id="gridwrap" tabindex="0"><table class="grid" id="grid"></table></div>
@@ -98,7 +100,7 @@ export function mount (ctx) {
     const k = ref(sel[0], sel[1])
     const b = box()
     nameEl.textContent = b && (b.c1 !== b.c2 || b.r1 !== b.r2) ? rangeText(b) : k
-    if (document.activeElement !== fx) fx.value = cells.get(k) ?? ''
+    if (active() !== fx) fx.value = cells.get(k) ?? ''
     const from = spillOf.get(k)
     fx.placeholder = from && !cells.get(k) ? `Übergelaufen aus ${from}: ${cells.get(from) || ''}` : 'Wert oder =Formel, z. B. =SUMME(B2:B5) oder =SVERWEIS(…)'
   }
@@ -272,11 +274,11 @@ export function mount (ctx) {
   })
   ctxMenu.addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; closeCtx(); structOp(b.dataset.op) })
   ctxMenu.addEventListener('keydown', e => {
-    const items = [...ctxMenu.querySelectorAll('button')]; const i = items.indexOf(document.activeElement)
+    const items = [...ctxMenu.querySelectorAll('button')]; const i = items.indexOf(active())
     if (e.key === 'Escape') { closeCtx(); wrap.focus() }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus() }
   })
-  document.addEventListener('mousedown', e => { if (!ctxMenu.hidden && !ctxMenu.contains(e.target)) closeCtx() })
+  document.addEventListener('mousedown', e => { if (!ctxMenu.hidden && !ctxMenu.contains(e.composedPath?.()[0] ?? e.target)) closeCtx() })
   // Klick auf Spalten-/Zeilenkopf markiert die ganze Spalte/Zeile (für Löschen/Einfügen mehrerer)
   grid.addEventListener('mousedown', e => {
     const th = e.target.closest('th'); if (!th || th.classList.contains('corner') || e.button !== 0) return
@@ -358,7 +360,7 @@ export function mount (ctx) {
     else if (op === 'fsort-asc' || op === 'fsort-desc') { const c = fcol; closePop(); anchor = null; sel = [c, filter.hr]; structOp(op === 'fsort-asc' ? 'sort-asc' : 'sort-desc') }
   })
   fpop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePop(); wrap.focus() } })
-  document.addEventListener('mousedown', e => { if (!fpop.hidden && !fpop.contains(e.target) && !e.target.closest('.fbtn')) closePop() })
+  document.addEventListener('mousedown', e => { const t = e.composedPath?.()[0] ?? e.target; if (!fpop.hidden && !fpop.contains(t) && !t.closest?.('.fbtn')) closePop() })
   syncFilterBtn()
 
   // ---------- Auswertungen (Diagramme, Pivots) ----------
@@ -402,7 +404,7 @@ export function mount (ctx) {
     viewsEl.hidden = !list.length && !form
     if (viewsEl.hidden) return
     const vals = computeAll(cells.toJSON())
-    const keepFocus = form && document.activeElement?.closest?.('#viewform') ? document.activeElement.dataset.f : null
+    const keepFocus = form && active()?.closest?.('#viewform') ? active().dataset.f : null
     viewsEl.innerHTML = (form && !form.id ? formHtml(vals) : '') + list.map(v => form?.id === v.id ? formHtml(vals) : `<section class="view-card" data-id="${esc(v.id)}">
       <div class="view-head"><b>${esc(v.title || (v.kind === 'chart' ? CHART_NAMES[v.type] || CHART_TYPES[v.type] : v.kind === 'scale' ? 'Farbskala' : 'Pivot ' + v.rows))}</b><span class="muted small">${esc(v.range)}</span><span class="spacer"></span>
       <button type="button" class="btn ghost small" data-act="edit" title="Bearbeiten">✎</button><button type="button" class="btn ghost small" data-act="del" title="Entfernen">✕</button></div>
