@@ -128,3 +128,13 @@ test('Whiteboard: Version wiederherstellen (MCP restore)', async () => {
   const read = await mcp('read', { id })
   assert.deepEqual(read.json.elemente.map(e => e.text), ['erste Fassung'])
 })
+
+test('Modell: gefährliche Schlüssel (__proto__) werden ignoriert', () => {
+  const byId = fromFile(JSON.stringify({ elements: [{ id: '__proto__', type: 'rectangle' }, { id: 'ok1', type: 'rectangle' }] }))
+  assert.deepEqual(Object.keys(byId), ['ok1'])
+  assert.equal({}.polluted, undefined)
+  assert.throws(() => applyOps(byId, [{ op: 'remove', id: '__proto__' }]), /nicht gefunden/)
+  assert.throws(() => applyOps(byId, [{ op: 'add', elements: [{ type: 'arrow', start: 'constructor' }] }]), /nicht gefunden/)
+  const out = restoreBoard({}, JSON.parse('{"__proto__":{"id":"x","type":"text","polluted":1}}'))
+  assert.deepEqual(Object.keys(out), [])
+})

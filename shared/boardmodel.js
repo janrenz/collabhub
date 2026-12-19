@@ -16,6 +16,8 @@ export const COLORS = { schwarz: '#1e1e1e', rot: '#e03131', gruen: '#2f9e44', gr
 export const FILLS = { rot: '#ffc9c9', gruen: '#b2f2bb', grün: '#b2f2bb', blau: '#a5d8ff', gelb: '#ffec99', orange: '#ffd8a8', lila: '#d0bfff', grau: '#e9ecef', weiss: '#ffffff', weiß: '#ffffff' }
 const STICKY = '#ffec99'
 
+// Element-IDs wie bei Excalidraw (nanoid): verhindert __proto__ & Co. als Schlüssel
+export const safeId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id) && !['__proto__', 'constructor', 'prototype'].includes(id)
 const rnd = () => Math.floor(Math.random() * 2 ** 31)
 export const newElementId = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 12)
 const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(-MAX_COORD, Math.min(MAX_COORD, n)) : d }
@@ -62,7 +64,7 @@ export function fromSkeleton (sk, byId = {}) {
     return { elements: [textEl(text, { x, y, strokeColor: stroke, fontSize: sk.fontSize })] }
   }
   if (type === 'arrow' || type === 'line') {
-    const find = r => { const id = typeof r === 'object' && r ? r.id : r; if (id == null) return null; const e = byId[String(id)]; return e && !e.isDeleted ? e : undefined }
+    const find = r => { const id = typeof r === 'object' && r ? r.id : r; if (id == null) return null; if (!safeId(String(id)) || !Object.hasOwn(byId, String(id))) return undefined; const e = byId[String(id)]; return e && !e.isDeleted ? e : undefined }
     const s = find(sk.start); const t = find(sk.end)
     if (s === undefined || t === undefined) return { error: `Pfeil: Element ${s === undefined ? JSON.stringify(sk.start) : JSON.stringify(sk.end)} nicht gefunden.` }
     let x1 = x; let y1 = y; let x2 = x + num(sk.width, 200); let y2 = y + num(sk.height, 0)
@@ -178,7 +180,7 @@ export function toFile (byId, files = {}) {
 export function fromFile (data) {
   const d = typeof data === 'string' ? JSON.parse(data) : data
   if (!d || !Array.isArray(d.elements)) throw new Error('Keine Excalidraw-Datei (elements fehlt).')
-  const els = d.elements.filter(e => e && typeof e.id === 'string' && typeof e.type === 'string' && !e.isDeleted).slice(0, MAX_ELEMENTS)
+  const els = d.elements.filter(e => e && safeId(e.id) && typeof e.type === 'string' && !e.isDeleted).slice(0, MAX_ELEMENTS)
   const byId = {}
   const missing = els.filter(e => !e.index)
   if (missing.length) { const keys = generateNKeysBetween(null, null, els.length); els.forEach((e, i) => { e.index = keys[i] }) }
@@ -191,11 +193,12 @@ export function fromFile (data) {
 export function restoreBoard (current, target) {
   const out = {}
   for (const [id, t] of Object.entries(target || {})) {
-    const c = current?.[id]
+    if (!safeId(id) || !t || typeof t !== 'object') continue
+    const c = Object.hasOwn(current || {}, id) ? current[id] : undefined
     if (c && JSON.stringify({ ...c, version: 0, versionNonce: 0, updated: 0 }) === JSON.stringify({ ...t, version: 0, versionNonce: 0, updated: 0 })) continue
     out[id] = bump({ ...t, version: Math.max(Number(c?.version) || 0, Number(t.version) || 0) })
   }
-  for (const [id, c] of Object.entries(current || {})) if (!(id in (target || {})) && !c.isDeleted) out[id] = bump(c, { isDeleted: true })
+  for (const [id, c] of Object.entries(current || {})) if (safeId(id) && !Object.hasOwn(target || {}, id) && !c?.isDeleted) out[id] = bump(c, { isDeleted: true })
   return out
 }
 
@@ -207,9 +210,9 @@ export function applyOps (current, ops) {
   const work = { ...(current || {}) }
   const changed = {}
   const done = []
-  const refs = {}
+  const refs = new Map()
   const put = e => { work[e.id] = e; changed[e.id] = e }
-  const live = id => { const e = work[String(id)]; if (!e || e.isDeleted) throw new Error(`Element ${id} nicht gefunden. Erst read aufrufen.`); return e }
+  const live = id => { if (!safeId(String(id))) throw new Error(`Element ${id} nicht gefunden. Erst read aufrufen.`); const e = work[String(id)]; if (!e || e.isDeleted) throw new Error(`Element ${id} nicht gefunden. Erst read aufrufen.`); return e }
   const labelOf = e => (e.boundElements || []).filter(b => b.type === 'text').map(b => work[b.id]).find(t => t && !t.isDeleted)
   if (!Array.isArray(ops) || !ops.length) throw new Error('ops fehlt.')
   if (ops.length > MAX_OPS) throw new Error(`Höchstens ${MAX_OPS} Schritte je Aufruf.`)
@@ -219,13 +222,13 @@ export function applyOps (current, ops) {
       for (const sk0 of list) {
         if (Object.values(work).filter(e => !e.isDeleted).length >= MAX_ELEMENTS) throw new Error(`Höchstens ${MAX_ELEMENTS} Elemente je Whiteboard.`)
         const sk = { ...sk0 }
-        for (const k of ['start', 'end']) { const r = typeof sk[k] === 'object' && sk[k] ? sk[k].id : sk[k]; if (r != null && refs[r]) sk[k] = refs[r] }
+        for (const k of ['start', 'end']) { const r = typeof sk[k] === 'object' && sk[k] ? sk[k].id : sk[k]; if (r != null && refs.has(String(r))) sk[k] = refs.get(String(r)) }
         const r = fromSkeleton(sk, work)
         if (r.error) throw new Error(r.error)
         assignIndices(work, r.elements)
         for (const e of r.elements) put(e)
         for (const [shapeId, arrowId] of r.bind || []) { const s = work[shapeId]; put(bump(s, { boundElements: [...(s.boundElements || []), { id: arrowId, type: 'arrow' }] })) }
-        if (sk.ref != null) refs[String(sk.ref)] = r.elements[0].id
+        if (sk.ref != null) refs.set(String(sk.ref), r.elements[0].id)
         done.push(`${SHAPE_LABEL[sk.type] || sk.type} ${r.elements[0].id} angelegt`)
       }
     } else if (o?.op === 'update') {
@@ -263,5 +266,5 @@ export function applyOps (current, ops) {
       done.push(`${n} Elemente gelöscht`)
     } else throw new Error(`Unbekannter Schritt ${JSON.stringify(o?.op)}. Erlaubt: add, update, remove, clear.`)
   }
-  return { changed, done, refs }
+  return { changed, done, refs: Object.fromEntries(refs) }
 }
