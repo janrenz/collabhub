@@ -5,6 +5,7 @@ import path from 'node:path'
 import { peek } from './docs.js'
 import { orderedRecords, showValue } from '../shared/dbmodel.js'
 import { isTask } from '../shared/lehrmodel.js'
+import { orderedElements, bounds } from '../shared/boardmodel.js'
 import { save, DATA_DIR } from './store.js'
 import { normalizeTheme, FONTS } from '../shared/theme.js'
 import { computeAll, display, colName, isErr } from '../shared/formula.js'
@@ -21,6 +22,33 @@ const plain = s => {
 const svg = (body, bg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"><rect width="${W}" height="${H}" fill="${bg}"/>${body}</svg>`
 // helle Fläche wie Papier; Farben fest, damit das Bild in hell und dunkel gleich lesbar ist
 const PAPER = '#ffffff'; const INK = '#1f2328'; const SOFT = '#8b949e'; const LINE = '#e6e8eb'; const MINT = '#7ddcbc'
+
+// Whiteboard: Formen vereinfacht (ohne Handzeichnungs-Stil), auf die Kachel eingepasst
+function boardThumb (byId) {
+  const els = orderedElements(byId).slice(-400)
+  const b = bounds(els)
+  if (!b) return svg(`<text x="${W / 2}" y="${H / 2 + 5}" text-anchor="middle" font-size="13" fill="${SOFT}">Leeres Whiteboard</text>`, '#fbfbf8')
+  const pad = 14
+  const k = Math.min((W - 2 * pad) / Math.max(b.width, 1), (H - 2 * pad) / Math.max(b.height, 1), 1.5)
+  const ox = pad + ((W - 2 * pad) - b.width * k) / 2 - b.x * k; const oy = pad + ((H - 2 * pad) - b.height * k) / 2 - b.y * k
+  const P = (px, py) => `${(ox + px * k).toFixed(1)},${(oy + py * k).toFixed(1)}`
+  const col = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : 'none'
+  let out = ''
+  for (const e of els) {
+    const st = `stroke="${col(e.strokeColor)}" stroke-width="${Math.max(0.6, (e.strokeWidth || 2) * k * 0.8).toFixed(2)}" fill="${col(e.backgroundColor)}" opacity="${(e.opacity ?? 100) / 100}"`
+    const bx = ox + e.x * k; const by = oy + e.y * k; const bw = e.width * k; const bh = e.height * k
+    if (e.type === 'rectangle' || e.type === 'frame' || e.type === 'embeddable') out += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${e.roundness ? Math.min(bw, bh) * 0.12 : 0}" ${st}/>`
+    else if (e.type === 'ellipse') out += `<ellipse cx="${(bx + bw / 2).toFixed(1)}" cy="${(by + bh / 2).toFixed(1)}" rx="${(bw / 2).toFixed(1)}" ry="${(bh / 2).toFixed(1)}" ${st}/>`
+    else if (e.type === 'diamond') out += `<polygon points="${P(e.x + e.width / 2, e.y)} ${P(e.x + e.width, e.y + e.height / 2)} ${P(e.x + e.width / 2, e.y + e.height)} ${P(e.x, e.y + e.height / 2)}" ${st}/>`
+    else if (e.type === 'image') out += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${LINE}"/>`
+    else if (Array.isArray(e.points) && e.points.length > 1) out += `<polyline points="${e.points.slice(0, 300).map(p => P(e.x + p[0], e.y + p[1])).join(' ')}" ${st.replace(/fill="[^"]*"/, 'fill="none"')} stroke-linecap="round" stroke-linejoin="round"/>`
+    else if (e.type === 'text' && e.text) {
+      const fs = Math.max(4, (e.fontSize || 20) * k)
+      e.text.split('\n').slice(0, 6).forEach((l, i) => { out += `<text x="${(e.textAlign === 'center' ? bx + bw / 2 : bx).toFixed(1)}" y="${(by + fs * (i + 1)).toFixed(1)}" font-size="${fs.toFixed(1)}" ${e.textAlign === 'center' ? 'text-anchor="middle" ' : ''}fill="${col(e.strokeColor)}">${x(cut(l, 60))}</text>` })
+    }
+  }
+  return svg(out, '#fbfbf8')
+}
 
 function textThumb (md) {
   const lines = String(md || '').split('\n').filter(l => plain(l) && !/^\s*(```|---|\|?\s*:?-{3})/.test(l)).slice(0, 8)
@@ -156,7 +184,7 @@ export function thumbSvg (meta, kind) {
   const c = peek(meta.id)
   let out
   try {
-    out = kind === 'einheit' ? einheitThumb(c.lmeta, c.litems) : kind === 'db' ? dbThumb(c.fields, c.records) : kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
+    out = kind === 'board' ? boardThumb(c.board) : kind === 'einheit' ? einheitThumb(c.lmeta, c.litems) : kind === 'db' ? dbThumb(c.fields, c.records) : kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
   } catch { out = svg('', PAPER) }
   for (const k of cache.keys()) if (k.startsWith(meta.id + ':')) cache.delete(k)
   if (cache.size > 2000) cache.delete(cache.keys().next().value)

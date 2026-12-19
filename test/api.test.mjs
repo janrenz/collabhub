@@ -35,7 +35,7 @@ before(async () => {
 after(async () => { await srv?.stop(); await druck?.close?.() })
 
 test('Jede Art lässt sich anlegen und öffnen', async () => {
-  for (const kind of ['text', 'sheet', 'slides', 'app', 'db', 'einheit']) {
+  for (const kind of ['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board']) {
     const id = await s.create(kind, `Test ${kind}`)
     const r = await s.req('/d/' + id)
     assert.equal(r.status, 200, kind)
@@ -44,7 +44,7 @@ test('Jede Art lässt sich anlegen und öffnen', async () => {
 })
 
 test('Exporte je Art', async () => {
-  const cases = { text: ['md'], sheet: ['xlsx', 'csv'], slides: ['pptx'], db: ['csv'], einheit: ['yaml'] }
+  const cases = { text: ['md'], sheet: ['xlsx', 'csv'], slides: ['pptx'], db: ['csv'], einheit: ['yaml'], board: ['excalidraw'] }
   for (const [kind, fmts] of Object.entries(cases)) {
     const id = await s.create(kind, `Export ${kind}`)
     for (const f of fmts) assert.equal((await s.req(`/d/${id}/export.${f}`)).status, 200, `${kind}.${f}`)

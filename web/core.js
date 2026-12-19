@@ -22,7 +22,8 @@ export const KINDS = {
   slides: { label: 'Folien', icon: '▭' },
   app: { label: 'App', icon: '⧉' },
   db: { label: 'Datenbank', icon: '☷' },
-  einheit: { label: 'Lerneinheit', icon: '✎' }
+  einheit: { label: 'Lerneinheit', icon: '✎' },
+  board: { label: 'Whiteboard', icon: '✐' }
 }
 
 // cfg: { base, docId, kind, title, me, token?, embed?, isOwner?, share? }

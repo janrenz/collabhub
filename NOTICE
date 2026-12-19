@@ -16,3 +16,8 @@ Enthält Code aus folgenden Projekten (jeweils Apache License 2.0, https://www.a
 Genutzte Bibliotheken mit eigener Lizenz stehen in package.json (u. a. @e965/xlsx, SheetJS Community Edition, Apache-2.0).
 
 Schriften: Geist und Geist Mono (web/fonts), Copyright The Geist Project Authors, SIL Open Font License 1.1 (web/fonts/OFL.txt).
+
+Whiteboard: Excalidraw (https://github.com/excalidraw/excalidraw, MIT, Copyright Excalidraw) mit React (MIT, Copyright Meta Platforms, Inc.),
+gebündelt nach dist/board; die in den Paketen enthaltenen Lizenzhinweise stehen in dist/board/engine.js.LEGAL.txt.
+Excalidraws Schriften (dist/board/fonts: Excalifont, Virgil, Nunito, Lilita One, Comic Shanns, Cascadia Code, Liberation Sans, Assistant)
+stehen unter der SIL Open Font License 1.1, Comic Shanns unter MIT.

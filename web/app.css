@@ -803,3 +803,16 @@ table.trash .row-actions { justify-content: flex-end; }
 .nostr-als { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px 14px; display: grid; gap: 10px; margin: 0 0 14px; }
 .nostr-als > label:not(.nostr-agent) { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 15px; color: inherit; cursor: pointer; }
 .nostr-als .nostr-agent { margin-left: 26px; }
+
+/* Whiteboard (Excalidraw) */
+.work.board-work { position: relative; }
+.board-host { flex: 1; min-width: 0; position: relative; }
+.board-host .excalidraw { --zIndex-layerUI: 3; }
+/* Globale Element-Regeln dieser Seite (section als Spalte, label, input, Überschriften …) nicht in Excalidraw durchreichen.
+   :where hält die Spezifität bei einem Element: schlägt die globalen Regeln, verliert gegen Excalidraws Klassen. */
+:where(.board-host) :is(section, label, input, select, textarea, h1, h2, h3, a, table, td, code, pre) { all: revert; }
+.board-msg { padding: 24px; }
+.board-err { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 5; margin: 0; padding: 8px 12px; border-radius: 8px; background: #fff3f0; color: #a4231c; border: 1px solid #f3c6c0; }
+@media (prefers-color-scheme: dark) { .board-err { background: #3a1714; color: #ffb4ab; border-color: #6b2a24; } }
+.pub-board { padding: 12px; overflow: auto; background: #fff; }
+.pub-board svg { width: 100%; height: auto; max-height: 85vh; display: block; }

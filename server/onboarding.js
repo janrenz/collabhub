@@ -26,7 +26,8 @@ export const TOUR = [
   ['slides', 'Präsentationen mit Sprechernotizen, als PowerPoint exportierbar.', 'Mach daraus Folien in KI-CollabHub: fünf Folien mit Sprechernotizen.'],
   ['app', 'Kleine Anwendungen wie Quiz, Umfrage oder Rechner, die alle gemeinsam benutzen.', 'Bau in KI-CollabHub eine App: ein Quiz mit zehn Fragen, das die Punkte speichert.'],
   ['db', 'Einträge mit festen Feldern, als Tabelle, Board oder eigene Seite je Eintrag.', 'Leg in KI-CollabHub eine Datenbank für unsere Aufgaben an, mit Status und Board-Ansicht.'],
-  ['einheit', 'Unterrichtsmaterial im offenen Lehrwerk-Format, mit Aufgaben zum Prüfen und Druckfassung.', 'Erstelle in KI-CollabHub eine Lerneinheit zu Brüchen für Klasse 6, mit Einstieg, Merksatz und Übungen.']
+  ['einheit', 'Unterrichtsmaterial im offenen Lehrwerk-Format, mit Aufgaben zum Prüfen und Druckfassung.', 'Erstelle in KI-CollabHub eine Lerneinheit zu Brüchen für Klasse 6, mit Einstieg, Merksatz und Übungen.'],
+  ['board', 'Whiteboard zum gemeinsamen Skizzieren: Formen, Haftnotizen, Pfeile, Freihand und Bilder.', 'Zeichne in KI-CollabHub ein Whiteboard mit einer Mindmap zu unseren Projektideen.']
 ]
 
 export const needsOnboarding = p => !!p && p.kind === 'human' && !p.onboarded
