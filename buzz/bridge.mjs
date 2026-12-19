@@ -6,11 +6,13 @@
 // stdout/stdin: eine Zeile je Frame, base64. Steuerzeilen beginnen mit "#": #open, #close <code> <grund>.
 // Ohne Abhängigkeiten; braucht Node 22+ (eingebauter WebSocket).
 import readline from 'node:readline'
-const [base, doc] = process.argv.slice(2)
+// Als Datei: argv = [node, skript, url, dok]; mit node -e: [node, url, dok]
+const [base, doc] = process.argv.slice(/\.m?js$/.test(process.argv[1] || '') ? 2 : 1)
 const token = process.env.COLLABHUB_TOKEN || ''
 const out = s => process.stdout.write(s + '\n')
 // stdout an eine Pipe ist asynchron: erst leeren, dann beenden
-const quit = (line, code = 0) => process.stdout.write(line + '\n', () => process.exit(code))
+let quitting = false
+const quit = (line, code = 0) => { if (quitting) return; quitting = true; process.stdout.write(line + '\n', () => process.exit(code)) }
 const problem = typeof WebSocket !== 'function' ? 'Node 22 oder neuer nötig'
   : !/^https?:\/\//.test(base || '') || !/^[a-f0-9]+$/.test(doc || '') || !/^nt_\S+$/.test(token) ? 'Aufruf: bridge.mjs <url> <dokument> mit COLLABHUB_TOKEN=nt_…' : ''
 if (problem) quit('#close 4000 ' + problem, 2)
