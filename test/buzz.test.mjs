@@ -55,6 +55,9 @@ test('Anlegen im Kanal, Liste nur mit Zugriff, Abgleich gibt Mitgliedern Zugriff
   // Ben verlässt den Kanal
   await anna.api('/api/buzz/members', { method: 'POST', body: JSON.stringify({ relay: RELAY, channel: CH, pubkeys: [anna.pubkey] }) })
   assert.equal((await (await ben.api('/api/buzz/docs?' + q)).json()).docs.length, 0)
+  // ohne channel: alle Kanäle der Community, mit channel im Ergebnis
+  const all = await (await anna.api(`/api/buzz/docs?relay=${encodeURIComponent(RELAY)}`)).json()
+  assert.deepEqual(all.docs.map(d => [d.title, d.channel]), [['Budget', CH]])
   // anderer Kanal: nichts
   assert.equal((await (await anna.api(`/api/buzz/docs?relay=${encodeURIComponent(RELAY)}&channel=0000aaaa-0000`)).json()).docs.length, 0)
 })

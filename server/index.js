@@ -320,18 +320,19 @@ const needBuzz = (req, res, next) => {
   if (!req.actor) return res.status(401).json({ error: 'Schlüssel ungültig oder abgelaufen' })
   next()
 }
-const buzzChannel = src => {
+const buzzChannel = (src, { optional = false } = {}) => {
   const relay = String(src?.relay || '').trim().toLowerCase().replace(/\/+$/, '')
   const channel = String(src?.channel || '').trim().toLowerCase()
-  if (!/^wss:\/\/[a-z0-9.-]+(:\d+)?$/.test(relay) || !/^[0-9a-f-]{8,64}$/.test(channel)) throw new Error('relay (wss://…) und channel nötig')
+  if (!/^wss:\/\/[a-z0-9.-]+(:\d+)?$/.test(relay) || !((optional && !channel) || /^[0-9a-f-]{8,64}$/.test(channel))) throw new Error('relay (wss://…) und channel nötig')
   return { relay, channel }
 }
-const sameChannel = (m, c) => m.buzz && m.buzz.relay === c.relay && m.buzz.channel === c.channel && !m.trashed
-const buzzDoc = m => ({ id: m.id, kind: docs.kindOf(m), title: m.title, owner: person(m.owner)?.name || '', updated: new Date(m.updated).toISOString(), url: `${URL_}/d/${m.id}`, thumb: `${URL_}/d/${m.id}/thumb.svg` })
+// ohne channel: alle Kanäle dieser Community
+const sameChannel = (m, c) => m.buzz && m.buzz.relay === c.relay && (!c.channel || m.buzz.channel === c.channel) && !m.trashed
+const buzzDoc = m => ({ id: m.id, channel: m.buzz?.channel, kind: docs.kindOf(m), title: m.title, owner: person(m.owner)?.name || '', updated: new Date(m.updated).toISOString(), url: `${URL_}/d/${m.id}`, thumb: `${URL_}/d/${m.id}/thumb.svg` })
 app.get('/api/buzz/me', needBuzz, (req, res) => res.set('Cache-Control', 'no-store').json({ name: req.actor.name, kind: req.actor.kind, base: URL_ }))
 app.get('/api/buzz/docs', needBuzz, (req, res) => {
   let c
-  try { c = buzzChannel(req.query) } catch (e) { return res.status(400).json({ error: e.message }) }
+  try { c = buzzChannel(req.query, { optional: true }) } catch (e) { return res.status(400).json({ error: e.message }) }
   const kind = docs.KINDS[req.query.kind] ? String(req.query.kind) : null
   const all = Object.values(db().docs).filter(m => sameChannel(m, c) && (!kind || docs.kindOf(m) === kind))
   const mine = all.filter(m => docs.canAccess(req.actor, m)).sort((a, b) => b.updated - a.updated)
