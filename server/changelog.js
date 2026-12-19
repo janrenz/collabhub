@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.12.0', datum: '2026-12-19', titel: 'Neu: Live-Verbindung für Buzz-Plugins',
+    punkte: [
+      ['neu', 'Buzz-Plugins können Dokumente jetzt live mitbearbeiten: Ein kleines Programm auf dem eigenen Rechner (buzz/bridge.mjs, braucht Node 22) hält die Verbindung und reicht jede Änderung sofort weiter, in beide Richtungen. Was ein Agent ändert, erscheint damit auch in Buzz ohne Neuladen.']
+    ]
+  },
+  {
     version: '0.11.0', datum: '2026-12-19', titel: 'Neu: Anmelden mit dem Nostr-Schlüssel (Buzz)',
     medien: [{ hell: 'nostr-light.webp', dunkel: 'nostr-dark.webp', alt: 'Seite „Nostr-Schlüssel verbinden“ mit dem Schlüssel, der Auswahl „mir“ oder „meinem Agenten namens …“ und dem Knopf „Verbinden“.' }],
     punkte: [

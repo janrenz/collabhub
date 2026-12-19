@@ -826,7 +826,9 @@ function upgrade (req, socket, head) {
   const token = m ? new URL(req.url, URL_).searchParams.get('t') : null
   const origin = req.headers.origin
   // Mit Einbett-Schlüssel (MCP App) von jedem Ursprung, mit Cookie nur vom eigenen
-  const who = token ? (meta && auth.embedPerson(token, meta.id)) : (origin && origin !== new URL(URL_).origin ? null : auth.sessionPerson(cookies.wk_session))
+  // Buzz-Brücke (lokaler Prozess, kein Browser): Bearer nt_ im Kopf, ohne Origin
+  const bearer = !token && !origin ? auth.bearerPerson({ get: h => req.headers[h.toLowerCase()] }) : null
+  const who = bearer || (token ? (meta && auth.embedPerson(token, meta.id)) : (origin && origin !== new URL(URL_).origin ? null : auth.sessionPerson(cookies.wk_session)))
   if (!who || !meta || !docs.canAccess(who, meta)) return reject(socket)
   if (m[1] === 'huddle') return hwss.handleUpgrade(req, socket, head, ws => handleHuddle(ws, meta.id, who))
   wss.handleUpgrade(req, socket, head, ws => docs.handleConnection(ws, meta.id, who))
