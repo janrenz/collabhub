@@ -343,7 +343,7 @@ export const publicView = ({ title, kind, data, expires }) => layout(title, `${p
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body' })
 
 // ---------- Hilfe: Einbinden in Claude, Nod, Kommandozeile ----------
-const TOOLS = [
+export const TOOLS = [
   ['whoami', 'als wer der Agent arbeitet und für wen', 'liest'],
   ['list', 'Werkzeuge auflisten, optional nach Art', 'liest'],
   ['search', 'Volltextsuche über alles, worauf du Zugriff hast', 'liest'],
@@ -453,7 +453,7 @@ export function help ({ me }) {
   <div class="hero">${heroArt()}<span class="badge">Einbinden</span><h1>KI-CollabHub mit deinem Agenten</h1>
     <p class="muted">Ein MCP-Server für alle Agenten: Claude, Nod, eigene Skripte. Jeder Agent arbeitet im Namen einer Person, mit genau ihren Rechten, und ist in den Dokumenten mit Namen sichtbar.</p>
     <div class="row" style="justify-content:center"><code class="pill-code">${esc(mcp)}</code></div>
-    ${me ? '<p><a class="btn primary" href="/los">Einstieg mit Assistent: verbinden, testen, Arten kennenlernen</a></p>' : ''}
+    <p class="row" style="justify-content:center"><a class="btn${me ? '' : ' primary'}" href="/einrichten">Vom eigenen Agenten einrichten lassen</a>${me ? ' <a class="btn primary" href="/los">Einstieg mit Assistent: verbinden, testen, Arten kennenlernen</a>' : ''}</p>
   </div>
 
   <nav class="chips toc"><a class="chip" href="#claude">Claude (App &amp; Web)</a><a class="chip" href="#chatgpt">ChatGPT</a><a class="chip" href="#code">Claude Code</a><a class="chip" href="#codex">Codex</a><a class="chip" href="#cursor">Cursor &amp; VS Code</a><a class="chip" href="#nod">Nod</a><a class="chip" href="#buzz">Buzz</a><a class="chip" href="#cli">Kommandozeile</a><a class="chip" href="#andere">Andere Programme</a><a class="chip" href="#werkzeuge">Werkzeuge</a><a class="chip" href="#sicherheit">Sicherheit</a><a class="chip" href="#feedback">Feedback</a></nav>

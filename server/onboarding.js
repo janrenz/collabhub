@@ -51,6 +51,7 @@ export function page ({ me, agent: aid = '', schritt = 1 }) {
   if (n === 1) {
     body = `<h1 id="los-h">Welchen Agenten nutzt du?</h1>
     <p class="muted">Dann zeigen wir dir genau die Anleitung, die du brauchst. Du kannst später jederzeit weitere verbinden.</p>
+    <p class="small">Noch einfacher: <a href="/einrichten">Lass deinen Agenten alles selbst einrichten</a>, mit einem Satz zum Kopieren.</p>
     <ul class="los-agents">${AGENTS.map(([id, name, sub]) => `<li><a class="los-agent" href="${q(id, 2)}"><b>${esc(name)}</b><span class="muted small">${esc(sub)}</span></a></li>`).join('')}</ul>`
   } else if (n === 2) {
     const g = guides()

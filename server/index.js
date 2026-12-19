@@ -17,6 +17,7 @@ import { db, save, person, humans, createPerson, personByEmail, flush, domainOf,
 import * as auth from './auth.js'
 import * as docs from './docs.js'
 import { buildServer } from './mcp.js'
+import * as agentguide from './agentguide.js'
 import * as kv from './kv.js'
 import * as pages from './pages.js'
 import * as audit from './audit.js'
@@ -431,6 +432,10 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
 // Hilfe und Kommandozeile (öffentlich)
 app.get('/neu', (req, res) => res.send(pages.changelog({ me: auth.currentPerson(req), seite: req.query.seite })))
 app.get('/hilfe', (req, res) => res.send(pages.help({ me: auth.currentPerson(req) })))
+// Einrichten mit dem eigenen Agenten: Seite mit dem Satz zum Kopieren, Anleitung als Markdown, llms.txt
+app.get('/einrichten', (req, res) => res.send(agentguide.page({ me: auth.currentPerson(req) })))
+app.get('/einrichten.md', (req, res) => res.type('text/markdown; charset=utf-8').set('Cache-Control', 'public, max-age=300').send(agentguide.markdown()))
+app.get('/llms.txt', (req, res) => res.type('text/plain; charset=utf-8').set('Cache-Control', 'public, max-age=300').send(agentguide.llms()))
 const CLI = fs.readFileSync(new URL('../dist/cli.mjs', import.meta.url), 'utf8').replace('__PUBLIC_URL__', URL_)
 app.get('/cli.mjs', (req, res) => res.type('text/javascript; charset=utf-8').set('Cache-Control', 'no-cache').send(CLI))
 

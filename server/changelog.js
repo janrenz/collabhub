@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.10.0', datum: '2026-12-19', titel: 'Neu: Vom eigenen Agenten einrichten lassen',
+    medien: [{ hell: 'einrichten-light.webp', dunkel: 'einrichten-dark.webp', alt: 'Seite „Dein Agent richtet alles ein“ mit dem Satz „Richte KI-CollabHub für mich ein. Die Anleitung steht hier: …/einrichten.md“ und einem Knopf „Kopieren“.' }],
+    punkte: [
+      ['neu', 'Ein Satz genügt: Auf der Seite „Einrichten“ (verlinkt in Einbinden & Hilfe und im Einstieg) steht ein Satz zum Kopieren. Dein Agent liest damit eine öffentliche Anleitung, trägt die Verbindung selbst ein, macht einen Probelauf und schickt dir den Link. Du meldest dich nur noch an und erlaubst den Zugriff.'],
+      ['neu', 'Die Anleitung für Agenten liegt unter /einrichten.md, mit der Adresse dieser Instanz und Schritten für Claude Code, Codex, Cursor, VS Code, Claude, ChatGPT, Buzz und die Kommandozeile. Dazu gibt es /llms.txt als Wegweiser für Agenten.']
+    ]
+  },
+  {
     version: '0.9.0', datum: '2026-12-18', titel: 'Neu: Versionsnummern',
     punkte: [
       ['neu', 'KI-CollabHub hat jetzt Versionsnummern nach Semantic Versioning, oben in der Kopfzeile und hier bei jedem Eintrag. Die erste Nummer steigt bei Änderungen, die bestehende Agenten-Anbindungen oder Daten brechen, die zweite bei neuen Funktionen, die dritte bei Fehlerbehebungen.'],
