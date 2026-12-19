@@ -181,11 +181,9 @@ export function fromFile (data) {
   const d = typeof data === 'string' ? JSON.parse(data) : data
   if (!d || !Array.isArray(d.elements)) throw new Error('Keine Excalidraw-Datei (elements fehlt).')
   const els = d.elements.filter(e => e && safeId(e.id) && typeof e.type === 'string' && !e.isDeleted).slice(0, MAX_ELEMENTS)
-  const byId = {}
   const missing = els.filter(e => !e.index)
   if (missing.length) { const keys = generateNKeysBetween(null, null, els.length); els.forEach((e, i) => { e.index = keys[i] }) }
-  for (const e of els) byId[e.id] = e
-  return byId
+  return Object.fromEntries(new Map(els.map(e => [e.id, e])))
 }
 
 // Version wiederherstellen: Browser übernehmen nur höhere Versionen, deshalb jede Änderung hochzählen.
