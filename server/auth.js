@@ -1,6 +1,7 @@
 // Anmeldung: Menschen per Login-Link oder Microsoft 365, Agenten per OAuth (MCP-Spezifikation) oder Agenten-Schlüssel.
 import crypto from 'node:crypto'
 import { db, save, hash, secret, newId, now, person, personByEmail, createPerson } from './store.js'
+import { schnorr } from '@noble/curves/secp256k1.js'
 import { InvalidGrantError, InvalidTokenError, InvalidRequestError } from '@modelcontextprotocol/sdk/server/auth/errors.js'
 
 const DAY = 24 * 3600 * 1000
@@ -264,4 +265,115 @@ export const pendingInfo = reqId => {
   const p = db().pending[reqId]
   if (!p || p.expires < now()) return null
   return { client: db().clients[p.clientId] }
+}
+
+// ---------- Nostr-Anmeldung (Buzz-Plugins) ----------
+// Ablauf: GET /api/nostr/challenge -> das Plugin veröffentlicht über Buzz ein signiertes
+// Ereignis kind 30078 (d=collabhub-login, content={challenge, origin}) und schickt es an
+// POST /api/nostr/login. Ein unbekannter Schlüssel muss einmal im Browser von einer
+// angemeldeten Person verbunden werden (für sich selbst oder für einen eigenen Agenten).
+export const NOSTR_KIND = 30078
+export const NOSTR_D = 'collabhub-login'
+const CHALLENGE_TTL = 5 * 60 * 1000
+const LINK_TTL = 10 * 60 * 1000
+const NOSTR_TOKEN_TTL = 30 * DAY
+const HEX64 = /^[0-9a-f]{64}$/
+const store = name => (db()[name] ||= {})
+
+// Das Ereignis liegt danach öffentlich auf dem Relay. Damit es niemand abfängt und selbst
+// einlöst, gehört zur Herausforderung ein Geheimnis, das nur der Anfragende kennt und
+// beim Login mitschickt (es steht nie im Ereignis).
+export function nostrChallenge () {
+  const c = secret('nc_')
+  const k = secret('nk_')
+  const all = store('nostrChallenges')
+  for (const [h, v] of Object.entries(all)) if (v.expires < now()) delete all[h]
+  all[hash(c)] = { expires: now() + CHALLENGE_TTL, key: hash(k) }
+  save()
+  return { challenge: c, secret: k }
+}
+
+const hexToBytes = h => Uint8Array.from(Buffer.from(h, 'hex'))
+export function nostrEventId (ev) {
+  const ser = JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content])
+  return crypto.createHash('sha256').update(ser).digest('hex')
+}
+// Prüft Form, Signatur, Frische und Herausforderung (einmalig). Gibt den Pubkey zurück oder wirft.
+export function verifyNostrLogin (ev, key) {
+  if (!ev || typeof ev !== 'object') throw new Error('Kein Ereignis')
+  const { id, pubkey, sig, kind, created_at: at, tags, content } = ev
+  if (!HEX64.test(id || '') || !HEX64.test(pubkey || '') || !/^[0-9a-f]{128}$/.test(sig || '')) throw new Error('Ereignis unvollständig')
+  if (kind !== NOSTR_KIND || !Array.isArray(tags) || typeof content !== 'string') throw new Error('Falsche Ereignisart')
+  if (!tags.some(t => Array.isArray(t) && t[0] === 'd' && t[1] === NOSTR_D)) throw new Error('Falsches Ereignis')
+  if (!Number.isInteger(at) || Math.abs(Date.now() / 1000 - at) > CHALLENGE_TTL / 1000) throw new Error('Ereignis zu alt')
+  if (nostrEventId(ev) !== id) throw new Error('Ereignis-ID passt nicht')
+  if (!schnorr.verify(hexToBytes(sig), hexToBytes(id), hexToBytes(pubkey))) throw new Error('Signatur ungültig')
+  let body
+  try { body = JSON.parse(content) } catch { throw new Error('Inhalt unlesbar') }
+  if (body.origin !== new URL(PUBLIC_URL).origin) throw new Error('Falsche Adresse')
+  const all = store('nostrChallenges')
+  const h = hash(String(body.challenge || ''))
+  if (!all[h] || all[h].expires < now()) throw new Error('Herausforderung unbekannt oder abgelaufen')
+  const okKey = all[h].key === hash(String(key || ''))
+  delete all[h]
+  save()
+  if (!okKey) throw new Error('Geheimnis passt nicht zur Herausforderung')
+  save()
+  return pubkey
+}
+
+export const nostrLinkOf = pubkey => store('nostrKeys')[pubkey] || null
+export function nostrLogin (pubkey) {
+  const link = nostrLinkOf(pubkey)
+  const p = link && person(link.personId)
+  if (!p || p.blocked || (p.kind === 'agent' && (!person(p.principal) || person(p.principal).blocked))) {
+    const r = secret('nl_')
+    store('nostrPending')[hash(r)] = { pubkey, expires: now() + LINK_TTL }
+    save()
+    return { needsLink: true, link: `${PUBLIC_URL}/nostr/verbinden?r=${r}` }
+  }
+  const t = secret(p.kind === 'agent' ? 'wk_' : 'nt_')
+  // Agenten bekommen einen MCP-tauglichen Schlüssel, Menschen eine Sitzung für /api.
+  db().tokens[hash(t)] = p.kind === 'agent'
+    ? { type: 'key', agentId: p.id, clientId: 'nostr', label: `Nostr ${pubkey.slice(0, 8)}`, created: now(), expires: now() + NOSTR_TOKEN_TTL }
+    : { type: 'nostr', personId: p.id, pubkey, created: now(), expires: now() + NOSTR_TOKEN_TTL }
+  link.lastUsed = now()
+  save()
+  return { token: t, expiresIn: NOSTR_TOKEN_TTL / 1000, person: { name: p.name, kind: p.kind } }
+}
+export function nostrPending (r) {
+  const x = store('nostrPending')[hash(r || '')]
+  return x && x.expires >= now() ? x : null
+}
+// Verbindet den Schlüssel aus einer offenen Anfrage mit der Person selbst oder einem ihrer Agenten.
+export function confirmNostrLink (r, me, agentName = '') {
+  const pend = nostrPending(r)
+  if (!pend) return null
+  delete store('nostrPending')[hash(r)]
+  const target = agentName ? agentFor(me, agentName.trim().slice(0, 60)) : me
+  store('nostrKeys')[pend.pubkey] = { personId: target.id, by: me.id, created: now() }
+  save()
+  return { pubkey: pend.pubkey, target }
+}
+export function nostrKeysFor (me) {
+  return Object.entries(store('nostrKeys'))
+    .map(([pubkey, l]) => ({ pubkey, ...l, target: person(l.personId) }))
+    .filter(k => k.target && (k.target.id === me.id || k.target.principal === me.id))
+}
+export function unlinkNostrKey (me, pubkey) {
+  const k = nostrKeysFor(me).find(x => x.pubkey === pubkey)
+  if (!k) return false
+  delete store('nostrKeys')[pubkey]
+  for (const [h, t] of Object.entries(db().tokens)) if (t.pubkey === pubkey || (t.clientId === 'nostr' && t.agentId === k.target.id)) delete db().tokens[h]
+  save()
+  return true
+}
+// Bearer-Sitzung für Menschen (nur Header, nie Cookie; daher kein CSRF-Risiko)
+export function bearerPerson (req) {
+  const tok = req.get?.('authorization')?.match(/^Bearer (nt_\S+)$/)?.[1]
+  if (!tok) return null
+  const t = db().tokens[hash(tok)]
+  if (!t || t.type !== 'nostr' || t.expires < now()) return null
+  const p = person(t.personId)
+  return p && !p.blocked ? p : null
 }

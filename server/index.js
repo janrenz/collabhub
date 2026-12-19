@@ -109,8 +109,10 @@ app.use(mcpAuthRouter({
 const form = express.urlencoded({ extended: false })
 const json = express.json({ limit: '2mb' })
 const needLogin = (req, res, next) => {
-  req.person = auth.currentPerson(req)
+  req.person = auth.currentPerson(req) || auth.bearerPerson(req)
   if (req.person && req.person.kind === 'human') return next()
+  // Buzz-Plugins schicken einen Bearer-Schlüssel: ungültig -> 401 statt Umleitung
+  if (/^Bearer /.test(req.get('authorization') || '')) return res.status(401).json({ error: 'Schlüssel ungültig oder abgelaufen' })
   res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`)
 }
 // SETUP_TOKEN in konstanter Zeit vergleichen
@@ -164,6 +166,33 @@ app.get('/login/microsoft/callback', async (req, res) => {
     res.redirect(`/login?error=${encodeURIComponent(e.message)}`)
   }
 })
+// ---------- Nostr-Anmeldung für Buzz-Plugins (siehe auth.js) ----------
+app.get('/api/nostr/challenge', (req, res) => res.set('Cache-Control', 'no-store').json({ ...auth.nostrChallenge(), kind: auth.NOSTR_KIND, d: auth.NOSTR_D, origin: new URL(URL_).origin }))
+app.post('/api/nostr/login', json, (req, res) => {
+  let pubkey
+  try { pubkey = auth.verifyNostrLogin(req.body?.event, req.body?.secret) } catch (e) { return res.status(401).json({ error: e.message }) }
+  const r = auth.nostrLogin(pubkey)
+  if (r.needsLink) return res.status(403).json({ error: 'Dieser Nostr-Schlüssel ist noch mit keinem Konto verbunden.', link: r.link })
+  audit.log({ id: auth.nostrLinkOf(pubkey).personId, kind: r.person.kind }, { tool: 'nostr_login', via: 'buzz' })
+  res.set('Cache-Control', 'no-store').json(r)
+})
+app.get('/nostr/verbinden', needLogin, (req, res) => {
+  const pend = auth.nostrPending(String(req.query.r || ''))
+  if (!pend) return res.status(404).send(pages.message('Link abgelaufen', 'Dieser Verbindungslink ist abgelaufen oder schon benutzt. Starte die Anmeldung in Buzz noch einmal.'))
+  res.set('Cache-Control', 'no-store').send(pages.nostrConnect({ me: req.person, r: String(req.query.r), pubkey: pend.pubkey, linked: auth.nostrLinkOf(pend.pubkey) }))
+})
+app.post('/nostr/verbinden', needLogin, form, sameOrigin, (req, res) => {
+  const agent = req.body.als === 'agent' ? String(req.body.agent || '').trim() : ''
+  if (req.body.als === 'agent' && !agent) return res.status(400).send(pages.message('Name fehlt', 'Bitte gib den Namen des Agenten an.'))
+  const r = auth.confirmNostrLink(String(req.body.r || ''), req.person, agent)
+  if (!r) return res.status(404).send(pages.message('Link abgelaufen', 'Dieser Verbindungslink ist abgelaufen oder schon benutzt. Starte die Anmeldung in Buzz noch einmal.'))
+  audit.log(req.person, { tool: 'nostr_verbinden', via: 'web', note: `${r.pubkey.slice(0, 8)}… -> ${r.target.name}` })
+  res.send(pages.message('Verbunden', `Der Nostr-Schlüssel ${r.pubkey.slice(0, 8)}… gehört jetzt zu ${r.target.kind === 'agent' ? 'deinem Agenten ' + r.target.name : 'deinem Konto'}. Du kannst zurück zu Buzz wechseln und die Anmeldung dort wiederholen.`))
+})
+app.post('/nostr/trennen', needLogin, form, sameOrigin, (req, res) => {
+  if (auth.unlinkNostrKey(req.person, String(req.body.pubkey || ''))) audit.log(req.person, { tool: 'nostr_trennen', via: 'web' })
+  res.redirect(303, '/agenten')
+})
 app.post('/logout', sameOrigin, (req, res) => { auth.endSession(req, res); res.redirect('/login') })
 
 // Ersteinrichtung: erste Person wird Admin (nur mit SETUP_TOKEN, nur solange niemand existiert)
@@ -213,7 +242,7 @@ function renderHome (req, res, extra = {}) {
   }))
 }
 // Unterseiten der Hauptnavigation (#8)
-const renderAgents = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.agentsPage({ me: req.person, grants: auth.listGrants(req.person.id), ...extra }))
+const renderAgents = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.agentsPage({ me: req.person, grants: auth.listGrants(req.person.id), nostrKeys: auth.nostrKeysFor(req.person), ...extra }))
 const renderPeople = (req, res, extra = {}) => {
   const me = req.person
   const owned = {}

@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.11.0', datum: '2026-12-19', titel: 'Neu: Anmelden mit dem Nostr-Schlüssel (Buzz)',
+    medien: [{ hell: 'nostr-light.webp', dunkel: 'nostr-dark.webp', alt: 'Seite „Nostr-Schlüssel verbinden“ mit dem Schlüssel, der Auswahl „mir“ oder „meinem Agenten namens …“ und dem Knopf „Verbinden“.' }],
+    punkte: [
+      ['neu', 'Buzz-Plugins können sich jetzt mit dem Nostr-Schlüssel ihrer Person oder ihres Agenten anmelden. Einen neuen Schlüssel verbindest du einmal: Buzz zeigt einen Link, du bestätigst im Browser, ob er dir oder einem deiner Agenten gehört.'],
+      ['neu', 'Unter Agenten und Geräte siehst du alle verbundenen Nostr-Schlüssel und kannst jeden mit einem Klick trennen.']
+    ]
+  },
+  {
     version: '0.10.0', datum: '2026-12-19', titel: 'Neu: Vom eigenen Agenten einrichten lassen',
     medien: [{ hell: 'einrichten-light.webp', dunkel: 'einrichten-dark.webp', alt: 'Seite „Dein Agent richtet alles ein“ mit dem Satz „Richte KI-CollabHub für mich ein. Die Anleitung steht hier: …/einrichten.md“ und einem Knopf „Kopieren“.' }],
     punkte: [

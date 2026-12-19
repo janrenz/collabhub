@@ -798,3 +798,8 @@ table.trash td:first-child { width: 36px; }
 table.trash .row-actions { justify-content: flex-end; }
 .trash-link { text-align: right; margin-top: 8px; }
 .trash-note { margin: 12px 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--soft); border-radius: 8px; }
+
+/* Nostr-Schlüssel verbinden */
+.nostr-als { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px 14px; display: grid; gap: 10px; margin: 0 0 14px; }
+.nostr-als > label:not(.nostr-agent) { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 15px; color: inherit; cursor: pointer; }
+.nostr-als .nostr-agent { margin-left: 26px; }

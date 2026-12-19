@@ -194,7 +194,7 @@ document.getElementById('chips').onclick=e=>{const b=e.target.closest('.chip');i
 }
 
 // Unterseiten der Hauptnavigation (#8)
-export function agentsPage ({ me, grants, newKey, kontoError, selfLink }) {
+export function agentsPage ({ me, grants, newKey, kontoError, selfLink, nostrKeys = [] }) {
   const mcpUrl = `${PUBLIC_URL}/mcp`
   return layout('Agenten', `${top(me, '', '/agenten')}
 <main>
@@ -232,6 +232,14 @@ export function agentsPage ({ me, grants, newKey, kontoError, selfLink }) {
       <h3>Zugriffe in deinem Namen</h3>
       ${grants.length ? `<table><tbody>${grants.map(g => `<tr><td>${esc(g.agent)}</td><td class="muted small">${g.type === 'key' ? 'Schlüssel' : 'Anmeldung (OAuth)'}</td><td class="muted small">${g.created ? when(g.created) : ''}</td>
         <td><form method="post" action="/keys/revoke"><input type="hidden" name="id" value="${esc(g.id)}"><button class="btn ghost small">Entziehen</button></form></td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Noch keine.</p>'}
+    </div>
+  </section>
+  <section id="nostr">
+    <h2>Nostr-Schlüssel (Buzz)</h2>
+    <div class="card">
+      <p class="muted small">Buzz-Plugins melden sich mit einem Nostr-Schlüssel an. Einen neuen Schlüssel verbindest du einmal über den Link, den Buzz dir zeigt.</p>
+      ${nostrKeys.length ? `<table><tbody>${nostrKeys.map(k => `<tr><td><code>${esc(k.pubkey.slice(0, 12))}…</code></td><td>${k.target.kind === 'agent' ? 'Agent ' + esc(k.target.name) : 'du selbst'}</td><td class="muted small">${k.lastUsed ? 'zuletzt ' + when(k.lastUsed) : when(k.created)}</td>
+        <td><form method="post" action="/nostr/trennen"><input type="hidden" name="pubkey" value="${esc(k.pubkey)}"><button class="btn ghost small">Trennen</button></form></td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Noch keiner verbunden.</p>'}
     </div>
   </section>
   <section id="konto">
@@ -535,3 +543,22 @@ export function security ({ me }) {
   ${LEGAL.length ? `<p class="small">${LEGAL.map(([t, u]) => `<a href="${esc(u)}" rel="noopener">${t}</a>`).join(' · ')}</p>` : ''}
 </main>`)
 }
+
+// Nostr-Schlüssel mit dem Konto oder einem eigenen Agenten verbinden (Buzz-Plugins)
+export const nostrConnect = ({ me, r, pubkey, linked }) => layout('Nostr-Schlüssel verbinden', `${top(me)}
+<main class="narrow"><div class="card">
+  <h1>Nostr-Schlüssel verbinden</h1>
+  <p>Ein Buzz-Plugin möchte sich mit diesem Schlüssel bei KI-CollabHub anmelden:</p>
+  <pre><code>${esc(pubkey)}</code></pre>
+  ${linked ? '<p class="notice small">Dieser Schlüssel ist schon mit einem Konto verbunden. Bestätigst du, gehört er danach zu dir.</p>' : ''}
+  <p class="small">Bestätige nur, wenn du die Anmeldung gerade selbst in Buzz gestartet hast. Danach kann, wer diesen Schlüssel hat, in deinem Namen bzw. als dein Agent in CollabHub arbeiten. Trennen kannst du ihn jederzeit unter <a href="/agenten#nostr">Agenten und Geräte</a>.</p>
+  <form method="post" action="/nostr/verbinden">
+    <input type="hidden" name="r" value="${esc(r)}">
+    <fieldset class="nostr-als"><legend class="small">Der Schlüssel gehört</legend>
+      <label><input type="radio" name="als" value="ich" checked> mir (${esc(me.name)})</label>
+      <label><input type="radio" name="als" value="agent" id="als-agent"> meinem Agenten</label>
+      <label class="nostr-agent" for="nostr-agent-name">Name des Agenten<input id="nostr-agent-name" name="agent" maxlength="60" placeholder="z. B. Infra"></label>
+    </fieldset>
+    <p><button class="btn primary">Verbinden</button> <a class="btn ghost" href="/">Abbrechen</a></p>
+  </form>
+</div></main>`)
