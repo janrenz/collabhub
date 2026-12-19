@@ -20,6 +20,8 @@ export function mount (ctx) {
   const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } }
   const key = k => `hub-db-${k}-${cfg.docId}`
 
+  // Auch im Schatten-DOM (Buzz-Plugin): Fokus und Klickziel aus der eigenen Wurzel lesen
+  const active = () => work.getRootNode().activeElement ?? document.activeElement
   work.classList.add('db-work')
   work.innerHTML = `<div class="db-main"><div class="db-table-wrap" id="dbtable"></div><div class="db-board" id="dbboard"></div></div>
     <aside class="db-detail" id="dbdetail" hidden aria-label="Eintrag"></aside><div class="dropdown-menu db-pop" id="dbpop" hidden role="dialog"></div>`
@@ -194,7 +196,7 @@ export function mount (ctx) {
       setFields(fs); pop.hidden = true
     }
   })
-  document.addEventListener('mousedown', e => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('.db-fh,[data-act=addfield],#addfield')) pop.hidden = true })
+  document.addEventListener('mousedown', e => { const t = e.composedPath?.()[0] ?? e.target; if (!pop.hidden && !pop.contains(t) && !t.closest?.('.db-fh,[data-act=addfield],#addfield')) pop.hidden = true })
 
   // ---------- Board ----------
   const selectFields = () => fields().filter(f => f.type === 'select')
@@ -249,10 +251,11 @@ export function mount (ctx) {
     const m = openId && records.get(openId)
     if (!m) { detailEl.hidden = true; work.classList.remove('has-detail'); openId = null; return }
     const r = m.toJSON(); const fs = fields(); const nm = names()
-    const active = document.activeElement && detailEl.contains(document.activeElement) ? document.activeElement.dataset.fid : null
-    if (active && active !== '_page') return // nicht beim Tippen neu zeichnen
-    const pageFocused = active === '_page'
-    const sel = pageFocused ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null
+    const ae = active()
+    const focused = ae && detailEl.contains(ae) ? ae.dataset.fid : null
+    if (focused && focused !== '_page') return // nicht beim Tippen neu zeichnen
+    const pageFocused = focused === '_page'
+    const sel = pageFocused ? [ae.selectionStart, ae.selectionEnd] : null
     detailEl.hidden = false; work.classList.add('has-detail')
     detailEl.innerHTML = `<div class="row"><b class="db-dtitle">${esc(recordTitle(fs, r))}</b><span class="spacer"></span><button type="button" class="btn ghost small" data-d="close" title="Schließen (Esc)">✕</button></div>
       <div class="db-fields">${fs.map(f => `<label class="small"><span>${TYPE_ICON[f.type]} ${esc(f.name)}</span><span class="db-fv" data-fid="${esc(f.id)}">${editorHtml(f, r[f.id], nm).replace('class="db-in"', `class="db-in" data-fid="${esc(f.id)}"`)}</span></label>`).join('')}</div>
