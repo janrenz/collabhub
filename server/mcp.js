@@ -193,7 +193,9 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       uri: UI,
       mimeType: UI_MIME,
       text: view(),
-      _meta: { ui: { prefersBorder: true, csp: { connectDomains: [PUBLIC_URL, PUBLIC_URL.replace(/^http/, 'ws')], resourceDomains: ['https:'] } } }
+      // Freigaben als einzelne Ursprünge (MCP Apps): Schriften und Medien kommen von hier. Ein bloßes „https:“
+      // lehnen strenge Clients (AIS.ChatCraft) ab und es würde Skripte von überall erlauben.
+      _meta: { ui: { prefersBorder: true, csp: { connectDomains: [PUBLIC_URL, PUBLIC_URL.replace(/^http/, 'ws')], resourceDomains: [PUBLIC_URL] } } }
     }]
   }))
 
