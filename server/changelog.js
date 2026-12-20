@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.15.0', datum: '2026-12-20', titel: 'Der Chat weiß, welches Dokument offen ist',
+    punkte: [
+      ['besser', 'Ist ein Dokument als Live-Ansicht neben einem KI-Chat offen (etwa in AIS.ChatCraft oder Claude), sagt die Ansicht dem Chat nach dem Standard für MCP Apps, welches Dokument das ist. Eine Bitte wie „Schreib drei Witze ins Dokument“ landet so im offenen Dokument, statt dass ein neues angelegt wird.']
+    ]
+  },
+  {
     version: '0.14.3', datum: '2026-12-20', titel: 'Ansichten in AIS.ChatCraft',
     punkte: [
       ['behoben', 'AIS.ChatCraft lehnte die Live-Ansicht eines Dokuments mit „unzulässige Netzfreigabe“ ab. Die Ansicht nennt jetzt nur noch die Adresse von KI-CollabHub als Quelle für Schriften und Bilder statt jeder beliebigen https-Adresse. Bilder von fremden Seiten erscheinen in der Ansicht im Chat deshalb nicht mehr; im Browser bleibt alles wie gehabt.']
