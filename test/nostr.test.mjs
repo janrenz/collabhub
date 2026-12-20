@@ -85,6 +85,9 @@ test('Artefakt-Ereignis (45010, type=collabhub-login) wird angenommen, fremde Ar
     return fetch(srv.base + '/api/nostr/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event: ev, secret: ch.secret }) })
   }
   assert.equal((await go({ kind: 45010, tags: [['d', crypto.randomUUID()], ['type', 'collabhub-login']] })).status, 403, 'gültig, aber noch nicht verbunden')
+  const nipar = [['ar', '1'], ['d', crypto.randomUUID()], ['h', crypto.randomUUID()], ['type', 'collabhub.login'], ['title', 'Anmeldung'], ['op', 'create']]
+  assert.equal((await go({ kind: 45010, tags: nipar })).status, 403, 'NIP-AR-Umschlag mit type collabhub.login')
+  assert.equal((await go({ kind: 45010, tags: [['d', crypto.randomUUID()], ['type', 'collabhub.other']] })).status, 401, 'anderer Typ')
   assert.equal((await go({ kind: 1, tags: [['d', 'collabhub-login']] })).status, 401)
   assert.equal((await go({ kind: 45010, tags: [['type', 'anderes']] })).status, 401)
 })

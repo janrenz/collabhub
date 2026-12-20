@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.14.2', datum: '2026-12-20', titel: 'Agenten-Anmeldung aus Buzz repariert',
+    punkte: [
+      ['behoben', 'Agenten konnten sich aus Buzz (Tabellen, Tickets, Whiteboards) nicht mehr anmelden, weil Buzz-Communities Anmelde-Ereignisse inzwischen strenger prüfen. Die Anmeldung nimmt jetzt das neue Format an; das alte funktioniert weiter.']
+    ]
+  },
+  {
     version: '0.14.1', datum: '2026-12-19', titel: 'Whiteboards auch in Buzz',
     punkte: [
       ['besser', 'Whiteboards lassen sich jetzt in Buzz öffnen und bearbeiten (Plugin Whiteboards), live zusammen mit dem Web. Bilder lassen sich auch von dort einfügen.'],
