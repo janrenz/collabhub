@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.14.3', datum: '2026-12-20', titel: 'Ansichten in AIS.ChatCraft',
+    punkte: [
+      ['behoben', 'AIS.ChatCraft lehnte die Live-Ansicht eines Dokuments mit „unzulässige Netzfreigabe“ ab. Die Ansicht nennt jetzt nur noch die Adresse von KI-CollabHub als Quelle für Schriften und Bilder statt jeder beliebigen https-Adresse. Bilder von fremden Seiten erscheinen in der Ansicht im Chat deshalb nicht mehr; im Browser bleibt alles wie gehabt.']
+    ]
+  },
+  {
     version: '0.14.2', datum: '2026-12-20', titel: 'Agenten-Anmeldung aus Buzz repariert',
     punkte: [
       ['behoben', 'Agenten konnten sich aus Buzz (Tabellen, Tickets, Whiteboards) nicht mehr anmelden, weil Buzz-Communities Anmelde-Ereignisse inzwischen strenger prüfen. Die Anmeldung nimmt jetzt das neue Format an; das alte funktioniert weiter.']
