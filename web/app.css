@@ -161,7 +161,7 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .filters { display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; }
 .filters label.sortsel { margin-left: auto; flex-direction: row; gap: 8px; align-items: center; }
 .sortsel select { padding: 4px 8px; width: auto; }
-.chip .n { opacity: .6; margin-left: 2px; }
+.chip .n { opacity: .75; margin-left: 2px; }
 .pager { margin-top: 18px; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .pager:empty { display: none; }
 .pg { font: 500 13px var(--mono); min-width: 34px; height: 34px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--gray); color: var(--text); text-decoration: none; }

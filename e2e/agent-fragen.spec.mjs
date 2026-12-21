@@ -22,7 +22,7 @@ test('Für Agent kopieren: ein Klick, aus Kommentar und nach Erwähnung', async 
   await p.getByRole('button', { name: 'Kommentieren' }).click()
   await expect(p.locator('#cnote')).toBeHidden()
   await p.getByRole('button', { name: '✦ An Agent' }).first().click()
-  await expect(p.getByRole('button', { name: 'Kopiert ✓' })).toBeVisible()
+  await expect(p.getByRole('button', { name: 'Kopiert ✓', exact: true })).toBeVisible()
   expect(await clip(p)).toMatch(/^@Crafti bitte Rechtschreibung prüfen\n[\s\S]*Werkzeug comment/)
 
   // Mit Buzz-Kanal (cfg.buzz): Kommentar mit Erwähnung wird gleich mit Link kopiert
