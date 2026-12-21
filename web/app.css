@@ -737,6 +737,16 @@ table.people tr.blocked td:first-child { opacity: .6; }
 .lu-insbtn:hover { color: var(--on-main); background: var(--main); border-color: var(--main); }
 .lu-insbtn:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
 .lu-end { display: flex; gap: 8px; justify-content: center; margin: 28px 0 0; }
+/* Ziehen und Ablegen */
+.lu-grip { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; font-size: 15px; line-height: 1; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 2px 5px; }
+.lu-grip:hover { color: var(--text); border-color: var(--border-strong); }
+.lu-dragging, .lu-dragging * { cursor: grabbing !important; user-select: none; }
+.lu-dragged { opacity: .45; }
+.lu-drop-before, .lu-drop-after { position: relative; }
+.lu-drop-before::before, .lu-drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--main); z-index: 6; pointer-events: none; }
+.lu-drop-before::before { top: -3px; } .lu-drop-after::after { bottom: -3px; }
+.lu-outline .lu-drop-before::before, .lu-outline .lu-drop-after::after { display: none; }
+.lu-outline .lu-drop-before { box-shadow: inset 0 3px 0 var(--main); } .lu-outline .lu-drop-after { box-shadow: inset 0 -3px 0 var(--main); }
 /* Inspektor */
 .lu-split { flex: none; width: 7px; margin-right: -4px; cursor: col-resize; position: relative; z-index: 5; touch-action: none; }
 .lu-split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--border); transition: background .12s, width .12s; }

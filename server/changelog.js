@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.17.0', datum: '2026-12-21', titel: 'Lerneinheiten: Blöcke per Ziehen verschieben',
+    punkte: [
+      ['neu', 'Blöcke lassen sich im Lerneinheiten-Editor per Ziehen und Ablegen verschieben: am Griff ⠿ oben links am Block packen und an die neue Stelle ziehen, eine grüne Linie zeigt, wo er landet. In der Gliederung links lassen sich Blöcke und ganze Abschnitte (mit ihren Blöcken) genauso verschieben. Rückgängig macht jedes Ablegen einzeln rückgängig.']
+    ]
+  },
+  {
     version: '0.16.1', datum: '2026-12-21', titel: 'Lerneinheiten: rechte Spalte verstellbar',
     punkte: [
       ['besser', 'Die rechte Spalte im Lerneinheiten-Editor lässt sich breiter oder schmaler ziehen (am Rand zur Einheit, auch mit den Pfeiltasten). Die Breite bleibt gemerkt, ein Doppelklick setzt sie zurück.']

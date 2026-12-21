@@ -10,6 +10,8 @@ test('Lerneinheit: in der Einheit bearbeiten, zu zweit, ausprobieren, Lehrkraftf
   const a = await person(); const b = await person()
   const url = await createDoc(a, 'einheit', 'Brüche vergleichen')
   await a.click('.seg [data-view=learn]')
+  await expect(a.locator('#status')).toHaveAttribute('data-s', 'connected')
+  await expect(a.locator('#luout a')).toHaveCount(8) // Gerüst ist geladen
   // Ohne Auswahl: Überblick mit Prüfliste
   await expect(insp(a)).toContainText('Prüfliste')
   await insp(a).getByRole('button', { name: 'Fach fehlt' }).click()
@@ -96,6 +98,36 @@ test('Lerneinheit: rechte Spalte in der Breite verstellbar und gemerkt', async (
   expect(Math.abs(await w() - after)).toBeLessThanOrEqual(1)
   await p.locator('#lusplit').dblclick()
   expect(await w()).toBe(380)
+})
+
+test('Lerneinheit: Blöcke und Abschnitte per Ziehen verschieben', async ({ person }) => {
+  const p = await person({ width: 1400 })
+  await createDoc(p, 'einheit', 'Ziehen')
+  const order = () => p.locator('#luout a').evaluateAll(l => l.map(a => a.textContent.trim()))
+  await expect.poll(order).toEqual(['Kopf', '1Einstieg', 'Einstieg', '2Erarbeitung', 'Text', 'Merksatz', '3Übung', 'A1Einfachauswahl'])
+  const drag = async (from, to, below) => {
+    const a = await from.boundingBox(); const b = await to.boundingBox()
+    await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down()
+    await p.mouse.move(a.x + a.width / 2 + 10, a.y + a.height / 2 + 10, { steps: 3 })
+    await p.mouse.move(b.x + b.width / 2, below ? b.y + b.height - 3 : b.y + 3, { steps: 8 })
+    await p.mouse.up()
+  }
+  // Merksatz am Griff vor den Text ziehen
+  const merk = p.locator('#luview .lu-x:has(.lu-merksatz), #luview .lu-x:has(.lu-xtyp:text-is("Merksatz"))').first()
+  await merk.hover()
+  await drag(merk.locator('.lu-grip'), p.locator('#luview .lu-x:has(.lu-xtyp:text-is("Text"))'), false)
+  await expect.poll(order).toEqual(['Kopf', '1Einstieg', 'Einstieg', '2Erarbeitung', 'Merksatz', 'Text', '3Übung', 'A1Einfachauswahl'])
+  await expect(p.locator('#luinsp .lu-ih h2')).toContainText('Merksatz')
+  await p.click('#undo')
+  await expect.poll(order).toEqual(['Kopf', '1Einstieg', 'Einstieg', '2Erarbeitung', 'Text', 'Merksatz', '3Übung', 'A1Einfachauswahl'])
+  await p.click('#redo')
+  await expect.poll(order).toEqual(['Kopf', '1Einstieg', 'Einstieg', '2Erarbeitung', 'Merksatz', 'Text', '3Übung', 'A1Einfachauswahl'])
+  // Abschnitt „Übung“ in der Gliederung ganz nach oben ziehen (mit seinem Block)
+  await drag(p.locator('#luout a', { hasText: 'Übung' }), p.locator('#luout a', { hasText: 'Einstieg' }).first(), false)
+  await expect.poll(order).toEqual(['Kopf', '1Übung', 'A1Einfachauswahl', '2Einstieg', 'Einstieg', '3Erarbeitung', 'Merksatz', 'Text'])
+  // Rückgängig stellt die Reihenfolge wieder her
+  await p.click('#undo')
+  await expect.poll(order).toEqual(['Kopf', '1Einstieg', 'Einstieg', '2Erarbeitung', 'Merksatz', 'Text', '3Übung', 'A1Einfachauswahl'])
 })
 
 test('Lerneinheit: Import aller Blocktypen und öffentlicher Link', async ({ person }) => {

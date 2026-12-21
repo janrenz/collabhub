@@ -148,7 +148,7 @@ export function mount (ctx) {
   const currentTitle = () => { const t = work.closest('.app, body')?.querySelector('input.title, span.title'); return (t?.value ?? t?.textContent ?? '').trim() || cfg.title || 'Lerneinheit' }
   let warns = []
   const warnsOf = id => warns.filter(w => w.id === id)
-  const bar = (id, label, extra = '', acts = '') => `<div class="lu-xbar"><span class="lu-xtyp">${esc(label)}</span>${extra}<span class="lu-xacts">${acts}<button type="button" class="btn ghost small" data-act="sel" data-iid="${esc(id)}" aria-label="${esc(label)} bearbeiten" title="Bearbeiten">✎</button></span></div>`
+  const bar = (id, label, extra = '', acts = '') => `<div class="lu-xbar">${id === 'kopf' ? '' : `<span class="lu-grip" data-grip="${esc(id)}" title="Ziehen zum Verschieben" aria-hidden="true">⠿</span>`}<span class="lu-xtyp">${esc(label)}</span>${extra}<span class="lu-xacts">${acts}<button type="button" class="btn ghost small" data-act="sel" data-iid="${esc(id)}" aria-label="${esc(label)} bearbeiten" title="Bearbeiten">✎</button></span></div>`
   const moveActs = (id, sec) => `<button type="button" class="btn ghost small" data-act="${sec ? 'sup' : 'up'}" data-iid="${esc(id)}" aria-label="Nach oben" title="Nach oben">↑</button><button type="button" class="btn ghost small" data-act="${sec ? 'sdown' : 'down'}" data-iid="${esc(id)}" aria-label="Nach unten" title="Nach unten">↓</button>${sec ? '' : `<button type="button" class="btn ghost small" data-act="dup" data-iid="${esc(id)}" aria-label="Verdoppeln" title="Verdoppeln">⧉</button>`}<button type="button" class="btn ghost small" data-act="${sec ? 'sdel' : 'del'}" data-iid="${esc(id)}" aria-label="${sec ? 'Abschnitt löschen' : 'Block löschen'}" title="Löschen">✕</button>`
   const warnChip = id => { const n = warnsOf(id).length; return n ? `<span class="lu-chip warn" title="${esc(warnsOf(id).map(w => w.text).join('\n'))}">⚠ ${n}</span>` : '' }
   const insRow = at => `<div class="lu-ins"><button type="button" class="lu-insbtn" data-act="add" data-at="${at}" aria-label="Hier einfügen" title="Block oder Abschnitt einfügen">+</button></div>`
@@ -230,10 +230,10 @@ export function mount (ctx) {
     const dot = id => warnsOf(id).length ? '<span class="lu-odot" aria-label="mit Hinweisen"></span>' : ''
     const rows = [`<a href="#lu-x-kopf" data-go="kopf" class="lu-o-k">Kopf${dot('kopf')}</a>`]
     for (const it of its) {
-      if (it._k === 'abschnitt') { rows.push(`<a href="#lu-x-${esc(it.id)}" data-go="${esc(it.id)}" class="lu-o-s"><span class="lu-o-n">${it.zusatz ? '+' : ++n}</span>${esc(it.titel || 'Abschnitt')}${dot(it.id)}</a>`); continue }
+      if (it._k === 'abschnitt') { rows.push(`<a draggable="false" href="#lu-x-${esc(it.id)}" data-go="${esc(it.id)}" class="lu-o-s"><span class="lu-o-n">${it.zusatz ? '+' : ++n}</span>${esc(it.titel || 'Abschnitt')}${dot(it.id)}</a>`); continue }
       const task = isTask(it.typ)
       if (task) t++
-      rows.push(`<a href="#lu-x-${esc(it.id)}" data-go="${esc(it.id)}" class="lu-o-b${task ? ' task' : ''}${isLk(it) ? ' lk' : ''}">${task ? `<span class="lu-o-t">A${t}</span>` : ''}${esc(typeName(it.typ))}${dot(it.id)}</a>`)
+      rows.push(`<a draggable="false" href="#lu-x-${esc(it.id)}" data-go="${esc(it.id)}" class="lu-o-b${task ? ' task' : ''}${isLk(it) ? ' lk' : ''}">${task ? `<span class="lu-o-t">A${t}</span>` : ''}${esc(typeName(it.typ))}${dot(it.id)}</a>`)
     }
     outEl.innerHTML = rows.join('')
     markSel()
@@ -241,8 +241,95 @@ export function mount (ctx) {
   outEl.addEventListener('click', e => {
     const a = e.target.closest('[data-go]'); if (!a) return
     e.preventDefault()
+    if (dragJustEnded) return
     select(a.dataset.go, { scroll: true })
   })
+
+
+  // ---------- Ziehen und Ablegen (Griff ⠿ am Block, Einträge der Gliederung) ----------
+  // Blöcke wandern einzeln, Abschnitte mit ihren Blöcken. Mit Zeiger-Ereignissen statt HTML5-DnD,
+  // damit es auch mit Stift und Finger geht.
+  let drag = null; let dragJustEnded = false
+  function moveRange (i, len, t) {
+    if (t >= i && t <= i + len) return false
+    const objs = itemsY.toArray().slice(i, i + len).map(m => m.toJSON())
+    undo.stopCapturing() // jedes Ablegen ist ein eigener Schritt für Rückgängig
+    conn.ydoc.transact(() => { itemsY.delete(i, len); const at = t > i ? t - len : t; objs.forEach((o, k) => insertAt(at + k, o)) })
+    return true
+  }
+  // Ziel unter dem Zeiger: Einfügeposition im Array (vor diesem Index)
+  function dropTarget (x, y) {
+    const el = document.elementFromPoint(x, y)
+    let row = el?.closest?.('#luview [data-x], #luout [data-go]')
+    // Zwischen zwei Blöcken (Plus-Zeile, Rand): den nächstgelegenen Block nehmen
+    if (!row && el && mainEl.contains(el)) {
+      let best = Infinity
+      for (const r of viewEl.querySelectorAll(':scope > [data-x]')) { const b = r.getBoundingClientRect(); const d = y < b.top ? b.top - y : y > b.bottom ? y - b.bottom : 0; if (d < best) { best = d; row = r } }
+    }
+    if (!row) return null
+    const id = row.dataset.x || row.dataset.go
+    const r = row.getBoundingClientRect(); const after = y > r.top + r.height / 2
+    let t
+    if (id === 'kopf') t = 0
+    else { const i = indexOf(id); if (i < 0) return null; t = after ? i + 1 : i }
+    if (drag.sec) {
+      // Abschnitte nur an Abschnittsgrenzen ablegen
+      while (t < itemsY.length && itemsY.get(t).get('_k') !== 'abschnitt') t++
+    }
+    const mark = t >= itemsY.length ? { id: itemsY.length ? itemsY.get(itemsY.length - 1).get('id') : null, after: true } : { id: itemsY.get(t).get('id'), after: false }
+    return { t, mark }
+  }
+  function showMark (m) {
+    for (const el of work.querySelectorAll('.lu-drop-before, .lu-drop-after')) el.classList.remove('lu-drop-before', 'lu-drop-after')
+    if (!m?.id) return
+    const cls = m.after ? 'lu-drop-after' : 'lu-drop-before'
+    viewEl.querySelector(`[data-x="${CSS.escape(m.id)}"]`)?.classList.add(cls)
+    outEl.querySelector(`[data-go="${CSS.escape(m.id)}"]`)?.classList.add(cls)
+  }
+  let scrollTimer = null
+  function autoScroll (y) {
+    clearInterval(scrollTimer)
+    const r = mainEl.getBoundingClientRect(); const edge = 60
+    const dy = y < r.top + edge ? -14 : y > r.bottom - edge ? 14 : 0
+    if (dy) scrollTimer = setInterval(() => { mainEl.scrollTop += dy }, 16)
+  }
+  work.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return
+    const grip = e.target.closest('#luview [data-grip]')
+    const orow = !grip && e.target.closest('#luout [data-go]')
+    const id = grip?.dataset.grip || (orow && orow.dataset.go !== 'kopf' ? orow.dataset.go : null)
+    if (!id) return
+    const i = indexOf(id); if (i < 0) return
+    const sec = itemsY.get(i).get('_k') === 'abschnitt'
+    drag = { id, i, len: sec ? sectionEnd(i) - i : 1, sec, x: e.clientX, y: e.clientY, on: false, target: null, pid: e.pointerId }
+    e.preventDefault() // kein natives Ziehen von Link oder Text
+  })
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pid) return
+    if (!drag.on) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return
+      drag.on = true; work.classList.add('lu-dragging')
+      viewEl.querySelector(`[data-x="${CSS.escape(drag.id)}"]`)?.classList.add('lu-dragged')
+      outEl.querySelector(`[data-go="${CSS.escape(drag.id)}"]`)?.classList.add('lu-dragged')
+    }
+    e.preventDefault()
+    drag.target = dropTarget(e.clientX, e.clientY)
+    showMark(drag.target && !(drag.target.t >= drag.i && drag.target.t <= drag.i + drag.len) ? drag.target.mark : null)
+    autoScroll(e.clientY)
+  })
+  const endDrag = (e, cancel) => {
+    if (!drag || (e && e.pointerId !== drag.pid)) return
+    const d = drag; drag = null
+    clearInterval(scrollTimer); showMark(null)
+    work.classList.remove('lu-dragging')
+    for (const el of work.querySelectorAll('.lu-dragged')) el.classList.remove('lu-dragged')
+    if (!d.on) return
+    dragJustEnded = true; setTimeout(() => { dragJustEnded = false }, 0)
+    if (!cancel && d.target && moveRange(d.i, d.len, d.target.t)) select(d.id)
+  }
+  window.addEventListener('pointerup', e => endDrag(e, false))
+  window.addEventListener('pointercancel', e => endDrag(e, true))
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && drag?.on) { e.stopPropagation(); endDrag(null, true) } }, true)
 
   // ---------- Inspektor ----------
   function overviewHtml () {
@@ -424,6 +511,7 @@ export function mount (ctx) {
   viewEl.addEventListener('click', e => {
     const b = e.target.closest('[data-act]')
     if (b && viewEl.contains(b)) { act(b); return }
+    if (dragJustEnded) return
     // Klick irgendwo in einen Block wählt ihn; Aufgaben bleiben dabei bedienbar
     const x = e.target.closest('[data-x]')
     if (x && x.dataset.x !== sel) select(x.dataset.x)
