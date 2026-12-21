@@ -85,6 +85,23 @@ export function accessDiff (meta, pr) {
   const lose = [...before.ids].filter(id => !after.ids.has(id) && person(id)?.kind === 'human').map(name).sort((a, b) => a.localeCompare(b, 'de'))
   return { gain, lose, everyoneGain: after.everyone && !before.everyone, everyoneLose: before.everyone && !after.everyone }
 }
+// Skills verknüpfen (Regeln in skills.js: nur Besitzer:in des Projekts, nur eigene oder fürs Team geteilte Skills)
+export function linkSkill (actor, pr, meta) {
+  if (!isOwner(actor, pr)) throw new Error('Nur die Besitzer:in des Projekts kann Skills verknüpfen.')
+  if (!meta || meta.trashed || docs.kindOf(meta) !== 'skill' || !docs.canAccess(actor, meta)) throw new Error('Skill nicht gefunden.')
+  if (!(meta.owner === pr.owner || meta.team)) throw new Error('Verknüpfen lassen sich nur eigene Skills und solche, die für alle im Team geteilt sind.')
+  const list = pr.skills || []
+  if (list.includes(meta.id)) return pr
+  if (list.length >= MAX_SKILLS) throw new Error(`Höchstens ${MAX_SKILLS} Skills je Projekt.`)
+  pr.skills = [...list, meta.id]; pr.updated = now(); save()
+  return pr
+}
+export function unlinkSkill (pr, id) {
+  if (!(pr.skills || []).includes(id)) return pr
+  pr.skills = pr.skills.filter(x => x !== id); pr.updated = now(); save()
+  return pr
+}
+export const MAX_SKILLS = 50
 export const diffEmpty = d => !d.gain.length && !d.lose.length
 
 export function move (meta, pr) {

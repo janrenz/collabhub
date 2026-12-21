@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.34.0', datum: '2026-12-21', titel: 'Skills gehören jetzt auch zu Projekten',
+    medien: [{ hell: 'projekt-skills-light.webp', dunkel: 'projekt-skills-dark.webp', alt: 'Projektseite mit dem Abschnitt „Skills“: ein verknüpfter Skill mit Abzeichen „Ungeprüft“ und „Lösen“, darunter eine Auswahl und „Skill verknüpfen“.' }],
+    punkte: [
+      ['neu', 'Auf der Projektseite verknüpfst du Skills mit dem Projekt. Die Agenten aller Mitglieder finden sie dann mit skill_list (auch gefiltert nach Projekt) und skill_get; project_get nennt sie mit.'],
+      ['neu', 'Sicher zuerst: Verknüpfen kann nur, wem das Projekt gehört, und nur eigene Skills oder solche, die für alle im Team geteilt sind. Mitglieder bekommen sie nur lesend und nur in der geprüften Fassung; ungeprüfte erreichen sie nicht.']
+    ]
+  },
+  {
     version: '0.33.0', datum: '2026-12-21', titel: 'Seitenleiste mit deinen Projekten',
     medien: [{ hell: 'seitenleiste-light.webp', dunkel: 'seitenleiste-dark.webp', alt: 'Startseite mit Seitenleiste links: Start, Projekte, Assets, Mit mir geteilt, darunter „Angeheftet“ und „Weitere Projekte“ mit Projektnamen und „+ Projekt anlegen“.' }],
     punkte: [

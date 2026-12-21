@@ -6,7 +6,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate'
 import * as docs from './docs.js'
-import { save, now, person, isPeopleAdmin, domainOf, DATA_DIR } from './store.js'
+import { db, save, now, person, principalOf, isPeopleAdmin, domainOf, DATA_DIR } from './store.js'
 import { checkPath, checkSkill, isBinary, fileBytes, skillInfo, reviewStatus, slug, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES } from '../shared/skillmodel.js'
 
 const DIR = path.join(DATA_DIR, 'skills')
@@ -161,14 +161,55 @@ export function delivery (meta, fassung = 'geprueft') {
   }
   return { ...contentOf(room), hash: st.hash, status: st.status, label: st.label, fassung: st.status === 'geprueft' ? 'geprueft' : 'aktuell', hinweis: st.text, geprueftAm: st.approvedAt }
 }
-export function list (actor, { nurGeprueft = false } = {}) {
+// ---------- Skills am Projekt ----------
+// Das Projekt verweist auf Skills (pr.skills), sie bleiben, wo sie sind. Sicherheit zuerst (Jan 21.12.):
+// - verknüpfen darf nur, wem das Projekt gehört, und nur eigene Skills oder solche, die fürs ganze Team geteilt sind
+//   (sonst würde das Projekt Zugriff weitergeben, den die Besitzer:in des Skills nicht gegeben hat);
+// - Mitglieder ohne eigenen Zugriff bekommen über das Projekt nur die geprüfte Fassung, nur lesend;
+//   ein Skill ohne geprüfte Fassung kommt bei ihnen nicht an.
+// Die Regel wird bei jedem Zugriff neu geprüft: Teilt die Besitzer:in den Skill nicht mehr, wirkt der Verweis nicht mehr.
+export const isSkill = meta => !!meta && !meta.trashed && docs.kindOf(meta) === 'skill'
+export const linkable = (pr, meta) => !!pr && isSkill(meta) && (meta.owner === pr.owner || !!meta.team)
+const projectsAll = () => Object.values(db().projects || {})
+// Projekte, über die actor den Skill bekommt (Mitglied, Verweis gültig)
+export function viaProjects (actor, meta) {
+  const p = principalOf(actor)
+  if (!p || !isSkill(meta)) return []
+  return projectsAll().filter(pr => (pr.skills || []).includes(meta.id) && docs.projectMember(p, pr) && linkable(pr, meta))
+}
+// 'voll' (eigener Zugriff), 'projekt' (nur geprüfte Fassung, lesend) oder null
+export function access (actor, meta) {
+  if (!isSkill(meta)) return null
+  if (docs.canAccess(actor, meta)) return 'voll'
+  return viaProjects(actor, meta).length && approved(meta.id) ? 'projekt' : null
+}
+// Gültig verknüpfte Skills eines Projekts (für Projektseite und project_get)
+export function ofProject (pr) {
+  return (pr.skills || []).map(id => docs.getMeta(id)).filter(m => linkable(pr, m))
+}
+// Was actor über Projekte zusätzlich bekommt (ohne eigene Skills)
+function projectSkills (actor) {
+  const p = principalOf(actor)
+  if (!p) return []
+  const out = new Map()
+  for (const pr of projectsAll()) {
+    if (!(pr.skills || []).length || !docs.projectMember(p, pr)) continue
+    for (const m of ofProject(pr)) if (!docs.canAccess(actor, m) && approved(m.id)) out.set(m.id, m)
+  }
+  return [...out.values()]
+}
+
+export function list (actor, { nurGeprueft = false, projekt = null } = {}) {
   const out = []
-  for (const meta of docs.listDocs(actor)) {
-    if (docs.kindOf(meta) !== 'skill') continue
+  const own = docs.listDocs(actor).filter(m => docs.kindOf(m) === 'skill')
+  const inProject = projekt ? new Set(ofProject(projekt).map(m => m.id)) : null
+  for (const meta of [...own, ...projectSkills(actor)]) {
+    if (inProject && !inProject.has(meta.id)) continue
+    const viaProjekt = !docs.canAccess(actor, meta)
     const d = delivery(meta)
     if (nurGeprueft && d.status !== 'geprueft') continue
     const info = skillInfo(d.md)
-    out.push({ id: meta.id, titel: meta.title, name: info.name, description: info.description, status: d.status, fassung: d.fassung, hash: d.hash, dateien: Object.keys(d.files).length, besitzer: person(meta.owner)?.name || '', geaendert: meta.updated })
+    out.push({ id: meta.id, titel: meta.title, name: info.name, description: info.description, status: d.status, fassung: d.fassung, hash: d.hash, dateien: Object.keys(d.files).length, besitzer: person(meta.owner)?.name || '', geaendert: meta.updated, ...(viaProjekt ? { ueber_projekt: viaProjects(actor, meta).map(pr => pr.title) } : {}) })
   }
   return out
 }
@@ -176,8 +217,10 @@ export function list (actor, { nurGeprueft = false } = {}) {
 export function find (actor, ref) {
   const r = String(ref || '').trim()
   const byId = docs.getMeta(r)
-  if (byId && docs.canAccess(actor, byId) && docs.kindOf(byId) === 'skill') return byId
-  const hits = docs.listDocs(actor).filter(m => docs.kindOf(m) === 'skill' && skillInfo(docs.getRoom(m.id).text.toString()).name === r)
+  if (byId && access(actor, byId)) return byId
+  const named = m => skillInfo(access(actor, m) === 'projekt' ? delivery(m).md : docs.getRoom(m.id).text.toString()).name === r
+  const own = docs.listDocs(actor).filter(m => docs.kindOf(m) === 'skill' && named(m))
+  const hits = own.length ? own : projectSkills(actor).filter(named)
   if (hits.length > 1) {
     const checked = hits.filter(m => delivery(m).status === 'geprueft')
     if (checked.length === 1) return checked[0]

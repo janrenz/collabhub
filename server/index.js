@@ -389,11 +389,26 @@ function renderProject (req, res, pr, extra = {}) {
     me, project: pr, pinned: merken.isPinned(me.id, pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner, canEdit: true,
     candidates: isOwner ? projects.candidates(pr).map(p => ({ id: p.id, name: p.name, domain: sameDomain(me, p) ? '' : domainOf(p) })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : [],
     channelDocs: isOwner ? ownChannelDocs(me, pr).length : 0,
+    skills: skills.ofProject(pr).map(m => { const a = skills.access(me, m); const d = a ? skills.delivery(m) : null; return { id: m.id, title: m.title, name: d ? skillInfo(d.md).name : '', description: d ? skillInfo(d.md).description : '', status: d?.status || 'ungeprueft', access: a, owner: person(m.owner)?.name || '' } }),
+    skillChoices: isOwner ? docs.listDocs(me).filter(m => skills.linkable(pr, m) && !(pr.skills || []).includes(m.id)).map(m => ({ id: m.id, title: m.title })) : [],
     druck: einheit.druckBereit(),
     ...extra
   }))
 }
 app.get('/p/:id', needLogin, (req, res) => { const pr = projectFor(req, res); if (!pr) return; merken.visit(req.person.id, 'p', pr.id); renderProject(req, res, pr, { error: String(req.query.fehler || '').slice(0, 200) }) })
+// Skills mit dem Projekt verknüpfen oder lösen (nur Besitzer:in des Projekts; Regeln in projects.linkSkill)
+app.post('/p/:id/skills', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  if (!projects.isOwner(req.person, pr)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die Besitzer:in des Projekts kann Skills verknüpfen.'))
+  const id = String(req.body.skill || '').slice(0, 40)
+  const loesen = req.body.aktion === 'loesen'
+  try {
+    if (loesen) projects.unlinkSkill(pr, id)
+    else projects.linkSkill(req.person, pr, docs.getMeta(id))
+  } catch (e) { return res.redirect(303, `/p/${pr.id}?fehler=${encodeURIComponent(e.message)}#skills-h`) }
+  audit.log(req.person, { tool: loesen ? 'projekt_skill_loesen' : 'projekt_skill', doc: id, via: 'web', note: pr.id })
+  res.redirect(303, `/p/${pr.id}#skills-h`)
+})
 // Projekt auf der Startseite anheften oder lösen (jede Person für sich)
 app.post('/p/:id/pin', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
