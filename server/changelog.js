@@ -5,6 +5,19 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.21.0', datum: '2026-12-21', titel: 'Folien bearbeiten wie in PowerPoint',
+    medien: [{ hell: 'folien-editor-light.webp', dunkel: 'folien-editor-dark.webp', alt: 'Der Folieneditor: oben eine Leiste mit Rückgängig, Neue Folie, Textfeld, Bild, Form und Textformaten, links die Folienleiste mit „+ Neue Folie“, in der Mitte eine Folie mit ausgewähltem Textfeld und Pfeil, rechts Einstellungen des Textfelds und die Layout-Galerie, unten die Sprechernotizen.' }],
+    punkte: [
+      ['neu', 'Leiste über der Folie wie in PowerPoint: Neue Folie (mit Layout-Auswahl), Textfeld, Bild und Formen (Rechteck, abgerundet, Ellipse, Linie, Pfeil) einfügen, Schrift größer/kleiner, fett, kursiv, unterstrichen, durchgestrichen, Textfarbe, Ausrichtung, Aufzählung, Nummerierung, Einzug und Link.'],
+      ['neu', 'Text wird direkt auf der Folie bearbeitet, so wie er aussieht: ohne Markdown, mit Tastenkürzeln, „- “ am Zeilenanfang wird eine Aufzählung, Tab rückt ein.'],
+      ['neu', 'Freie Elemente: Textfelder, Bilder und Formen lassen sich verschieben und in der Größe ändern, mit Hilfslinien zum Ausrichten, Pfeiltasten zum Feinschieben, Ebenen (vorne/hinten) und Kopieren/Einfügen. Bilder auch per Ziehen auf die Folie oder aus der Zwischenablage.'],
+      ['neu', 'Folienleiste: „+“ zwischen den Folien und am Ende, Mehrfachauswahl mit Umschalt/⌘, Ziehen mehrerer Folien, Rechtsklick-Menü (duplizieren, kopieren, einfügen, ausblenden, löschen), Löschen mit „Rückgängig“.'],
+      ['neu', 'Tabellen direkt in der Folie bearbeiten (Tab springt weiter, Zeilen und Spalten hinzufügen), Layout-Galerie mit Vorschau, leeres Layout, Folien ausblenden.'],
+      ['besser', 'Sprechernotizen stehen unter der Folie. Präsentieren: F5 von vorn, ausgeblendete Folien werden übersprungen, B/W für schwarzen/weißen Bildschirm, Übergänge (Design).'],
+      ['besser', 'Alles davon kommt mit in den PowerPoint-Export; Agenten setzen Elemente und Format über slides_edit (els, fmt, hidden).']
+    ]
+  },
+  {
     version: '0.20.2', datum: '2026-12-21', titel: 'Für Agent kopieren: ein Klick statt Formular',
     medien: [{ hell: 'agent-kopieren-light.webp', dunkel: 'agent-kopieren-dark.webp', alt: 'Ein offener Text, oben rechts der Knopf „Kopiert ✓ Beim Agenten einfügen“. Es gibt kein Formular und keine Seitenleiste mehr.' }],
     punkte: [

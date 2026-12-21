@@ -1078,6 +1078,8 @@ function prepareBlock(source, slideIndex, blockIndex, limits, mediaState) {
       props.label = inlineText("label");
       props.dashed = propsSource.dashed;
       props.width = sourceScalar(propsSource.width);
+      // CollabHub: Linie ohne Pfeilspitze
+      props.noHead = propsSource.noHead === true;
       break;
     default:
       break;
@@ -1780,7 +1782,7 @@ function arrowColor(value) {
     muted: "#747474",
     tangerine: "#F6821F",
     ruby: "#FF6633"
-  }[String(value)] || "#747474");
+  }[String(value)] || (/^#[0-9a-f]{6}$/i.test(String(value)) ? String(value) : "#747474"));
 }
 function connectorXml(state, name, x1, y1, x2, y2, color, width, dashed, arrow = true) {
   const id = nextShapeId(state);
@@ -1801,6 +1803,11 @@ function* renderArrow(state, block, name) {
   const length = Math.hypot(x2 - x1, y2 - y1);
   if (length > 0) {
     const ux = (x2 - x1) / length, uy = (y2 - y1) / length;
+    // CollabHub: Linie ohne Spitze bis zum Ende zeichnen
+    if (props.noHead) {
+      yield connectorXml(state, name, x1, y1, x2, y2, color, width, Boolean(props.dashed), false);
+      return;
+    }
     const back = 8 * width;
     if (length > back) {
       yield connectorXml(state, name, x1, y1, x2 - ux * back, y2 - uy * back, color, width, Boolean(props.dashed), false);

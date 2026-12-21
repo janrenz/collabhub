@@ -55,7 +55,7 @@ function sheet () {
 }
 
 function slides () {
-  const list = Array.isArray(data.slides) ? data.slides : []
+  const list = (Array.isArray(data.slides) ? data.slides : []).filter(s => !s.hidden) // ausgeblendete Folien nicht öffentlich zeigen
   const theme = data.theme || {}
   const rs = (s, i) => renderSlide(s, theme, { nr: i + 1, total: list.length })
   root.innerHTML = list.length

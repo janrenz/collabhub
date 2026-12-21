@@ -18,7 +18,8 @@ import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFi
 import { TYPES, GROUPS, fieldsOf, toUnit, fromUnit, check, newBlock, newBlockId, newSectionId, starter as einheitStarter, cleanMeta, MAX_ITEMS } from '../shared/lehrmodel.js'
 import { parseUnit } from './einheit.js'
 import { applyOps as boardOps, summarize as boardSummary, SHAPES as BOARD_SHAPES, MAX_OPS as BOARD_MAX_OPS, COLORS as BOARD_COLORS } from '../shared/boardmodel.js'
-import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS } from '../shared/theme.js'
+import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS, TRANSITIONS } from '../shared/theme.js'
+import { normalizeEls, normalizeFmt, EL_TYPES, MAX_ELS } from '../shared/slideels.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 import { outlineToSlides } from '../shared/outline.js'
 import { APP_VERSION } from './version.js'
@@ -31,7 +32,7 @@ const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
 const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board', 'skill'])
-const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline']
+const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline', 'blank']
 
 const TYPE_HELP = Object.entries(GROUPS).map(([g, gl]) => `${gl}: ${Object.entries(TYPES).filter(([, d]) => d[1] === g).map(([k, d]) => d[2] ? `${k} (${(d[3] ? ['auftrag'] : []).concat(d[2].map(fd => fd.t === 'table' ? 'kopf[], zeilen[[]]' : fd.k + (fd.req ? '' : '?'))).join(', ')})` : `${k} (frei)`).join('; ')}`).join('\n')
 const HOW = {
@@ -41,7 +42,7 @@ const HOW = {
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
   sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
-  slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen). Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
+  slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen), hidden (ausgeblendet), fmt (Textgröße/-farbe/Ausrichtung je Feld), els (freie Elemente: Textfelder, Bilder, Formen, Linien, Pfeile in 1200×675). blank = leere Folie nur mit Elementen. Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
 
@@ -647,20 +648,31 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     ok(`${APP_GUIDE}\n## Grundgerüst\n\n\`\`\`html\n${APP_BASE('Titel')}\`\`\`\n`))
 
   // ---------- Folien ----------
+  const HEXC = z.string().regex(/^#[0-9a-fA-F]{6}$/).optional()
   const slide = z.object({
     layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(),
     body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(),
     chart: z.enum(Object.keys(CHART_TYPES)).optional().describe('Diagrammart bei layout chart: bar = Säulen, stacked = gestapelte Säulen, line = Linie, area = Fläche, pie = Torte, doughnut = Ring, scatter = Streudiagramm (erste Spalte = x-Zahlen), kpi = Kennzahl (letzter Wert der ersten Reihe groß, mit Veränderung zum vorletzten)'),
-    from_sheet: z.object({ doc: z.string(), range: z.string() }).optional().describe('Bei table/chart: body aus einem Bereich einer CollabHub-Tabelle füllen, z. B. {"doc":"<id>","range":"A1:C6"} (erste Zeile = Kopf/Reihennamen)')
+    from_sheet: z.object({ doc: z.string(), range: z.string() }).optional().describe('Bei table/chart: body aus einem Bereich einer CollabHub-Tabelle füllen, z. B. {"doc":"<id>","range":"A1:C6"} (erste Zeile = Kopf/Reihennamen)'),
+    hidden: z.boolean().optional().describe('true = beim Präsentieren und im PDF überspringen'),
+    fmt: (() => { const f = z.object({ size: z.number().min(0.4).max(3).optional(), color: HEXC, align: z.enum(['left', 'center', 'right']).optional() }).optional(); return z.object({ title: f, body: f, body2: f }).optional() })().describe('Text eines Layout-Felds anpassen: size = Faktor (1 = normal), color = #rrggbb, align. Ersetzt fmt der Folie.'),
+    els: z.array(z.object({
+      type: z.enum(EL_TYPES), id: z.string().optional(),
+      x: z.number().optional(), y: z.number().optional(), w: z.number().optional(), h: z.number().optional(),
+      text: z.string().optional(), size: z.number().optional(), color: HEXC, align: z.enum(['left', 'center', 'right']).optional(), valign: z.enum(['top', 'middle', 'bottom']).optional(),
+      fill: z.string().optional(), stroke: z.string().optional(), sw: z.number().optional(), radius: z.number().optional(), rot: z.number().optional(),
+      src: z.string().optional(), alt: z.string().optional(), fit: z.enum(['cover', 'contain']).optional()
+    })).max(MAX_ELS).optional().describe('Freie Elemente über dem Layout (ersetzt die Liste der Folie). Koordinaten in Einheiten einer 1200×675-Folie. type: text (Textfeld, text = Markdown, size = Schriftgröße, Standard 28), image (src = https-URL, alt), rect | round | ellipse (Form, fill = #rrggbb oder "none", stroke, sw, optional text in der Mitte), line | arrow (von x,y nach x+w,y+h; stroke = Farbe, sw = Stärke). Farben ohne Angabe = Design.')
   })
   // from_sheet: Werte jetzt lesen und als Markdown-Tabelle in body schreiben (Quelle bleibt in source)
   const resolveSheet = sl => {
+    if (sl?.els) sl = { ...sl, els: normalizeEls(sl.els) }
+    if (sl?.fmt) sl = { ...sl, fmt: normalizeFmt(sl.fmt) }
     if (!sl?.from_sheet) return sl
     const { from_sheet: fs, ...rest } = sl
     need(fs.doc, ['sheet'])
     return { ...rest, body: sheetio.rangeMarkdown(docs.getRoom(fs.doc).cells.toJSON(), fs.range), source: `${fs.doc}!${String(fs.range).toUpperCase()}` }
   }
-  const HEXC = z.string().regex(/^#[0-9a-fA-F]{6}$/).optional()
   tool('slides_theme', `Folien: Design für alle Folien eines Satzes (wie eine Masterfolie), gilt auch im PowerPoint- und PDF-Export. Vorlagen: ${Object.entries(PRESETS).map(([k, p]) => `${k} (${p.label})`).join(', ')}. Mit preset werden Farben und Schrift der Vorlage gesetzt, einzelne Angaben überschreiben sie. Nur angegebene Felder ändern sich. Achte auf Kontrast (Text mindestens 4,5:1).`, {
     id: z.string(),
     preset: z.enum(Object.keys(PRESETS)).optional(),
@@ -669,7 +681,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     logo: z.string().max(500).optional().describe('https-URL eines Bildes oder "" zum Entfernen'),
     logoPos: z.enum(Object.keys(LOGO_POS)).optional(),
     footer: z.string().max(80).optional(),
-    numbers: z.boolean().optional().describe('Foliennummern zeigen')
+    numbers: z.boolean().optional().describe('Foliennummern zeigen'),
+    transition: z.enum(Object.keys(TRANSITIONS)).optional().describe('Übergang beim Präsentieren: ' + Object.entries(TRANSITIONS).map(([k, l]) => `${k} = ${l}`).join(', '))
   }, async ({ id, preset, ...fields }) => {
     need(id, ['slides'])
     let t = docs.themeOf(id)
@@ -681,7 +694,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok({ design: n, ...(warn.length ? { warnungen: warn } : {}) })
   })
 
-  tool('slides_edit', `Folien: Änderungen als Liste von Operationen. Layouts: title (Titelfolie, body = Untertitel), section (Kapitel), text (Titel + Markdown-Stichpunkte), two (zwei Spalten body/body2), quote (body = Zitat, title = Quelle), number (title = große Zahl, body = Erklärung), image (image-URL, body = Bildunterschrift), table (body = Markdown-Tabelle, erste Zeile Kopf, höchstens 12 Zeilen × 6 Spalten), chart (body = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle mit Reihen als Spalten; chart = bar | line | pie; oder from_sheet), cards (body = Liste „- **Titel** Text“, 2–8 Karten), timeline (body = Liste „- 2025: Text“, bis 7 Schritte). Im PowerPoint-Export werden Diagramme echte, bearbeitbare Diagramme. Eine Aussage pro Folie, höchstens 5 Stichpunkte.`, {
+  tool('slides_edit', `Folien: Änderungen als Liste von Operationen. Layouts: title (Titelfolie, body = Untertitel), section (Kapitel), text (Titel + Markdown-Stichpunkte), two (zwei Spalten body/body2), quote (body = Zitat, title = Quelle), number (title = große Zahl, body = Erklärung), image (image-URL, body = Bildunterschrift), table (body = Markdown-Tabelle, erste Zeile Kopf, höchstens 12 Zeilen × 6 Spalten), chart (body = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle mit Reihen als Spalten; chart = bar | line | pie; oder from_sheet), cards (body = Liste „- **Titel** Text“, 2–8 Karten), timeline (body = Liste „- 2025: Text“, bis 7 Schritte), blank (leer). Dazu wie in PowerPoint freie Elemente in els (Textfelder, Bilder, Formen, Linien, Pfeile), Textgröße/-farbe je Feld in fmt, hidden blendet aus. Im PowerPoint-Export werden Diagramme echte, bearbeitbare Diagramme. Eine Aussage pro Folie, höchstens 5 Stichpunkte.`, {
     id: z.string(),
     ops: z.array(z.discriminatedUnion('op', [
       z.object({ op: z.literal('add'), slide, after: z.string().optional().describe('ID der Folie davor'), index: z.number().int().optional() }),

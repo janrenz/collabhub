@@ -8,6 +8,8 @@ export const FONTS = {
   rethink: { label: 'Rethink Sans', css: '"Rethink Sans", Geist, system-ui, sans-serif', pptx: 'Rethink Sans' },
   mono: { label: 'Schreibmaschine', css: '"Geist Mono", ui-monospace, Menlo, monospace', pptx: 'Courier New' }
 }
+// Übergang zwischen Folien beim Präsentieren
+export const TRANSITIONS = { none: 'Keiner', fade: 'Überblenden', slide: 'Schieben', zoom: 'Zoomen' }
 export const LOGO_POS = { tr: 'oben rechts', tl: 'oben links', br: 'unten rechts', bl: 'unten links' }
 
 // Farben: bg/fg normale Folien, accent (Linien, große Zahl, Leiste), title*/section* Titel- und Kapitelfolien
@@ -44,6 +46,7 @@ export function normalizeTheme (t = {}) {
   out.logoPos = LOGO_POS[t.logoPos] ? t.logoPos : 'tr'
   out.footer = String(t.footer ?? '').replace(/[\r\n]+/g, ' ').slice(0, 80)
   out.numbers = t.numbers === true || t.numbers === 'true'
+  out.transition = TRANSITIONS[t.transition] && t.transition !== 'none' ? t.transition : 'none'
   return out
 }
 

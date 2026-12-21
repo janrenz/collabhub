@@ -724,7 +724,7 @@ app.get('/s/:token', (req, res) => {
   const kind = docs.kindOf(meta)
   // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen
   const data = kind === 'slides'
-    ? { slides: d.slides.map(({ notes, ...s }) => s), theme: d.theme }
+    ? { slides: d.slides.filter(s => !s.hidden).map(({ notes, ...s }) => s), theme: d.theme } // ausgeblendete Folien bleiben privat
     : kind === 'sheet' ? { cells: d.cells, views: d.views }
       : kind === 'db' ? pubDb(d)
         : kind === 'board' ? { elements: orderedElements(d.board), files: boardFiles(d.bfiles) }

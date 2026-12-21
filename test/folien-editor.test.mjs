@@ -1,0 +1,162 @@
+// Folien-Editor wie PowerPoint: freie Elemente, Textformat je Feld, WYSIWYG → Markdown, Export
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { unzipSync, strFromU8 } from 'fflate'
+import { normalizeEl, normalizeEls, normalizeFmt, fmtStyle, elHtml, newEl, snap, elBox, MAX_ELS } from '../shared/slideels.js'
+import { htmlToMd, inlineMd } from '../shared/htmlmd.js'
+import { normalizeTheme } from '../shared/theme.js'
+import { startServer, session, mcpClient, loginLink } from './helpers.mjs'
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const md = s => `<p>${esc(s)}</p>`
+
+test('Elemente: unbekannte Arten fallen weg, Werte werden begrenzt', () => {
+  assert.equal(normalizeEl({ type: 'script' }), null)
+  assert.equal(normalizeEl(null), null)
+  const e = normalizeEl({ type: 'rect', x: 1e9, y: -1e9, w: 0, h: 'x', fill: 'red;background:url(x)', stroke: '#ABCDEF', sw: 99 })
+  assert.equal(e.x, 2400); assert.equal(e.y, -675); assert.equal(e.w, 8); assert.equal(e.h, 120)
+  assert.equal(e.fill, '', 'keine CSS-Einschleusung über Farben')
+  assert.equal(e.stroke, '#abcdef'); assert.equal(e.sw, 40)
+  const img = normalizeEl({ type: 'image', src: 'javascript:alert(1)' })
+  assert.equal(img.src, '')
+  assert.equal(normalizeEl({ type: 'image', src: 'https://example.org/a.png' }).src, 'https://example.org/a.png')
+  assert.equal(normalizeEl({ type: 'image', src: 'https://e.org/a.png" onerror="x' }).src, '')
+  // Linien dürfen negative Ausdehnung haben
+  const l = normalizeEl({ type: 'arrow', x: 100, y: 100, w: -50, h: -20 })
+  assert.equal(l.w, -50); assert.equal(l.h, -20)
+  assert.equal(normalizeEls(Array.from({ length: 80 }, () => ({ type: 'text' }))).length, MAX_ELS)
+  assert.equal(normalizeEl({ type: 'text', id: '"><x' }).id.includes('"'), false)
+})
+
+test('Elemente: HTML ist escaped und nutzt Folien-Einheiten', () => {
+  const h = elHtml({ type: 'text', id: 'a1', x: 600, y: 0, w: 300, h: 60, text: '<img src=x onerror=1>', color: '#ff0000', align: 'center' }, { md, esc })
+  assert.match(h, /left:50cqw/)
+  assert.match(h, /width:25cqw/)
+  assert.match(h, /text-align:center/)
+  assert.match(h, /color:#ff0000/)
+  assert.ok(!h.includes('<img src=x'), 'Text kommt nur über md (im Browser mit DOMPurify)')
+  const a = elHtml({ type: 'arrow', id: 'p', x: 0, y: 0, w: 100, h: 0, stroke: '#00ff00' }, { md, esc })
+  assert.match(a, /<line /); assert.match(a, /<polygon /); assert.match(a, /stroke="#00ff00"/)
+  assert.ok(!elHtml({ type: 'line', id: 'l', w: 100 }, { md, esc }).includes('<polygon'))
+  const img = elHtml({ type: 'image', id: 'i', src: 'https://e.org/x.png', alt: 'Ein "Bild"' }, { md, esc })
+  assert.match(img, /alt="Ein &quot;Bild&quot;"/)
+  assert.equal(elHtml({ type: 'nope' }, { md, esc }), '')
+})
+
+test('Elemente: neue liegen mittig, Einrasten an Mitte und Kanten', () => {
+  const t = newEl('text')
+  assert.equal(t.x + t.w / 2, 600)
+  const r = newEl('rect', 1)
+  assert.equal(r.x, (1200 - 300) / 2 + 24)
+  const s = snap({ x: 495, y: 5, w: 200, h: 100 }, [], 8)
+  assert.equal(s.dx, 5); assert.equal(s.gx, 600) // Mitte der Box an Folienmitte
+  assert.equal(s.dy, -5); assert.equal(s.gy, 0)
+  const o = snap({ x: 103, y: 300, w: 50, h: 50 }, [{ x: 100, y: 0, w: 200, h: 10 }], 8)
+  assert.equal(o.dx, -3); assert.equal(o.gx, 100)
+  assert.deepEqual(elBox({ type: 'line', x: 100, y: 100, w: -40, h: 20 }), { x: 60, y: 100, w: 40, h: 20 })
+})
+
+test('Textformat je Feld: Größe, Farbe, Ausrichtung', () => {
+  assert.deepEqual(normalizeFmt({ title: { size: 1.5, color: '#112233', align: 'center' }, body: { size: 1 }, evil: { color: '#000000' } }), { title: { size: 1.5, color: '#112233', align: 'center' } })
+  assert.deepEqual(normalizeFmt({ body: { color: 'red', align: 'justify', size: 99 } }), { body: { size: 3 } })
+  assert.equal(fmtStyle({ title: { size: 1.2, align: 'right' } }, 'title'), '--fs:1.2;text-align:right')
+  assert.equal(fmtStyle({}, 'body'), '')
+  assert.equal(normalizeTheme({ transition: 'fade' }).transition, 'fade')
+  assert.equal(normalizeTheme({ transition: 'explode' }).transition, 'none')
+})
+
+// Kleines DOM-Modell für den HTML→Markdown-Test (Node hat kein DOM)
+const T = text => ({ nodeType: 3, nodeName: '#text', textContent: text, childNodes: [] })
+const E = (name, kids = [], attrs = {}) => ({ nodeType: 1, nodeName: name, childNodes: kids.map(k => typeof k === 'string' ? T(k) : k), getAttribute: a => attrs[a] ?? null, get textContent () { return this.childNodes.map(c => c.textContent).join('') } })
+
+test('WYSIWYG: HTML aus dem Editor wird sauberes Markdown', () => {
+  const root = E('DIV', [
+    E('P', ['Hallo ', E('B', ['fett']), ' und ', E('I', ['kursiv ']), E('U', ['unten']), ' ', E('S', ['weg'])]),
+    E('UL', [E('LI', ['eins']), E('LI', ['zwei', E('UL', [E('LI', ['tief'])])])]),
+    E('OL', [E('LI', ['a']), E('LI', [E('A', ['Link'], { href: 'https://example.org/x y' })])]),
+    E('P', ['Zeile', E('BR'), 'umbrochen']),
+    E('DIV', ['- kein Stichpunkt, *kein* Stern'])
+  ])
+  assert.equal(htmlToMd(root), [
+    'Hallo **fett** und *kursiv* <u>unten</u> ~~weg~~',
+    '',
+    '- eins',
+    '- zwei',
+    '  - tief',
+    '',
+    '1. a',
+    '2. [Link](https://example.org/x%20y)',
+    '',
+    'Zeile\\',
+    'umbrochen',
+    '',
+    '\\- kein Stichpunkt, \\*kein\\* Stern'
+  ].join('\n'))
+  // Stile aus eingefügtem HTML (span mit font-weight) und unsichere Links
+  assert.equal(inlineMd(E('P', [E('SPAN', ['x'], { style: 'font-weight: 700' }), E('A', ['böse'], { href: 'javascript:alert(1)' })])), '**x**böse')
+  assert.equal(htmlToMd(E('DIV', [E('P', [E('BR')])])), '')
+  assert.equal(htmlToMd(E('DIV', [E('BLOCKQUOTE', [E('P', ['Zitat'])])])), '> Zitat')
+})
+
+let srv
+before(async () => { srv = await startServer() })
+after(async () => { await srv?.stop() })
+
+test('MCP und PowerPoint: Elemente, Ausblenden und Format kommen in den Export', async () => {
+  const s = await session(srv, await loginLink(srv.base, 'Elementmensch'))
+  const call = mcpClient(srv, await s.agentKey())
+  const r = await call('create', { kind: 'slides', title: 'Elemente' })
+  assert.equal(r.isError, false, r.text)
+  const id = r.json.id
+  const e = await call('slides_edit', { id, ops: [
+    { op: 'add', slide: { layout: 'text', title: 'Groß', body: '- Punkt', fmt: { title: { size: 2, color: '#123456' } }, els: [
+      { type: 'text', x: 100, y: 500, w: 400, h: 80, text: 'Freier **Text**', size: 30, color: '#aa0000' },
+      { type: 'ellipse', x: 800, y: 300, w: 200, h: 200, fill: '#00aa00' },
+      { type: 'arrow', x: 100, y: 100, w: 300, h: 0, stroke: '#0000ff', sw: 4 },
+      { type: 'line', x: 100, y: 200, w: 300, h: 50 }
+    ] } },
+    { op: 'add', slide: { layout: 'blank', hidden: true, els: [{ type: 'rect', x: 0, y: 0, w: 100, h: 100, fill: 'none', stroke: '#333333' }] } }
+  ] })
+  assert.equal(e.isError, false, e.text)
+  const folien = JSON.parse((await call('read', { id })).text).folien.slice(-2) // neue Sätze beginnen mit einer Titelfolie
+  assert.equal(folien[0].els.length, 4)
+  assert.equal(folien[0].els[0].type, 'text')
+  assert.deepEqual(folien[0].fmt, { title: { size: 2, color: '#123456' } })
+  assert.equal(folien[1].hidden, true)
+  assert.equal(folien[1].layout, 'blank')
+  // Unsichere Farbe lehnt das Schema ab
+  const bad = await call('slides_edit', { id, ops: [{ op: 'update', id: folien[0].id, slide: { els: [{ type: 'text', color: 'red;x:y' }] } }] })
+  assert.equal(bad.isError, true)
+
+  const res = await s.req(`/d/${id}/export.pptx`)
+  assert.equal(res.status, 200)
+  const files = unzipSync(new Uint8Array(await res.arrayBuffer()))
+  const x1 = strFromU8(files['ppt/slides/slide2.xml'])
+  assert.match(x1, /Freier Text/)
+  assert.match(x1, /AA0000/i, 'Textfarbe des Textfelds')
+  assert.match(x1, /prstGeom prst="ellipse"/)
+  assert.match(x1, /00AA00/i)
+  assert.match(x1, /0000FF/i, 'Pfeilfarbe')
+  assert.match(x1, /prst="triangle"/, 'Pfeilspitze')
+  assert.match(x1, /123456/i, 'Titelfarbe aus fmt')
+  assert.match(x1, /sz="6400"/, "Titel doppelt so groß (40 px → 80 px = 64 pt)")
+  const x2 = strFromU8(files['ppt/slides/slide3.xml'])
+  assert.match(x2, /333333/)
+})
+
+test('Öffentlicher Link: ausgeblendete Folien und Notizen bleiben privat', async () => {
+  const s = await session(srv, await loginLink(srv.base, 'Linkmensch'))
+  const call = mcpClient(srv, await s.agentKey())
+  const id = (await call('create', { kind: 'slides', title: 'Öffentlich' })).json.id
+  await call('slides_edit', { id, ops: [
+    { op: 'add', slide: { title: 'Für alle sichtbar', notes: 'Notiz geheim' } },
+    { op: 'add', slide: { title: 'Nur intern', hidden: true } }
+  ] })
+  assert.equal((await s.form(`/d/${id}/public`, { confirm: '1', days: '7' })).status, 303)
+  const link = /\/s\/[\w-]{10,}/.exec(await (await s.req(`/d/${id}`)).text())?.[0]
+  assert.ok(link)
+  const html = await (await fetch(srv.base + link)).text()
+  assert.match(html, /Für alle sichtbar/)
+  assert.doesNotMatch(html, /Nur intern/)
+  assert.doesNotMatch(html, /Notiz geheim/)
+})
