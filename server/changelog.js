@@ -5,6 +5,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.16.0', datum: '2026-12-21', titel: 'Lerneinheiten: bearbeiten und ausprobieren in einem',
+    medien: [{ hell: 'lerneinheit-editor-light.webp', dunkel: 'lerneinheit-editor-dark.webp', alt: 'Eine Lerneinheit im neuen Editor: in der Mitte die Einheit so, wie Lernende sie sehen, eine Auswahlaufgabe ist grün umrandet ausgewählt; rechts der Inspektor mit Auftrag und Antworten dieser Aufgabe, links die Gliederung.' }],
+    punkte: [
+      ['besser', 'Der Lerneinheiten-Editor ist neu gestaltet. Statt einer langen Formularwand und einer getrennten Vorschau siehst du die Einheit beim Bearbeiten so, wie Lernende sie sehen. Ein Klick auf einen Block öffnet rechts seine Felder; jede Änderung erscheint sofort in der Einheit.'],
+      ['besser', 'Aufgaben lassen sich direkt beim Bearbeiten ausprobieren: ankreuzen, ausfüllen, „Prüfen“. Oben wechselst du zwischen der Fassung für Lernende und für Lehrkräfte (mit Lösungen und Hinweisen).'],
+      ['besser', 'Neue Blöcke und Abschnitte fügst du über das Plus zwischen den Blöcken ein, mit Suche nach dem Blocktyp. Ohne Auswahl zeigt die rechte Seite einen Überblick mit Prüfliste; ein Klick auf einen Hinweis springt zur Stelle.'],
+      ['besser', 'Aufgaben zeigen Auftrag und Antworten zuerst; Hilfen, Rückmeldung und Material liegen eine Ebene tiefer. Exporte (YAML, PDF) sind im Menü „Export“ gebündelt.']
+    ]
+  },
+  {
     version: '0.15.0', datum: '2026-12-20', titel: 'Der Chat weiß, welches Dokument offen ist',
     punkte: [
       ['besser', 'Ist ein Dokument als Live-Ansicht neben einem KI-Chat offen (etwa in AIS.ChatCraft oder Claude), sagt die Ansicht dem Chat nach dem Standard für MCP Apps, welches Dokument das ist. Eine Bitte wie „Schreib drei Witze ins Dokument“ landet so im offenen Dokument, statt dass ein neues angelegt wird.']
