@@ -1310,3 +1310,8 @@ dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
   .sbar-more { margin: 4px 10px; }
   .sbar-new { align-self: flex-start; margin: 12px 6px 0; }
 }
+
+/* Skills am Projekt */
+.pskills .skill-row { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 4px; align-items: center; }
+.pskills .skill-row > form { grid-column: 2; grid-row: 1 / span 2; }
+.pskill-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

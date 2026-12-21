@@ -869,10 +869,11 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   })
 
   // ---------- Skills ----------
-  tool('skill_list', 'Listet Skills (Anleitungen für Agenten im Agent-Skills-Format), auf die du Zugriff hast: name, description, Prüfstatus (geprueft = von Besitzer:in und Admin freigegeben, ungeprueft = nicht oder nicht in dieser Fassung). Lade einen Skill erst mit skill_get, wenn seine description zur Aufgabe passt.', {
-    nur_geprueft: z.boolean().optional().describe('Nur geprüfte Skills')
-  }, async ({ nur_geprueft }) => {
-    const l = skills.list(actor, { nurGeprueft: !!nur_geprueft })
+  tool('skill_list', 'Listet Skills (Anleitungen für Agenten im Agent-Skills-Format), auf die du Zugriff hast, auch die geprüften aus deinen Projekten (ueber_projekt): name, description, Prüfstatus (geprueft = von Besitzer:in und Admin freigegeben, ungeprueft = nicht oder nicht in dieser Fassung). Lade einen Skill erst mit skill_get, wenn seine description zur Aufgabe passt.', {
+    nur_geprueft: z.boolean().optional().describe('Nur geprüfte Skills'),
+    projekt: z.string().max(40).optional().describe('Nur die Skills, die mit diesem Projekt verknüpft sind (ID)')
+  }, async ({ nur_geprueft, projekt }) => {
+    const l = skills.list(actor, { nurGeprueft: !!nur_geprueft, projekt: projekt ? needProject(projekt) : null })
     return ok({ skills: l.map(s => ({ ...s, geaendert: new Date(s.geaendert).toISOString(), link: link(s.id) })), anzahl: l.length, hinweis: 'Ungeprüfte Skills mit Vorsicht nutzen: Niemand außer der Autor:in hat sie freigegeben.' })
   })
 
@@ -884,7 +885,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   }, async ({ skill, datei, fassung, alle }) => {
     const meta = skills.find(actor, skill)
     if (!meta) return fail(`Skill „${skill}“ nicht gefunden oder kein Zugriff. skill_list zeigt alle.`)
-    const d = skills.delivery(meta, fassung)
+    // Über ein Projekt gibt es nur die geprüfte Fassung, nie den Arbeitsstand
+    const d = skills.delivery(meta, skills.access(actor, meta) === 'projekt' ? 'geprueft' : fassung)
     const info = skillInfo(d.md)
     const head = { id: meta.id, name: info.name, description: info.description, status: d.status, fassung: d.fassung, hash: d.hash, hinweis: d.hinweis, link: link(meta.id) }
     if (datei) {
@@ -933,7 +935,20 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (kurz) { try { text = docs.docText(docs.getRoom(m.id)).replace(/\s+/g, ' ').trim() } catch {} }
       return { id: m.id, art: docs.kindOf(m), titel: m.title, besitzer: person(m.owner)?.name, geaendert: new Date(m.updated).toISOString(), link: link(m.id), ...(kurz ? { kurz: text.length > kurz ? text.slice(0, kurz) + ' …' : text } : {}) }
     })
-    return ok({ ...projectOut(pr), assets })
+    const sk = skills.ofProject(pr).map(m => { const a = skills.access(actor, m); const d = a ? skills.delivery(m) : null; const info = d ? skillInfo(d.md) : {}; return { id: m.id, name: info.name || m.title, description: info.description || '', status: d?.status || 'ungeprueft', nutzbar: !!a } })
+    return ok({ ...projectOut(pr), assets, skills: sk })
+  })
+
+  tool('project_skill', 'Verknüpft einen Skill mit einem Projekt oder löst ihn (nur die Besitzer:in des Projekts). Verknüpfbar sind eigene Skills und solche, die für alle im Team geteilt sind. Mitglieder bekommen verknüpfte Skills nur lesend und nur in der geprüften Fassung (skill_list, skill_get).', {
+    id: z.string().max(40).describe('Projekt-ID'), skill: z.string().min(1).max(200).describe('ID oder name des Skills'), aktion: z.enum(['verknuepfen', 'loesen'])
+  }, async ({ id, skill, aktion }) => {
+    const pr = needProject(id)
+    if (!projects.isOwner(actor, pr)) return fail('Nur die Besitzer:in des Projekts kann Skills verknüpfen oder lösen.')
+    const meta = aktion === 'loesen' && (pr.skills || []).includes(skill) ? docs.getMeta(skill) : skills.find(actor, skill)
+    if (!meta) return fail(`Skill „${skill}“ nicht gefunden oder kein Zugriff.`)
+    try { aktion === 'loesen' ? projects.unlinkSkill(pr, meta.id) : projects.linkSkill(actor, pr, meta) } catch (e) { return fail(e.message) }
+    audit.log(actor, { tool: aktion === 'loesen' ? 'projekt_skill_loesen' : 'projekt_skill', doc: meta.id, via: 'mcp', note: pr.id })
+    return ok({ projekt: pr.id, skills: skills.ofProject(pr).map(m => ({ id: m.id, titel: m.title })) })
   })
 
   tool('project_create', 'Legt ein Projekt an. Besitzer ist die Person, für die du arbeitest. Mitglieder per E-Mail (nur bekannte Personen). Danach Assets mit create (projekt) anlegen oder vorhandene mit project_add hineinlegen.', {

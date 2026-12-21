@@ -254,7 +254,7 @@ export function projectsPage ({ me, projects = [] }) {
 }
 
 // Projektseite: Assets in Reihenfolge, Anlegen und Hinzufügen; Einstellungen nur für die besitzende Person
-export function projectPage ({ me, project: pr, pinned = false, owner, members = [], items = [], loose = [], candidates = [], isOwner = false, canEdit = false, channelDocs = 0, error = '', druck = false }) {
+export function projectPage ({ me, project: pr, pinned = false, owner, members = [], items = [], loose = [], candidates = [], isOwner = false, canEdit = false, channelDocs = 0, error = '', druck = false, skills = [], skillChoices = [] }) {
   const row = (d, i) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<li class="pitem">
       <a class="pitem-main" href="/d/${esc(d.id)}"><span class="pitem-thumb"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async"></span>
         <span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span>
@@ -282,6 +282,14 @@ export function projectPage ({ me, project: pr, pinned = false, owner, members =
     </div>
     ${items.length ? `<ol class="pitems">${items.map(row).join('')}</ol>` : `<div class="empty">${emptyArt()}<p class="muted">Noch keine Assets. Lege eines an oder füge ein vorhandenes hinzu.</p></div>`}
     ${canEdit && loose.length ? `<form class="inline padd" method="post" action="/p/${esc(pr.id)}/add"><label class="small muted">Vorhandenes hinzufügen <select name="doc" aria-label="Vorhandenes Artefakt">${loose.map(d => `<option value="${esc(d.id)}">${esc((HOME_KIND[d.kind] || HOME_KIND.text)[0])} ${esc(d.title)}</option>`).join('')}</select></label><button class="btn">Hinzufügen</button></form><p class="muted small">Du kannst nur eigene Artefakte hinzufügen, die noch in keinem Projekt liegen. Alle Mitglieder des Projekts können dann daran mitarbeiten.</p>` : ''}
+  </section>
+  <section aria-labelledby="skills-h">
+    <div class="section-head"><h2 id="skills-h">Skills <span class="muted small">${skills.length || ''}</span></h2></div>
+    <p class="muted small">Anleitungen für Agenten, die zu diesem Projekt gehören. Mitglieder bekommen sie nur lesend und nur in der geprüften Fassung; ungeprüfte erreichen nur die, die selbst Zugriff haben.</p>
+    ${skills.length ? `<ul class="skill-list pskills">${skills.map(k => `<li class="skill-row"><div class="pskill-head">${k.access === 'voll' ? `<a href="/d/${esc(k.id)}"><b>${esc(k.name || k.title)}</b></a>` : `<b>${esc(k.name || k.title)}</b>`} ${k.status === 'geprueft' ? '<span class="skill-badge ok">✓ Geprüft</span>' : '<span class="skill-badge">Ungeprüft</span>'}${k.access ? '' : ' <span class="muted small">für dich noch nicht nutzbar</span>'}</div>
+      <div class="muted small">${esc(k.description || '')}${k.description ? ' · ' : ''}${esc(k.owner)}</div>
+      ${isOwner ? `<form method="post" action="/p/${esc(pr.id)}/skills"><input type="hidden" name="skill" value="${esc(k.id)}"><input type="hidden" name="aktion" value="loesen"><button class="btn ghost small" aria-label="Skill „${esc(k.name || k.title)}“ vom Projekt lösen">Lösen</button></form>` : ''}</li>`).join('')}</ul>` : '<p class="muted small">Noch keine Skills verknüpft.</p>'}
+    ${isOwner ? (skillChoices.length ? `<form class="inline" method="post" action="/p/${esc(pr.id)}/skills"><select name="skill" aria-label="Skill zum Verknüpfen">${skillChoices.map(k => `<option value="${esc(k.id)}">${esc(k.title)}</option>`).join('')}</select><button class="btn">Skill verknüpfen</button></form>` : '<p class="muted small">Verknüpfen lassen sich eigene Skills und solche, die für alle im Team geteilt sind. Neue legst du unter <a href="/skills">Skills</a> an.</p>') : ''}
   </section>
   <section class="card psettings" aria-labelledby="members-h">
     <h2 id="members-h">Mitglieder</h2>
@@ -587,9 +595,9 @@ export const publicView = ({ title, kind, data, expires }) => layout(title, `${p
 // Skill-Katalog: alle Skills, auf die man Zugriff hat, mit Prüfstatus und Einrichtung für Agenten
 export function skillsPage ({ me, list, base }) {
   const badge = s => s.status === 'geprueft' ? '<span class="skill-badge ok" title="Von Besitzer:in und Admin freigegeben">✓ Geprüft</span>' : '<span class="skill-badge" title="Nicht oder nicht in dieser Fassung freigegeben">Ungeprüft</span>'
-  const rows = list.map(s => `<li class="skill-row"><a href="/d/${esc(s.id)}"><b>${esc(s.name || s.titel)}</b></a> ${badge(s)}${s.fassung === 'geprueft' && s.status === 'geprueft' ? '' : ''}
+  const rows = list.map(s => `<li class="skill-row">${s.ueber_projekt ? `<b>${esc(s.name || s.titel)}</b>` : `<a href="/d/${esc(s.id)}"><b>${esc(s.name || s.titel)}</b></a>`} ${badge(s)}
     <div class="muted small">${esc(s.description || 'Ohne Beschreibung')}</div>
-    <div class="muted small">${esc(s.besitzer)} · ${s.dateien + 1} ${s.dateien ? 'Dateien' : 'Datei'} · geändert ${when(s.geaendert)} · <a href="/d/${esc(s.id)}/export.zip">ZIP</a></div></li>`).join('')
+    <div class="muted small">${esc(s.besitzer)} · ${s.dateien + 1} ${s.dateien ? 'Dateien' : 'Datei'} · geändert ${when(s.geaendert)}${s.ueber_projekt ? ` · über Projekt ${esc(s.ueber_projekt.join(', '))}, nur lesend` : ` · <a href="/d/${esc(s.id)}/export.zip">ZIP</a>`}</div></li>`).join('')
   const checked = list.filter(s => s.status === 'geprueft').length
   return layout('Skills', `${top(me, '', '/skills')}
 <main>
@@ -642,6 +650,7 @@ export const TOOLS = [
   ['project_list / project_get', 'Projekte auflisten; ein Projekt mit allen Assets (mit Kurzinhalt) lesen', 'liest'],
   ['project_create / project_update', 'Projekt anlegen; Titel, Beschreibung, Mitglieder ändern', 'ändert'],
   ['project_add', 'Artefakt in ein Projekt legen oder herausnehmen', 'ändert'],
+  ['project_skill', 'Skill mit einem Projekt verknüpfen oder lösen (nur Besitzer:in des Projekts)', 'ändert'],
   ['project_copy / project_export', 'Projekt mit allen Assets als Vorlage kopieren; Download-Link für das ganze Projekt als ZIP', 'ändert/liest']
 ]
 // Anleitungen je Programm: auf /hilfe alle, im Einstieg (/los) die passende
