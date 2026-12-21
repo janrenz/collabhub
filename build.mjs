@@ -24,6 +24,15 @@ await build({ plugins: [noCdn], entryPoints: { engine: 'web/board-engine.jsx' },
 // Schriften selbst ausliefern (die CSP sperrt fremde Quellen); Xiaolai (CJK, 12 MB) bleibt weg
 const fontSrc = 'node_modules/@excalidraw/excalidraw/dist/prod/fonts'
 for (const f of fs.readdirSync(fontSrc)) if (f !== 'Xiaolai') fs.cpSync(`${fontSrc}/${f}`, `dist/board/fonts/${f}`, { recursive: true })
+// Dieselben Schriften als TTF für das Vorschaubild auf dem Server (resvg liest kein WOFF2), siehe server/boardrender.js
+{
+  const { decompress } = await import('wawoff2')
+  fs.rmSync('dist/render-fonts', { recursive: true, force: true }); fs.mkdirSync('dist/render-fonts', { recursive: true })
+  for (const fam of fs.readdirSync(fontSrc)) {
+    if (fam === 'Xiaolai' || !fs.statSync(`${fontSrc}/${fam}`).isDirectory()) continue
+    for (const f of fs.readdirSync(`${fontSrc}/${fam}`)) if (f.endsWith('.woff2')) fs.writeFileSync(`dist/render-fonts/${f.replace(/\.woff2$/, '.ttf')}`, Buffer.from(await decompress(fs.readFileSync(`${fontSrc}/${fam}/${f}`))))
+  }
+}
 // Presenton-Foliensätze: React + Presentons Konva-Editor als eigenes Bündel (dist/presenton-engine), nur für diese Art nachgeladen;
 // /static/presenton selbst sind die Vorlagen (server/index.js)
 fs.rmSync('dist/presenton-engine', { recursive: true, force: true })

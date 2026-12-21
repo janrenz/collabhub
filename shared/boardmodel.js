@@ -30,10 +30,79 @@ export function orderedElements (byId, { deleted = false } = {}) {
 }
 const lastIndex = byId => { let m = null; for (const e of Object.values(byId || {})) if (e?.index && (m === null || e.index > m)) m = e.index; return m }
 
-// Ungefähre Textgröße (der Browser misst beim Laden genau nach)
+// Zeichenbreiten der Excalidraw-Schrift Excalifont (Anteil an der Schriftgröße), im Browser gemessen
+// (Canvas measureText, Chromium, 100 px). Unbekannte Zeichen: 0,62, CJK und Emoji: 1.
+const GLYPHS = [[20, '·'], [22, "'"], [23, 'l'], [24, 'i'], [26, ',:'], [27, '.‘'], [30, ';|’²³'], [31, '!'], [33, 'j'], [37, '"'], [40, ' )'], [41, '-r“°'], [43, '1„”'], [44, '('], [47, '?['], [50, ']cf{§ç'], [51, '^ü'], [52, '•'], [53, '*knvyñ'], [54, 'Lepqs}äàáâ'], [55, '+<=>Ituéè'], [56, '7/Ybgö'], [57, 'HJhzß'], [58, 'a'], [59, '4V\\x'], [60, '`o'], [61, '3Kd'], [62, '5S'], [63, '9CNX'], [64, '68'], [66, '0Fm'], [67, '_~'], [68, 'AÄ'], [69, 'w'], [70, '2P–'], [71, 'E€…'], [72, '$&'], [73, 'UÜ'], [74, 'R'], [76, 'B½'], [77, 'MOQÖ'], [78, '#DG'], [79, 'W'], [83, '@Z'], [86, 'T'], [93, '%'], [94, '—']]
+const GLYPH = new Map(GLYPHS.flatMap(([w, s]) => [...s].map(c => [c, w / 100])))
+export const LINE_HEIGHT = 1.25
+export const BOUND_TEXT_PADDING = 5
+// Breite einer Zeile in Pixeln (3 % Reserve, damit die Messung im Browser nie breiter ausfällt)
+export function lineWidth (s, fontSize = 20) {
+  let w = 0
+  for (const ch of String(s)) w += GLYPH.get(ch) ?? (ch.codePointAt(0) >= 0x2e80 ? 1 : 0.62)
+  return w * fontSize * 1.03
+}
+// Textgröße wie Excalidraw sie misst (Zeilen × Zeilenhöhe 1,25)
 export function textSize (text, fontSize = 20) {
   const lines = String(text).split('\n')
-  return { width: Math.max(...lines.map(l => l.length), 1) * fontSize * 0.65, height: lines.length * fontSize * 1.25 }
+  return { width: Math.max(...lines.map(l => lineWidth(l, fontSize)), 1), height: lines.length * fontSize * LINE_HEIGHT }
+}
+// Text auf eine Breite umbrechen (an Leerzeichen; zu lange Wörter zeichenweise), Absätze bleiben
+export function wrapText (text, maxWidth, fontSize = 20) {
+  const max = Math.max(maxWidth, fontSize)
+  const out = []
+  for (const para of String(text).split('\n')) {
+    let line = ''
+    for (const word of para.split(/ +/)) {
+      const cand = line ? line + ' ' + word : word
+      if (lineWidth(cand, fontSize) <= max) { line = cand; continue }
+      if (line) out.push(line)
+      line = ''
+      let rest = word
+      while (lineWidth(rest, fontSize) > max) {
+        let n = 1
+        while (n < rest.length && lineWidth(rest.slice(0, n + 1), fontSize) <= max) n++
+        out.push(rest.slice(0, n)); rest = rest.slice(n)
+      }
+      line = rest
+    }
+    out.push(line)
+  }
+  return out.join('\n')
+}
+// Platz für Text in einer Form, wie Excalidraw ihn rechnet (getBoundTextMaxWidth/-Height)
+export function labelBox (c, fontSize = 20) {
+  if (c.type === 'arrow' || c.type === 'line') return { width: Math.max(0.7 * c.width, fontSize * 11), height: Infinity }
+  const k = c.type === 'ellipse' ? Math.SQRT2 / 2 : c.type === 'diamond' ? 0.5 : 1
+  return { width: Math.round(c.width * k) - 2 * BOUND_TEXT_PADDING, height: Math.round(c.height * k) - 2 * BOUND_TEXT_PADDING }
+}
+// Umgekehrt: so groß muss die Form sein, damit Text dieser Größe hineinpasst (computeContainerDimensionForBoundText)
+export function shapeFor (type, dim) {
+  const d = Math.ceil(dim) + 2 * BOUND_TEXT_PADDING
+  return type === 'ellipse' ? Math.round(d / Math.SQRT2 * 2) : type === 'diamond' ? 2 * d : d
+}
+const MAX_AUTO_WIDTH = 640
+// Beschriftung in eine Form einpassen: umbrechen; reicht der Platz nicht, wächst die Form
+// (breiter nur für ein zu langes Wort, höchstens bis MAX_AUTO_WIDTH; sonst höher).
+// Rückgabe { width, height } der Form und { text, width, height, x, y } der Beschriftung
+export function fitLabel (c, original, fontSize = 20) {
+  const src = String(original ?? '')
+  let width = c.width; let height = c.height
+  const arrow = c.type === 'arrow' || c.type === 'line'
+  if (!arrow) {
+    const longest = Math.max(0, ...src.split(/\s+/).map(w => lineWidth(w, fontSize)))
+    if (longest > labelBox({ ...c, width, height }, fontSize).width) width = Math.max(width, Math.min(shapeFor(c.type, longest + 16), MAX_AUTO_WIDTH))
+  }
+  const text = wrapText(src, labelBox({ ...c, width, height }, fontSize).width, fontSize)
+  const sz = textSize(text, fontSize)
+  if (!arrow && sz.height > labelBox({ ...c, width, height }, fontSize).height) height = shapeFor(c.type, sz.height)
+  let cx = c.x + width / 2; let cy = c.y + height / 2
+  if (arrow && Array.isArray(c.points) && c.points.length >= 2) {
+    // Mitte des Pfeils (bei zwei Punkten die Mitte der Strecke)
+    const m = c.points[Math.floor((c.points.length - 1) / 2)]; const n = c.points[Math.ceil((c.points.length - 1) / 2)]
+    cx = c.x + (m[0] + n[0]) / 2; cy = c.y + (m[1] + n[1]) / 2
+  }
+  return { width, height, label: { text, originalText: src, width: sz.width, height: sz.height, x: cx - sz.width / 2, y: cy - sz.height / 2 } }
 }
 
 function base (type, o, extra = {}) {
@@ -59,9 +128,18 @@ export function fromSkeleton (sk, byId = {}) {
   const text = sk.text == null ? '' : String(sk.text).slice(0, MAX_TEXT)
   const x = num(sk.x, 0); const y = num(sk.y, 0)
   const stroke = color(sk.strokeColor ?? sk.farbe, COLORS, '#1e1e1e')
+  const fontSize = Math.max(8, Math.min(num(sk.fontSize, type === 'arrow' ? 16 : 20), 200))
   if (type === 'text') {
     if (!text) return { error: 'Ein Text-Element braucht text.' }
-    return { elements: [textEl(text, { x, y, strokeColor: stroke, fontSize: sk.fontSize })] }
+    // Mit width: auf diese Breite umbrechen (feste Breite wie in Excalidraw nach dem Aufziehen)
+    if (sk.width != null) {
+      const w = Math.max(fontSize, num(sk.width, 200))
+      const wrapped = wrapText(text, w, fontSize)
+      const t = textEl(wrapped, { x, y, strokeColor: stroke, fontSize })
+      Object.assign(t, { originalText: text, autoResize: false, width: w })
+      return { elements: [t] }
+    }
+    return { elements: [textEl(text, { x, y, strokeColor: stroke, fontSize })] }
   }
   if (type === 'arrow' || type === 'line') {
     const find = r => { const id = typeof r === 'object' && r ? r.id : r; if (id == null) return null; if (!safeId(String(id)) || !Object.hasOwn(byId, String(id))) return undefined; const e = byId[String(id)]; return e && !e.isDeleted ? e : undefined }
@@ -89,8 +167,8 @@ export function fromSkeleton (sk, byId = {}) {
     })
     const out = [el]
     if (text && type === 'arrow') {
-      const lbl = textEl(text, { containerId: el.id, fontSize: 16 })
-      lbl.x = x1 + (x2 - x1) / 2 - lbl.width / 2; lbl.y = y1 + (y2 - y1) / 2 - lbl.height / 2
+      const f = fitLabel(el, text, fontSize)
+      const lbl = Object.assign(textEl(f.label.text, { containerId: el.id, fontSize }), f.label)
       el.boundElements = [{ id: lbl.id, type: 'text' }]
       out.push(lbl)
     }
@@ -98,19 +176,28 @@ export function fromSkeleton (sk, byId = {}) {
   }
   const sticky = type === 'sticky'
   const shape = sticky ? 'rectangle' : type
-  const tz = text ? textSize(text, 20) : { width: 0, height: 0 }
-  const w = num(sk.width, sticky ? 200 : Math.max(160, tz.width + 40)); const h = num(sk.height, sticky ? 160 : Math.max(80, tz.height + 40))
+  // Ohne Breite: so breit wie der Text in einer Zeile, aber höchstens etwa 320 px Text (dann Umbruch)
+  // (Raute und Ellipse schmaler, sonst werden sie flach und sehr breit)
+  const natural = text ? Math.min(textSize(text, fontSize).width, { rectangle: 320, ellipse: 240, diamond: 160 }[shape]) : 0
+  const w = num(sk.width, sticky ? 200 : Math.max(160, shapeFor(shape, natural) + 30)); const h = num(sk.height, sticky ? 160 : shape === 'diamond' ? 120 : 80)
   const el = base(shape, { x, y, width: Math.max(1, w), height: Math.max(1, h), strokeColor: sticky ? 'transparent' : stroke },
     { backgroundColor: color(sk.backgroundColor ?? sk.fuellung, FILLS, sticky ? STICKY : 'transparent'), roundness: shape === 'rectangle' ? { type: 3 } : shape === 'ellipse' ? null : { type: 2 } })
   if (sticky) el.customData = { sticky: true }
   const out = [el]
+  const notes = []
   if (text) {
-    const lbl = textEl(text, { containerId: el.id, strokeColor: sticky ? '#1e1e1e' : stroke })
-    lbl.x = el.x + (el.width - lbl.width) / 2; lbl.y = el.y + (el.height - lbl.height) / 2
+    const f = fitLabel(el, text, fontSize)
+    if (sk.width != null && f.width > el.width) notes.push(`breiter (${Math.round(el.width)} → ${Math.round(f.width)} px)`)
+    if (sk.height != null && f.height > el.height) notes.push(`höher (${Math.round(el.height)} → ${Math.round(f.height)} px)`)
+    // ohne Höhenangabe: etwas Luft um den Text
+    const height = sk.height == null && !sticky ? Math.max(f.height, 80, Math.ceil(f.label.height) + 40) : f.height
+    Object.assign(el, { width: f.width, height })
+    const g = fitLabel(el, text, fontSize)
+    const lbl = Object.assign(textEl(g.label.text, { containerId: el.id, strokeColor: sticky ? '#1e1e1e' : stroke, fontSize }), g.label)
     el.boundElements = [{ id: lbl.id, type: 'text' }]
     out.push(lbl)
   }
-  return { elements: out }
+  return { elements: out, ...(notes.length ? { note: `${SHAPE_LABEL[type]} ${el.id} damit der Text passt ${notes.join(' und ')}` } : {}) }
 }
 
 // Neue Elemente hinter die vorhandenen legen (Indizes vergeben)
@@ -203,11 +290,12 @@ export function restoreBoard (current, target) {
 // Änderungen von Agenten (MCP board_edit), alles oder nichts: rechnet auf einer Kopie und wirft bei Fehlern.
 // ops: {op:'add', elements:[Skeleton mit optional ref]}, {op:'update', id, werte}, {op:'remove', id}, {op:'clear'}
 // Pfeile verweisen mit start/end auf IDs oder auf ref-Namen aus demselben Aufruf.
-// Rückgabe { changed: {id: Element}, done: [Text], refs: {ref: id} }
+// Rückgabe { changed: {id: Element}, done: [Text], notes: [angepasste Größen], refs: {ref: id} }
 export function applyOps (current, ops) {
   const work = { ...(current || {}) }
   const changed = {}
   const done = []
+  const notes = []
   const refs = new Map()
   const put = e => { work[e.id] = e; changed[e.id] = e }
   const live = id => { if (!safeId(String(id))) throw new Error(`Element ${id} nicht gefunden. Erst read aufrufen.`); const e = work[String(id)]; if (!e || e.isDeleted) throw new Error(`Element ${id} nicht gefunden. Erst read aufrufen.`); return e }
@@ -223,6 +311,7 @@ export function applyOps (current, ops) {
         for (const k of ['start', 'end']) { const r = typeof sk[k] === 'object' && sk[k] ? sk[k].id : sk[k]; if (r != null && refs.has(String(r))) sk[k] = refs.get(String(r)) }
         const r = fromSkeleton(sk, work)
         if (r.error) throw new Error(r.error)
+        if (r.note) notes.push(r.note)
         assignIndices(work, r.elements)
         for (const e of r.elements) put(e)
         for (const [shapeId, arrowId] of r.bind || []) { const s = work[shapeId]; put(bump(s, { boundElements: [...(s.boundElements || []), { id: arrowId, type: 'arrow' }] })) }
@@ -230,23 +319,44 @@ export function applyOps (current, ops) {
         done.push(`${SHAPE_LABEL[sk.type] || sk.type} ${r.elements[0].id} angelegt`)
       }
     } else if (o?.op === 'update') {
-      const e = live(o.id)
-      const v = o.werte || o.values || {}
+      let e = live(o.id)
+      const v = { ...(o.werte || o.values || {}) }
+      // Text oder Schriftgröße an einer Beschriftung: wie eine Änderung an ihrer Form behandeln
+      if (e.type === 'text' && e.containerId && work[e.containerId] && !work[e.containerId].isDeleted) {
+        const { text, fontSize, ...rest } = v
+        if (Object.keys(rest).length) put(bump(e, updateChanges(e, rest)))
+        e = work[e.containerId]; Object.keys(v).forEach(k => delete v[k]); Object.assign(v, text != null ? { text } : {}, fontSize != null ? { fontSize } : {})
+      }
+      const fs = v.fontSize != null ? Math.max(8, Math.min(num(v.fontSize, 20), 200)) : null
       const lbl = labelOf(e)
       const c = updateChanges(e, e.type === 'text' ? v : { ...v, text: undefined })
-      put(bump(e, c))
-      if (v.text != null && e.type !== 'text') {
-        if (lbl) put(bump(lbl, updateChanges(lbl, { text: v.text })))
-        else if (['rectangle', 'ellipse', 'diamond', 'arrow'].includes(e.type)) {
-          const t = fromSkeleton({ type: 'text', text: v.text }, work).elements?.[0]
-          if (!t) throw new Error('Text fehlt.')
-          Object.assign(t, { containerId: e.id, textAlign: 'center', verticalAlign: 'middle', x: (c.x ?? e.x) + ((c.width ?? e.width) - t.width) / 2, y: (c.y ?? e.y) + ((c.height ?? e.height) - t.height) / 2 })
-          assignIndices(work, [t]); put(t)
-          put(bump(work[e.id], { boundElements: [...(work[e.id].boundElements || []), { id: t.id, type: 'text' }] }))
-        } else throw new Error(`Element ${e.id} (${e.type}) kann keinen Text tragen.`)
+      if (e.type === 'text') {
+        // freier Text: Größe neu messen; mit fester Breite neu umbrechen
+        const f = fs ?? e.fontSize ?? 20; const t = c.originalText ?? e.originalText ?? e.text ?? ''
+        if (fs) c.fontSize = fs
+        if (e.autoResize === false) { const w = c.width ?? e.width; const wrapped = wrapText(t, w, f); Object.assign(c, { text: wrapped, originalText: t, height: textSize(wrapped, f).height }) } else Object.assign(c, { text: t, originalText: t }, textSize(t, f))
+        put(bump(e, c))
+      } else {
+        const textNew = v.text != null ? String(v.text).slice(0, MAX_TEXT) : null
+        if (textNew != null && !lbl && !['rectangle', 'ellipse', 'diamond', 'arrow'].includes(e.type)) throw new Error(`Element ${e.id} (${e.type}) kann keinen Text tragen.`)
+        const shape = { ...e, ...c }
+        if (lbl || textNew != null) {
+          const f = fs ?? lbl?.fontSize ?? (e.type === 'arrow' ? 16 : 20)
+          const fit = fitLabel(shape, textNew ?? lbl.originalText ?? lbl.text, f)
+          const grow = []
+          if (fit.width > shape.width) grow.push(`breiter (${Math.round(shape.width)} → ${Math.round(fit.width)} px)`)
+          if (fit.height > shape.height) grow.push(`höher (${Math.round(shape.height)} → ${Math.round(fit.height)} px)`)
+          if (grow.length) notes.push(`${SHAPE_LABEL[e.customData?.sticky ? 'sticky' : e.type] || e.type} ${e.id} damit der Text passt ${grow.join(' und ')}`)
+          if (e.type !== 'arrow') Object.assign(c, { width: fit.width, height: fit.height })
+          put(bump(e, c))
+          if (lbl) put(bump(lbl, { ...fit.label, fontSize: f }))
+          else {
+            const t = Object.assign(textEl(fit.label.text, { containerId: e.id, strokeColor: e.strokeColor === 'transparent' ? '#1e1e1e' : e.strokeColor, fontSize: f }), fit.label)
+            assignIndices(work, [t]); put(t)
+            put(bump(work[e.id], { boundElements: [...(work[e.id].boundElements || []), { id: t.id, type: 'text' }] }))
+          }
+        } else put(bump(e, c))
       }
-      // Beschriftung mitschieben
-      if (lbl && (c.x != null || c.y != null)) put(bump(work[lbl.id], { x: work[lbl.id].x + ((c.x ?? e.x) - e.x), y: work[lbl.id].y + ((c.y ?? e.y) - e.y) }))
       done.push(`${e.id} geändert`)
     } else if (o?.op === 'remove') {
       const e = live(o.id)
@@ -264,5 +374,46 @@ export function applyOps (current, ops) {
       done.push(`${n} Elemente gelöscht`)
     } else throw new Error(`Unbekannter Schritt ${JSON.stringify(o?.op)}. Erlaubt: add, update, remove, clear.`)
   }
-  return { changed, done, refs: Object.fromEntries(refs) }
+  return { changed, done, notes, refs: Object.fromEntries(refs) }
+}
+
+// Prüfung für Agenten nach jeder Änderung: Texte, die über ihre Form ragen, und Formen oder Texte, die sich teilweise
+// überdecken (ganz Enthaltenes zählt nicht, das ist meist ein Rahmen oder eine Gruppe). Elemente aus focus zuerst.
+// Rückgabe: Liste kurzer Hinweise (höchstens max).
+export function checkLayout (byId, focus = [], max = 12) {
+  const all = orderedElements(byId)
+  const ids = new Set(all.map(e => e.id))
+  const name = e => `${SHAPE_LABEL[e.customData?.sticky ? 'sticky' : e.type] || e.type} ${e.id}`
+  const out = []
+  for (const t of all) {
+    if (t.type !== 'text' || !t.containerId || !ids.has(t.containerId)) continue
+    const c = byId[t.containerId]
+    if (c.type === 'arrow' || c.type === 'line') continue
+    const box = labelBox(c, t.fontSize || 20)
+    const need = textSize(t.text || '', t.fontSize || 20)
+    if (need.width > box.width + 2 || need.height > box.height + 2) out.push({ ids: [c.id], text: `Text in ${name(c)} ragt über die Form hinaus (braucht etwa ${Math.ceil(need.width)}×${Math.ceil(need.height)} px, Platz ${Math.max(0, Math.floor(box.width))}×${Math.max(0, Math.floor(box.height))}). Mit update und dem Text neu setzen, dann passt sich die Form an.` })
+  }
+  const solid = all.filter(e => ['rectangle', 'ellipse', 'diamond', 'image', 'embeddable'].includes(e.type) || (e.type === 'text' && !(e.containerId && ids.has(e.containerId)))).slice(0, 1500)
+  const inside = (a, b) => a.x >= b.x - 1 && a.y >= b.y - 1 && a.x + a.width <= b.x + b.width + 1 && a.y + a.height <= b.y + b.height + 1
+  for (let i = 0; i < solid.length; i++) {
+    for (let j = i + 1; j < solid.length; j++) {
+      const a = solid[i]; const b = solid[j]
+      const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+      const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+      if (w <= 2 || h <= 2 || inside(a, b) || inside(b, a)) continue
+      out.push({ ids: [a.id, b.id], text: `${name(a)} und ${name(b)} überdecken sich (${Math.round(w)}×${Math.round(h)} px).` })
+    }
+  }
+  // Pfeile zwischen zwei Formen, die kaum sichtbar sind, weil die Formen zu nah beieinander liegen
+  for (const a of all) {
+    if (a.type !== 'arrow' || !Array.isArray(a.points) || a.points.length < 2) continue
+    let len = 0
+    for (let i = 1; i < a.points.length; i++) len += Math.hypot(a.points[i][0] - a.points[i - 1][0], a.points[i][1] - a.points[i - 1][1])
+    if (len < 30 && a.startBinding?.elementId && a.endBinding?.elementId) out.push({ ids: [a.id], text: `Pfeil ${a.id} ist nur ${Math.round(len)} px lang und kaum zu sehen: die verbundenen Formen weiter auseinanderschieben.` })
+  }
+  const f = new Set(focus)
+  out.sort((p, q) => (q.ids.some(id => f.has(id)) ? 1 : 0) - (p.ids.some(id => f.has(id)) ? 1 : 0))
+  const list = out.slice(0, max).map(w => w.text)
+  if (out.length > max) list.push(`… und ${out.length - max} weitere Hinweise.`)
+  return list
 }

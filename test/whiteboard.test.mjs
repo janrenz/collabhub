@@ -1,10 +1,67 @@
 // Whiteboard: Modell (rein) und Integration (MCP, Export/Import, Suche, Vorschaubild, öffentlicher Link, Versionen)
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyOps, summarize, fromFile, toFile, orderedElements, restoreBoard, boardText } from '../shared/boardmodel.js'
+import { applyOps, summarize, fromFile, toFile, orderedElements, restoreBoard, boardText, wrapText, lineWidth, textSize, labelBox, checkLayout } from '../shared/boardmodel.js'
 import { startServer, session, mcpClient } from './helpers.mjs'
 
 // ---------- Modell ----------
+// Beschriftung passt in ihre Form (wie Excalidraw den Platz rechnet)
+const fits = (shape, lbl) => {
+  const box = labelBox(shape, lbl.fontSize)
+  return lbl.text.split('\n').every(l => lineWidth(l, lbl.fontSize) <= box.width + 0.5) && textSize(lbl.text, lbl.fontSize).height <= box.height + 0.5
+}
+const labelOf = (els, shape) => els.find(e => e.type === 'text' && e.containerId === shape.id)
+
+test('Modell: Text bricht um, die Form wächst, bis er passt (Notiz, Rechteck, Raute, Ellipse)', () => {
+  assert.equal(wrapText('eins zwei drei', lineWidth('eins zwei', 20), 20), 'eins zwei\ndrei')
+  assert.equal(wrapText('Absatz eins\nzwei', 1000, 20), 'Absatz eins\nzwei')
+  assert.ok(wrapText('x'.repeat(80), 200, 20).split('\n').every(l => lineWidth(l, 20) <= 200))
+  const long = 'Das ist eine sehr lange Notiz mit vielen Wörtern, die nie in 200 mal 160 Pixel passt, weil sie ausführlich ist und noch mehr Text enthält'
+  const r = applyOps({}, [{ op: 'add', elements: [
+    { type: 'sticky', x: 0, y: 0, text: long },
+    { type: 'rectangle', x: 400, y: 0, width: 120, height: 40, text: 'Unterrichtsvorbereitung und Nachbereitung' },
+    { type: 'diamond', x: 0, y: 500, text: 'Ist die Entscheidung schon getroffen?' },
+    { type: 'ellipse', x: 400, y: 500, text: 'Ellipse mit einem längeren Text darin' }
+  ] }])
+  const els = Object.values(r.changed)
+  const shapes = els.filter(e => e.type !== 'text')
+  assert.equal(shapes.length, 4)
+  for (const sh of shapes) assert.ok(fits(sh, labelOf(els, sh)), `${sh.type}: ${labelOf(els, sh).text}`)
+  assert.ok(shapes[0].height > 160, 'Notiz wird höher')
+  assert.equal(shapes[0].width, 200, 'Notiz bleibt 200 breit')
+  assert.ok(shapes[1].width > 120 && shapes[1].height > 40, 'zu kleines Rechteck wächst')
+  assert.equal(r.notes.length, 1)
+  assert.match(r.notes[0], /damit der Text passt breiter .* und höher/)
+  assert.deepEqual(checkLayout(r.changed), [])
+})
+
+test('Modell: update mit Text, Größe oder Schrift passt die Form an; Beschriftung-ID geht auch', () => {
+  const r = applyOps({}, [{ op: 'add', elements: [{ type: 'rectangle', x: 0, y: 0, width: 200, height: 80, text: 'Kurz', ref: 'a' }, { type: 'rectangle', x: 0, y: 300, text: 'ohne' }] }])
+  const id = r.refs.a
+  const lblId = Object.values(r.changed).find(e => e.containerId === id).id
+  let cur = r.changed
+  const step = ops => { const x = applyOps(cur, ops); cur = { ...cur, ...x.changed }; return x }
+  const s1 = step([{ op: 'update', id, werte: { text: 'Jetzt ein deutlich längerer Text, der in die Breite von 200 Pixeln nicht mehr in eine Zeile passt' } }])
+  assert.ok(cur[id].height > 80); assert.ok(fits(cur[id], cur[lblId])); assert.match(s1.notes[0], /höher/)
+  step([{ op: 'update', id, werte: { width: 120 } }])
+  assert.equal(cur[id].width, 120); assert.ok(fits(cur[id], cur[lblId]))
+  step([{ op: 'update', id: lblId, werte: { fontSize: 36 } }])
+  assert.equal(cur[lblId].fontSize, 36); assert.ok(fits(cur[id], cur[lblId]))
+  step([{ op: 'update', id, werte: { x: 500 } }])
+  assert.ok(cur[lblId].x > 500 && cur[lblId].x < 500 + cur[id].width, 'Beschriftung zieht mit')
+})
+
+test('Modell: Prüfung meldet zu großen Text und Überdeckungen, nicht aber Enthaltenes', () => {
+  const r = applyOps({}, [{ op: 'add', elements: [{ type: 'rectangle', x: 0, y: 0, text: 'A', ref: 'a' }, { type: 'rectangle', x: 100, y: 10, text: 'B' }, { type: 'rectangle', x: 600, y: 0, width: 400, height: 400 }, { type: 'rectangle', x: 650, y: 50, text: 'drin' }] }])
+  const els = { ...r.changed }
+  // von Hand zu klein gemacht (z. B. alte oder von Menschen gezogene Form)
+  const a = r.refs.a; els[a] = { ...els[a], height: 20 }
+  const w = checkLayout(els, [a])
+  assert.ok(w.some(t => /ragt über die Form hinaus/.test(t)), w.join('\n'))
+  assert.ok(w.some(t => /überdecken sich/.test(t)), w.join('\n'))
+  assert.equal(w.filter(t => /überdecken/.test(t)).length, 1, 'enthaltene Form zählt nicht')
+})
+
 test('Modell: Formen mit Text, Notiz, Pfeil per ref, Reihenfolge', () => {
   const r = applyOps({}, [{ op: 'add', elements: [{ type: 'rectangle', x: 0, y: 0, text: 'A', ref: 'a' }, { type: 'sticky', x: 400, y: 0, text: 'B', ref: 'b' }, { type: 'arrow', start: 'a', end: 'b' }] }])
   const s = summarize(r.changed)
@@ -26,7 +83,7 @@ test('Modell: update verschiebt Beschriftung mit, remove löst Pfeile, Fehler ä
   const b = applyOps(all, [{ op: 'update', id: e.id, werte: { x: 100, text: 'Y', backgroundColor: 'gelb' } }])
   const e2 = b.changed[e.id]; const l2 = b.changed[lbl.id]
   assert.equal(e2.x, 100); assert.equal(e2.backgroundColor, '#ffec99'); assert.ok(e2.version > e.version)
-  assert.equal(l2.text, 'Y'); assert.equal(Math.round(l2.x - lbl.x), 100)
+  assert.equal(l2.text, 'Y'); assert.ok(Math.abs((l2.x + l2.width / 2) - (e2.x + e2.width / 2)) < 1, 'Beschriftung bleibt mittig')
   const c = applyOps({ ...all, ...b.changed }, [{ op: 'remove', id: e.id }])
   const arrow = Object.values(c.changed).find(x => x.type === 'arrow')
   assert.equal(arrow.startBinding, null)
@@ -81,6 +138,25 @@ test('Whiteboard: anlegen im Browser, MCP zeichnen, lesen, suchen, Fehler sind a
   // Mit einem anderen Werkzeug geht es nicht
   const t = await mcp('create', { kind: 'text', title: 'kein Board' })
   assert.ok((await mcp('board_edit', { id: t.json.id, ops: [{ op: 'clear' }] })).isError)
+})
+
+const isPng = c => c.type === 'image' && c.mimeType === 'image/png' && Buffer.from(c.data, 'base64').subarray(1, 4).toString() === 'PNG'
+
+test('Whiteboard: Änderungen liefern Prüfung und Vorschaubild, board_preview zeigt Ausschnitte', async () => {
+  const c = await mcp('create', { kind: 'board', title: 'Vorschau', elements: [{ type: 'sticky', x: 0, y: 0, text: 'Eine lange Notiz, die früher über den Rand lief, weil die Notiz immer 200 mal 160 groß war', ref: 'n' }] })
+  assert.ok(!c.isError, c.text)
+  assert.ok(c.content.some(isPng), 'create liefert ein PNG')
+  assert.deepEqual(c.json.pruefung, ['Keine Auffälligkeiten.'])
+  const id = c.json.id
+  const e = await mcp('board_edit', { id, ops: [{ op: 'add', elements: [{ type: 'rectangle', x: 100, y: 50, text: 'liegt drüber' }] }] })
+  assert.ok(!e.isError, e.text)
+  assert.ok(e.content.some(isPng), 'board_edit liefert ein PNG')
+  assert.ok(e.json.pruefung.some(t => /überdecken sich/.test(t)), e.json.pruefung.join('\n'))
+  assert.match(e.json.kontrolle, /Vorschaubild/)
+  const p = await mcp('board_preview', { id, x: 0, y: 0, width: 100, height: 100 })
+  assert.ok(!p.isError, p.text)
+  assert.ok(p.content.some(isPng))
+  assert.deepEqual(p.json.ausschnitt, { x: 0, y: 0, width: 100, height: 100 })
 })
 
 test('Whiteboard: create mit Elementen, Export und Import als .excalidraw', async () => {
