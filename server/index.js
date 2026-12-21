@@ -253,6 +253,7 @@ function renderHome (req, res, extra = {}) {
     me,
     docs: homeDocs(me),
     projects: projects.list(me).map(pr => projects.summary(me, pr)),
+    druck: einheit.druckBereit(),
     ...extra
   }))
 }
@@ -293,7 +294,7 @@ app.get('/api/docs', needLogin, (req, res) => {
   const me = req.person
   const list = homeDocs(me)
   try {
-    res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, own: String(req.query.own || ''), kind: String(req.query.kind || ''), sort: String(req.query.sort || ''), page: String(req.query.page || '1'), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
+    res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, projects: projects.list(me).map(pr => ({ id: pr.id, title: pr.title })), druck: einheit.druckBereit(), own: String(req.query.own || ''), kind: String(req.query.kind || ''), sort: String(req.query.sort || ''), page: String(req.query.page || '1'), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
 // Suche über alle zugänglichen Artefakte (#1); dieselbe Suche wie das MCP-Werkzeug search
@@ -344,6 +345,7 @@ function renderProject (req, res, pr, extra = {}) {
     me, project: pr, owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner, canEdit: true,
     candidates: isOwner ? projects.candidates(pr).map(p => ({ id: p.id, name: p.name, domain: sameDomain(me, p) ? '' : domainOf(p) })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : [],
     channelDocs: isOwner ? ownChannelDocs(me, pr).length : 0,
+    druck: einheit.druckBereit(),
     ...extra
   }))
 }
@@ -639,6 +641,32 @@ app.post('/d/:id/copy', needLogin, form, sameOrigin, (req, res) => {
   res.redirect(303, `/d/${m.id}`)
 })
 
+// „…“-Menü: Asset in ein Projekt legen (project=<id>), in ein neues Projekt (project=neu) oder herausnehmen (project leer)
+app.post('/d/:id/projekt', needLogin, form, sameOrigin, (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
+  const want = String(req.body.project || '')
+  const fail = text => res.status(403).send(pages.message('Nicht möglich', text))
+  if (!want) {
+    const cur = projects.get(meta.project)
+    if (!cur || !projects.canMove(req.person, meta, null)) return fail('Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')
+    projects.move(meta, null)
+    audit.log(req.person, { tool: 'project_remove', doc: meta.id, via: 'web', note: cur.title })
+    return res.redirect(303, pages.backPath(req.body.back) || `/p/${cur.id}`)
+  }
+  if (meta.project) return fail('Das Artefakt liegt schon in einem Projekt. Nimm es dort zuerst heraus.')
+  if (!docs.isOwner(req.person, meta) || docs.kindOf(meta) === 'skill') return fail('Nur eigene Artefakte lassen sich einem Projekt hinzufügen.')
+  let pr
+  if (want === 'neu') {
+    pr = projects.create(req.person, { title: meta.title })
+    audit.log(req.person, { tool: 'project_create', via: 'web', note: pr.title })
+  } else pr = projects.get(want)
+  if (!pr || pr.trashed || !projects.canMove(req.person, meta, pr)) return fail('Dieses Projekt gibt es nicht oder du bist kein Mitglied.')
+  projects.move(meta, pr)
+  audit.log(req.person, { tool: 'project_add', doc: meta.id, via: 'web', note: pr.title })
+  res.redirect(303, `/p/${pr.id}`)
+})
+
 // Tabellen: Export als xlsx/csv, Import aus xlsx/xls/ods/csv
 app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
@@ -827,9 +855,10 @@ app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   if (req.body.team) meta.team = req.body.team === '1'
   if (req.body.add) meta.editors = [...new Set([...(meta.editors || []), req.body.add])]
   if (req.body.remove) meta.editors = (meta.editors || []).filter(e => e !== req.body.remove)
-  if (req.body.delete === '1') { docs.trashDoc(meta.id, req.person); return res.redirect(303, '/papierkorb?neu=' + encodeURIComponent(meta.id)) }
+  const back = pages.backPath(req.body.back) // Aktion aus dem „…“-Menü: zurück zur Liste
+  if (req.body.delete === '1') { docs.trashDoc(meta.id, req.person); return res.redirect(303, back || '/papierkorb?neu=' + encodeURIComponent(meta.id)) }
   save()
-  res.redirect(`/d/${meta.id}`)
+  res.redirect(303, back || `/d/${meta.id}`)
 })
 // ---------- Öffentliche Links (nur lesen) ----------
 app.post('/d/:id/public', needLogin, form, sameOrigin, (req, res) => {

@@ -93,12 +93,52 @@ export const consent = ({ me, reqId, client }) => layout('Zugriff erlauben', `${
 
 const PAGE = 24
 const HOME_KIND = { text: ['¶', 'Text'], sheet: ['▦', 'Tabelle'], slides: ['▭', 'Folien'], app: ['⧉', 'App'], db: ['☷', 'Datenbank'], einheit: ['✎', 'Lerneinheit'], board: ['✐', 'Whiteboard'], presenton: ['◩', 'Präsentation'], skill: ['✧', 'Skill'] }
-const tile = (d, me) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<a class="tile" href="/d/${esc(d.id)}" data-kind="${esc(d.kind || 'text')}" data-own="${d.owner === me.id ? 'mine' : 'shared'}">
+// Downloads je Art (Formate wie GET /d/:id/export.:fmt)
+const DOWNLOADS = {
+  text: [['md', 'Markdown (.md)']], sheet: [['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV']], slides: [['pptx', 'PowerPoint (.pptx)']],
+  app: [['html', 'HTML-Datei']], db: [['csv', 'CSV']], einheit: [['pdf?fassung=lernende&download=1', 'PDF für Lernende', 'druck'], ['pdf?fassung=lehrkraft&download=1', 'PDF für Lehrkräfte', 'druck'], ['yaml', 'YAML']],
+  board: [['excalidraw', 'Excalidraw-Datei']], presenton: [['json', 'JSON']], skill: [['zip', 'ZIP'], ['md', 'SKILL.md']]
+}
+// Rücksprung nach einer Menü-Aktion: nur die Übersicht oder eine Projektseite (kein offener Redirect)
+export const backPath = v => { const s = String(v || ''); return s === '/' || /^\/p\/[A-Za-z0-9_-]{1,40}$/.test(s) ? s : '' }
+// „…“-Menü an jedem Asset (Übersicht, Projektseite). Geht ohne JavaScript (details/summary, echte Links und Formulare);
+// das Skript (MENU_SCRIPT) schließt andere Menüs, reagiert auf Escape und kopiert Links.
+// ctx: { me, back, projects: [{id,title}] zum Hinzufügen, project: {id,title} wenn das Asset darin liegt, canRemove, druck }
+export function assetMenu (d, ctx) {
+  const id = esc(d.id); const kind = d.kind || 'text'; const t = esc(d.title)
+  const own = d.owner === ctx.me.id
+  const back = `<input type="hidden" name="back" value="${esc(ctx.back || '/')}">`
+  const dls = (DOWNLOADS[kind] || []).filter(x => x[2] !== 'druck' || ctx.druck)
+  const proj = ctx.project
+    ? `<a href="/p/${esc(ctx.project.id)}">Projekt „${esc(ctx.project.title)}“ öffnen</a>${ctx.canRemove ? `<form method="post" action="/d/${id}/projekt">${back}<input type="hidden" name="project" value=""><button>Aus dem Projekt nehmen</button></form>` : ''}`
+    : own ? `<form method="post" action="/d/${id}/projekt" class="amenu-form">${back}<label class="small muted">Zu Projekt hinzufügen <select name="project">${(ctx.projects || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}<option value="neu">In ein neues Projekt „${t}“</option></select></label><button class="btn primary small">Hinzufügen</button></form>` : ''
+  return `<details class="amenu"><summary class="amenu-btn" aria-label="Aktionen für „${t}“" title="Aktionen"><span aria-hidden="true">…</span></summary>
+      <div class="amenu-list">
+        <a href="/d/${id}">Öffnen</a>
+        <a href="/d/${id}" target="_blank" rel="noopener">In neuem Tab öffnen</a>
+        <a href="/d/${id}?panel=share">Teilen …</a>
+        <button type="button" class="amenu-copy" data-href="/d/${id}" hidden>Link kopieren</button>
+        ${dls.length ? '<hr>' + dls.map(([f, label]) => `<a href="/d/${id}/export.${esc(f)}" download>Herunterladen: ${esc(label)}</a>`).join('') : ''}
+        ${proj ? `<hr>${proj}` : ''}
+        <hr><form method="post" action="/d/${id}/copy"><button>Duplizieren</button></form>
+        ${own ? `<details class="amenu-sub"><summary>Umbenennen …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<label class="small muted">Neuer Titel <input name="title" value="${t}" required maxlength="200"></label><button class="btn primary small">Speichern</button></form></details>
+        <details class="amenu-sub"><summary class="danger-text">In den Papierkorb …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger-text">Ja, „${t}“ in den Papierkorb</button></form></details>` : ''}
+      </div></details>`
+}
+export const MENU_SCRIPT = `<script>(()=>{if(window.__amenu)return;window.__amenu=1
+for(const b of document.querySelectorAll('.amenu-copy'))b.hidden=!navigator.clipboard
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.amenu')||!d.open)return;for(const o of document.querySelectorAll('details.amenu[open]'))if(o!==d)o.open=false;for(const b of d.querySelectorAll('.amenu-copy'))b.hidden=!navigator.clipboard},true)
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.amenu-copy');if(c){navigator.clipboard.writeText(location.origin+c.dataset.href).then(()=>{c.textContent='Link kopiert ✓';setTimeout(()=>{c.textContent='Link kopieren';const d=c.closest('details.amenu');if(d)d.open=false},1200)},()=>{c.textContent='Kopieren nicht möglich'});return}
+for(const o of document.querySelectorAll('details.amenu[open]'))if(!o.contains(e.target))o.open=false})
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const o=document.querySelector('details.amenu[open]');if(o){o.open=false;o.querySelector('summary').focus()}})})()</script>`
+
+const tile = (d, ctx) => { const me = ctx.me; const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<div class="tile" data-kind="${esc(d.kind || 'text')}" data-own="${d.owner === me.id ? 'mine' : 'shared'}">
       <div class="tile-thumb"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async"></div>
       <div class="tile-top"><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span><span class="badge">${k[1]}</span></div>
-      <div class="tile-title">${esc(d.title)}</div>
+      <div class="tile-title"><a class="tile-link" href="/d/${esc(d.id)}">${esc(d.title)}</a></div>
       <div class="muted small">${esc(d.ownerName)} · ${when(d.updated)}${d.team ? ' · für alle' : ''}</div>
-      <div class="avs">${(d.here || []).map(u => avatar(u)).join('')}</div></a>` }
+      <div class="avs">${(d.here || []).map(u => avatar(u)).join('')}</div>
+      ${assetMenu(d, ctx)}</div>` }
 
 // Suchtreffer (#1): Titel, Art, Ausschnitt mit markiertem Suchwort
 const mark = (text, q) => { const t = String(text || ''); const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length))}` }
@@ -133,19 +173,20 @@ export function pager ({ page, pages, own = '', kind = '', sort = '' }) {
 
 // Eine Seite Kacheln, gefiltert nach own (mine|shared) und kind. Für die Übersicht und GET /api/docs.
 // page: Seitennummer ab 1 (Übersicht); cursor: Keyset-Blättern wie bisher (für Skripte).
-export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, cursor, limit = PAGE }) {
+export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, cursor, limit = PAGE, projects = [], druck = false }) {
+  const ctx = { me, back: '/', projects, druck }
   if (own !== 'mine' && own !== 'shared') own = ''
   if (!HOME_KIND[kind]) kind = ''
   if (!SORT_FN[sort]) sort = ''
   const list = docs.filter(d => (!own || (own === 'mine') === (d.owner === me.id)) && (!kind || (d.kind || 'text') === kind))
   if (cursor) {
     const pg = paginate(list, { limit, cursor })
-    return { html: pg.items.map(d => tile(d, me)).join(''), next: pg.next, total: pg.total }
+    return { html: pg.items.map(d => tile(d, ctx)).join(''), next: pg.next, total: pg.total }
   }
   const pages = Math.max(1, Math.ceil(list.length / limit))
   const p = Math.max(1, Math.min(pages, parseInt(page, 10) || 1))
   const items = [...list].sort(SORT_FN[sort]).slice((p - 1) * limit, p * limit)
-  return { html: items.map(d => tile(d, me)).join(''), page: p, pages, total: list.length, sort, pager: pager({ page: p, pages, own, kind, sort }) }
+  return { html: items.map(d => tile(d, ctx)).join(''), page: p, pages, total: list.length, sort, pager: pager({ page: p, pages, own, kind, sort }) }
 }
 
 const KIND_OPTIONS = '<option value="text">¶ Text</option><option value="sheet">▦ Tabelle</option><option value="slides">▭ Folien</option><option value="app">⧉ App</option><option value="db">☷ Datenbank</option><option value="einheit">✎ Lerneinheit</option><option value="board">✐ Whiteboard</option><option value="presenton">◩ Präsentation</option>'
@@ -170,7 +211,7 @@ function projectsSection (projects) {
 }
 
 // Projektseite: Assets in Reihenfolge, Anlegen und Hinzufügen; Einstellungen nur für die besitzende Person
-export function projectPage ({ me, project: pr, owner, members = [], items = [], loose = [], candidates = [], isOwner = false, canEdit = false, channelDocs = 0, error = '' }) {
+export function projectPage ({ me, project: pr, owner, members = [], items = [], loose = [], candidates = [], isOwner = false, canEdit = false, channelDocs = 0, error = '', druck = false }) {
   const row = (d, i) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<li class="pitem">
       <a class="pitem-main" href="/d/${esc(d.id)}"><span class="pitem-thumb"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async"></span>
         <span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span>
@@ -178,8 +219,8 @@ export function projectPage ({ me, project: pr, owner, members = [], items = [],
       ${canEdit ? `<div class="row-actions">
         <form method="post" action="/p/${esc(pr.id)}/move"><input type="hidden" name="doc" value="${esc(d.id)}"><input type="hidden" name="dir" value="up"><button class="btn ghost small" aria-label="„${esc(d.title)}“ nach oben"${i === 0 ? ' disabled' : ''}>↑</button></form>
         <form method="post" action="/p/${esc(pr.id)}/move"><input type="hidden" name="doc" value="${esc(d.id)}"><input type="hidden" name="dir" value="down"><button class="btn ghost small" aria-label="„${esc(d.title)}“ nach unten"${i === items.length - 1 ? ' disabled' : ''}>↓</button></form>
-        ${d.canRemove ? `<form method="post" action="/p/${esc(pr.id)}/remove"><input type="hidden" name="doc" value="${esc(d.id)}"><button class="btn ghost small" aria-label="„${esc(d.title)}“ aus dem Projekt nehmen" title="Aus dem Projekt nehmen (wird nicht gelöscht)">Herausnehmen</button></form>` : ''}
-      </div>` : ''}</li>` }
+      </div>` : ''}
+      ${assetMenu(d, { me, back: `/p/${pr.id}`, project: { id: pr.id, title: pr.title }, canRemove: d.canRemove, druck })}</li>` }
   const people = [owner, ...members].filter(Boolean)
   return layout(pr.title, `${top(me, '', '/')}
 <main>
@@ -219,7 +260,7 @@ export function projectPage ({ me, project: pr, owner, members = [], items = [],
     <p class="muted small">Das Projekt kommt in den Papierkorb. Die Assets bleiben erhalten und gehören weiter ihren Besitzer:innen; nur die geerbten Rechte der Mitglieder entfallen.</p>
     <details class="email-edit"><summary class="btn ghost small danger-text">In den Papierkorb</summary><form method="post" action="/p/${esc(pr.id)}/settings" class="row"><input type="hidden" name="delete" value="1"><button class="btn small danger-text">Ja, Projekt „${esc(pr.title)}“ in den Papierkorb</button></form></details>
   </section>` : ''}
-</main>`)
+</main>${MENU_SCRIPT}`)
 }
 
 // Großer Kopf mit Bild nur, solange noch nichts da ist (darunter der leere Zustand);
@@ -230,9 +271,9 @@ function homeHero (me, compact) {
   return `<div class="hero">${heroArt()}<span class="badge">Menschen + Agenten</span><h1>${hi}</h1><p class="muted">Woran arbeiten wir heute?</p></div>`
 }
 
-export function home ({ me, docs, projects = [], seite = 1, von = '', art = '', sortierung = '', q = '' }) {
+export function home ({ me, docs, projects = [], druck = false, seite = 1, von = '', art = '', sortierung = '', q = '' }) {
   const mine = docs.filter(d => d.owner === me.id).length
-  const first = docs.length ? tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite }) : null
+  const first = docs.length ? tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projects: projects.map(p => ({ id: p.id, title: p.title })), druck }) : null
   const tiles = first ? first.html : ''
   return layout('Artefakte', `${top(me, '', '/')}
 <main>
@@ -253,6 +294,7 @@ export function home ({ me, docs, projects = [], seite = 1, von = '', art = '', 
     <p class="small trash-link"><a href="/papierkorb">Papierkorb</a></p>
   </section>
   ${IMPORT_SCRIPT}
+  ${MENU_SCRIPT}
   <script>(()=>{const inp=document.getElementById('q'),hits=document.getElementById('hits'),rest=['.filters','#tiles','#pager','#morestatus'].map(s=>document.querySelector(s));let t=0,seq=0
 // Suche (#1): Treffer ersetzen die Kacheln, solange etwas im Feld steht; die Adresse merkt sich ?q=
 const show=on=>{hits.hidden=!on;for(const e of rest)if(e)e.hidden=on;document.getElementById('nofilter').hidden=true}
@@ -357,7 +399,7 @@ const personRow = (me, p, people) => {
   const act = (field, val, label, cls = 'ghost') => `<form method="post" action="/people/${esc(p.id)}"><input type="hidden" name="${field}" value="${val}"><button class="btn ${cls} small">${label}</button></form>`
   const targets = people.filter(t => t.id !== p.id && !t.blocked)
   const badges = [p.admin ? '<span class="badge">Admin</span>' : '', p.orgAdmin ? `<span class="badge">Org-Admin</span>` : '', p.blocked ? '<span class="badge danger">Gesperrt</span>' : ''].join(' ')
-  const emailForm = p.editEmail ? `<details class="email-edit"><summary class="btn ghost small">E-Mail ändern</summary><form method="post" action="/people/${esc(p.id)}" class="row"><input name="email" type="email" value="${esc(p.email)}" aria-label="Neue E-Mail-Adresse von ${esc(p.name)}" required><button class="btn small">Speichern</button></form></details>` : ''
+  const emailForm = p.editEmail ? `<details class="email-edit"><summary class="btn ghost small">E-Mail ändern</summary><form method="post" action="/people/${esc(p.id)}" class="row"><input name="email" type="email" value="${esc(p.email)}" aria-label="Neue E-Mail-Adresse von ${esc(p.name)}" required><button class="btn primary small">Speichern</button></form></details>` : ''
   const actions = emailForm + (!p.manage ? '' : [
     p.blocked ? act('block', '0', 'Entsperren') : act('block', '1', 'Sperren', 'ghost danger-text'),
     me.admin && !p.admin && p.email ? act('orgadmin', p.orgAdmin ? '0' : '1', p.orgAdmin ? 'Org-Admin entziehen' : 'Zum Org-Admin') : '',

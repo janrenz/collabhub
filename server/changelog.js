@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.27.0', datum: '2026-12-21', titel: 'Jedes Asset hat ein „…“-Menü',
+    medien: [{ hell: 'asset-menu-light.webp', dunkel: 'asset-menu-dark.webp', alt: 'Übersicht mit der Kachel „Notenübersicht 8b“; das geöffnete „…“-Menü zeigt Öffnen, In neuem Tab öffnen, Teilen, Link kopieren, Herunterladen als Excel oder CSV, Zu Projekt hinzufügen mit Auswahl „Elternabend 8b“, Duplizieren, Umbenennen und In den Papierkorb.' }],
+    punkte: [
+      ['neu', 'Jede Kachel in der Übersicht und jedes Asset auf einer Projektseite hat oben rechts ein „…“-Menü: Öffnen, in neuem Tab öffnen, Teilen, Link kopieren, Herunterladen (je nach Art z. B. Excel, CSV, PowerPoint, Markdown, PDF), Duplizieren.'],
+      ['neu', 'Eigene Assets lassen sich direkt aus dem Menü einem Projekt hinzufügen, auch einem neuen, umbenennen und in den Papierkorb legen; auf der Projektseite nimmt „Aus dem Projekt nehmen“ ein Asset wieder heraus (es wird nicht gelöscht).'],
+      ['besser', 'Die Kachel bleibt als Ganzes anklickbar; Bildschirmleser lesen jetzt nur den Titel als Link vor.']
+    ]
+  },
+  {
     version: '0.26.0', datum: '2026-12-21', titel: 'Projekte: als ZIP herunterladen und als Vorlage kopieren',
     medien: [{ hell: 'projekte-export-light.webp', dunkel: 'projekte-export-dark.webp', alt: 'Kopf der Projektseite „Projektwoche Klima“ mit den Knöpfen „Als ZIP“ und „Als Vorlage kopieren“; geöffnet ist das Feld für den Namen der Kopie mit dem Knopf „Kopie anlegen“.' }],
     punkte: [
