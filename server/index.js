@@ -443,7 +443,9 @@ app.get('/d/:id/skill/state', needLogin, (req, res) => {
   res.set('Cache-Control', 'no-store').json(skillState(req.person, meta))
 })
 const buzzChannel = (src, { optional = false } = {}) => {
-  const relay = String(src?.relay || '').trim().toLowerCase().replace(/\/+$/, '')
+  // Schrägstriche am Ende ohne Regex abschneiden (CodeQL: polynomielle Regex auf Nutzereingaben), Länge begrenzt
+  let relay = String(src?.relay || '').slice(0, 300).trim().toLowerCase()
+  while (relay.endsWith('/')) relay = relay.slice(0, -1)
   const channel = String(src?.channel || '').trim().toLowerCase()
   if (!/^wss:\/\/[a-z0-9.-]+(:\d+)?$/.test(relay) || !((optional && !channel) || /^[0-9a-f-]{8,64}$/.test(channel))) throw new Error('relay (wss://…) und channel nötig')
   return { relay, channel }
