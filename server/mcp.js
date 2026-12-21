@@ -16,7 +16,7 @@ import * as slidesio from './slidesio.js'
 import { saveMedia } from './media.js'
 import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells } from '../shared/analysis.js'
 import { APP_BASE, APP_GUIDE } from '../shared/app-guide.js'
-import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFields, findField, newRecordId, recordsByName, orderedRecords } from '../shared/dbmodel.js'
+import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFields, findField, newRecordId, recordsByName, orderedRecords, cleanRefs } from '../shared/dbmodel.js'
 import { TYPES, GROUPS, fieldsOf, toUnit, fromUnit, check, newBlock, newBlockId, newSectionId, starter as einheitStarter, cleanMeta, MAX_ITEMS } from '../shared/lehrmodel.js'
 import { parseUnit } from './einheit.js'
 import { applyOps as boardOps, summarize as boardSummary, SHAPES as BOARD_SHAPES, MAX_OPS as BOARD_MAX_OPS, COLORS as BOARD_COLORS } from '../shared/boardmodel.js'
@@ -44,7 +44,7 @@ const HOW = {
   skill: 'Skill im Agent-Skills-Format (wie Claude-Skills): SKILL.md mit YAML-Kopf (name: kleinbuchstaben-mit-bindestrich, description: was der Skill tut und wann ein Agent ihn nutzt), danach die Anleitung. SKILL.md ändern mit edit, replace_section, insert oder write; weitere Dateien (references/, scripts/, assets/) mit skill_files. Geprüft ist ein Skill erst, wenn Besitzer:in und ein Admin dieselbe Fassung in der Oberfläche freigeben; jede Änderung macht ihn wieder ungeprüft. Nutzen mit skill_list und skill_get.',
   board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster).`,
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
-  db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown). Ändern mit db_edit; Werte über Feldnamen.',
+  db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown) und auf andere Assets verweisen (_assets, Liste von Dokument-IDs). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
   sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
   slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen), hidden (ausgeblendet), fmt (Textgröße/-farbe/Ausrichtung je Feld), els (freie Elemente: Textfelder, Bilder, Formen, Linien, Pfeile in 1200×675). blank = leere Folie nur mit Elementen. Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
@@ -252,7 +252,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     html: z.string().optional().describe('app: vollständige HTML-Datei. Zustand, der bleiben soll, mit collabhub.get/set speichern, nicht nur in Variablen.'),
     fields: z.array(z.object({ name: z.string(), type: z.enum(Object.keys(FIELD_TYPES)).optional(), options: z.array(z.string()).optional() })).optional().describe('db: Felder; ohne Angabe Name, Status (Offen/In Arbeit/Erledigt), Verantwortlich, Fällig'),
     einheit: z.union([z.string(), z.record(z.string(), z.any())]).optional().describe('einheit: ganze Lerneinheit als Objekt oder YAML (Kopf + abschnitte mit bloecke); ohne Angabe ein Gerüst'),
-    records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown"}'),
+    records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown", "_assets": ["Dokument-ID"]}'),
     elements: z.array(z.record(z.string(), z.any())).max(BOARD_MAX_OPS).optional().describe('board: Elemente wie bei board_edit add, z. B. [{"type":"sticky","x":0,"y":0,"text":"Idee","ref":"a"},{"type":"arrow","start":"a","end":"b"}]'),
     vorlage: z.string().max(40).optional().describe('presenton: Vorlage (Design), siehe presenton_templates; Standard general'),
     folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, notes}], content in der Form des Layouts (presenton_templates)'),
@@ -388,10 +388,17 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   // ---------- Datenbank (#6) ----------
   // Werte über Feldnamen; Person per Name oder E-Mail
   let dbRoom = null
-  function dbValues (fields, obj) {
+  function dbValues (fields, obj, self) {
     const out = {}
     for (const [k, v] of Object.entries(obj || {})) {
       if (k === '_seite' || k === '_page') { out._page = v == null ? null : String(v).slice(0, 50000); continue }
+      // Verknüpfte Assets: IDs (oder Links …/d/<id>), nur Dokumente, auf die der Agent Zugriff hat
+      if (k === '_assets' || k === '_refs') {
+        const refs = cleanRefs(v, self)
+        for (const r of refs) need(r)
+        out._refs = refs.length ? refs : null
+        continue
+      }
       if (k === 'id') continue
       const f = findField(fields, k)
       if (!f) throw new Error(`Unbekanntes Feld „${k}“. Felder: ${fields.map(x => x.name).join(', ')}`)
@@ -408,7 +415,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     return out
   }
-  tool('db_edit', 'Datenbank: Felder und Einträge ändern. ops nacheinander: {"op":"add_field","name","type","options"}, {"op":"update_field","field","name?","type?","options?"}, {"op":"remove_field","field"}, {"op":"add","values":{"Feldname":Wert,"_seite":"Markdown"}}, {"op":"update","record","values"}, {"op":"remove","record"}, {"op":"move","record","to":Position ab 0}. Leerer Wert (null oder "") löscht ein Feld eines Eintrags. Gibt Felder und Einträge zurück.', {
+  tool('db_edit', 'Datenbank: Felder und Einträge ändern. ops nacheinander: {"op":"add_field","name","type","options"}, {"op":"update_field","field","name?","type?","options?"}, {"op":"remove_field","field"}, {"op":"add","values":{"Feldname":Wert,"_seite":"Markdown","_assets":["Dokument-ID"]}}, {"op":"update","record","values"}, {"op":"remove","record"}, {"op":"move","record","to":Position ab 0}. Leerer Wert (null oder "") löscht ein Feld eines Eintrags. _assets verknüpft den Eintrag (z. B. ein Ticket) mit bis zu 20 anderen Assets (IDs aus list/search; ersetzt die bisherige Liste). Gibt Felder und Einträge zurück.', {
     id: z.string(),
     ops: z.array(z.object({
       op: z.enum(['add_field', 'update_field', 'remove_field', 'add', 'update', 'remove', 'move']),
@@ -446,10 +453,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
           if (room.records.size >= MAX_RECORDS) throw new Error(`Höchstens ${MAX_RECORDS} Einträge.`)
           const nid = newRecordId()
           const max = Math.max(-1, ...[...room.records.values()].map(m => m.get('_o') ?? 0))
-          room.records.set(nid, docs.recordMap({ ...dbValues(fields, o.values), _o: max + 1 })); done.push(`Eintrag ${nid} angelegt`)
+          room.records.set(nid, docs.recordMap({ ...dbValues(fields, o.values, id), _o: max + 1 })); done.push(`Eintrag ${nid} angelegt`)
         } else if (o.op === 'update') {
           const m = recOf(o.record)
-          for (const [k, v] of Object.entries(dbValues(fields, o.values))) { if (v === null) m.delete(k); else m.set(k, v) }
+          for (const [k, v] of Object.entries(dbValues(fields, o.values, id))) { if (v === null) m.delete(k); else m.set(k, v) }
           done.push(`Eintrag ${o.record} geändert`)
         } else if (o.op === 'remove') { recOf(o.record); room.records.delete(o.record); done.push(`Eintrag ${o.record} entfernt`) } else if (o.op === 'move') {
           recOf(o.record)
