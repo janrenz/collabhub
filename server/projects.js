@@ -65,6 +65,28 @@ export function canMove (actor, meta, pr) {
   const cur = get(meta.project)
   return docs.isOwner(actor, meta) || (!!cur && isOwner(actor, cur))
 }
+// Rechte-Vorschau: welche Menschen ein Dokument öffnen können, wenn es im Projekt pr liegt (null = ohne Projekt).
+// Agenten haben die Rechte ihrer Person und zählen deshalb nicht extra.
+export function peopleWithAccess (meta, pr) {
+  const live = pr && !pr.trashed ? pr : null
+  const everyone = meta.team || live?.team
+  const ids = new Set(everyone ? humans().filter(p => !p.blocked).map(p => p.id) : [])
+  ids.add(meta.owner)
+  for (const e of meta.editors || []) ids.add(e)
+  if (live) { ids.add(live.owner); for (const m of live.members || []) ids.add(m) }
+  return { ids, everyone: !!everyone }
+}
+// Was sich beim Verschieben von meta nach pr ändert: wer Zugriff bekommt, wer ihn verliert
+export function accessDiff (meta, pr) {
+  const before = peopleWithAccess(meta, get(meta.project))
+  const after = peopleWithAccess(meta, pr)
+  const name = id => person(id)?.name || 'Unbekannt'
+  const gain = [...after.ids].filter(id => !before.ids.has(id) && person(id)?.kind === 'human').map(name).sort((a, b) => a.localeCompare(b, 'de'))
+  const lose = [...before.ids].filter(id => !after.ids.has(id) && person(id)?.kind === 'human').map(name).sort((a, b) => a.localeCompare(b, 'de'))
+  return { gain, lose, everyoneGain: after.everyone && !before.everyone, everyoneLose: before.everyone && !after.everyone }
+}
+export const diffEmpty = d => !d.gain.length && !d.lose.length
+
 export function move (meta, pr) {
   const old = get(meta.project)
   if (old) { old.items = (old.items || []).filter(id => id !== meta.id); old.updated = now() }

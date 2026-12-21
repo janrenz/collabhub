@@ -400,10 +400,20 @@ app.post('/p/:id/docs', needLogin, form, sameOrigin, (req, res) => {
   projects.move(m, pr)
   res.redirect(303, `/d/${m.id}`)
 })
+// Rechte-Vorschau: ändert sich, wer Zugriff hat, erst eine Bestätigungsseite zeigen (dasselbe Formular mit bestaetigt=1)
+function needsConfirm (req, res, meta, pr, action, fields, cancel) {
+  if (req.body.bestaetigt === '1') return false
+  const diff = projects.accessDiff(meta, pr)
+  if (projects.diffEmpty(diff)) return false
+  const from = projects.get(meta.project)
+  res.set('Cache-Control', 'no-store').send(pages.moveConfirm({ me: req.person, title: meta.title, from: from?.title || '', to: pr?.title || '', diff, action, fields, cancel }))
+  return true
+}
 app.post('/p/:id/add', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
   const meta = docs.getMeta(String(req.body.doc || ''))
   if (!meta || meta.project || !projects.canMove(req.person, meta, pr)) return res.redirect(303, `/p/${pr.id}?fehler=${encodeURIComponent('Nur eigene Artefakte, die noch in keinem Projekt liegen, lassen sich hinzufügen.')}`)
+  if (needsConfirm(req, res, meta, pr, `/p/${pr.id}/add`, { doc: meta.id }, `/p/${pr.id}`)) return
   projects.move(meta, pr)
   audit.log(req.person, { tool: 'project_add', doc: meta.id, via: 'web', note: pr.title })
   res.redirect(303, `/p/${pr.id}`)
@@ -412,6 +422,7 @@ app.post('/p/:id/remove', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
   const meta = docs.getMeta(String(req.body.doc || ''))
   if (!meta || meta.project !== pr.id || !projects.canMove(req.person, meta, null)) return res.redirect(303, `/p/${pr.id}?fehler=${encodeURIComponent('Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')}`)
+  if (needsConfirm(req, res, meta, null, `/p/${pr.id}/remove`, { doc: meta.id }, `/p/${pr.id}`)) return
   projects.move(meta, null)
   audit.log(req.person, { tool: 'project_remove', doc: meta.id, via: 'web', note: pr.title })
   res.redirect(303, `/p/${pr.id}`)
@@ -716,6 +727,7 @@ app.post('/d/:id/projekt', needLogin, form, sameOrigin, (req, res) => {
   if (!want) {
     const cur = projects.get(meta.project)
     if (!cur || !projects.canMove(req.person, meta, null)) return fail('Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')
+    if (needsConfirm(req, res, meta, null, `/d/${meta.id}/projekt`, { project: '', back: pages.backPath(req.body.back) }, pages.backPath(req.body.back) || `/p/${cur.id}`)) return
     projects.move(meta, null)
     audit.log(req.person, { tool: 'project_remove', doc: meta.id, via: 'web', note: cur.title })
     return res.redirect(303, pages.backPath(req.body.back) || `/p/${cur.id}`)
@@ -728,6 +740,7 @@ app.post('/d/:id/projekt', needLogin, form, sameOrigin, (req, res) => {
     audit.log(req.person, { tool: 'project_create', via: 'web', note: pr.title })
   } else pr = projects.get(want)
   if (!pr || pr.trashed || !projects.canMove(req.person, meta, pr)) return fail('Dieses Projekt gibt es nicht oder du bist kein Mitglied.')
+  if (want !== 'neu' && needsConfirm(req, res, meta, pr, `/d/${meta.id}/projekt`, { project: pr.id, back: pages.backPath(req.body.back) }, pages.backPath(req.body.back) || '/assets')) return
   projects.move(meta, pr)
   audit.log(req.person, { tool: 'project_add', doc: meta.id, via: 'web', note: pr.title })
   res.redirect(303, `/p/${pr.id}`)
@@ -902,6 +915,8 @@ app.get('/d/:id', needLogin, (req, res) => {
       ...(docs.kindOf(meta) === 'db' ? { people: dbPeople(meta, owner, editors).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),
       share: {
         owner: owner?.name, team: meta.team,
+        // Zugriff über das Projekt (zusätzlich zu den direkt Geteilten); nur wenn man das Projekt sieht
+        via: (() => { const pr = projects.get(meta.project); if (!pr || pr.trashed || !projects.canSee(req.person, pr)) return null; const ppl = [pr.owner, ...(pr.members || [])].map(person).filter(Boolean); return { id: pr.id, title: pr.title, team: !!pr.team, people: ppl.map(p => ({ id: p.id, name: p.name, color: p.color, kind: p.kind })) } })(),
         editors: editors.map(e => ({ id: e.id, name: e.name, color: e.color, kind: e.kind })),
         // Vorschläge zuerst aus der eigenen E-Mail-Domain (#2); andere Domains nur auf Wunsch
         candidates: humans().filter(p => p.id !== owner?.id && !editors.some(e => e.id === p.id))
