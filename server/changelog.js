@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.29.1', datum: '2026-12-21', titel: '„…“-Knopf: Punkte mittig',
+    punkte: [
+      ['behoben', 'Die drei Punkte im runden „…“-Knopf an Kacheln und Projekt-Assets sitzen jetzt genau in der Mitte des Kreises statt unten.']
+    ]
+  },
+  {
     version: '0.29.0', datum: '2026-12-21', titel: 'Papierkorb: übersichtlich, mit Vorschau und Frist',
     medien: [{ hell: 'papierkorb-karten-light.webp', dunkel: 'papierkorb-karten-dark.webp', alt: 'Papierkorb mit einem gelöschten Projekt und vier Assets als Karten: graue Vorschau, Art, Löschdatum, Balken „noch 30 Tage“, Knöpfe „Wiederherstellen“ und „Endgültig löschen“; oben „Alle wiederherstellen“ und „Papierkorb leeren“.' }],
     punkte: [
