@@ -117,3 +117,30 @@ test('Folien: Präsentieren überspringt ausgeblendete Folien', async ({ person 
   await p.keyboard.press('Escape')
   await expect(p.locator('.present')).toHaveCount(0)
 })
+
+test('Folien: Leiste zeichnet nur geänderte Folien neu (kein Flackern unter der Maus)', async ({ person, colorScheme }) => {
+  const a = await person({ width: 1440 }); const b = await person({ width: 1440 })
+  const url = await createDoc(a, 'slides', `E2E Leiste ${colorScheme}`)
+  await expect(a.locator('#status')).toHaveAttribute('data-s', 'connected')
+  for (let i = 0; i < 3; i++) await a.locator('.rail-add').click()
+  await b.goto(url)
+  await expect(b.locator('.rail .thumb')).toHaveCount(await a.locator('.rail .thumb').count())
+  // A zeigt mit der Maus auf Folie 3 und merkt sich die Elemente der Leiste
+  await a.locator('.rail .thumb').nth(2).hover()
+  await a.evaluate(() => { window.__slots = [...document.querySelectorAll('.rail .tslot')]; window.__mut = 0; new MutationObserver(ms => { window.__mut += ms.length }).observe(document.querySelector('#rail'), { childList: true }) })
+  // B tippt in Folie 1: bei A wird nur deren Vorschau neu gezeichnet
+  await b.locator('.rail .thumb').first().click()
+  await b.locator('.stage [data-field=title]').click()
+  await b.keyboard.type('Geändert')
+  await expect(a.locator('.rail .thumb').first()).toHaveAccessibleName(/Geändert/)
+  const st = await a.evaluate(() => {
+    const now = [...document.querySelectorAll('.rail .tslot')]
+    return { same: now.every((el, i) => el === window.__slots[i]), mut: window.__mut, thumb3: now[2].querySelector('.thumb') === window.__slots[2].querySelector('.thumb'), hover: !!document.querySelector('.rail .tslot:hover') }
+  })
+  expect(st).toEqual({ same: true, mut: 0, thumb3: true, hover: true })
+  // Reihenfolge ändern und löschen gleicht die Leiste ebenfalls ab
+  await a.locator('.rail .thumb').nth(3).click()
+  await a.keyboard.press('Delete')
+  await expect(a.locator('.rail .thumb')).toHaveCount(await b.locator('.rail .thumb').count())
+  await expect(a.locator('.rail .thumb .nr').last()).toHaveText(String(await a.locator('.rail .thumb').count()))
+})

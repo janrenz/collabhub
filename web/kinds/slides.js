@@ -203,17 +203,33 @@ export function mount (ctx) {
   }
 
   // ---------- Folienleiste ----------
+  const slotHtml = new WeakMap()
   function renderRail () {
     const byFocus = new Map(peers.filter(p => p.focus?.slide).map(p => [p.focus.slide, p]))
     const open = ctx.openComments?.() || new Map()
     const all = list()
     const pk = new Set(picked)
-    rail.innerHTML = all.map((m, i) => {
+    // Nur geänderte Folien neu zeichnen: ein Neubau der ganzen Leiste bei jeder Änderung
+    // (Tastendruck, Klick, Änderungen anderer) ließ den Hover-Zustand springen und Bilder neu laden
+    const want = all.map((m, i) => {
       const s = m.toJSON(); const p = byFocus.get(s.id); const c = open.get(`slide:${s.id}`)
       // Name für Screenreader: „Folie 2: Titel“ (Vorschau selbst ist verborgen, sonst würde der ganze Folientext vorgelesen)
-      return `<div class="tslot"><button class="thumb${s.id === current ? ' on' : ''}${pk.has(s.id) && pk.size > 1 ? ' picked' : ''}${p ? ' peer' : ''}${s.hidden ? ' hid' : ''}" data-id="${esc(s.id)}" draggable="true"${s.id === current ? ' aria-current="true"' : ''}${p ? ` style="--c:${esc(p.color)}" data-who="${esc(p.name)}"` : ''}>
-        <span class="nr" aria-hidden="true">${i + 1}${s.hidden ? '<span class="hidmark" title="Ausgeblendet">⊘</span>' : ''}</span><span class="sr-only">Folie ${i + 1}${s.title ? `: ${esc(String(s.title).slice(0, 80))}` : ''}${s.hidden ? ' (ausgeblendet)' : ''}</span>${c ? `<span class="cbadge" title="${c} offene Kommentare">💬 ${c}</span>` : ''}<div class="mini" aria-hidden="true">${rs(s, i)}</div></button><button type="button" class="rail-ins" data-at="${i + 1}" tabindex="-1" title="Neue Folie hier einfügen" aria-label="Neue Folie nach Folie ${i + 1}">+</button></div>`
-    }).join('') + `<button type="button" class="rail-add" data-at="${all.length}" title="Neue Folie am Ende (${KM}${SHK}M)">${I.plus}<span>Neue Folie</span></button>`
+      return [s.id, `<button class="thumb${s.id === current ? ' on' : ''}${pk.has(s.id) && pk.size > 1 ? ' picked' : ''}${p ? ' peer' : ''}${s.hidden ? ' hid' : ''}" data-id="${esc(s.id)}" draggable="true"${s.id === current ? ' aria-current="true"' : ''}${p ? ` style="--c:${esc(p.color)}" data-who="${esc(p.name)}"` : ''}>
+        <span class="nr" aria-hidden="true">${i + 1}${s.hidden ? '<span class="hidmark" title="Ausgeblendet">⊘</span>' : ''}</span><span class="sr-only">Folie ${i + 1}${s.title ? `: ${esc(String(s.title).slice(0, 80))}` : ''}${s.hidden ? ' (ausgeblendet)' : ''}</span>${c ? `<span class="cbadge" title="${c} offene Kommentare">💬 ${c}</span>` : ''}<div class="mini" aria-hidden="true">${rs(s, i)}</div></button><button type="button" class="rail-ins" data-at="${i + 1}" tabindex="-1" title="Neue Folie hier einfügen" aria-label="Neue Folie nach Folie ${i + 1}">+</button>`]
+    })
+    const old = new Map([...rail.querySelectorAll(':scope > .tslot')].map(el => [el.dataset.sid, el]))
+    let add = rail.querySelector(':scope > .rail-add')
+    if (!add) { rail.insertAdjacentHTML('beforeend', `<button type="button" class="rail-add">${I.plus}<span>Neue Folie</span></button>`); add = rail.querySelector(':scope > .rail-add') }
+    add.dataset.at = String(all.length); add.title = `Neue Folie am Ende (${KM}${SHK}M)`
+    let ref = rail.firstElementChild
+    for (const [id, html] of want) {
+      let el = old.get(id)
+      if (el) old.delete(id)
+      else { el = document.createElement('div'); el.className = 'tslot'; el.dataset.sid = id }
+      if (slotHtml.get(el) !== html) { el.innerHTML = html; slotHtml.set(el, html) }
+      if (el !== ref) rail.insertBefore(el, ref); else ref = ref.nextElementSibling
+    }
+    for (const el of old.values()) el.remove()
   }
   function pick (id, mode) {
     const ids = list().map(m => m.get('id'))
