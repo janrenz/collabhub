@@ -5,7 +5,7 @@ Beim Prüfen: Änderungen seit dem genannten Commit ansehen, Relevantes überneh
 
 ## Cloudflare OS (Apache-2.0)
 
-Repo: https://github.com/cloudflare/cloudflare-os · zuletzt verglichen: `19ad1723e2` (2026-12-17)
+Repo: https://github.com/cloudflare/cloudflare-os · zuletzt verglichen: `f224c8cbc1` (2026-12-21; neu: Share-Preflight, Einzel-Links je Gadget in `docs/sharing.md`, Jan gefragt)
 
 | Bereich bei Cloudflare OS | Pfad | Bei uns | Art |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Repo: https://github.com/cloudflare/cloudflare-os · zuletzt verglichen: `19ad17
 
 ## nod (n8n Labs, Apache-2.0)
 
-Repo: https://github.com/n8n-io/nod · zuletzt verglichen: `914cebaa07` (2026-12-18)
+Repo: https://github.com/n8n-io/nod · zuletzt verglichen: `d9ddbe9a81` (2026-12-21, nichts Relevantes)
 
 | Bereich bei nod | Pfad | Bei uns | Art |
 |---|---|---|---|
