@@ -1,0 +1,113 @@
+// Präsentation (Presenton-Vorlagen): Editor lädt nach, Text auf der Folie bearbeiten, Folien anlegen, Notizen,
+// Rasteransicht, Vorlage wechseln, Präsentieren, PowerPoint-Export, Agent per MCP live
+import { test, expect, createDoc, BASE } from './fixtures.mjs'
+import { mcpClient } from '../test/helpers.mjs'
+
+const agentKey = async (page, name) => {
+  const html = await (await page.request.post('/keys', { form: { name }, headers: { origin: BASE() } })).text()
+  return /id="neuer-schluessel"[\s\S]*?data-copy="([^"]+)"/.exec(html)[1]
+}
+const ready = async p => {
+  await expect(p.locator('#status')).toHaveAttribute('data-s', 'connected')
+  await expect(p.locator('.pres-stage[data-ready] canvas').first()).toBeVisible({ timeout: 30_000 })
+}
+const deck = (p, url) => p.evaluate(async u => (await fetch(u + '/export.json')).json(), url)
+
+test('Präsentation: Text auf der Folie bearbeiten, Folie anlegen, Notizen bleiben nach dem Neuladen', async ({ person }) => {
+  test.slow() // WebKit unter Linux (CI) zeichnet Konva-Folien langsam
+  const p = await person()
+  const url = await createDoc(p, 'presenton', `Präsentation ${Date.now()}`)
+  await ready(p)
+  await expect(p.locator('.pres-ri')).toHaveCount(1)
+  // Miniatur erscheint (Bild aus Presentons Darstellung)
+  await expect(p.locator('.pres-ri img:not([hidden])')).toHaveCount(1, { timeout: 20_000 })
+
+  // Titel direkt auf der Folie bearbeiten (Presentons Texteditor)
+  const box = await p.locator('.pres-stage').boundingBox()
+  await p.mouse.dblclick(box.x + box.width * 0.62, box.y + box.height * 0.27)
+  await expect(p.locator('.pres-stage .ProseMirror-focused, .pres-engine .ProseMirror-focused').first()).toBeVisible()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.type('Hallo Präsentation')
+  await p.mouse.click(box.x + 10, box.y + box.height - 10)
+  await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toContain('Hallo Präsentation')
+
+  // Neue Folie aus der Layout-Galerie
+  await p.getByRole('button', { name: /Neue Folie/ }).click()
+  await expect(p.locator('.pres-dlg')).toBeVisible()
+  await p.locator('.pres-lay').nth(2).click()
+  await expect(p.locator('.pres-ri')).toHaveCount(2)
+  await p.fill('#pres-notes', 'Hier erzähle ich etwas.')
+  await expect.poll(async () => (await deck(p, url)).slides?.[1]?.notes, { timeout: 10_000 }).toBe('Hier erzähle ich etwas.')
+
+  // Rückgängig nimmt die neue Folie wieder weg (Fokus in der Leiste)
+  await p.locator('.pres-ri .pres-thumb').nth(0).focus()
+  await p.getByRole('button', { name: 'Rückgängig' }).click()
+  await p.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(p.locator('.pres-ri')).toHaveCount(1)
+  await p.getByRole('button', { name: 'Wiederholen' }).click()
+  await p.getByRole('button', { name: 'Wiederholen' }).click()
+  await expect(p.locator('.pres-ri')).toHaveCount(2)
+
+  await p.reload()
+  await ready(p)
+  await expect(p.locator('.pres-ri')).toHaveCount(2)
+  await p.locator('.pres-ri .pres-thumb').nth(1).click()
+  await expect(p.locator('#pres-notes')).toHaveValue('Hier erzähle ich etwas.', { timeout: 20_000 })
+})
+
+test('Präsentation: Raster, Vorlage wechseln, Präsentieren und PowerPoint-Export', async ({ person }) => {
+  test.slow()
+  const p = await person()
+  const url = await createDoc(p, 'presenton', `Präsentation Export ${Date.now()}`)
+  await ready(p)
+  // Duplizieren per Leiste, dann Rasteransicht
+  await p.getByRole('button', { name: 'Folie duplizieren' }).click()
+  await expect(p.locator('.pres-ri')).toHaveCount(2)
+  await p.locator('#pres-gridbtn').click()
+  await expect(p.locator('.pres-gi')).toHaveCount(2)
+  await expect(p.locator('.pres-stagewrap')).toBeHidden()
+  await p.locator('#pres-gridbtn').click()
+  await expect(p.locator('.pres-stagewrap')).toBeVisible()
+
+  // Vorlage wechseln
+  await expect(p.locator('#pres-tpl option[value="fwu"]')).toHaveCount(1)
+  await p.selectOption('#pres-tpl', 'fwu')
+  await expect.poll(async () => (await deck(p, url)).template, { timeout: 10_000 }).toBe('fwu')
+
+  // Präsentieren ab der gewählten Folie: Folienbild im Vollbild, Esc beendet
+  await p.locator('.pres-ri .pres-thumb').nth(0).click()
+  await p.locator('#pres-present').click()
+  await expect(p.locator('.pres-show .pres-slideimg')).toBeVisible({ timeout: 20_000 })
+  await expect(p.locator('.pres-show .pres-pnr')).toHaveText('1 / 2')
+  await p.keyboard.press('ArrowRight')
+  await expect(p.locator('.pres-show .pres-pnr')).toHaveText('2 / 2')
+  await p.keyboard.press('Escape')
+  await expect(p.locator('.pres-show')).toHaveCount(0)
+
+  // Bild einfügen: landet unter /media, auf der Folie nur die Adresse
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP4z8DwHwyBNIMDhAEA4+8H+dWgngAAAABJRU5ErkJggg==', 'base64')
+  await p.locator('#pres-img').setInputFiles({ name: 'punkt.png', mimeType: 'image/png', buffer: png })
+  await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toMatch(/\/media\/[0-9a-f]{40}\.png/)
+
+  // PowerPoint im Browser erzeugt
+  await p.locator('summary[title="Herunterladen"]').click()
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 40_000 }), p.locator('#pres-pptx').click()])
+  expect(dl.suggestedFilename()).toMatch(/\.pptx$/)
+})
+
+test('Präsentation: Agent ändert per MCP, Mensch sieht es sofort', async ({ person }) => {
+  const p = await person()
+  const key = await agentKey(p, 'Folienagent')
+  const url = await createDoc(p, 'presenton', `Präsentation Agent ${Date.now()}`)
+  await ready(p)
+  const id = url.split('/').pop()
+  const mcp = mcpClient({ base: BASE() }, key)
+  const t = await mcp('presenton_templates', { vorlage: 'general' })
+  expect(t.isError, t.text).toBe(false)
+  const layout = t.text.match(/"(title_description_bullet_points)"/)?.[1] || 'title_description_bullet_points'
+  const r = await mcp('presenton_edit', { id, ops: [{ op: 'insert', layout, notes: 'vom Agenten' }] })
+  expect(r.isError, r.text).toBe(false)
+  await expect(p.locator('.pres-ri')).toHaveCount(2, { timeout: 10_000 })
+  await p.locator('.pres-ri .pres-thumb').nth(1).click()
+  await expect(p.locator('#pres-notes')).toHaveValue('vom Agenten')
+})

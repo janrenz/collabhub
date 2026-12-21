@@ -177,6 +177,38 @@ function appThumb (html) {
   return svg(out, '#f6f8fa')
 }
 
+// Präsentation (Presenton): erste sichtbare Folie vereinfacht (Flächen, Bildplatzhalter, Texte in Position)
+const HEX = /^#[0-9a-f]{3,8}$/i
+function presentonThumb (slides) {
+  const s = (slides || []).find(x => !x.hidden) || slides?.[0]
+  if (!s) return svg(`<text x="${W / 2}" y="${H / 2 + 5}" text-anchor="middle" font-size="13" fill="${SOFT}">Leere Präsentation</text>`, PAPER)
+  const k = W / 1280
+  let out = ''
+  const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0)
+  for (const c of Array.isArray(s.ui?.components) ? s.ui.components : []) {
+    const ox = num(c?.position?.x); const oy = num(c?.position?.y)
+    for (const e of Array.isArray(c?.elements) ? c.elements : []) {
+      if (!e || typeof e !== 'object') continue
+      const ex = ox + num(e.position?.x); const ey = oy + num(e.position?.y)
+      const w = num(e.size?.width); const h = num(e.size?.height)
+      if (e.type === 'vector' && Array.isArray(e.points) && e.points.length > 2 && HEX.test(e.fill?.color || '')) {
+        out += `<polygon points="${e.points.slice(0, 200).map(p => `${((ex + num(p.x)) * k).toFixed(1)},${((ey + num(p.y)) * k).toFixed(1)}`).join(' ')}" fill="${e.fill.color}"/>`
+      } else if (e.type === 'image' && !e.decorative && !e.is_icon && w && h) {
+        out += `<rect x="${(ex * k).toFixed(1)}" y="${(ey * k).toFixed(1)}" width="${(w * k).toFixed(1)}" height="${(h * k).toFixed(1)}" rx="3" fill="#d0d7de" opacity=".6"/>`
+      } else if (e.type === 'text' && w) {
+        const run = Array.isArray(e.runs) ? e.runs : []
+        const text = run.map(r => (typeof r?.text === 'string' ? r.text : '')).join('').split('\n')[0]
+        const font = run[0]?.font || e.font || {}
+        const size = Math.max(4, num(font.size) * k)
+        if (!text.trim() || size < 4.5) continue
+        const color = HEX.test(font.color || '') ? font.color : INK
+        out += `<text x="${(ex * k).toFixed(1)}" y="${(ey * k + size).toFixed(1)}" font-size="${size.toFixed(1)}" font-weight="${font.bold ? 700 : 400}" fill="${color}">${x(cut(text, Math.max(4, Math.floor(w * k / (size * 0.55)))))}</text>`
+      }
+    }
+  }
+  return svg(out, PAPER)
+}
+
 const cache = new Map()
 export function thumbSvg (meta, kind) {
   const key = `${meta.id}:${meta.updated || 0}:${meta.thumbAt || 0}`
@@ -184,7 +216,7 @@ export function thumbSvg (meta, kind) {
   const c = peek(meta.id)
   let out
   try {
-    out = kind === 'board' ? boardThumb(c.board) : kind === 'einheit' ? einheitThumb(c.lmeta, c.litems) : kind === 'db' ? dbThumb(c.fields, c.records) : kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
+    out = kind === 'presenton' ? presentonThumb(c.pslides) : kind === 'board' ? boardThumb(c.board) : kind === 'einheit' ? einheitThumb(c.lmeta, c.litems) : kind === 'db' ? dbThumb(c.fields, c.records) : kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
   } catch { out = svg('', PAPER) }
   for (const k of cache.keys()) if (k.startsWith(meta.id + ':')) cache.delete(k)
   if (cache.size > 2000) cache.delete(cache.keys().next().value)

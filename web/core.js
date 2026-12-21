@@ -27,6 +27,7 @@ export const KINDS = {
   db: { label: 'Datenbank', icon: '☷' },
   einheit: { label: 'Lerneinheit', icon: '✎' },
   board: { label: 'Whiteboard', icon: '✐' },
+  presenton: { label: 'Präsentation', icon: '◩' },
   skill: { label: 'Skill', icon: '✧' }
 }
 

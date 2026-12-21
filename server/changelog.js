@@ -5,6 +5,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.22.0', datum: '2026-12-21', titel: 'Neue Art: Präsentation mit fertigen Vorlagen',
+    medien: [{ hell: 'praesentation-light.webp', dunkel: 'praesentation-dark.webp', alt: 'Eine Präsentation in der Vorlage FWU: oben die Leiste mit Neue Folie, Layout, Textfeld, Bild, Formen und der Auswahl „Vorlage: FWU“, links die Folienleiste mit vier Folien, in der Mitte die orange Kapitelfolie „Wo wir stehen“, darunter das Feld für Sprechernotizen.' }],
+    punkte: [
+      ['neu', 'Präsentationen mit fertig gestalteten Vorlagen (Allgemein, Modern, Executive, FWU, Petrol): jede Vorlage bringt rund 14 Layouts mit, etwa Titel, Kapitel, Karten, Spalten, Kennzahlen, Zeitstrahl, Diagramm und Abschluss. Text wird direkt auf der Folie bearbeitet.'],
+      ['neu', 'Folienleiste mit Ziehen und Mehrfachauswahl, Rasteransicht, neue Folie aus der Layout-Galerie, Layout wechseln (der Inhalt zieht mit), Vorlage wechseln, Sprechernotizen, Präsentieren und Export als PowerPoint und PDF.'],
+      ['neu', 'Agenten bauen und ändern Präsentationen über MCP: presenton_templates (Vorlagen, Layouts, Felder), create mit kind presenton, presenton_edit und presenton_template. Alles live, mit Versionen, Suche und Kommentaren an Folien.'],
+      ['besser', 'Die bisherigen Folien bleiben, wie sie sind. Präsentationen sind eine eigene Art für Decks im festen Design.']
+    ]
+  },
+  {
     version: '0.21.0', datum: '2026-12-21', titel: 'Folien bearbeiten wie in PowerPoint',
     medien: [{ hell: 'folien-editor-light.webp', dunkel: 'folien-editor-dark.webp', alt: 'Der Folieneditor: oben eine Leiste mit Rückgängig, Neue Folie, Textfeld, Bild, Form und Textformaten, links die Folienleiste mit „+ Neue Folie“, in der Mitte eine Folie mit ausgewähltem Textfeld und Pfeil, rechts Einstellungen des Textfelds und die Layout-Galerie, unten die Sprechernotizen.' }],
     punkte: [

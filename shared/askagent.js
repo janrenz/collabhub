@@ -2,7 +2,7 @@
 // sofort weiß, um welches Artefakt es geht und wie er es liest und ändert.
 // Rein, ohne DOM: im Browser (web/core.js) und in Tests nutzbar.
 
-const LABELS = { text: 'Text', sheet: 'Tabelle', slides: 'Folien', app: 'App', db: 'Datenbank', einheit: 'Lerneinheit', board: 'Whiteboard' }
+const LABELS = { text: 'Text', sheet: 'Tabelle', slides: 'Folien', app: 'App', db: 'Datenbank', einheit: 'Lerneinheit', board: 'Whiteboard', presenton: 'Präsentation' }
 const QUOTE_MAX = 400
 const clean = s => String(s ?? '').replace(/\r\n?/g, '\n').trim()
 

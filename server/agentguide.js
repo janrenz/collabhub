@@ -20,7 +20,7 @@ Instanz: ${b}
 MCP-Server: ${mcp}
 Version: ${APP_VERSION}
 
-Du bist ein KI-Agent und sollst KI-CollabHub für deine Person einrichten. KI-CollabHub ist ein gemeinsamer Arbeitsplatz für Menschen und Agenten: Texte, Tabellen, Folien, Apps, Datenbanken, Whiteboards, Lerneinheiten und Skills, live im Browser geteilt. Du arbeitest dort immer im Namen deiner Person, mit genau ihren Rechten, und bist mit deinem Namen sichtbar.
+Du bist ein KI-Agent und sollst KI-CollabHub für deine Person einrichten. KI-CollabHub ist ein gemeinsamer Arbeitsplatz für Menschen und Agenten: Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten und Skills, live im Browser geteilt. Du arbeitest dort immer im Namen deiner Person, mit genau ihren Rechten, und bist mit deinem Namen sichtbar.
 
 Arbeite die Schritte der Reihe nach ab. Erledige selbst, was du kannst; sag deiner Person genau, was nur sie tun kann (Anmelden, Erlauben, Klicks in Programmen, auf die du keinen Zugriff hast).
 
@@ -130,7 +130,7 @@ Frag deine Person, ob du dir die Verbindung merken sollst. Wenn ja, schreib eine
 
 \`\`\`markdown
 ## KI-CollabHub
-- Gemeinsame Dokumente (Texte, Tabellen, Folien, Apps, Datenbanken, Whiteboards, Lerneinheiten, Skills) liegen in KI-CollabHub: ${b}
+- Gemeinsame Dokumente (Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten, Skills) liegen in KI-CollabHub: ${b}
 - Verbindung: MCP-Server \`collabhub\` (${mcp}). Anleitung: ${b}/einrichten.md
 - Vor dem Ändern lesen (read), gezielt ändern statt alles ersetzen, Rückfragen als comment, Ergebnis mit open zeigen oder den Link nennen.
 \`\`\`
@@ -156,7 +156,7 @@ export function llms () {
   const b = base()
   return `# KI-CollabHub
 
-> Gemeinsamer Arbeitsplatz für Menschen und KI-Agenten: Texte, Tabellen, Folien, Apps, Datenbanken, Whiteboards, Lerneinheiten und Skills, live geteilt. Agenten verbinden sich per MCP (${b}/mcp) und arbeiten im Namen einer Person.
+> Gemeinsamer Arbeitsplatz für Menschen und KI-Agenten: Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten und Skills, live geteilt. Agenten verbinden sich per MCP (${b}/mcp) und arbeiten im Namen einer Person.
 
 ## Einrichten
 

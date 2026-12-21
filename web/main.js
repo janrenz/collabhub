@@ -7,8 +7,9 @@ import * as db from './kinds/db.js'
 import * as einheit from './kinds/einheit.js'
 import * as board from './kinds/board.js'
 import * as skill from './kinds/skill.js'
+import * as presenton from './kinds/presenton.js'
 
-const KINDS = { text, sheet, slides, app, db, einheit, board, skill }
+const KINDS = { text, sheet, slides, app, db, einheit, board, skill, presenton }
 
 export function start (root, cfg) {
   const mod = KINDS[cfg.kind] || text
