@@ -10,6 +10,7 @@ import { normalizeTheme, themeFromOoxml, FONTS } from '../shared/theme.js'
 import { parseTable, parseItems, parseSeries, mix } from '../shared/slidedata.js'
 import { withCharts, CHART_MARK, PPTX_CHARTS } from './pptxchart.js'
 import { kpiOf } from '../shared/analysis.js'
+import { normalizeEls, normalizeFmt, safeSrc } from '../shared/slideels.js'
 
 const W = 1200; const H = 675; const M = 80
 
@@ -43,13 +44,13 @@ async function imageData (url) {
   } catch { return null }
 }
 
-function bodyBlocks (md, x, y, w, h, th) {
+function bodyBlocks (md, x, y, w, h, th, f = {}) {
   if (!String(md || '').trim()) return []
   // Stichpunkte als Text mit „•“: größer und in unserer Farbe statt der festen Liste des Renderers
   const text = isList(md)
     ? String(md).split('\n').filter(l => l.trim()).map(l => `${'    '.repeat(Math.floor((/^\s*/.exec(l)[0].length) / 2))}•  ${plain(l)}`).join('\n')
     : plain(md)
-  return [{ type: 'text', x, y, w, h, props: { text, fontSize: w < 700 ? 24 : 28, lineHeight: 1.5, color: th.fg, fontFamily: th.ff } }]
+  return [{ type: 'text', x, y, w, h, props: { text, fontSize: Math.round((w < 700 ? 24 : 28) * (f.size || 1)), lineHeight: 1.5, color: f.color || th.fg, fontFamily: th.ff, ...(f.align ? { align: f.align } : {}) } }]
 }
 
 // th: geprüftes Design (shared/theme.js) plus ff = Schriftname für PowerPoint
@@ -57,13 +58,15 @@ async function slideBlocks (s, th) {
   const t = s.title || ''
   const ff = th.ff
   const bar = { type: 'shape', x: 0, y: 0, w: W, h: 10, props: { kind: 'rect', fill: th.accent } }
-  const title = (y, fontSize, extra = {}) => t ? [{ type: 'title', x: M, y, w: W - 2 * M, props: { text: t, fontSize, weight: 650, color: th.fg, fontFamily: ff, ...extra } }] : []
-  const body = (md, x, y, w, h) => bodyBlocks(md, x, y, w, h, th)
+  // fmt: Größe (Faktor), Farbe und Ausrichtung je Feld wie im Editor
+  const fm = normalizeFmt(s.fmt); const ft = fm.title || {}
+  const title = (y, fontSize, extra = {}) => t ? [{ type: ft.align ? 'text' : 'title', x: M, y, w: W - 2 * M, props: { text: t, fontSize: Math.round(fontSize * (ft.size || 1)), weight: 650, color: th.fg, fontFamily: ff, ...extra, ...(ft.color ? { color: ft.color } : {}), ...(ft.align ? { align: ft.align } : {}) } }] : []
+  const body = (md, x, y, w, h, field = 'body') => bodyBlocks(md, x, y, w, h, th, fm[field] || {})
   switch (s.layout) {
     // wie in der Oberfläche: Titelfolie und Kapitel in den Farben des Designs
     case 'title': return [...title(240, 64, { color: th.titleFg }), ...(s.body ? [{ type: 'subtitle', x: M, y: 400, w: W - 2 * M, props: { text: plain(s.body), fontSize: 26, color: th.titleFg, fontFamily: ff } }] : [])]
     case 'section': return [{ type: 'shape', x: M, y: 250, w: 80, h: 8, props: { kind: 'rect', fill: th.sectionFg } }, ...title(280, 54, { color: th.sectionFg })]
-    case 'two': return [bar, ...title(56, 40), ...body(s.body, M, 170, 500, 440), ...body(s.body2, 620, 170, 500, 440)]
+    case 'two': return [bar, ...title(56, 40), ...body(s.body, M, 170, 500, 440), ...body(s.body2, 620, 170, 500, 440, 'body2')]
     case 'quote': return [bar, { type: 'text', x: M + 40, y: 180, w: W - 2 * M - 80, props: { text: `„${plain(s.body)}“`, fontSize: 38, lineHeight: 1.3, color: th.fg, fontFamily: ff } }, ...(t ? [{ type: 'subtitle', x: M + 40, y: 470, w: W - 2 * M - 80, props: { text: `– ${t}`, fontSize: 22, color: th.fg, fontFamily: ff } }] : [])]
     case 'number': return [bar, ...title(150, 120, { color: th.accent }), ...body(s.body, M, 360, W - 2 * M, 220)]
     case 'image': {
@@ -88,6 +91,7 @@ async function slideBlocks (s, th) {
     }
     case 'cards': return [bar, ...title(56, 40), ...cardBlocks(s.body, th)]
     case 'timeline': return [bar, ...title(56, 40), ...timelineBlocks(s.body, th)]
+    case 'blank': return []
     default: return [bar, ...title(56, 40), ...body(s.body, M, 170, W - 2 * M, 440)]
   }
 }
@@ -148,6 +152,37 @@ function timelineBlocks (md, th) {
   return out
 }
 
+// Freie Elemente (Textfelder, Bilder, Formen, Linien, Pfeile) in der Reihenfolge der Ebenen
+const mdLines = md => isList(md)
+  ? String(md).split('\n').filter(l => l.trim()).map(l => `${'    '.repeat(Math.floor((/^\s*/.exec(l)[0].length) / 2))}•  ${plain(l)}`).join('\n')
+  : plain(md)
+export async function elBlocks (els, th, fg) {
+  const out = []
+  for (const e of normalizeEls(els)) {
+    if (e.type === 'line' || e.type === 'arrow') {
+      out.push({ type: 'arrow', props: { x1: e.x, y1: e.y, x2: e.x + e.w, y2: e.y + e.h, color: e.stroke || fg, width: e.sw, noHead: e.type === 'line' } })
+      continue
+    }
+    if (e.type === 'image') {
+      const src = safeSrc(e.src) ? await imageData(e.src) : null
+      if (src) out.push({ type: 'image', x: e.x, y: e.y, w: e.w, h: e.h, props: { src, fit: e.fit, alt: e.alt || 'Bild' } })
+      continue
+    }
+    const fill = e.fill === 'none' ? null : (e.fill || th.accent)
+    const stroke = e.stroke && e.stroke !== 'none' ? e.stroke : null
+    if (fill || stroke) out.push({ type: 'shape', x: e.x, y: e.y, w: e.w, h: e.h, props: { kind: e.type === 'ellipse' ? 'ellipse' : 'rect', fill: fill || undefined, stroke: stroke || undefined, strokeWidth: stroke ? e.sw : undefined, radius: e.type === 'round' ? e.radius : 0 } })
+    const text = mdLines(e.text)
+    if (text) {
+      // Vertikale Lage grob schätzen (Zeilen × Zeilenhöhe), die Box selbst ist oben verankert
+      const lines = text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length * e.size * 0.5 / Math.max(40, e.w - 24))), 0)
+      const th2 = Math.min(e.h, lines * e.size * 1.3 + 12)
+      const y = e.valign === 'middle' ? e.y + (e.h - th2) / 2 : e.valign === 'bottom' ? e.y + e.h - th2 : e.y
+      out.push({ type: 'text', x: e.x + 8, y, w: Math.max(20, e.w - 16), h: th2, props: { text, fontSize: e.size, lineHeight: 1.3, color: e.color || fg, align: e.align, fontFamily: th.ff } })
+    }
+  }
+  return out
+}
+
 // Wiederkehrende Teile wie auf einer Masterfolie: Logo, Fußzeile, Foliennummer
 function masterBlocks (th, logoSrc, layout, nr, total) {
   const fg = layout === 'title' ? th.titleFg : layout === 'section' ? th.sectionFg : th.fg
@@ -171,7 +206,8 @@ export async function toPptx (slides, theme = {}) {
   const list = slides.length ? slides : [{ layout: 'title', title: '' }]
   const logoSrc = th.logo ? await imageData(th.logo) : null
   const bg = { title: th.titleBg, section: th.sectionBg }
-  const deck = { slides: await Promise.all(list.map(async (s, i) => ({ background: { color: bg[s.layout] || th.bg, inset: false }, blocks: [...await slideBlocks(s, th), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length)] }))) }
+  const fgOf = l => l === 'title' ? th.titleFg : l === 'section' ? th.sectionFg : th.fg
+  const deck = { slides: await Promise.all(list.map(async (s, i) => ({ background: { color: bg[s.layout] || th.bg, inset: false }, blocks: [...await slideBlocks(s, th), ...await elBlocks(s.els, th, fgOf(s.layout)), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length)] }))) }
   let buf = Buffer.from(await new Response(deckToPptx(deck)).arrayBuffer())
   const charts = list.map((s, i) => s.layout === 'chart' && s.chart !== 'kpi' ? { slide: i, data: parseSeries(s.body), type: PPTX_CHARTS.includes(s.chart) ? s.chart : 'bar' } : null).filter(c => c && !c.data.error)
   buf = withCharts(buf, charts, th)

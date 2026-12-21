@@ -30,7 +30,12 @@ test('Aus Gliederung: Vorschau, Folien erstellen, Kommentar an der Folie', async
   await p.getByRole('button', { name: 'Kommentieren' }).click()
   await expect(p.locator('.rail .thumb').nth(1).locator('.cbadge')).toHaveText('💬 1')
   await expect(p.locator('#cquote')).toHaveText('Zu: Folie 2: Warum?')
-  await p.locator('.inspector input[data-f=title]').fill('Warum jetzt?')
+  // Titel direkt auf der Folie umbenennen
+  const title = p.locator('.stage [data-field=title]')
+  await title.click()
+  await p.keyboard.press('ControlOrMeta+A')
+  await p.keyboard.type('Warum jetzt?')
+  await p.keyboard.press('Enter')
   await expect(p.locator('#clist .quote').first()).toHaveText('Folie 2: Warum jetzt?')
   // Klick auf den Bezug wählt die Folie wieder aus
   await p.locator('.rail .thumb').nth(0).click()
