@@ -5,6 +5,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.23.1', datum: '2026-12-21', titel: 'Präsentation: Textänderungen gehen nicht mehr verloren',
+    punkte: [
+      ['behoben', 'Wer Text auf einer Folie einer Präsentation bearbeitet und dann außerhalb der Folie klickt (Notizen, Folienleiste, Leiste), behält die Änderung. Vorher war sie in Safari verloren.'],
+      ['behoben', 'Eingebettet (Buzz-Plugin „Folien“) übernimmt der Präsentations-Editor Textänderungen auch bei Klicks auf der Folie.']
+    ]
+  },
+  {
     version: '0.23.0', datum: '2026-12-21', titel: 'Folien wie im FWU-Master',
     medien: [{ hell: 'folien-fwu-master-light.webp', dunkel: 'folien-fwu-master-dark.webp', alt: 'Folieneditor mit der Vorlage FWU: Inhaltsfolie mit orangem Punktraster, Kapitelnummer 01 oben links, Lampenlogo oben rechts, Fußzeile und Foliennummer unten. Links Titelfolie und Kapitelfolie in Orange, rechts die Layouts mit der neuen Abschlussfolie.' }],
     punkte: [

@@ -55,6 +55,21 @@ test('Präsentation: Text auf der Folie bearbeiten, Folie anlegen, Notizen bleib
   await expect(p.locator('#pres-notes')).toHaveValue('Hier erzähle ich etwas.', { timeout: 20_000 })
 })
 
+test('Präsentation: Klick außerhalb der Folie übernimmt den bearbeiteten Text', async ({ person }) => {
+  test.slow()
+  const p = await person()
+  const url = await createDoc(p, 'presenton', `Präsentation Klick ${Date.now()}`)
+  await ready(p)
+  await expect(p.locator('.pres-ri img:not([hidden])')).toHaveCount(1, { timeout: 20_000 })
+  const box = await p.locator('.pres-stage').boundingBox()
+  await p.mouse.dblclick(box.x + box.width * 0.62, box.y + box.height * 0.27)
+  await expect(p.locator('.pres-stage .ProseMirror-focused, .pres-engine .ProseMirror-focused').first()).toBeVisible()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.type('Außerhalb geklickt')
+  await p.locator('#pres-notes').click()
+  await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toContain('Außerhalb geklickt')
+})
+
 test('Präsentation: Raster, Vorlage wechseln, Präsentieren und PowerPoint-Export', async ({ person }) => {
   test.slow()
   const p = await person()
