@@ -738,7 +738,12 @@ table.people tr.blocked td:first-child { opacity: .6; }
 .lu-insbtn:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
 .lu-end { display: flex; gap: 8px; justify-content: center; margin: 28px 0 0; }
 /* Inspektor */
-.lu-insp { width: 380px; flex: none; overflow: auto; border-left: 1px solid var(--border); background: var(--panel); padding: 14px 16px 60px; display: flex; flex-direction: column; gap: 10px; }
+.lu-split { flex: none; width: 7px; margin-right: -4px; cursor: col-resize; position: relative; z-index: 5; touch-action: none; }
+.lu-split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--border); transition: background .12s, width .12s; }
+.lu-split:hover::after, .lu-split:focus-visible::after, .lu-resizing .lu-split::after { background: var(--main); width: 3px; left: 2px; }
+.lu-split:focus-visible { outline: none; }
+.lu-resizing { cursor: col-resize; user-select: none; }
+.lu-insp { width: 380px; flex: none; overflow: auto; border-left: 0; background: var(--panel); padding: 14px 16px 60px; display: flex; flex-direction: column; gap: 10px; }
 .lu-ih { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: sticky; top: -14px; background: var(--panel); margin: -14px -16px 0; padding: 14px 16px 8px; z-index: 2; border-bottom: 1px solid var(--border); }
 .lu-ih h2 { font-size: 16px; margin: 0; }
 .lu-iclose { margin-left: auto; }
@@ -773,7 +778,8 @@ table.people tr.blocked td:first-child { opacity: .6; }
 @media (prefers-color-scheme: dark) { .lu-warnbtn { color: #f5d98a; } }
 @media (max-width: 1180px) { .lu-outline { display: none; } }
 @media (max-width: 900px) {
-  .lu-insp { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 60vh; border-left: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18); z-index: 40; }
+  .lu-split { display: none; }
+  .lu-insp { position: fixed; width: auto !important; left: 0; right: 0; bottom: 0; width: auto; max-height: 60vh; border-left: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18); z-index: 40; }
   .lu-work:not(.lu-has-sel) .lu-insp { display: none; }
   .lu-x { margin: 0 -4px; padding: 6px 4px; }
 }

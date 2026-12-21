@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.16.1', datum: '2026-12-21', titel: 'Lerneinheiten: rechte Spalte verstellbar',
+    punkte: [
+      ['besser', 'Die rechte Spalte im Lerneinheiten-Editor lässt sich breiter oder schmaler ziehen (am Rand zur Einheit, auch mit den Pfeiltasten). Die Breite bleibt gemerkt, ein Doppelklick setzt sie zurück.']
+    ]
+  },
+  {
     version: '0.16.0', datum: '2026-12-21', titel: 'Lerneinheiten: bearbeiten und ausprobieren in einem',
     medien: [{ hell: 'lerneinheit-editor-light.webp', dunkel: 'lerneinheit-editor-dark.webp', alt: 'Eine Lerneinheit im neuen Editor: in der Mitte die Einheit so, wie Lernende sie sehen, eine Auswahlaufgabe ist grün umrandet ausgewählt; rechts der Inspektor mit Auftrag und Antworten dieser Aufgabe, links die Gliederung.' }],
     punkte: [

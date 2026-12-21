@@ -3,7 +3,7 @@
 // Block wählt ihn aus; rechts öffnet der Inspektor seine Felder. Ohne Auswahl zeigt er die Prüfliste.
 // Y.Doc: lmeta (Y.Map Kopf), litems (Y.Array von Y.Map: Abschnitt-Köpfe {_k:'abschnitt'} und Blöcke)
 import * as Y from 'yjs'
-import { esc } from '../core.js'
+import { esc, store } from '../core.js'
 import { TYPES, GROUPS, META, NIVEAUS, LAENDER, fieldsOf, typeName, isTask, newBlock, newSectionId, newBlockId, check, tableText, parseTable, MAX_ITEMS } from '../../shared/lehrmodel.js'
 import { blockHtml, attach } from './einheit-view.js'
 
@@ -29,6 +29,7 @@ export function mount (ctx) {
   work.classList.add('lu-work')
   work.innerHTML = `<nav class="lu-outline" id="luout" aria-label="Gliederung"></nav>
     <div class="lu-main" id="lumain"><article class="lu-doc lu-canvas" id="luview" aria-label="Lerneinheit"></article></div>
+    <div class="lu-split" id="lusplit" role="separator" aria-orientation="vertical" aria-label="Breite der rechten Spalte" tabindex="0" title="Ziehen oder Pfeiltasten: Breite ändern, Doppelklick: zurücksetzen"></div>
     <aside class="lu-insp" id="luinsp" aria-label="Bearbeiten"></aside>
     <div class="dropdown-menu lu-pick" id="lupick" hidden role="dialog" aria-label="Block wählen"></div>`
   const outEl = work.querySelector('#luout')
@@ -36,6 +37,29 @@ export function mount (ctx) {
   const viewEl = work.querySelector('#luview')
   const insp = work.querySelector('#luinsp')
   const pick = work.querySelector('#lupick')
+  // Rechte Spalte (Inspektor): Breite verstellbar und gemerkt
+  const split = work.querySelector('#lusplit')
+  const W_KEY = 'wk.lu.inspw'; const W_DEF = 380; const W_MIN = 280
+  const maxW = () => Math.max(W_MIN, Math.min(900, work.clientWidth - 360))
+  function setW (w, save = true) {
+    const v = Math.round(Math.max(W_MIN, Math.min(maxW(), Number(w) || W_DEF)))
+    insp.style.width = v + 'px'
+    split.setAttribute('aria-valuenow', String(v)); split.setAttribute('aria-valuemin', String(W_MIN)); split.setAttribute('aria-valuemax', String(maxW()))
+    if (save) store.set(W_KEY, String(v))
+  }
+  setW(store.get(W_KEY) || W_DEF, false)
+  split.addEventListener('pointerdown', e => {
+    e.preventDefault(); split.setPointerCapture(e.pointerId); work.classList.add('lu-resizing')
+    const right = work.getBoundingClientRect().right
+    const move = ev => setW(right - ev.clientX)
+    const up = () => { split.removeEventListener('pointermove', move); split.removeEventListener('pointerup', up); split.removeEventListener('pointercancel', up); work.classList.remove('lu-resizing') }
+    split.addEventListener('pointermove', move); split.addEventListener('pointerup', up); split.addEventListener('pointercancel', up)
+  })
+  split.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 80 : 20; const cur = insp.getBoundingClientRect().width
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setW(cur + step) } else if (e.key === 'ArrowRight') { e.preventDefault(); setW(cur - step) } else if (e.key === 'Home') { e.preventDefault(); setW(W_DEF) }
+  })
+  split.addEventListener('dblclick', () => setW(W_DEF))
   const druck = cfg.druck
   ctx.tools.innerHTML = `<button type="button" class="btn small lu-warnbtn" id="warns" hidden></button>
     <button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen" aria-label="Wiederholen" disabled>↷</button>

@@ -82,6 +82,22 @@ test('Lerneinheit: in der Einheit bearbeiten, zu zweit, ausprobieren, Lehrkraftf
   expect(y).toContain('typ: lueckentext'); expect(y).toContain('fach: Mathematik')
 })
 
+test('Lerneinheit: rechte Spalte in der Breite verstellbar und gemerkt', async ({ person }) => {
+  const p = await person({ width: 1400 })
+  const url = await createDoc(p, 'einheit', 'Spaltenbreite')
+  const w = () => p.locator('#luinsp').evaluate(el => Math.round(el.getBoundingClientRect().width))
+  expect(await w()).toBe(380)
+  const h = await p.locator('#lusplit').boundingBox()
+  await p.mouse.move(h.x + 3, h.y + 200); await p.mouse.down(); await p.mouse.move(h.x - 117, h.y + 200, { steps: 5 }); await p.mouse.up()
+  expect(Math.abs(await w() - 500)).toBeLessThanOrEqual(3)
+  await p.locator('#lusplit').focus(); await p.keyboard.press('ArrowRight')
+  const after = await w(); expect(Math.abs(after - 480)).toBeLessThanOrEqual(3)
+  await p.goto(url)
+  expect(Math.abs(await w() - after)).toBeLessThanOrEqual(1)
+  await p.locator('#lusplit').dblclick()
+  expect(await w()).toBe(380)
+})
+
 test('Lerneinheit: Import aller Blocktypen und öffentlicher Link', async ({ person }) => {
   const p = await person()
   const yaml = fs.readFileSync(new URL('../test/fixtures/einheit-alle-typen.yaml', import.meta.url))
