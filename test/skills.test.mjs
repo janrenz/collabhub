@@ -158,6 +158,21 @@ test('Katalog /skills, Suche, Versionen und Kopie', async () => {
   assert.equal(cs.status, 'ungeprueft') // Freigaben werden nicht mitkopiert
 })
 
+test('Übersicht zeigt keine Skills (nur /skills)', async () => {
+  await call('create', { kind: 'text', title: 'Beispieltext neben Skills', markdown: 'beispiel' })
+  const home = await (await owner.req('/?seite=1')).text()
+  assert.match(home, /Beispieltext neben Skills/)
+  assert.doesNotMatch(home, /Protokoll \(Kopie\)/)
+  assert.doesNotMatch(home, /value="skill"|data-k="skill"/)
+  const api = await (await owner.req('/api/docs?kind=skill')).json()
+  assert.equal(api.total, 0)
+  const all = await (await owner.req('/api/docs')).json()
+  assert.doesNotMatch(all.html, /Protokoll/)
+  const hits = await (await owner.req('/api/search?q=beispiel')).json()
+  assert.match(hits.html, /text neben Skills/)
+  assert.doesNotMatch(hits.html, /Protokoll/)
+})
+
 test('CLI: skills pull installiert geprüfte Skills, lässt fremde Ordner in Ruhe und aktualisiert per Prüfsumme', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-pull-'))
   try {

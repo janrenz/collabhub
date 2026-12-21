@@ -238,11 +238,13 @@ app.post('/oauth/consent', needLogin, form, sameOrigin, (req, res) => {
 })
 
 // ---------- Oberfläche ----------
+// Übersicht ohne Skills (Jan 21.12.): die stehen nur unter /skills.
+const homeDocs = me => docs.listDocs(me).filter(m => docs.kindOf(m) !== 'skill').map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) }))
 function renderHome (req, res, extra = {}) {
   const me = req.person
   res.set('Cache-Control', 'no-store').send(pages.home({
     me,
-    docs: docs.listDocs(me).map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) })),
+    docs: homeDocs(me),
     ...extra
   }))
 }
@@ -281,7 +283,7 @@ app.get('/', needLogin, (req, res) => renderHome(req, res, { seite: String(req.q
 // Weitere Kacheln der Übersicht (seitenweise, gefiltert nach own=mine|shared und kind)
 app.get('/api/docs', needLogin, (req, res) => {
   const me = req.person
-  const list = docs.listDocs(me).map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) }))
+  const list = homeDocs(me)
   try {
     res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, own: String(req.query.own || ''), kind: String(req.query.kind || ''), sort: String(req.query.sort || ''), page: String(req.query.page || '1'), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
   } catch (e) { res.status(400).json({ error: e.message }) }
@@ -290,7 +292,8 @@ app.get('/api/docs', needLogin, (req, res) => {
 app.get('/api/search', needLogin, (req, res) => {
   try {
     const { hits, next } = docs.searchDocs(req.person, String(req.query.q || ''), { kind: docs.KINDS[req.query.kind] ? String(req.query.kind) : undefined, limit: 50, cursor: req.query.cursor ? String(req.query.cursor) : undefined })
-    res.set('Cache-Control', 'no-store').json({ html: pages.searchHits(hits.map(h => ({ ...h, meta: docs.getMeta(h.id) })), String(req.query.q || '')), count: hits.length, next })
+    const shown = hits.map(h => ({ ...h, meta: docs.getMeta(h.id) })).filter(h => docs.kindOf(h.meta) !== 'skill')
+    res.set('Cache-Control', 'no-store').json({ html: pages.searchHits(shown, String(req.query.q || '')), count: shown.length, next })
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
 const starterFor = (kind, t) => ({
