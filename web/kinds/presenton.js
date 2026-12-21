@@ -1,0 +1,643 @@
+// Presenton-Foliensätze (Art „presenton“). Y.Doc: pmeta = Y.Map {template}, pslides = Y.Array mit Y.Map je Folie
+// {id, layout, ui, notes, hidden}; ui ist das Presenton-Layout (Template V2) samt Inhalt, wird je Folie als Ganzes gesetzt.
+// Die Folie selbst rendert und bearbeitet Presentons Konva-Editor (vendor in web/presenton, Apache 2.0). React und
+// Editor kommen aus einem eigenen Bündel (dist/presenton-engine/engine.js) und laden erst hier.
+// Drumherum: Folienleiste mit Miniaturen (Ziehen, Mehrfachauswahl, ⌘D, Entf, ⌘Z), Notizen, neue Folie und Layout
+// wechseln aus der Layout-Galerie der Vorlage, Vorlage wechseln, Rasteransicht, Präsentieren mit Referentenansicht,
+// Export als PowerPoint und PDF im Browser, Bilder und Formen einfügen.
+import * as Y from 'yjs'
+import { api, esc } from '../core.js'
+import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
+import { relayout } from '../../shared/presenton/relayout.js'
+import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
+import { insertElement, makeElement, themeOf } from '../../shared/presenton/insert.js'
+
+const LOCAL = 'presenton-local' // Herkunft eigener Transaktionen
+const SW = 1280
+const SH = 720
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
+const KM = MAC ? '⌘' : 'Strg+'
+const plain = v => JSON.parse(JSON.stringify(v ?? null))
+const inField = t => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))
+const ico = d => `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
+const I = {
+  undo: ico('<path d="M8 13 4 9l4-4"/><path d="M4 9h8a4 4 0 0 1 0 8h-1"/>'),
+  redo: ico('<path d="m12 13 4-4-4-4"/><path d="M16 9H8a4 4 0 0 0 0 8h1"/>'),
+  plus: ico('<path d="M10 4v12M4 10h12"/>'),
+  layout: ico('<rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M3 8h14M8 8v8"/>'),
+  text: ico('<path d="M5 5h10M10 5v10"/>'),
+  image: ico('<rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.5" cy="8.5" r="1.2"/><path d="m3 14 4-4 3 3 2-2 5 5"/>'),
+  rect: ico('<rect x="3" y="5" width="14" height="10" rx="1.5"/>'),
+  ellipse: ico('<ellipse cx="10" cy="10" rx="7" ry="5"/>'),
+  arrow: ico('<path d="M3 10h13M12 6l4 4-4 4"/>'),
+  dup: ico('<rect x="6" y="6" width="10" height="10" rx="1.5"/><path d="M4 13V5a1 1 0 0 1 1-1h8"/>'),
+  del: ico('<path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/>'),
+  hide: ico('<path d="M3 10s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z"/><path d="M4 16 16 4"/>'),
+  grid: ico('<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/>')
+}
+const rb = (attrs, label, inner, key = '') => `<button type="button" class="rb" ${attrs} title="${label}${key ? ` (${key})` : ''}" aria-label="${label}">${inner}</button>`
+
+// Inhalt für die Versionsliste: Texte je Folie statt JSON
+export function describe (text) {
+  try {
+    const d = JSON.parse(text || '{}')
+    const slides = Array.isArray(d) ? d : (d.slides || [])
+    return `Vorlage: ${d.template || DEFAULT_TEMPLATE}\n\n` + slides.map((s, i) => `${i + 1}. ${slideTexts(s.ui).join(' – ') || s.layout || ''}${s.notes ? `\n   Notizen: ${s.notes}` : ''}`).join('\n')
+  } catch { return text }
+}
+
+// Bündel einmal je Seite laden. Einbettungen ohne Netz-import (Buzz-Plugin) geben es über cfg.presentonEngine()
+let enginePromise = null
+function loadEngine (cfg, base) {
+  if (cfg.presentonEngine) return Promise.resolve(cfg.presentonEngine())
+  if (!enginePromise) {
+    enginePromise = import(/* @vite-ignore */ `${base}/static/presenton-engine/engine.js`)
+    enginePromise.catch(() => { enginePromise = null })
+  }
+  return enginePromise
+}
+
+export function mount (ctx) {
+  const { conn, work, cfg } = ctx
+  const ydoc = conn.ydoc
+  const yslides = ydoc.getArray('pslides')
+  const ymeta = ydoc.getMap('pmeta')
+  const base = cfg.base || ''
+  const readonly = !!cfg.readonly
+  ctx.describe = describe
+  work.classList.add('pres-work')
+  work.innerHTML = `<nav class="pres-rail" id="presrail" aria-label="Folien" aria-describedby="presrail-help"></nav>
+    <p id="presrail-help" class="sr-only">Pfeiltasten wählen, Umschalt oder ${KM} für Mehrfachauswahl, ${KM}D dupliziert, Entf löscht, Ziehen sortiert um.</p>
+    <div class="pres-col">
+      ${readonly ? '' : `<div class="ribbon pres-ribbon" role="toolbar" aria-label="Folien bearbeiten">
+        <div class="rg">${rb('data-act="undo"', 'Rückgängig', I.undo, `${KM}Z`)}${rb('data-act="redo"', 'Wiederholen', I.redo, `${KM}⇧Z`)}</div>
+        <span class="rsep"></span>
+        <div class="rg"><button type="button" class="btn small primary" id="pres-add" title="Neue Folie mit Layout der Vorlage">${I.plus} Neue Folie</button>
+          ${rb('data-act="relayout"', 'Layout wechseln', `${I.layout}<span>Layout</span>`)}</div>
+        <span class="rsep"></span>
+        <div class="rg" role="group" aria-label="Einfügen">
+          ${rb('data-ins="text"', 'Textfeld einfügen', `${I.text}<span>Textfeld</span>`)}
+          ${rb('data-ins="image"', 'Bild einfügen', `${I.image}<span>Bild</span>`)}
+          ${rb('data-ins="rect"', 'Rechteck einfügen', I.rect)}${rb('data-ins="ellipse"', 'Ellipse einfügen', I.ellipse)}${rb('data-ins="arrow"', 'Pfeil einfügen', I.arrow)}
+          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" id="pres-img" hidden>
+        </div>
+        <span class="rsep"></span>
+        <div class="rg">${rb('data-act="dup"', 'Folie duplizieren', I.dup, `${KM}D`)}${rb('data-act="hide"', 'Folie aus-/einblenden', I.hide)}${rb('data-act="del"', 'Folie löschen', I.del, 'Entf')}</div>
+        <span class="rsep"></span>
+        <label class="pres-tpl small">Vorlage <select id="pres-tpl" aria-label="Vorlage"></select></label>
+      </div>`}
+      <div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
+      <div class="pres-grid" id="pres-grid" hidden></div>
+      <div class="notes-pane"><textarea id="pres-notes" rows="3" aria-label="Sprechernotizen" placeholder="Klicken, um Notizen hinzuzufügen" ${readonly ? 'readonly' : ''}></textarea></div>
+    </div>
+    <div class="sl-toast" id="pres-toast" role="status" aria-live="polite" hidden></div>`
+  const $ = s => work.querySelector(s)
+  const rail = $('#presrail')
+  const stage = $('#pres-stage')
+  const stageWrap = $('#pres-stagewrap')
+  const gridEl = $('#pres-grid')
+  const notes = $('#pres-notes')
+  const toastEl = $('#pres-toast')
+  const tplSel = $('#pres-tpl')
+
+  ctx.tools.innerHTML =
+    `<button class="btn small" id="pres-gridbtn" aria-pressed="false" title="Rasteransicht">${I.grid}<span class="sr-only">Rasteransicht</span></button>` +
+    '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button></div></details>' +
+    '<button class="btn small primary" id="pres-present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>' +
+    '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-fromstart">Von Anfang an</button>' +
+    `${cfg.embed ? '' : '<button class="btn ghost small" id="pres-presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button>'}</div></details>`
+
+  function toast (text) {
+    toastEl.textContent = text; toastEl.hidden = !text
+    clearTimeout(toastEl._t)
+    if (text) toastEl._t = setTimeout(() => { toastEl.hidden = true }, 5000)
+  }
+
+  // ---------- Modell ----------
+  const template = () => (TEMPLATE_ID.test(ymeta.get('template') || '') ? ymeta.get('template') : DEFAULT_TEMPLATE)
+  const toPlain = m => ({ id: m.get('id'), layout: m.get('layout'), ui: m.get('ui'), ...(m.get('notes') ? { notes: m.get('notes') } : {}), ...(m.get('hidden') ? { hidden: true } : {}) })
+  const list = () => yslides.toArray().map(toPlain)
+  const findMap = id => yslides.toArray().find(m => m.get('id') === id)
+  const idx = id => yslides.toArray().findIndex(m => m.get('id') === id)
+  const slideMap = s => { const m = new Y.Map(); for (const [k, v] of Object.entries(cleanSlide(s))) m.set(k, v); return m }
+
+  // Ganze Liste setzen (Rückgängig, Umsortieren …): gleiche Reihenfolge → nur geänderte Felder, sonst neu aufbauen
+  function writeAll (next) {
+    const now = yslides.toArray()
+    ydoc.transact(() => {
+      const same = now.length === next.length && now.every((m, i) => m.get('id') === next[i].id)
+      if (same) {
+        next.forEach((s, i) => {
+          const m = now[i]
+          for (const k of ['layout', 'ui', 'notes', 'hidden']) {
+            const v = s[k]
+            if (v === undefined || v === false || v === '') { if (m.has(k)) m.delete(k) } else if (JSON.stringify(m.get(k)) !== JSON.stringify(v)) m.set(k, plain(v))
+          }
+        })
+      } else {
+        yslides.delete(0, yslides.length)
+        yslides.push(next.map(slideMap))
+      }
+    }, LOCAL)
+  }
+  // Rückgängig/Wiederholen über Schnappschüsse der Folienliste (shared/presenton/rail.js)
+  const history = createHistory()
+  function change (fn, kind = 'rail') {
+    if (readonly) return
+    const before = list()
+    const after = fn(plain(before))
+    if (!after) return
+    history.record(before, kind)
+    writeAll(after)
+  }
+  function setField (id, key, value, kind = 'edit') {
+    if (readonly) return
+    const m = findMap(id); if (!m) return
+    history.record(list(), kind)
+    ydoc.transact(() => { if (value === undefined || value === '' || value === false) m.delete(key); else m.set(key, plain(value)) }, LOCAL)
+  }
+  function undo (redo = false) {
+    const cur = list()
+    const prev = redo ? history.redo(cur) : history.undo(cur)
+    if (prev) { writeAll(prev); if (!find(current)) current = prev[0]?.id || null; renderAll() }
+  }
+  const find = id => list().find(s => s.id === id)
+
+  // ---------- Vorlagen und Bündel ----------
+  let eng = null
+  const tpls = new Map() // Vorlagen-ID -> template.json
+  async function tplOf (id) {
+    if (!tpls.has(id)) tpls.set(id, await eng.loadTemplate(id).catch(() => ({ id, layouts: [], fonts: {} })))
+    return tpls.get(id)
+  }
+  const layName = l => String(l?.name || l?.id || '').replace(/_+/g, ' ').replace(/^./, c => c.toUpperCase())
+  const layoutOf = (t, id) => (t?.layouts || []).find(l => l?.id === id)
+
+  async function uploadBlob (blob) {
+    if (cfg.uploadImage) return cfg.uploadImage(blob) // Einbettung ohne direkten Netzzugang (Buzz-Plugin)
+    const r = await api(cfg, `/d/${encodeURIComponent(cfg.docId)}/media`, { method: 'POST', body: blob })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok || !j.url) throw new Error(j.error || `Fehler ${r.status}`)
+    return j.url
+  }
+
+  // ---------- Miniaturen (Bilder aus Presentons Darstellung, je Inhalt zwischengespeichert) ----------
+  const shots = new Map() // Schlüssel -> data:-URL
+  const queue = []
+  let busy = false
+  const sig = (s, tid) => `${tid}|${s.id}|${JSON.stringify(s.ui)}`
+  function shot (s, tid, ratio = 0.3) {
+    const key = `${ratio}|${sig(s, tid)}`
+    if (shots.has(key)) return Promise.resolve(shots.get(key))
+    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve }); pump() })
+  }
+  async function pump () {
+    if (busy || !eng) return
+    busy = true
+    try {
+      while (queue.length) {
+        const job = queue.shift()
+        if (shots.has(job.key)) { job.resolve(shots.get(job.key)); continue }
+        try {
+          const t = await tplOf(job.tid)
+          eng.bridge.template = job.tid
+          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
+          if (shots.size > 600) shots.clear()
+          shots.set(job.key, cap.image)
+          job.resolve(cap.image)
+        } catch { job.resolve(null) }
+      }
+    } finally { busy = false }
+  }
+  function fillShot (img, s, tid, ratio) {
+    const key = `${ratio}|${sig(s, tid)}`
+    if (shots.has(key)) { img.src = shots.get(key); img.hidden = false; return }
+    shot(s, tid, ratio).then(src => { if (src && img.isConnected && img.dataset.key === key) { img.src = src; img.hidden = false } })
+    img.dataset.key = key
+  }
+
+  // ---------- Auswahl und Folienleiste ----------
+  let current = null
+  let picked = []
+  let anchor = null
+  let grid = false
+  function select (id, mode = 'plain') {
+    const r = selectAfterClick(list(), picked.length ? picked : (current ? [current] : []), anchor, id, mode)
+    picked = r.selected; anchor = r.anchor
+    current = id
+    renderAll()
+    if (ctx.setQuote && !readonly) ctx.setQuote('', `slide:${id}`)
+  }
+  const label = (s, i) => `Folie ${i + 1}${slideTexts(s.ui)[0] ? `: ${slideTexts(s.ui)[0].slice(0, 60)}` : ''}`
+  function thumbs (el, ratio, cls) {
+    const all = list()
+    const tid = template()
+    const open = ctx.openComments ? ctx.openComments() : new Map()
+    el.innerHTML = all.map((s, i) => `<div class="${cls}${s.id === current ? ' on' : ''}${picked.includes(s.id) && all.length > 1 && picked.length > 1 ? ' picked' : ''}${s.hidden ? ' hid' : ''}" data-id="${esc(s.id)}" draggable="${readonly ? 'false' : 'true'}">
+      <span class="pres-nr">${i + 1}</span>
+      <button type="button" class="pres-thumb" data-id="${esc(s.id)}" aria-label="${esc(label(s, i))}" aria-current="${s.id === current ? 'true' : 'false'}"><img alt="" hidden><span class="pres-ph">${esc(slideTexts(s.ui)[0] || s.layout || '')}</span></button>
+      ${open.get(`slide:${s.id}`) ? `<span class="pres-cbadge" title="Offene Kommentare">${open.get(`slide:${s.id}`)}</span>` : ''}
+    </div>`).join('') || `<p class="muted small pres-empty">${readonly ? 'Keine Folien.' : 'Noch keine Folien.'}</p>`
+    el.querySelectorAll('.pres-thumb').forEach(b => { const s = all.find(x => x.id === b.dataset.id); if (s) fillShot(b.querySelector('img'), s, tid, ratio) })
+  }
+  function renderRail () { thumbs(rail, 0.18, 'pres-ri') }
+  function renderGrid () { if (grid) thumbs(gridEl, 0.25, 'pres-gi') }
+
+  function wireThumbs (el) {
+    el.addEventListener('click', e => {
+      const b = e.target.closest('.pres-thumb'); if (!b) return
+      select(b.dataset.id, e.shiftKey ? 'range' : (e.metaKey || e.ctrlKey) ? 'toggle' : 'plain')
+    })
+    el.addEventListener('dblclick', e => { if (el === gridEl && e.target.closest('.pres-thumb')) setGrid(false) })
+    // Ziehen zum Umsortieren (auch mehrere ausgewählte)
+    let dragIds = null
+    el.addEventListener('dragstart', e => {
+      const it = e.target.closest('[data-id]'); if (!it || readonly) return
+      const id = it.dataset.id
+      dragIds = picked.includes(id) && picked.length > 1 ? [...picked] : [id]
+      try { e.dataTransfer.setData('text/plain', dragIds.join(',')); e.dataTransfer.effectAllowed = 'move' } catch {}
+    })
+    el.addEventListener('dragover', e => { if (dragIds) { e.preventDefault(); const it = e.target.closest('[data-id]'); el.querySelectorAll('.drop').forEach(x => x.classList.remove('drop')); it?.classList.add('drop') } })
+    el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) el.querySelectorAll('.drop').forEach(x => x.classList.remove('drop')) })
+    el.addEventListener('drop', e => {
+      if (!dragIds) return
+      e.preventDefault()
+      const it = e.target.closest('[data-id]')
+      const all = list()
+      let to = it ? all.findIndex(s => s.id === it.dataset.id) : all.length
+      if (it) { const r = it.getBoundingClientRect(); const after = el === gridEl ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2; if (after) to++ }
+      const ids = dragIds; dragIds = null
+      change(s => moveSlides(s, ids, to))
+      renderAll()
+    })
+    el.addEventListener('dragend', () => { dragIds = null; el.querySelectorAll('.drop').forEach(x => x.classList.remove('drop')) })
+  }
+  wireThumbs(rail)
+  wireThumbs(gridEl)
+
+  function setGrid (on) {
+    grid = on
+    gridEl.hidden = !on
+    stageWrap.hidden = on
+    rail.hidden = on
+    work.classList.toggle('pres-gridmode', on)
+    ctx.tools.querySelector('#pres-gridbtn').setAttribute('aria-pressed', String(on))
+    ctx.tools.querySelector('#pres-gridbtn').classList.toggle('on', on)
+    if (on) { teardownStage(); renderGrid() } else renderStage()
+  }
+  ctx.tools.querySelector('#pres-gridbtn').onclick = () => setGrid(!grid)
+
+  // ---------- Bühne: Presentons Editor ----------
+  let handle = null
+  let handleFor = null // "id|template"
+  let emitted = null // zuletzt selbst gemeldetes Layout (nicht zurückspielen)
+  let scale = 0.5
+  function teardownStage () { handle?.destroy(); handle = null; handleFor = null; emitted = null }
+  function fit () {
+    const r = stageWrap.getBoundingClientRect()
+    if (!r.width || !r.height) return scale
+    return Math.max(0.1, Math.min((r.width - 32) / SW, (r.height - 32) / SH))
+  }
+  async function renderStage () {
+    if (!eng || grid) return
+    const s = find(current)
+    if (!s) { teardownStage(); stage.innerHTML = `<div class="pres-msg">${readonly ? '<p class="muted">Keine Folien.</p>' : '<p class="muted">Dieser Foliensatz ist leer.</p><button type="button" class="btn primary small" id="pres-first">Erste Folie anlegen</button>'}</div>`; stage.querySelector('#pres-first')?.addEventListener('click', () => openGallery('add')); return }
+    const tid = template()
+    const t = await tplOf(tid)
+    if (find(current)?.id !== s.id) return // inzwischen andere Folie gewählt
+    scale = fit()
+    stage.style.width = `${SW * scale}px`; stage.style.height = `${SH * scale}px`
+    const key = `${s.id}|${tid}`
+    const props = () => ({
+      layout: find(current)?.ui ?? s.ui, template: tid, fonts: t.fonts, external: true, edit: !readonly, scale, slideId: s.id, index: idx(s.id),
+      onChange: readonly ? undefined : l => { emitted = l; const id = s.id; setField(id, 'ui', l, 'edit') }
+    })
+    eng.bridge.template = tid
+    if (handleFor !== key) {
+      teardownStage()
+      stage.innerHTML = ''
+      const host = document.createElement('div')
+      host.className = 'pres-host'
+      stage.append(host)
+      handle = eng.mountSlide(host, props())
+      handleFor = key
+    } else if (handle) {
+      const ui = find(current)?.ui
+      if (ui !== emitted && JSON.stringify(ui) !== JSON.stringify(emitted)) handle.update(props())
+      else handle.update({ ...props(), layout: emitted })
+    }
+    notes.value === (s.notes || '') || document.activeElement === notes || (notes.value = s.notes || '')
+  }
+  new ResizeObserver(() => { if (handle && Math.abs(fit() - scale) > 0.01) { const id = current; handleFor = null; teardownStage(); current = id; renderStage() } }).observe(stageWrap)
+
+  notes.addEventListener('input', () => { if (current) setField(current, 'notes', notes.value, 'edit') })
+
+  function renderAll () {
+    renderRail()
+    renderGrid()
+    renderStage()
+    const s = find(current)
+    if (s && document.activeElement !== notes) notes.value = s.notes || ''
+    if (tplSel && eng) tplSel.value = template()
+  }
+
+  // ---------- Layout-Galerie (neue Folie / Layout wechseln) ----------
+  async function openGallery (mode) {
+    if (readonly || !eng) return
+    const tid = template()
+    const t = await tplOf(tid)
+    const dlg = document.createElement('dialog')
+    dlg.className = 'outline-dlg pres-dlg'
+    dlg.setAttribute('aria-labelledby', 'pres-gal-h')
+    dlg.innerHTML = `<h2 id="pres-gal-h">${mode === 'add' ? 'Neue Folie' : 'Layout wechseln'}</h2>
+      <p class="muted small">${mode === 'add' ? 'Layout der Vorlage wählen.' : 'Der Inhalt wird nach Bedeutung ins neue Layout übernommen; was keinen Platz findet, landet in den Notizen.'}</p>
+      <div class="pres-gal">${(t.layouts || []).map(l => `<button type="button" class="pres-lay" data-l="${esc(l.id)}" title="${esc(layName(l))}"><span class="pres-layimg"><img alt="" hidden></span><span>${esc(layName(l))}</span></button>`).join('') || '<p class="muted">Diese Vorlage hat keine Layouts.</p>'}</div>
+      <div class="row"><span class="spacer"></span><button type="button" class="btn small" id="pres-gal-x">Abbrechen</button></div>`
+    work.append(dlg)
+    dlg.querySelectorAll('.pres-lay').forEach(b => { const l = layoutOf(t, b.dataset.l); if (l) fillShot(b.querySelector('img'), slideFromLayout(l), tid, 0.2) })
+    const close = () => { dlg.close(); dlg.remove() }
+    dlg.querySelector('#pres-gal-x').onclick = close
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close() })
+    dlg.querySelector('.pres-gal').addEventListener('click', e => {
+      const b = e.target.closest('.pres-lay'); if (!b) return
+      const l = layoutOf(t, b.dataset.l); if (!l) return
+      if (mode === 'add') {
+        const at = current ? idx(current) + 1 : list().length
+        const ns = slideFromLayout(l)
+        change(s => { s.splice(at, 0, ns); return s })
+        current = ns.id; picked = [ns.id]; anchor = ns.id
+      } else {
+        const cur = find(current); if (!cur) return close()
+        const r = relayout(cur, layoutOf(t, cur.layout), l, { notes: true })
+        change(s => s.map(x => (x.id === cur.id ? { ...r.slide, hidden: cur.hidden } : x)))
+        if (r.dropped?.length) toast(`${r.dropped.length} Text(e) passten nicht ins Layout und stehen jetzt in den Notizen.`)
+      }
+      close(); renderAll()
+    })
+    dlg.showModal()
+    dlg.querySelector('.pres-lay')?.focus()
+  }
+
+  // ---------- Vorlage wechseln: jede Folie auf das gleichnamige (sonst erste passende) Layout der neuen Vorlage ----------
+  async function switchTemplate (to) {
+    const from = template()
+    if (readonly || to === from || !TEMPLATE_ID.test(to)) return
+    const [a, b] = await Promise.all([tplOf(from), tplOf(to)])
+    if (!b.layouts?.length) { toast('Vorlage konnte nicht geladen werden.'); tplSel.value = from; return }
+    let dropped = 0
+    const before = list()
+    const next = before.map((s, i) => {
+      const target = layoutOf(b, s.layout) || b.layouts[Math.min(i === 0 ? 0 : 1, b.layouts.length - 1)]
+      const r = relayout(s, layoutOf(a, s.layout), target, { notes: true })
+      dropped += r.dropped?.length || 0
+      return { ...r.slide, ...(s.hidden ? { hidden: true } : {}) }
+    })
+    history.record(before, 'rail')
+    ydoc.transact(() => { ymeta.set('template', to) }, LOCAL)
+    writeAll(next)
+    teardownStage()
+    renderAll()
+    if (dropped) toast(`Vorlage gewechselt. ${dropped} Text(e) passten nicht und stehen in den Notizen.`)
+  }
+
+  // ---------- Leiste ----------
+  const ribbon = work.querySelector('.pres-ribbon')
+  if (ribbon) {
+    ribbon.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() }) // Auswahl auf der Folie behalten
+    $('#pres-add').onclick = () => openGallery('add')
+    ribbon.addEventListener('click', async e => {
+      const a = e.target.closest('[data-act]')?.dataset.act
+      if (a === 'undo') undo(false)
+      if (a === 'redo') undo(true)
+      if (a === 'relayout') openGallery('relayout')
+      if (a === 'dup') duplicate()
+      if (a === 'del') remove()
+      if (a === 'hide' && current) { const s = find(current); setField(current, 'hidden', !s?.hidden, 'rail'); renderRail() }
+      const ins = e.target.closest('[data-ins]')?.dataset.ins
+      if (ins === 'image') $('#pres-img').click()
+      else if (ins && current) {
+        const t = await tplOf(template())
+        const s = find(current); if (!s) return
+        setField(current, 'ui', insertElement(s.ui, makeElement(ins, themeOf(t))), 'rail')
+        emitted = null; renderStage()
+      }
+    })
+    $('#pres-img').addEventListener('change', async e => {
+      const f = e.target.files?.[0]; e.target.value = ''
+      if (!f || !current) return
+      const id = current
+      toast('Bild wird hochgeladen …')
+      try {
+        const img = await eng.prepareImage(f)
+        const url = await uploadBlob(img.file)
+        const t = await tplOf(template())
+        const s = find(id); if (!s) return
+        setField(id, 'ui', insertElement(s.ui, makeElement('image', themeOf(t), { url, width: img.width, height: img.height })), 'rail')
+        emitted = null; renderStage(); toast('')
+      } catch (err) { toast(`Bild konnte nicht gespeichert werden: ${err.message}`) }
+    })
+    tplSel.addEventListener('change', () => switchTemplate(tplSel.value))
+  }
+  function duplicate () {
+    const ids = picked.length ? picked : current ? [current] : []
+    if (!ids.length) return
+    let out = []
+    change(s => { const r = duplicateSlides(s, ids, newSlideId); out = r.ids; return r.slides })
+    if (out.length) { picked = out; current = out[0]; anchor = out[0] }
+    renderAll()
+  }
+  function remove () {
+    const ids = picked.length ? picked : current ? [current] : []
+    if (!ids.length) return
+    let at = 0
+    change(s => { const r = deleteSlides(s, ids); at = r.at; return r.slides })
+    const all = list()
+    current = all[at]?.id || null; picked = current ? [current] : []; anchor = current
+    teardownStage(); renderAll()
+  }
+
+  // Tastatur: Leiste/Raster haben den Fokus oder nichts Bestimmtes
+  const onKey = e => {
+    if (!work.isConnected || document.querySelector('.pres-show') || inField(e.target) || e.target.closest?.('dialog')) return
+    if (e.target.closest?.('.pres-stage')) return // Tasten gehören dem Folien-Editor
+    const mod = e.metaKey || e.ctrlKey
+    if (e.key === 'F5' || (mod && e.key === 'Enter')) { e.preventDefault(); present(false, e.shiftKey || e.key === 'F5' ? 0 : null); return }
+    if (readonly) return
+    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(e.shiftKey); return }
+    if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undo(true); return }
+    const inList = rail.contains(e.target) || gridEl.contains(e.target) || e.target === document.body
+    if (!inList) return
+    if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(); return }
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const ids = picked.length ? picked : [current]; change(s => nudgeSlides(s, ids, e.key === 'ArrowUp' ? -1 : 1)); renderAll(); return }
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      const all = list(); const i = all.findIndex(s => s.id === current)
+      const n = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1)))]
+      if (n) { e.preventDefault(); select(n.id, e.shiftKey ? 'range' : 'plain'); (grid ? gridEl : rail).querySelector(`.pres-thumb[data-id="${CSS.escape(n.id)}"]`)?.focus() }
+    }
+    if (grid && e.key === 'Enter') { e.preventDefault(); setGrid(false) }
+    if (grid && e.key === 'Escape') { e.preventDefault(); setGrid(false) }
+  }
+  document.addEventListener('keydown', onKey)
+
+  // ---------- Export ----------
+  const deck = () => ({ template: template(), slides: list().filter(s => !s.hidden) })
+  async function exportAs (kind, btn) {
+    ctx.tools.querySelector('.dropdown[open]')?.removeAttribute('open')
+    if (!eng) return
+    const lbl = btn.textContent
+    btn.disabled = true
+    try {
+      const m = await eng.loadExport()
+      const step = (k, n) => { btn.textContent = `Folie ${k} von ${n} …`; toast(`Exportiere Folie ${k} von ${n} …`) }
+      const blob = kind === 'pdf' ? await m.deckToPdf(cfg.title, deck(), step) : await m.deckToPptxV2(cfg.title, deck(), step)
+      const name = `${m.safeName(cfg.title)}.${kind === 'pdf' ? 'pdf' : 'pptx'}`
+      if (cfg.download) await cfg.download(blob, name); else m.download(blob, name)
+      toast(`${kind === 'pdf' ? 'PDF' : 'PowerPoint'} heruntergeladen: ${name}`)
+    } catch (err) { toast(`Export fehlgeschlagen: ${err.message}`) } finally { btn.disabled = false; btn.textContent = lbl }
+  }
+  ctx.tools.querySelector('#pres-pptx').onclick = e => exportAs('pptx', e.currentTarget)
+  ctx.tools.querySelector('#pres-pdf').onclick = e => exportAs('pdf', e.currentTarget)
+
+  // ---------- Präsentieren ----------
+  // Vollbild mit Folienbildern (Presentons Darstellung); mit Referentenansicht ein zweites Fenster mit aktueller und
+  // nächster Folie, Notizen und Zeit. Ausgeblendete Folien werden übersprungen. B/W: schwarzer/weißer Bildschirm.
+  async function present (withPresenter, startAt = null) {
+    if (document.querySelector('.pres-show') || !eng) return
+    const ov = document.createElement('div')
+    ov.className = 'pres-show'
+    ov.tabIndex = -1
+    ;(work.getRootNode() instanceof ShadowRoot ? work.getRootNode() : document.body).append(ov)
+    const vis = () => list().filter(s => !s.hidden)
+    let i = startAt ?? Math.max(0, vis().findIndex(s => idx(s.id) >= idx(current)))
+    const started = Date.now()
+    let pw = null; let tick = null; let blank = ''
+    const tid = () => template()
+    const big = s => shot(s, tid(), 1.5)
+    const fmt = ms => { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
+    async function show () {
+      const v = vis(); const n = v.length
+      i = Math.max(0, Math.min(i, n - 1))
+      const s = v[i]
+      if (!s) { ov.innerHTML = '<p class="pres-end">Keine sichtbaren Folien.</p>'; return }
+      ov.innerHTML = `<img class="pres-slideimg" alt="${esc(label(s, idx(s.id)))}" hidden><p class="pres-wait">Folie wird vorbereitet …</p><div class="pres-pnr">${i + 1} / ${n}</div>${blank ? `<div class="pres-blank ${blank}"></div>` : ''}`
+      const want = s.id
+      const src = await big(s)
+      const img = ov.querySelector('.pres-slideimg')
+      if (img && vis()[i]?.id === want && src) { img.src = src; img.hidden = false; ov.querySelector('.pres-wait')?.remove() }
+      if (v[i + 1]) big(v[i + 1]) // nächste vorbereiten
+      if (pw && !pw.closed) {
+        const d = pw.document
+        const nx = v[i + 1]
+        d.getElementById('cur').innerHTML = src ? `<img src="${src}" alt="">` : ''
+        d.getElementById('next').innerHTML = nx ? '<img alt="">' : '<p class="muted">Ende</p>'
+        if (nx) big(nx).then(u => { const im = d.querySelector('#next img'); if (im && u) im.src = u })
+        d.getElementById('notes').textContent = s.notes || 'Keine Notizen.'
+        d.getElementById('pos').textContent = `${i + 1} / ${n}`
+      }
+    }
+    const go = d => { blank = ''; i = Math.max(0, Math.min(i + d, vis().length - 1)); show() }
+    const key = e => {
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n'].includes(e.key)) { e.preventDefault(); go(1) }
+      if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p'].includes(e.key)) { e.preventDefault(); go(-1) }
+      if (e.key === 'Home') { i = 0; show() }
+      if (e.key === 'End') { i = vis().length - 1; show() }
+      if (e.key === 'b' || e.key === 'B' || e.key === '.') { blank = blank === 'black' ? '' : 'black'; show() }
+      if (e.key === 'w' || e.key === 'W' || e.key === ',') { blank = blank === 'white' ? '' : 'white'; show() }
+      if (e.key === 'Escape') close()
+    }
+    const onRemote = () => show()
+    const close = () => {
+      document.removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', fsOff); yslides.unobserveDeep(onRemote); clearInterval(tick); ov.remove()
+      if (pw && !pw.closed) pw.close()
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+      const id = vis()[i]?.id; if (id) select(id)
+    }
+    ov.onclick = e => go(e.clientX > innerWidth / 3 ? 1 : -1)
+    document.addEventListener('keydown', key)
+    yslides.observeDeep(onRemote)
+    if (withPresenter) {
+      pw = window.open('', 'collabhub-referent', 'width=1100,height=720')
+      if (pw) {
+        const css = [...document.querySelectorAll('link[rel=stylesheet]')].map(l => `<link rel="stylesheet" href="${esc(l.href)}">`).join('')
+        pw.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Referentenansicht · ${esc(cfg.title || '')}</title>${css}</head>
+          <body class="presenter pres-presenter"><div class="pv-main"><div class="pv-label">Jetzt</div><div id="cur"></div></div>
+          <aside class="pv-side"><div class="pv-label">Als Nächstes</div><div id="next" class="pv-next"></div>
+          <div class="pv-label">Notizen</div><div id="notes" class="pv-notes"></div></aside>
+          <footer class="pv-bar"><button class="btn small" id="prev">← Zurück</button><button class="btn small primary" id="fwd">Weiter →</button>
+          <span id="pos" class="pv-pos"></span><span class="spacer"></span><span class="pv-time" title="Seit Beginn">⏱ <b id="timer">0:00</b></span><span class="pv-clock" id="clock"></span>
+          <button class="btn small" id="reset" title="Zeit neu starten">↺</button><button class="btn small danger" id="end">Beenden</button></footer></body></html>`)
+        pw.document.close()
+        let t0 = started
+        const d = pw.document
+        d.getElementById('prev').onclick = () => go(-1)
+        d.getElementById('fwd').onclick = () => go(1)
+        d.getElementById('reset').onclick = () => { t0 = Date.now() }
+        d.getElementById('end').onclick = close
+        pw.addEventListener('keydown', key)
+        pw.addEventListener('beforeunload', () => { pw = null })
+        tick = setInterval(() => {
+          if (!pw || pw.closed) return
+          d.getElementById('timer').textContent = fmt(Date.now() - t0)
+          d.getElementById('clock').textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+        }, 500)
+      } else toast('Das zweite Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.')
+    }
+    show()
+    ov.focus()
+    const fsOff = () => { if (!document.fullscreenElement) { document.removeEventListener('fullscreenchange', fsOff); if (ov.isConnected) close() } }
+    if (!cfg.embed) ov.requestFullscreen?.().then(() => document.addEventListener('fullscreenchange', fsOff)).catch(() => {})
+  }
+  ctx.tools.querySelector('#pres-present').onclick = () => present(false)
+  ctx.tools.querySelector('#pres-fromstart').addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(false, 0) })
+  ctx.tools.querySelector('#pres-presenter')?.addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(true) })
+
+  // ---------- Kommentare an Folien ----------
+  ctx.anchorLabel = a => { const id = String(a).replace(/^slide:/, ''); const i = idx(id); return i >= 0 ? label(find(id), i) : 'Gelöschte Folie' }
+  ctx.revealAnchor = a => { const id = String(a).replace(/^slide:/, ''); if (find(id)) { if (grid) setGrid(false); select(id) } }
+  ctx.reveal = q => { const s = list().find(x => slideTexts(x.ui).some(t => t.includes(q))); if (s) select(s.id) }
+  ctx.onComments = () => { renderRail(); renderGrid() }
+  ctx.onCommented = () => { if (current && ctx.setQuote) ctx.setQuote('', `slide:${current}`) }
+
+  // ---------- Fremde Änderungen ----------
+  let remoteTimer = null
+  yslides.observeDeep((evs, tr) => {
+    if (tr.origin === LOCAL) { renderRail(); renderGrid(); return }
+    clearTimeout(remoteTimer)
+    remoteTimer = setTimeout(() => {
+      if (current && !find(current)) { current = list()[0]?.id || null; picked = current ? [current] : []; teardownStage() }
+      if (!current) current = list()[0]?.id || null
+      emitted = null
+      renderAll()
+    }, 30)
+  })
+  ymeta.observe((ev, tr) => { if (tr.origin !== LOCAL) { teardownStage(); renderAll() } })
+
+  // ---------- Start ----------
+  const synced = new Promise(resolve => {
+    if (conn.provider.synced) return resolve()
+    const on = s => { if (s) { conn.provider.off('sync', on); resolve() } }
+    conn.provider.on('sync', on)
+  })
+  Promise.all([loadEngine(cfg, base), synced]).then(async ([m]) => {
+    eng = m
+    eng.bridge.assetBase = `${base || location.origin}/static/presenton`
+    eng.bridge.fetchBytes = cfg.fetchBytes ? url => cfg.fetchBytes(url) : null
+    eng.bridge.media = cfg.mediaUrl ? url => cfg.mediaUrl(url) : null
+    eng.bridge.upload = async file => uploadBlob((await eng.prepareImage(file)).file)
+    const root = work.getRootNode()
+    eng.setPortalHost(root instanceof ShadowRoot ? root : null)
+    if (tplSel) {
+      const all = await eng.listTemplates().catch(() => [])
+      tplSel.innerHTML = all.map(t => `<option value="${esc(t.id)}">${esc(t.name || t.id)}</option>`).join('')
+      if (!all.some(t => t.id === template())) tplSel.insertAdjacentHTML('afterbegin', `<option value="${esc(template())}">${esc(template())}</option>`)
+    }
+    current = list()[0]?.id || null
+    picked = current ? [current] : []; anchor = current
+    stage.dataset.ready = '1'
+    renderAll()
+    pump()
+  }).catch(err => {
+    stage.innerHTML = `<p class="error pres-msg" role="alert">Der Folien-Editor konnte nicht geladen werden: ${esc(err?.message || err)}</p>`
+  })
+}

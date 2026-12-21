@@ -23,6 +23,8 @@ import { normalizeEls, normalizeFmt, EL_TYPES, MAX_ELS } from '../shared/slideel
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 import { outlineToSlides } from '../shared/outline.js'
 import { APP_VERSION } from './version.js'
+import * as presenton from './presenton.js'
+import { templateInfo, layoutInfo, slideOut, buildSlides, applyOps as presentonOps, switchTemplate } from '../shared/presenton/ops.js'
 import * as skills from './skills.js'
 import { starterSkill, checkSkill, skillInfo, isBinary, MAX_FILE_BYTES } from '../shared/skillmodel.js'
 
@@ -31,11 +33,12 @@ const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true }
 const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
-const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board', 'skill'])
+const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board', 'presenton', 'skill'])
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline', 'blank']
 
 const TYPE_HELP = Object.entries(GROUPS).map(([g, gl]) => `${gl}: ${Object.entries(TYPES).filter(([, d]) => d[1] === g).map(([k, d]) => d[2] ? `${k} (${(d[3] ? ['auftrag'] : []).concat(d[2].map(fd => fd.t === 'table' ? 'kopf[], zeilen[[]]' : fd.k + (fd.req ? '' : '?'))).join(', ')})` : `${k} (frei)`).join('; ')}`).join('\n')
 const HOW = {
+  presenton: 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.',
   skill: 'Skill im Agent-Skills-Format (wie Claude-Skills): SKILL.md mit YAML-Kopf (name: kleinbuchstaben-mit-bindestrich, description: was der Skill tut und wann ein Agent ihn nutzt), danach die Anleitung. SKILL.md ändern mit edit, replace_section, insert oder write; weitere Dateien (references/, scripts/, assets/) mit skill_files. Geprüft ist ein Skill erst, wenn Besitzer:in und ein Admin dieselbe Fassung in der Oberfläche freigeben; jede Änderung macht ihn wieder ungeprüft. Nutzen mit skill_list und skill_get.',
   board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster).`,
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
@@ -121,6 +124,7 @@ function content (room, opts = {}) {
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
+  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, folien: d.slides.map(slideOut) } }
   if (room.kind === 'board') { const els = boardSummary(room.board.toJSON()); return { elemente: els, anzahl: els.length, bilder: room.bfiles.size } }
   if (room.kind === 'skill') {
     const c = skills.contentOf(room); const st = skills.statusOf(docs.getMeta(room.id), room)
@@ -151,7 +155,7 @@ export function appStateHint (html) {
   if (!interactive || /collabhub\.(get|set|mine|entries|keys)|werkzeuge\.(get|set)/.test(code)) return ''
   return 'Achtung: Die App speichert nichts. Variablen und der Seiteninhalt gehen beim Neuladen verloren. Zustand, der bleiben soll (Zähler, Einträge, Stimmen), mit await collabhub.set(key, value) speichern, beim Start mit await collabhub.get(key) laden und mit collabhub.onChange live halten. Siehe app_guide.'
 }
-const READ = new Set(['whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
+const READ = new Set(['presenton_templates', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
@@ -226,7 +230,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     })
   })
 
-  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen), einheit (Lerneinheit mit Abschnitten und Aufgaben, als PDF druckbar), board (Whiteboard zum Skizzieren mit Formen, Notizen und Pfeilen), skill (Skill für Agenten: SKILL.md + Dateien). Besitzer ist die Person, für die du arbeitest.', {
+  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), presenton (Präsentation mit fertig gestalteten Presenton-Vorlagen; vorher presenton_templates), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen), einheit (Lerneinheit mit Abschnitten und Aufgaben, als PDF druckbar), board (Whiteboard zum Skizzieren mit Formen, Notizen und Pfeilen), skill (Skill für Agenten: SKILL.md + Dateien). Besitzer ist die Person, für die du arbeitest.', {
     kind: KIND,
     title: z.string(),
     markdown: z.string().optional().describe('text: Anfangsinhalt; skill: SKILL.md mit YAML-Kopf (name, description)'),
@@ -238,8 +242,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     einheit: z.union([z.string(), z.record(z.string(), z.any())]).optional().describe('einheit: ganze Lerneinheit als Objekt oder YAML (Kopf + abschnitte mit bloecke); ohne Angabe ein Gerüst'),
     records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown"}'),
     elements: z.array(z.record(z.string(), z.any())).max(BOARD_MAX_OPS).optional().describe('board: Elemente wie bei board_edit add, z. B. [{"type":"sticky","x":0,"y":0,"text":"Idee","ref":"a"},{"type":"arrow","start":"a","end":"b"}]'),
+    vorlage: z.string().max(40).optional().describe('presenton: Vorlage (Design), siehe presenton_templates; Standard general'),
+    folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, notes}], content in der Form des Layouts (presenton_templates)'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
-  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, elements, fuer_alle }) => {
+  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle }) => {
     if (kind === 'slides' && !slides?.length && gliederung) slides = outlineToSlides(gliederung)
     let initial = ''
     if (kind === 'einheit') {
@@ -250,6 +256,20 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     if (kind === 'board' && elements?.length) {
       try { initial = JSON.stringify({ elements: boardOps({}, [{ op: 'add', elements }]).changed, files: {} }) } catch (e) { return fail(e.message) }
+    }
+    let hinweise
+    if (kind === 'presenton') {
+      const tid = vorlage || 'general'
+      const t = presenton.loadTemplate(tid)
+      if (!t) return fail(`Vorlage ${tid} gibt es nicht. Mögliche: ${presenton.listTemplates().map(x => x.id).join(', ')}`)
+      if (folien?.length) {
+        let r
+        try { r = buildSlides(t, folien) } catch (e) { return fail(`${e.message} Nichts wurde angelegt.`) }
+        const missing = presenton.missingIcons(r.slides)
+        if (missing.length) return fail(`Diese Icons gibt es nicht: ${missing.join(', ')}. Phosphor-Namen verwenden, z. B. rocket, users, chart-line. Nichts wurde angelegt.`)
+        initial = JSON.stringify({ template: t.id, slides: r.slides })
+        if (r.warnings.length) hinweise = r.warnings
+      } else initial = JSON.stringify(presenton.starterDeck(t.id))
     }
     if (kind === 'text') initial = markdown || `# ${title}\n\n`
     if (kind === 'skill') initial = JSON.stringify({ md: markdown || starterSkill(title), files: {} })
@@ -270,7 +290,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       const room = docs.getRoom(meta.id); const names = docs.personNames(); const d = JSON.parse(initial)
       for (const f of d.fields.filter(f => f.type === 'person')) for (const r of Object.values(d.records)) if (r[f.id] && names[r[f.id]]) room.dbpeople.set(r[f.id], names[r[f.id]])
     }
-    return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], ...(kind === 'skill' ? { pruefliste: checkSkill(JSON.parse(initial).md, {}).map(w => `${w.level}: ${w.text}`) } : {}), ...(kind === 'app' && appStateHint(initial) ? { achtung: appStateHint(initial) } : {}) }, null, 2))
+    return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], ...(hinweise ? { warnungen: hinweise } : {}), ...(kind === 'skill' ? { pruefliste: checkSkill(JSON.parse(initial).md, {}).map(w => `${w.level}: ${w.text}`) } : {}), ...(kind === 'app' && appStateHint(initial) ? { achtung: appStateHint(initial) } : {}) }, null, 2))
   }, withUi)
 
   tool('open', 'Zeigt ein Werkzeug live im Chat an (MCP App), damit Menschen zusehen und mitarbeiten können. Gibt auch den Link zurück.', { id: z.string() }, async ({ id }) => {
@@ -431,6 +451,53 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     docs.addVersion(room, [actor.id])
     return ok({ erledigt: done, ...content(room) })
+  })
+
+  // ---------- Präsentation (Presenton) ----------
+  tool('presenton_templates', 'Präsentation: Vorlagen (Designs) auflisten. Mit vorlage: ihre Layouts mit Feldern. Mit vorlage + layout: volles Inhalts-Schema und Beispielinhalt.', {
+    vorlage: z.string().max(40).optional(), layout: z.string().max(80).optional()
+  }, async ({ vorlage, layout }) => {
+    if (!vorlage) return ok({ vorlagen: presenton.listTemplates(), hinweis: HOW.presenton })
+    const t = presenton.loadTemplate(vorlage)
+    if (!t) return fail(`Vorlage ${vorlage} gibt es nicht. Mögliche: ${presenton.listTemplates().map(x => x.id).join(', ')}`)
+    try { return ok(layout ? layoutInfo(t, layout) : templateInfo(t)) } catch (e) { return fail(e.message) }
+  })
+
+  tool('presenton_edit', 'Präsentation ändern. ops nacheinander, Folien über nr (ab 1) oder id: {"op":"set","nr"|"id","content?","layout?","notes?","hidden?"} ändert nur angegebene Felder (layout wechselt das Layout, passender Inhalt zieht mit; besser gleich den vollständigen content im neuen Layout mitgeben); {"op":"insert","nr?","layout","content","notes?"} fügt vor nr ein (ohne nr ans Ende); {"op":"delete","nr"|"id"}; {"op":"move","nr"|"id","to"}. content in der Form des Layouts (presenton_templates), Listen (Karten, Punkte) als Ganzes. Alles oder nichts. Gibt die Folien zurück.', {
+    id: z.string(),
+    ops: z.array(z.object({
+      op: z.enum(['set', 'insert', 'delete', 'move']),
+      nr: z.number().int().optional(), id: z.string().max(40).optional(), to: z.number().int().optional(),
+      layout: z.string().max(80).optional(), content: z.record(z.string(), z.any()).optional(),
+      notes: z.string().max(8000).optional(), hidden: z.boolean().optional()
+    })).min(1).max(200)
+  }, async ({ id, ops }) => {
+    need(id, ['presenton'])
+    const room = docs.getRoom(id)
+    const d = docs.deckOf(room)
+    const t = presenton.loadTemplate(d.template)
+    if (!t) return fail(`Die Vorlage ${d.template} gibt es nicht mehr. Mit presenton_template eine andere wählen.`)
+    let r
+    try { r = presentonOps(t, d.slides, ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
+    const missing = presenton.missingIcons(r.slides)
+    if (missing.length) return fail(`Diese Icons gibt es nicht: ${missing.join(', ')}. Phosphor-Namen verwenden, z. B. rocket, users, chart-line. Nichts wurde geändert.`)
+    const out = await docs.agentPresenton(id, actor, { slides: r.slides })
+    return ok({ vorlage: out.template, folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
+  })
+
+  tool('presenton_template', 'Präsentation: Vorlage (Design) wechseln. Jede Folie zieht auf das gleichnamige Layout der neuen Vorlage, sonst auf das passendste; was nicht passt, landet in den Notizen.', {
+    id: z.string(), vorlage: z.string().max(40)
+  }, async ({ id, vorlage }) => {
+    need(id, ['presenton'])
+    const room = docs.getRoom(id)
+    const d = docs.deckOf(room)
+    const to = presenton.loadTemplate(vorlage)
+    if (!to) return fail(`Vorlage ${vorlage} gibt es nicht. Mögliche: ${presenton.listTemplates().map(x => x.id).join(', ')}`)
+    if (to.id === d.template) return ok({ vorlage: to.id, hinweis: 'Diese Vorlage ist schon gewählt.' })
+    let r
+    try { r = switchTemplate(presenton.loadTemplate(d.template), to, d.slides) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
+    const out = await docs.agentPresenton(id, actor, { template: to.id, slides: r.slides })
+    return ok({ vorlage: out.template, folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
   })
 
   tool('board_edit', 'Whiteboard: Elemente anlegen, ändern, löschen. ops nacheinander: {"op":"add","elements":[{"type":"rectangle|ellipse|diamond|text|arrow|line|sticky","x","y","width?","height?","text?","strokeColor?","backgroundColor?","ref?"}]} (Pfeile mit "start"/"end" = ID oder ref verbinden Formen), {"op":"update","id","werte":{"x?","y?","width?","height?","text?","strokeColor?","backgroundColor?","link?","locked?"}}, {"op":"remove","id"}, {"op":"clear"}. Alles oder nichts. Gibt die Elemente zurück.', {

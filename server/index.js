@@ -33,6 +33,7 @@ import { starterSkill, checkSkill, skillInfo } from '../shared/skillmodel.js'
 import { handleHuddle } from './huddle.js'
 import { APP_BASE } from '../shared/app-guide.js'
 import { policyOf, toolBlocked, DEFAULT_POLICY } from '../shared/policy.js'
+import * as presenton from './presenton.js'
 
 const PORT = Number(process.env.PORT || 3000)
 const URL_ = auth.PUBLIC_URL
@@ -43,6 +44,8 @@ app.use(cookieParser())
 app.use('/static/fonts', (req, res, next) => { res.set('Access-Control-Allow-Origin', '*'); next() })
 // Whiteboard-Bündel lädt auch in MCP Apps (fremder Ursprung): Module und Schriften brauchen CORS
 app.use('/static/board', (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() })
+// Presenton-Vorlagen (Art „presenton“): Layouts, Schriften, Icons; auch für das Buzz-Plugin (fremder Ursprung)
+app.use('/static/presenton', (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() }, express.static(new URL('../presenton', import.meta.url).pathname, { maxAge: '1h', dotfiles: 'ignore', index: false, fallthrough: false }))
 app.use('/static', express.static(new URL('../dist', import.meta.url).pathname, { maxAge: '1h' }))
 app.get('/healthz', (_, res) => res.json({ ok: true, version: APP_VERSION, commit: COMMIT }))
 // Sandbox für Apps: leere Startseite, die App-Code per postMessage bekommt. Die Regeln stehen als HTTP-Kopfzeilen
@@ -296,7 +299,7 @@ app.get('/api/search', needLogin, (req, res) => {
     res.set('Cache-Control', 'no-store').json({ html: pages.searchHits(shown, String(req.query.q || '')), count: shown.length, next })
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
-const starterFor = (kind, t) => ({
+const starterFor = (kind, t, opts = {}) => ({
   text: `# ${t}\n\n`,
   sheet: { A1: t },
   slides: JSON.stringify([{ layout: 'title', title: t, body: '' }]),
@@ -304,6 +307,7 @@ const starterFor = (kind, t) => ({
   db: JSON.stringify({ fields: defaultFields(), records: {} }),
   einheit: JSON.stringify(einheitStarter(t)),
   board: '',
+  presenton: JSON.stringify(presenton.starterDeck(opts.template)),
   skill: JSON.stringify({ md: starterSkill(t), files: {} })
 }[kind])
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
@@ -375,7 +379,7 @@ app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
   try { c = buzzChannel(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
   const t = String(req.body.title || '').trim().slice(0, 200) || 'Ohne Titel'
   const kind = docs.KINDS[req.body.kind] ? String(req.body.kind) : 'text'
-  const m = docs.createDoc(req.actor, t, starterFor(kind, t), kind)
+  const m = docs.createDoc(req.actor, t, starterFor(kind, t, { template: typeof req.body.template === 'string' ? req.body.template : undefined }), kind)
   m.buzz = c
   save()
   audit.log(req.actor, { tool: 'buzz_create', via: 'buzz', doc: m.id })
@@ -489,12 +493,12 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'], skill: ['zip', 'md'] }[kind] || []
+  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'], presenton: ['json'], skill: ['zip', 'md'] }[kind] || []
   if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
   const fmt = req.params.fmt
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
-  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank', einheit: 'lerneinheit', board: 'whiteboard', skill: 'skill' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
+  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank', einheit: 'lerneinheit', board: 'whiteboard', presenton: 'praesentation', skill: 'skill' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
   if (kind === 'einheit') {
     const unit = einheit.unitOf(meta, docs.getRoom(meta.id))
     if (fmt === 'yaml') return res.type('application/yaml; charset=utf-8').send(einheit.toYaml(unit))
@@ -512,6 +516,7 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
     const folder = skillFolder(d.md, meta.title)
     return res.type('application/zip').set('Content-Disposition', `attachment; filename="${folder}.zip"`).send(skills.toZip(d, folder))
   }
+  if (kind === 'presenton') return res.type('application/json; charset=utf-8').send(JSON.stringify(docs.deckOf(docs.getRoom(meta.id)), null, 1))
   if (kind === 'board') { const room = docs.getRoom(meta.id); return res.type('application/json; charset=utf-8').send(JSON.stringify(toFile(room.board.toJSON(), boardFiles(room.bfiles.toJSON())))) }
   if (fmt === 'pptx') {
     res.type('application/vnd.openxmlformats-officedocument.presentationml.presentation')

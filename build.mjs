@@ -24,6 +24,13 @@ await build({ plugins: [noCdn], entryPoints: { engine: 'web/board-engine.jsx' },
 // Schriften selbst ausliefern (die CSP sperrt fremde Quellen); Xiaolai (CJK, 12 MB) bleibt weg
 const fontSrc = 'node_modules/@excalidraw/excalidraw/dist/prod/fonts'
 for (const f of fs.readdirSync(fontSrc)) if (f !== 'Xiaolai') fs.cpSync(`${fontSrc}/${f}`, `dist/board/fonts/${f}`, { recursive: true })
+// Presenton-Foliensätze: React + Presentons Konva-Editor als eigenes Bündel (dist/presenton-engine), nur für diese Art nachgeladen;
+// /static/presenton selbst sind die Vorlagen (server/index.js)
+fs.rmSync('dist/presenton-engine', { recursive: true, force: true })
+{
+  const { presentonOptions } = await import('./web/presenton/build-options.mjs')
+  await build({ ...presentonOptions, entryPoints: { engine: 'web/presenton/engine.tsx' }, bundle: true, minify: true, splitting: true, format: 'esm', outdir: 'dist/presenton-engine', chunkNames: 'c/[name]-[hash]', target: 'es2020', logLevel: 'error', legalComments: 'linked' })
+}
 fs.copyFileSync('web/app.css', 'dist/app.css')
 fs.cpSync('web/fonts', 'dist/fonts', { recursive: true })
 fs.copyFileSync('web/cli.mjs', 'dist/cli.mjs')

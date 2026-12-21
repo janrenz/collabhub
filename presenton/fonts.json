@@ -1,0 +1,178 @@
+{
+ "v": 1,
+ "families": {
+  "Montserrat": [
+   {
+    "file": "_shared/fonts/sans_serif/montserrat/Montserrat-Italic[wght].ttf",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/montserrat/Montserrat[wght].ttf",
+    "weight": "100 900",
+    "style": "normal"
+   },
+   {
+    "file": "executive/static/Montserrat Regular.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "Poppins": [
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-Black.ttf",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-BlackItalic.ttf",
+    "weight": "900",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-Bold.ttf",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-BoldItalic.ttf",
+    "weight": "700",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-ExtraBold.ttf",
+    "weight": "800",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-ExtraBoldItalic.ttf",
+    "weight": "800",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-ExtraLight.ttf",
+    "weight": "200",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-ExtraLightItalic.ttf",
+    "weight": "200",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-Italic.ttf",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-Light.ttf",
+    "weight": "300",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-LightItalic.ttf",
+    "weight": "300",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-Medium.ttf",
+    "weight": "500",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-MediumItalic.ttf",
+    "weight": "500",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-Regular.ttf",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-SemiBold.ttf",
+    "weight": "600",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-SemiBoldItalic.ttf",
+    "weight": "600",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-Thin.ttf",
+    "weight": "100",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/poppins/Poppins-ThinItalic.ttf",
+    "weight": "100",
+    "style": "italic"
+   }
+  ],
+  "Anton": [
+   {
+    "file": "_shared/fonts/display/anton/Anton-Regular.ttf",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "executive/static/Anton Regular.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "DM Sans Bold": [
+   {
+    "file": "executive/static/DM Sans Bold.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "Montserrat Medium": [
+   {
+    "file": "executive/static/Montserrat Medium.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "Montserrat Bold": [
+   {
+    "file": "executive/static/Montserrat Bold.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "Montserrat Semi-Bold": [
+   {
+    "file": "executive/static/Montserrat SemiBold.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "Rethink Sans": [
+   {
+    "file": "_shared/fonts/sans_serif/rethinksans/RethinkSans[wght].ttf",
+    "weight": "400 800",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/rethinksans/RethinkSans-Italic[wght].ttf",
+    "weight": "400 800",
+    "style": "italic"
+   }
+  ],
+  "Source Sans 3": [
+   {
+    "file": "_shared/fonts/sans_serif/sourcesans3/SourceSans3[wght].ttf",
+    "weight": "200 900",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/sourcesans3/SourceSans3-Italic[wght].ttf",
+    "weight": "200 900",
+    "style": "italic"
+   }
+  ]
+ }
+}
