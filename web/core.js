@@ -2,6 +2,7 @@
 import * as Y from 'yjs'
 import { WebsocketProvider } from 'y-websocket'
 import { kindArt, whoArt } from '../shared/art.js'
+import { agentPrompt } from '../shared/askagent.js'
 import { DEFAULT_POLICY, READ_TOOLS, WRITE_TOOLS } from '../shared/policy.js'
 
 // localStorage ist in abgeschotteten iframes (MCP App) gesperrt: dann nur im Speicher
@@ -15,6 +16,8 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export const when = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 export const initials = n => String(n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
 export const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild }
+
+const MENTION = /(^|\s)@[\p{L}\p{N}_.-]{2,}/u
 
 export const KINDS = {
   text: { label: 'Text', icon: '¶' },
@@ -75,6 +78,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       <span class="status" id="status" title="Verbindung">●</span>
       ${views ? `<div class="seg" role="group" aria-label="Ansicht">${views.map(([v, l]) => `<button class="btn small" data-view="${v}">${l}</button>`).join('')}</div>` : ''}
       <span class="tools" id="kind-tools"></span>
+      <button class="btn small" data-panel="agent" title="Einen Agenten zu diesem Artefakt dazuholen">✦ Agent fragen</button>
       <button class="btn small" data-panel="comments">Kommentare <span id="ccount"></span></button>
       <button class="btn small" data-panel="versions">Versionen</button>
       ${cfg.embed ? '' : (cfg.share?.pub?.url || cfg.share?.pub?.on) ? '<button class="btn small pub-badge" data-panel="share" title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann">Teilen <span aria-label="öffentlich">●</span></button>' : '<button class="btn small" data-panel="share">Teilen</button>'}
@@ -90,6 +94,16 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
           <textarea id="ctext" rows="3" placeholder="Kommentar schreiben"></textarea>
           <button class="btn primary small">Kommentieren</button></form>
         <div id="clist" class="stack"></div>
+      </section>
+      <section data-p="agent" hidden>
+        <h3>Agent fragen</h3>
+        <p class="muted small">Schreib, was der Agent tun soll, und kopiere den Text. Füge ihn bei deinem Agenten ein: in Buzz mit @Name im Kanal${cfg.buzz ? ' dieses Artefakts' : ''}, sonst in Claude, ChatGPT, Codex oder Cursor. Der Agent arbeitet mit deinen Rechten live mit.</p>
+        <form id="aform" class="stack">
+          <div class="quote small muted" id="aquote" hidden></div>
+          <label class="stack small" for="atask">Auftrag<textarea id="atask" rows="3" placeholder="z. B. Fasse die wichtigsten Punkte zusammen"></textarea></label>
+          <label class="stack small" for="aprompt">Text zum Kopieren<textarea id="aprompt" rows="9" readonly></textarea></label>
+          <button class="btn primary small" id="acopy">Kopieren</button>
+        </form>
       </section>
       <section data-p="versions" hidden><h3>Versionen</h3><div id="vlist" class="stack"></div>
         <h3 class="mt">Protokoll</h3><div id="alist" class="stack"></div></section>
@@ -133,8 +147,9 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     if (panel === 'versions') loadVersions()
     if (panel === 'comments') renderComments()
     if (panel === 'share') renderShare()
+    if (panel === 'agent') { renderAgent(); $('#atask', app).focus() }
   }
-  for (const b of app.querySelectorAll('[data-panel]')) b.onclick = () => openPanel(b.dataset.panel)
+  for (const b of app.querySelectorAll('[data-panel]')) b.onclick = () => { if (b.dataset.panel === 'agent') { agentQuote = null; agentFromComment = false } openPanel(b.dataset.panel) }
   ctx.openPanel = openPanel
 
   // Kommentare
@@ -148,7 +163,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       <div class="row small"><span class="av${c.kind === 'agent' ? ' agent' : ''}" style="--c:${esc(c.color)}">${c.kind === 'agent' ? '✦' : esc(initials(c.name))}</span><b>${esc(c.name)}</b><span class="muted">${when(c.at)}</span></div>
       ${c.anchor && ctx.anchorLabel ? `<button class="quote small" data-anchor="${esc(c.anchor)}">${esc(ctx.anchorLabel(c.anchor, c.quote))}</button>` : c.quote ? `<button class="quote small" data-find="${esc(c.quote)}">„${esc(c.quote.slice(0, 140))}“</button>` : ''}
       <div class="ctext">${esc(c.text)}</div>
-      ${c.resolved ? '<div class="muted small">erledigt</div>' : `<button class="btn ghost small" data-resolve="${c.i}">Erledigt</button>`}
+      ${c.resolved ? '<div class="muted small">erledigt</div>' : `<div class="row"><button class="btn ghost small" data-resolve="${c.i}">Erledigt</button><button class="btn ghost small" data-ask="${c.i}" title="Diesen Kommentar als Auftrag an einen Agenten geben">✦ An Agent</button></div>`}
     </div>`).join('') || '<p class="muted small">Noch keine Kommentare.</p>'
   }
   // Offene Kommentare je Anker (z. B. Folien-ID), damit Arten Markierungen zeigen können
@@ -160,12 +175,45 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   clist.addEventListener('click', e => {
     const r = e.target.closest('[data-resolve]')
     if (r) { ycomments.get(Number(r.dataset.resolve)).set('resolved', true); return }
+    const ask = e.target.closest('[data-ask]')
+    if (ask) { const c = ycomments.get(Number(ask.dataset.ask))?.toJSON(); if (c) askAgent(c.text, c.anchor && ctx.anchorLabel ? ctx.anchorLabel(c.anchor, c.quote) : c.quote); return }
     const an = e.target.closest('[data-anchor]')
     if (an) { ctx.revealAnchor?.(an.dataset.anchor); return }
     const q = e.target.closest('[data-find]')
     if (q) ctx.reveal?.(q.dataset.find)
   })
+  // Agent fragen: Auftrag + Bezug + Link als ein Text zum Kopieren (shared/askagent.js)
+  let agentQuote = null // null: aktuelle Markierung; sonst Bezug aus einem Kommentar
+  let agentFromComment = false
+  const agentRef = () => agentQuote ?? (ctx.anchor && ctx.anchorLabel ? ctx.anchorLabel(ctx.anchor, ctx.quote) : ctx.quote) ?? ''
+  function renderAgent () {
+    const q = agentRef()
+    const aq = $('#aquote', app)
+    aq.hidden = !q
+    aq.textContent = q ? `Zu: „${String(q).slice(0, 140)}“` : ''
+    $('#aprompt', app).value = agentPrompt({ base: cfg.base || location.origin, docId: cfg.docId, kind: cfg.kind, title: cfg.title, task: $('#atask', app).value, quote: q, comment: agentFromComment })
+  }
+  function askAgent (task, quote) {
+    $('#atask', app).value = task || ''
+    agentQuote = quote || ''
+    agentFromComment = true
+    if (panel !== 'agent') openPanel('agent')
+    else renderAgent()
+  }
+  ctx.askAgent = askAgent
+  $('#atask', app).addEventListener('input', renderAgent)
+  $('#aform', app).onsubmit = async e => {
+    e.preventDefault()
+    renderAgent()
+    const out = $('#aprompt', app)
+    const b = $('#acopy', app)
+    let ok = false
+    try { await navigator.clipboard.writeText(out.value); ok = true } catch { out.select(); try { ok = document.execCommand('copy') } catch {} }
+    b.textContent = ok ? 'Kopiert ✓' : 'Bitte von Hand kopieren (markiert)'
+    setTimeout(() => { b.textContent = 'Kopieren' }, 2500)
+  }
   function updateQuote () {
+    if (panel === 'agent' && agentQuote === null) renderAgent()
     const el = $('#cquote', app)
     el.hidden = !(ctx.quote || ctx.anchor)
     el.textContent = ctx.anchor && ctx.anchorLabel ? `Zu: ${ctx.anchorLabel(ctx.anchor, ctx.quote)}` : ctx.quote ? `Zu: „${ctx.quote.slice(0, 140)}“` : ''
@@ -178,6 +226,9 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     const entry = { id: Math.random().toString(16).slice(2), author: cfg.me.id, name: cfg.me.name, kind: 'human', color: cfg.me.color, quote: ctx.quote, ...(ctx.anchor ? { anchor: ctx.anchor } : {}), text, at: Date.now(), resolved: false }
     conn.ydoc.transact(() => { for (const [key, v] of Object.entries(entry)) m.set(key, v); ycomments.push([m]) })
     $('#ctext', app).value = ''
+    // Erwähnung (@Name) in einem Artefakt mit Buzz-Kanal: gleich „Agent fragen“ öffnen, damit der
+    // Kommentar mit Link als echte Erwähnung im Kanal abgeschickt werden kann (CollabHub postet nicht selbst)
+    if (cfg.buzz && MENTION.test(text)) askAgent(text, entry.anchor && ctx.anchorLabel ? ctx.anchorLabel(entry.anchor, entry.quote) : entry.quote)
     ctx.setQuote('')
     ctx.onCommented?.() // z. B. Folien: Bezug zur gewählten Folie bleibt
   }
