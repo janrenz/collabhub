@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.22.1', datum: '2026-12-21', titel: 'Folienleiste flackert nicht mehr',
+    punkte: [
+      ['behoben', 'Die Vorschaubilder links flackerten, wenn die Maus darauf stand: Die Leiste wurde bei jeder Änderung (Tippen, Klicken, Änderungen anderer) komplett neu aufgebaut. Jetzt wird nur die Folie neu gezeichnet, die sich geändert hat.']
+    ]
+  },
+  {
     version: '0.22.0', datum: '2026-12-21', titel: 'Neue Art: Präsentation mit fertigen Vorlagen',
     medien: [{ hell: 'praesentation-light.webp', dunkel: 'praesentation-dark.webp', alt: 'Eine Präsentation in der Vorlage FWU: oben die Leiste mit Neue Folie, Layout, Textfeld, Bild, Formen und der Auswahl „Vorlage: FWU“, links die Folienleiste mit vier Folien, in der Mitte die orange Kapitelfolie „Wo wir stehen“, darunter das Feld für Sprechernotizen.' }],
     punkte: [

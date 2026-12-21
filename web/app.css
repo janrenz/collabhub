@@ -227,7 +227,7 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .thumb.hid .mini { opacity: .45; } .thumb.hid .nr { text-decoration: line-through; }
 .thumb .cbadge { position: absolute; right: 4px; top: 4px; z-index: 2; font-size: 11px; line-height: 1; padding: 3px 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); pointer-events: none; }
 .thumb .mini { flex: 1; min-width: 0; border: 2px solid var(--border); border-radius: 6px; overflow: hidden; container-type: inline-size; transition: border-color .12s; }
-.thumb:hover .mini { border-color: color-mix(in srgb, var(--accent-text) 45%, var(--border)); }
+:where(.tslot:hover) .thumb .mini { border-color: color-mix(in srgb, var(--accent-text) 45%, var(--border)); }
 .thumb.picked .mini { border-color: color-mix(in srgb, var(--accent-text) 60%, var(--border)); background: var(--main-10); }
 .thumb.on .mini { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
 .thumb.peer .mini { border-color: var(--c); }
