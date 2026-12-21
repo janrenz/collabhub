@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.26.0', datum: '2026-12-21', titel: 'Projekte: als ZIP herunterladen und als Vorlage kopieren',
+    medien: [{ hell: 'projekte-export-light.webp', dunkel: 'projekte-export-dark.webp', alt: 'Kopf der Projektseite „Projektwoche Klima“ mit den Knöpfen „Als ZIP“ und „Als Vorlage kopieren“; geöffnet ist das Feld für den Namen der Kopie mit dem Knopf „Kopie anlegen“.' }],
+    punkte: [
+      ['neu', 'Ganzes Projekt als ZIP: jedes Asset als Datei in Reihenfolge (Text als Markdown, Tabelle als Excel, Folien als PowerPoint, Datenbank als CSV, Lerneinheit als YAML, Whiteboard als Excalidraw), dazu LIESMICH.md mit Beschreibung, Mitgliedern und Links.'],
+      ['neu', 'Projekt als Vorlage kopieren: ein neues Projekt mit Kopien aller Assets, das dir gehört. Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.'],
+      ['neu', 'Agenten: project_copy und project_export.']
+    ]
+  },
+  {
     version: '0.25.0', datum: '2026-12-21', titel: 'Projekte: mehrere Artefakte zusammen',
     medien: [{ hell: 'projekte-light.webp', dunkel: 'projekte-dark.webp', alt: 'Projektseite „Projektwoche Klima“ mit Beschreibung, drei Mitgliedern und vier Assets (Ablaufplan, Budget, Ideensammlung, Abschlusspräsentation) mit Vorschaubild, Pfeilen zum Umsortieren und „Herausnehmen“.' }],
     punkte: [

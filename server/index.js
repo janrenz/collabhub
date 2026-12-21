@@ -18,6 +18,7 @@ import { db, save, person, principalOf, humans, createPerson, personByEmail, flu
 import * as auth from './auth.js'
 import * as docs from './docs.js'
 import * as projects from './projects.js'
+import * as projectio from './projectio.js'
 import { buildServer } from './mcp.js'
 import * as agentguide from './agentguide.js'
 import * as kv from './kv.js'
@@ -370,6 +371,22 @@ app.post('/p/:id/remove', needLogin, form, sameOrigin, (req, res) => {
   projects.move(meta, null)
   audit.log(req.person, { tool: 'project_remove', doc: meta.id, via: 'web', note: pr.title })
   res.redirect(303, `/p/${pr.id}`)
+})
+// Ganzes Projekt als ZIP (jedes Asset im Standardformat + LIESMICH.md); nur, was man sehen darf
+app.get('/p/:id/export.zip', needLogin, async (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  try {
+    const z = await projectio.projectZip(req.person, pr, { base: URL_, boardFiles })
+    audit.log(req.person, { tool: 'export', via: 'web', note: `Projekt ${pr.title} (${z.count} Assets, zip)` })
+    res.type('application/zip').set('Cache-Control', 'no-store').set('Content-Disposition', `attachment; filename="projekt.zip"; filename*=UTF-8''${encodeURIComponent(z.name)}.zip`).send(z.data)
+  } catch (e) { res.status(e.status || 500).send(pages.message('Export nicht möglich', e.message)) }
+})
+// Als Vorlage kopieren: jedes Mitglied darf; die Kopie gehört der kopierenden Person
+app.post('/p/:id/copy', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const { project: copy, count } = projectio.copyProject(req.person, pr, String(req.body.title || '').trim().slice(0, 200) || `${pr.title} (Kopie)`)
+  audit.log(req.person, { tool: 'project_copy', via: 'web', note: `${pr.title} → ${copy.title} (${count} Assets)` })
+  res.redirect(303, `/p/${copy.id}`)
 })
 app.post('/p/:id/move', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return

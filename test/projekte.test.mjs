@@ -170,3 +170,41 @@ test('Buzz: Kanal mit Projekt verbinden, neue Artefakte landen darin, Mitglieder
   // Projektseite zeigt den Kanal
   assert.match(await (await anna.web.req(`/p/${pr.id}`)).text(), new RegExp(CH))
 })
+
+test('Projekt als ZIP exportieren und als Vorlage kopieren (Web und MCP)', async () => {
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const anna = await session(srv, await loginLink(srv.base, 'Anna Export'))
+  const ben = await session(srv, await loginLink(srv.base, 'Ben Export'))
+  const call = mcpClient(srv, await anna.agentKey('Exportagent'))
+  const pid = (await call('project_create', { titel: 'Export/Projekt: Test' })).json.id
+  await call('create', { kind: 'text', title: 'Konzept', markdown: '# Konzept\n\nInhalt A', projekt: pid })
+  await call('create', { kind: 'sheet', title: 'Zahlen', cells: { A1: 'x', B1: '=1+2' }, projekt: pid })
+  await call('create', { kind: 'slides', title: 'Vortrag', projekt: pid })
+  await call('create', { kind: 'board', title: 'Skizze', elements: [{ type: 'sticky', x: 0, y: 0, text: 'Idee' }], projekt: pid })
+  // ZIP: Ordner mit Projektnamen, nummerierte Dateien, LIESMICH
+  let r = await anna.req(`/p/${pid}/export.zip`)
+  assert.equal(r.status, 200)
+  assert.match(r.headers.get('content-type'), /zip/)
+  const files = unzipSync(new Uint8Array(await r.arrayBuffer()))
+  const names = Object.keys(files).sort()
+  assert.deepEqual(names, ['ExportProjekt Test/01 Konzept.md', 'ExportProjekt Test/02 Zahlen.xlsx', 'ExportProjekt Test/03 Vortrag.pptx', 'ExportProjekt Test/04 Skizze.excalidraw', 'ExportProjekt Test/LIESMICH.md'].sort())
+  assert.match(strFromU8(files['ExportProjekt Test/01 Konzept.md']), /Inhalt A/)
+  assert.equal(strFromU8(files['ExportProjekt Test/02 Zahlen.xlsx'].slice(0, 2)), 'PK')
+  assert.match(strFromU8(files['ExportProjekt Test/LIESMICH.md']), /## Assets \(4\)[\s\S]*Konzept/)
+  assert.equal((await ben.req(`/p/${pid}/export.zip`)).status, 404, 'kein Mitglied, kein Export')
+  assert.match((await call('project_export', { id: pid })).json.zip, new RegExp(`/p/${pid}/export\\.zip$`))
+  // Kopie im Web: neue ID, gleiche Reihenfolge, Kopien statt Verweise
+  r = await anna.form(`/p/${pid}/copy`, { title: 'Vorlage Klima' })
+  const cid = r.headers.get('location').split('/').pop()
+  assert.notEqual(cid, pid)
+  const got = (await call('project_get', { id: cid })).json
+  assert.equal(got.titel, 'Vorlage Klima')
+  assert.deepEqual(got.assets.map(a => a.titel), ['Konzept', 'Zahlen', 'Vortrag', 'Skizze'])
+  const orig = (await call('project_get', { id: pid })).json.assets.map(a => a.id)
+  assert.equal(got.assets.some(a => orig.includes(a.id)), false)
+  assert.match(got.assets[0].kurz, /Inhalt A/)
+  // Kopie per MCP; Mitglieder kommen nicht mit
+  await call('project_update', { id: pid, hinzufuegen: ['admin@schule.example'] })
+  r = await call('project_copy', { id: pid })
+  assert.equal(r.json.titel, 'Export/Projekt: Test (Kopie)'); assert.equal(r.json.kopiert, 4); assert.deepEqual(r.json.mitglieder, [])
+})

@@ -1172,3 +1172,5 @@ table.trash .row-actions { justify-content: flex-end; }
 .proj-crumb { color: var(--muted); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .proj-crumb:hover { color: var(--text); }
 @media (max-width: 640px) { .pitem { flex-wrap: wrap; } .pitem-thumb { display: none; } }
+.phead-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.phead-side .newproj-form { text-align: left; }
