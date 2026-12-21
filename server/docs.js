@@ -26,7 +26,9 @@ export function canAccess (actor, meta) {
 }
 export const isOwner = (actor, meta) => principalOf(actor)?.id === meta.owner
 export const listDocs = actor => Object.values(db().docs).filter(m => canAccess(actor, m)).sort((a, b) => b.updated - a.updated)
-export const getMeta = id => db().docs[id]
+// Nur eigene Einträge (kein __proto__ o. Ä. aus der Adresse)
+export const allMeta = () => db().docs
+export const getMeta = id => (typeof id === 'string' && Object.hasOwn(db().docs, id) ? db().docs[id] : undefined)
 
 // Volltextsuche über alles, worauf actor Zugriff hat (Titel und Inhalt, ohne Groß-/Kleinschreibung),
 // zuletzt geänderte zuerst. Für MCP search und die Suche in der Oberfläche (#1).

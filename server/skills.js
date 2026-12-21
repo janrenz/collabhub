@@ -130,6 +130,7 @@ export function rolesFor (me, meta) {
 }
 // Fassung mit Prüfsumme hash freigeben (role: owner|admin) oder Freigabe zurückziehen (revoke)
 export function approve (me, meta, { hash, role, revoke = false }) {
+  if (!meta || !Object.hasOwn(docs.allMeta(), meta.id) || docs.getMeta(meta.id) !== meta) throw new Error('Nicht gefunden.')
   if (role !== 'owner' && role !== 'admin') throw new Error('Unbekannte Rolle.')
   if (!rolesFor(me, meta).includes(role)) throw new Error(role === 'admin' ? 'Nur ein Admin (nicht die Besitzer:in selbst) kann als zweite Person freigeben.' : 'Nur die Besitzer:in kann so freigeben.')
   const room = docs.getRoom(meta.id)
