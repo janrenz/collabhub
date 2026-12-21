@@ -7,7 +7,7 @@ for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', '
     await createDoc(p, kind, `E2E ${name}`)
     await expect(p.locator('.work')).toBeVisible()
     await expect(p.locator('#status')).toHaveAttribute('data-s', 'connected')
-    await p.goto('/')
+    await p.goto('/assets')
     // Skills nur unter /skills, nicht in der Übersicht
     if (kind === 'skill') await expect(p.locator('#tiles')).not.toContainText(`E2E ${name}`)
     else await expect(p.locator('body')).toContainText(`E2E ${name}`)
@@ -17,7 +17,7 @@ for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', '
 test('Übersicht: Suche und Hauptnavigation', async ({ person }) => {
   const p = await person()
   await createDoc(p, 'text', 'Suchziel Zebra')
-  await p.goto('/?q=Zebra')
+  await p.goto('/assets?q=Zebra')
   await expect(p.locator('body')).toContainText('Suchziel Zebra')
   for (const path of ['/agenten', '/protokoll', '/personen', '/neu', '/hilfe', '/projekte']) {
     const r = await p.goto(path)
@@ -25,7 +25,13 @@ test('Übersicht: Suche und Hauptnavigation', async ({ person }) => {
   }
   // Hauptnavigation: Projekte und Assets; der Rest im Menü „Einstellungen“
   const nav = p.getByRole('navigation', { name: 'Hauptnavigation' })
-  await expect(nav.getByRole('link')).toHaveText(['Projekte', 'Assets'])
+  await expect(nav.getByRole('link')).toHaveText(['Start', 'Projekte', 'Assets'])
+  // Logo führt zum Start (Dashboard mit Begrüßung)
+  await p.goto('/projekte')
+  await p.locator('a.brand').click()
+  await expect(p).toHaveURL(/\/$/)
+  await expect(p.getByRole('heading', { level: 1 })).toContainText('Hallo')
+  await expect(nav.getByRole('link', { name: 'Start' })).toHaveAttribute('aria-current', 'page')
   const menu = p.locator('#navmenu')
   await expect(menu.getByRole('link', { name: 'Agenten' })).toBeHidden()
   await menu.locator('summary').click()

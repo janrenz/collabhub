@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.30.0', datum: '2026-12-21', titel: 'Neue Startseite: zuletzt verwendet und angeheftete Projekte',
+    medien: [{ hell: 'startseite-light.webp', dunkel: 'startseite-dark.webp', alt: 'Startseite mit „Hallo“, darunter „Zuletzt verwendet“ als Liste mit Vorschau (Assets und Projekte gemischt), „Angeheftete Projekte“ als Karten und „Schnell anlegen“ mit Auswahl des Projekts.' }],
+    punkte: [
+      ['neu', 'Oben jetzt: Start · Projekte · Assets. „Start“ zeigt, was du zuletzt geöffnet hast (Assets und Projekte), und deine angehefteten Projekte. Das Logo führt dorthin.'],
+      ['neu', 'Projekte anheften: im Projekt „☆ Anheften“, dann steht es auf der Startseite oben.'],
+      ['neu', 'Beim Anlegen wählst du, wohin: ohne Projekt oder direkt in eines deiner Projekte.'],
+      ['besser', 'Jede Kachel zeigt, wer Zugriff hat: über ein Projekt, für alle, geteilt, mit dir geteilt oder nur ich.'],
+      ['besser', 'Projekte und Assets haben jetzt dieselbe Seitenüberschrift; die Begrüßung steht nur auf der Startseite. Die Asset-Liste liegt unter /assets (alte Links mit Filtern leiten weiter).']
+    ]
+  },
+  {
     version: '0.29.1', datum: '2026-12-21', titel: '„…“-Knopf: Punkte mittig',
     punkte: [
       ['behoben', 'Die drei Punkte im runden „…“-Knopf an Kacheln und Projekt-Assets sitzen jetzt genau in der Mitte des Kreises statt unten.']

@@ -13,7 +13,7 @@ test('In den Papierkorb und zurück', async ({ person }, info) => {
   await expect(p.locator('.tcard', { hasText: T })).toContainText('noch 30 Tage')
   const axe = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(axe.violations.map(v => v.id)).toEqual([])
-  await p.goto('/')
+  await p.goto('/assets')
   await expect(p.locator('#tiles')).not.toContainText(T)
   await p.getByRole('link', { name: 'Papierkorb', exact: true }).click()
   await p.locator('.tcard', { hasText: T }).getByRole('button', { name: `„${T}“ wiederherstellen` }).click()
