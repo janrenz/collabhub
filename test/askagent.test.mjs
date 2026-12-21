@@ -15,10 +15,10 @@ test('enthält Auftrag, Titel, Art, Link und Werkzeug-Hinweis', () => {
   assert.doesNotMatch(t, /Kommentar/)
 })
 
-test('ohne Auftrag ein Standardsatz, unbekannte Art wird Text', () => {
+test('ohne Auftrag nur der Bezug (Auftrag schreibt die Person beim Agenten), unbekannte Art wird Text', () => {
   const t = agentPrompt({ ...base, kind: 'quatsch', title: '' })
-  assert.match(t, /^Schau dir dieses Artefakt an/)
-  assert.match(t, /„Ohne Titel“ \(Text\)/)
+  assert.ok(t.startsWith('Artefakt in KI-CollabHub: „Ohne Titel“ (Text)\nhttps://hub.example/d/abc123\n'))
+  assert.doesNotMatch(t, /^\s/)
 })
 
 test('Bezug wird einzeilig und gekürzt', () => {
