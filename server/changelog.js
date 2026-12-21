@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.33.0', datum: '2026-12-21', titel: 'Seitenleiste mit deinen Projekten',
+    medien: [{ hell: 'seitenleiste-light.webp', dunkel: 'seitenleiste-dark.webp', alt: 'Startseite mit Seitenleiste links: Start, Projekte, Assets, Mit mir geteilt, darunter „Angeheftet“ und „Weitere Projekte“ mit Projektnamen und „+ Projekt anlegen“.' }],
+    punkte: [
+      ['neu', 'Auf breiten Bildschirmen steht links eine Seitenleiste: Start, Projekte, Assets und „Mit mir geteilt“, darunter deine angehefteten und zuletzt geänderten Projekte. Ein Klick führt direkt hinein.'],
+      ['besser', 'Auf schmalen Bildschirmen bleibt die Navigation oben wie bisher.']
+    ]
+  },
+  {
     version: '0.32.0', datum: '2026-12-21', titel: 'Zugriff ändert sich: erst zeigen, dann verschieben',
     medien: [{ hell: 'rechte-vorschau-light.webp', dunkel: 'rechte-vorschau-dark.webp', alt: 'Seite „Zugriff ändert sich“ vor dem Verschieben eines Assets ins Projekt: Kasten „Bekommen Zugriff“ mit den Namen der Projektmitglieder, Knöpfe „Ja, ins Projekt legen“ und „Abbrechen“.' }],
     punkte: [

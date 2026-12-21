@@ -23,9 +23,13 @@ test('Übersicht: Suche und Hauptnavigation', async ({ person }) => {
     const r = await p.goto(path)
     expect(r.status(), path).toBe(200)
   }
-  // Hauptnavigation: Projekte und Assets; der Rest im Menü „Einstellungen“
+  // Hauptnavigation: auf breiten Bildschirmen die Seitenleiste (mit „Mit mir geteilt“), schmal oben Start · Projekte · Assets;
+  // der Rest im Menü „Einstellungen“
   const nav = p.getByRole('navigation', { name: 'Hauptnavigation' })
+  await expect(nav.getByRole('link')).toHaveText(['Start', 'Projekte', 'Assets', 'Mit mir geteilt'])
+  await p.setViewportSize({ width: 900, height: 800 })
   await expect(nav.getByRole('link')).toHaveText(['Start', 'Projekte', 'Assets'])
+  await p.setViewportSize({ width: 1280, height: 720 })
   // Logo führt zum Start (Dashboard mit Begrüßung)
   await p.goto('/projekte')
   await p.locator('a.brand').click()

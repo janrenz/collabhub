@@ -42,7 +42,8 @@ export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!
 const NAV = [['/', 'Start'], ['/projekte', 'Projekte'], ['/assets', 'Assets']]
 const MENU = [['/agenten', 'Agenten'], ['/skills', 'Skills'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin'], ['/papierkorb', 'Papierkorb'], null, ['/hilfe', 'Einbinden & Hilfe'], ['/neu', 'Was ist neu'], ['/los', 'Einstieg mit Assistent']]
 const navLink = cur => ([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${esc(label)}</a>`
-const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.map(navLink(cur)).join('')}</nav>` : ''
+const navCur = cur => cur.startsWith('/p/') ? '/projekte' : cur.startsWith('/assets') ? '/assets' : cur
+const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.map(navLink(navCur(cur))).join('')}</nav>` : ''
 const NAVMENU_SCRIPT = `<script>(()=>{const m=document.getElementById('navmenu');if(!m)return;const close=()=>{m.open=false}
 document.addEventListener('click',e=>{if(m.open&&!m.contains(e.target))close()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.open){close();m.querySelector('summary').focus()}})})()</script>`
@@ -53,7 +54,27 @@ const settingsMenu = (me, cur) => {
     <div class="dropdown-menu navmenu-list"><div class="navmenu-who small muted">${esc(me.name)}</div>${items.map(n => n ? navLink(cur)(n) : '<hr>').join('')}<hr>
     <form method="post" action="/logout"><button class="navmenu-out">Abmelden</button></form></div></details>${NAVMENU_SCRIPT}`
 }
-export const top = (me, extra = '', cur = '') => `<header class="top">
+// Seitenleiste (Variante A, ab breiten Bildschirmen): Start, Projekte, Assets, Mit mir geteilt, angeheftete und
+// zuletzt geänderte Projekte. Die Daten liefert index.js (setSideData), pages.js liest nichts aus dem Speicher.
+let sideData = () => null
+export const setSideData = fn => { sideData = fn }
+const SIDE_NAV = [['/', 'Start'], ['/projekte', 'Projekte'], ['/assets', 'Assets'], ['/assets?von=shared', 'Mit mir geteilt']]
+const sideProj = cur => p => `<li><a href="/p/${esc(p.id)}"${cur === '/p/' + p.id ? ' aria-current="page"' : ''}><span class="sbar-dot" aria-hidden="true"></span>${esc(p.title)}</a></li>`
+export const sideBar = (me, cur) => {
+  if (!me) return ''
+  let d = null
+  try { d = sideData(me) } catch { d = null }
+  const pinned = d?.pinned || []
+  const recent = d?.projects || []
+  return `<aside class="sbar" aria-label="Seitenleiste"><div class="sbar-in">
+  <nav class="sbar-nav" aria-label="Hauptnavigation">${SIDE_NAV.map(navLink(cur)).join('')}</nav>
+  ${pinned.length ? `<h2 class="sbar-h">Angeheftet</h2><ul class="sbar-list">${pinned.map(sideProj(cur)).join('')}</ul>` : ''}
+  ${recent.length ? `<h2 class="sbar-h">${pinned.length ? 'Weitere Projekte' : 'Projekte'}</h2><ul class="sbar-list">${recent.map(sideProj(cur)).join('')}</ul>` : ''}
+  ${d?.more ? '<a class="sbar-more small" href="/projekte">Alle Projekte →</a>' : ''}
+  <a class="btn ghost small sbar-new" href="/projekte#neu">+ Projekt anlegen</a>
+</div></aside>`
+}
+export const top = (me, extra = '', cur = '') => `${sideBar(me, cur)}<header class="top">
   <a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a>
   ${mainNav(me, cur)}<div class="spacer"></div>${extra}
   ${me ? settingsMenu(me, cur) : '<a class="btn ghost small" href="/hilfe">Einbinden &amp; Hilfe</a>'}
@@ -221,9 +242,9 @@ export function projectsPage ({ me, projects = [] }) {
 <main>
   <section class="projects" aria-labelledby="projekte-h">
     <div class="section-head"><h1 id="projekte-h">Projekte <span class="muted small">${projects.length || ''}</span></h1>
-      <details class="newproj"><summary class="btn">+ Neues Projekt</summary>
+      <details class="newproj" id="neu"><summary class="btn">+ Neues Projekt</summary>
         <form class="card newproj-form" method="post" action="/projekte"><label>Name des Projekts <input name="title" required maxlength="200" placeholder="z. B. Projektwoche Klima"></label><label>Beschreibung <textarea name="description" rows="2" maxlength="2000" placeholder="Worum geht es? (optional)"></textarea></label><button class="btn primary">Projekt anlegen</button></form>
-      </details>
+      </details><script>if(location.hash==='#neu'){const d=document.getElementById('neu');d.open=true;d.querySelector('input')?.focus()}</script>
     </div>
     <p class="muted small">Ein Projekt hält mehrere Assets zusammen (Texte, Tabellen, Folien, Whiteboards …). Wer Mitglied ist, kann an alle, auch mit seinen Agenten.</p>
     ${projects.length ? `<div class="tiles" id="ptiles">${projects.map(projectTile).join('')}</div>` : `<div class="empty">${emptyArt()}<p class="muted">Noch kein Projekt. Lege eines an und sammle darin, was zusammengehört.</p></div>`}
@@ -244,7 +265,7 @@ export function projectPage ({ me, project: pr, pinned = false, owner, members =
       </div>` : ''}
       ${assetMenu(d, { me, back: `/p/${pr.id}`, project: { id: pr.id, title: pr.title }, canRemove: d.canRemove, druck })}</li>` }
   const people = [owner, ...members].filter(Boolean)
-  return layout(pr.title, `${top(me, '', '/projekte')}
+  return layout(pr.title, `${top(me, '', '/p/' + pr.id)}
 <main>
   <p class="small"><a href="/projekte">← Projekte</a></p>
   <div class="phead">
@@ -341,7 +362,7 @@ export function home ({ me, docs, projects = [], druck = false, seite = 1, von =
   const mine = docs.filter(d => d.owner === me.id).length
   const first = docs.length ? tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projects: projects.map(p => ({ id: p.id, title: p.title })), druck }) : null
   const tiles = first ? first.html : ''
-  return layout('Assets', `${top(me, '', '/assets')}
+  return layout('Assets', `${top(me, '', von === 'shared' ? '/assets?von=shared' : '/assets')}
 <main>
   <section aria-labelledby="assets-h">
     <div class="section-head"><h1 id="assets-h">Assets <span class="muted small">${docs.length || ''}</span></h1>
