@@ -26,7 +26,8 @@ export const KINDS = {
   app: { label: 'App', icon: '⧉' },
   db: { label: 'Datenbank', icon: '☷' },
   einheit: { label: 'Lerneinheit', icon: '✎' },
-  board: { label: 'Whiteboard', icon: '✐' }
+  board: { label: 'Whiteboard', icon: '✐' },
+  skill: { label: 'Skill', icon: '✧' }
 }
 
 // cfg: { base, docId, kind, title, me, token?, embed?, isOwner?, share? }

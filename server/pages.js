@@ -39,7 +39,7 @@ export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!
 </head><body class="${bodyClass}">${body}${bodyClass.includes('full') ? '' : footer()}${script}</body></html>`
 
 // Hauptnavigation (#8): Artefakte, Agenten, Protokoll, Personen (nur Admins) als eigene Seiten
-const NAV = [['/', 'Artefakte'], ['/agenten', 'Agenten'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin']]
+const NAV = [['/', 'Artefakte'], ['/skills', 'Skills'], ['/agenten', 'Agenten'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin']]
 const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.filter(n => !n[2] || me.admin || me.orgAdmin).map(([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>` : ''
 export const top = (me, extra = '', cur = '') => `<header class="top">
   <a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a>
@@ -92,7 +92,7 @@ export const consent = ({ me, reqId, client }) => layout('Zugriff erlauben', `${
 </form></main>`)
 
 const PAGE = 24
-const HOME_KIND = { text: ['¶', 'Text'], sheet: ['▦', 'Tabelle'], slides: ['▭', 'Folien'], app: ['⧉', 'App'], db: ['☷', 'Datenbank'], einheit: ['✎', 'Lerneinheit'], board: ['✐', 'Whiteboard'] }
+const HOME_KIND = { text: ['¶', 'Text'], sheet: ['▦', 'Tabelle'], slides: ['▭', 'Folien'], app: ['⧉', 'App'], db: ['☷', 'Datenbank'], einheit: ['✎', 'Lerneinheit'], board: ['✐', 'Whiteboard'], skill: ['✧', 'Skill'] }
 const tile = (d, me) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<a class="tile" href="/d/${esc(d.id)}" data-kind="${esc(d.kind || 'text')}" data-own="${d.owner === me.id ? 'mine' : 'shared'}">
       <div class="tile-thumb"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async"></div>
       <div class="tile-top"><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span><span class="badge">${k[1]}</span></div>
@@ -165,19 +165,19 @@ export function home ({ me, docs, seite = 1, von = '', art = '', sortierung = ''
   ${homeHero(me, docs.length > 0)}
   <section>
     <div class="section-head"><h2>Artefakte</h2>
-      <form class="inline" method="post" action="/docs"><select name="kind" aria-label="Art"><option value="text">¶ Text</option><option value="sheet">▦ Tabelle</option><option value="slides">▭ Folien</option><option value="app">⧉ App</option><option value="db">☷ Datenbank</option><option value="einheit">✎ Lerneinheit</option><option value="board">✐ Whiteboard</option></select><input name="title" placeholder="Titel" aria-label="Titel" required><button class="btn primary">Neu</button></form><label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text, Excalidraw als Whiteboard übernehmen">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.excalidraw" hidden></label><span class="muted small" id="importstatus" role="status"></span>
+      <form class="inline" method="post" action="/docs"><select name="kind" aria-label="Art"><option value="text">¶ Text</option><option value="sheet">▦ Tabelle</option><option value="slides">▭ Folien</option><option value="app">⧉ App</option><option value="db">☷ Datenbank</option><option value="einheit">✎ Lerneinheit</option><option value="board">✐ Whiteboard</option><option value="skill">✧ Skill</option></select><input name="title" placeholder="Titel" aria-label="Titel" required><button class="btn primary">Neu</button></form><label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text, Excalidraw als Whiteboard, ZIP mit SKILL.md als Skill übernehmen">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.excalidraw,.zip,.skill" hidden></label><span class="muted small" id="importstatus" role="status"></span>
     </div>
     <div class="searchbar"><input type="search" id="q" placeholder="In allen Artefakten suchen (Titel und Inhalt) …" aria-label="Suchen" autocomplete="off" value="${esc(q)}"><kbd class="hide-narrow" title="Taste / springt in die Suche">/</kbd></div>
     <div class="hits" id="hits" role="region" aria-live="polite" aria-label="Suchtreffer" hidden></div>
     <div class="filters"><div class="chips" id="ownchips" role="group" aria-label="Wem gehört es"><button class="chip on" data-o="" aria-pressed="true">Alle <span class="n">${docs.length}</span></button><button class="chip" data-o="mine" aria-pressed="false">Meine <span class="n">${mine}</span></button><button class="chip" data-o="shared" aria-pressed="false">Mit mir geteilt <span class="n">${docs.length - mine}</span></button></div>
-    <div class="chips" id="chips" role="group" aria-label="Art"><button class="chip on" data-k="" aria-pressed="true">Alle Arten</button><button class="chip" data-k="text">Texte</button><button class="chip" data-k="sheet">Tabellen</button><button class="chip" data-k="slides">Folien</button><button class="chip" data-k="app">Apps</button><button class="chip" data-k="db">Datenbanken</button><button class="chip" data-k="einheit">Lerneinheiten</button><button class="chip" data-k="board">Whiteboards</button></div>
+    <div class="chips" id="chips" role="group" aria-label="Art"><button class="chip on" data-k="" aria-pressed="true">Alle Arten</button><button class="chip" data-k="text">Texte</button><button class="chip" data-k="sheet">Tabellen</button><button class="chip" data-k="slides">Folien</button><button class="chip" data-k="app">Apps</button><button class="chip" data-k="db">Datenbanken</button><button class="chip" data-k="einheit">Lerneinheiten</button><button class="chip" data-k="board">Whiteboards</button><button class="chip" data-k="skill">Skills</button></div>
     <label class="sortsel small muted">Sortieren <select id="sortsel" aria-label="Sortierung">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === (SORT_FN[sortierung] ? sortierung : '') ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>
     <div class="tiles" id="tiles">${tiles || `<div class="empty">${emptyArt()}<p class="muted">Noch nichts da. Lege etwas an oder lass einen Agenten etwas anlegen.</p></div>`}</div>
     <p class="muted small" id="nofilter" hidden>Nichts passt zu diesem Filter.</p>
     <nav class="pager" id="pager" aria-label="Seiten">${first?.pager || ''}</nav><p class="muted small pager-status" id="morestatus" role="status"></p>
     <p class="small trash-link"><a href="/papierkorb">Papierkorb</a></p>
   </section>
-  <script>document.getElementById('importfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=document.getElementById('importstatus');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name)},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);st.textContent=j.notes&&j.notes.length?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,j.notes&&j.notes.length?2500:200)}catch(err){st.textContent='Import fehlgeschlagen: '+err.message;st.classList.add('error')}e.target.value=''}</script>
+  ${IMPORT_SCRIPT}
   <script>(()=>{const inp=document.getElementById('q'),hits=document.getElementById('hits'),rest=['.filters','#tiles','#pager','#morestatus'].map(s=>document.querySelector(s));let t=0,seq=0
 // Suche (#1): Treffer ersetzen die Kacheln, solange etwas im Feld steht; die Adresse merkt sich ?q=
 const show=on=>{hits.hidden=!on;for(const e of rest)if(e)e.hidden=on;document.getElementById('nofilter').hidden=true}
@@ -334,6 +334,7 @@ export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
 export function copyRow (value) {
   return `<div class="copy-row"><pre><code>${esc(value)}</code></pre><button type="button" class="btn small copy-btn" data-copy="${esc(value)}">Kopieren</button></div>`
 }
+export const IMPORT_SCRIPT = `<script>document.getElementById('importfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=document.getElementById('importstatus');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name)},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);st.textContent=j.notes&&j.notes.length?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,j.notes&&j.notes.length?2500:200)}catch(err){st.textContent='Import fehlgeschlagen: '+err.message;st.classList.add('error')}e.target.value=''}</script>`
 export const COPY_SCRIPT = `<script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
 
 export function editor ({ title, cfg }) {
@@ -359,13 +360,35 @@ export const publicView = ({ title, kind, data, expires }) => layout(title, `${p
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body' })
 
 // ---------- Hilfe: Einbinden in Claude, Nod, Kommandozeile ----------
+// Skill-Katalog: alle Skills, auf die man Zugriff hat, mit Prüfstatus und Einrichtung für Agenten
+export function skillsPage ({ me, list, base }) {
+  const badge = s => s.status === 'geprueft' ? '<span class="skill-badge ok" title="Von Besitzer:in und Admin freigegeben">✓ Geprüft</span>' : '<span class="skill-badge" title="Nicht oder nicht in dieser Fassung freigegeben">Ungeprüft</span>'
+  const rows = list.map(s => `<li class="skill-row"><a href="/d/${esc(s.id)}"><b>${esc(s.name || s.titel)}</b></a> ${badge(s)}${s.fassung === 'geprueft' && s.status === 'geprueft' ? '' : ''}
+    <div class="muted small">${esc(s.description || 'Ohne Beschreibung')}</div>
+    <div class="muted small">${esc(s.besitzer)} · ${s.dateien + 1} ${s.dateien ? 'Dateien' : 'Datei'} · geändert ${when(s.geaendert)} · <a href="/d/${esc(s.id)}/export.zip">ZIP</a></div></li>`).join('')
+  const checked = list.filter(s => s.status === 'geprueft').length
+  return layout('Skills', `${top(me, '', '/skills')}
+<main>
+  <h1>Skills</h1>
+  <p class="muted">Skills sind Anleitungen für KI-Agenten im offenen Agent-Skills-Format (SKILL.md mit name und description, dazu Dateien). Sie funktionieren in Claude, Claude Code, Buzz und anderen Programmen. <b>Geprüft</b> ist ein Skill, wenn die Besitzer:in und ein Admin dieselbe Fassung freigegeben haben. Jede Änderung macht ihn wieder ungeprüft; Agenten bekommen dann weiter die zuletzt geprüfte Fassung.</p>
+  <div class="row"><form class="inline" method="post" action="/docs"><input type="hidden" name="kind" value="skill"><input name="title" placeholder="Titel des neuen Skills" aria-label="Titel" required><button class="btn primary">Neuer Skill</button></form>
+  <label class="btn" title="ZIP oder .skill mit SKILL.md">↑ Skill importieren<input type="file" id="importfile" accept=".zip,.skill" hidden></label><span class="muted small" id="importstatus" role="status"></span></div>
+  <h2>${list.length} ${list.length === 1 ? 'Skill' : 'Skills'}, davon ${checked} geprüft</h2>
+  ${list.length ? `<ul class="skill-list">${rows}</ul>` : `<div class="empty">${emptyArt()}<p class="muted">Noch keine Skills. Lege einen an oder importiere einen als ZIP.</p></div>`}
+  <h2>Skills auf den eigenen Rechner holen</h2>
+  <p>Mit der Kommandozeile (Schlüssel unter <a href="/agenten">Agenten</a>) holst du alle geprüften Skills in deinen Skill-Ordner. Vorhandene Ordner, die nicht von hier stammen, bleiben unberührt; vor dem Überschreiben zeigt der Befehl, was sich ändert.</p>
+  ${copyRow(`curl -fsSL ${base}/cli.mjs -o collabhub.mjs && node collabhub.mjs skills pull ~/.claude/skills`)}
+  <p class="muted small">Ungeprüfte dazu: <code>--auch-ungeprueft</code>. Agenten mit MCP-Zugang nutzen <code>skill_list</code> und <code>skill_get</code>.</p>
+</main>`, { script: COPY_SCRIPT + IMPORT_SCRIPT })
+}
+
 export const TOOLS = [
   ['whoami', 'als wer der Agent arbeitet und für wen', 'liest'],
   ['list', 'Werkzeuge auflisten, optional nach Art', 'liest'],
   ['search', 'Volltextsuche über alles, worauf du Zugriff hast', 'liest'],
   ['read', 'Inhalt, offene Kommentare, wer gerade da ist', 'liest'],
   ['open', 'Werkzeug live im Chat anzeigen (MCP App)', 'liest'],
-  ['create', 'Text, Tabelle, Folien, App, Datenbank, Lerneinheit oder Whiteboard anlegen', 'ändert'],
+  ['create', 'Text, Tabelle, Folien, App, Datenbank, Lerneinheit, Whiteboard oder Skill anlegen', 'ändert'],
   ['copy', 'als Vorlage kopieren (Blaupause)', 'ändert'],
   ['write / edit', 'Text oder App-Code ersetzen bzw. gezielt ändern', 'ändert'],
   ['replace_section / insert', 'Abschnitt unter einer Überschrift ersetzen, Markdown einfügen', 'ändert'],
@@ -385,6 +408,9 @@ export const TOOLS = [
   ['import_table', 'Tabelle aus CSV oder xlsx anlegen', 'ändert'],
   ['export_slides / import_slides', 'Folien als PowerPoint exportieren bzw. aus pptx anlegen', 'liest/ändert'],
   ['app_guide', 'Leitfaden und Grundgerüst für Apps', 'liest'],
+  ['skill_list / skill_get', 'Skills auflisten (mit Prüfstatus) und laden, auch einzelne Dateien oder alles zum Installieren', 'liest'],
+  ['skill_files', 'Skill: weitere Dateien (references/, scripts/, assets/) anlegen, ändern, umbenennen, löschen', 'ändert'],
+  ['import_skill', 'Skill aus einem ZIP-Archiv mit SKILL.md anlegen', 'ändert'],
   ['share', 'für das Team oder eine Person freigeben', 'ändert']
 ]
 // Anleitungen je Programm: auf /hilfe alle, im Einstieg (/los) die passende

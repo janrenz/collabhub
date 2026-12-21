@@ -22,17 +22,20 @@ import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 import { outlineToSlides } from '../shared/outline.js'
 import { APP_VERSION } from './version.js'
+import * as skills from './skills.js'
+import { starterSkill, checkSkill, skillInfo, isBinary, MAX_FILE_BYTES } from '../shared/skillmodel.js'
 
 const ok = (data, extra = {}) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }], ...extra })
 const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true })
 const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
-const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board'])
+const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board', 'skill'])
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline']
 
 const TYPE_HELP = Object.entries(GROUPS).map(([g, gl]) => `${gl}: ${Object.entries(TYPES).filter(([, d]) => d[1] === g).map(([k, d]) => d[2] ? `${k} (${(d[3] ? ['auftrag'] : []).concat(d[2].map(fd => fd.t === 'table' ? 'kopf[], zeilen[[]]' : fd.k + (fd.req ? '' : '?'))).join(', ')})` : `${k} (frei)`).join('; ')}`).join('\n')
 const HOW = {
+  skill: 'Skill im Agent-Skills-Format (wie Claude-Skills): SKILL.md mit YAML-Kopf (name: kleinbuchstaben-mit-bindestrich, description: was der Skill tut und wann ein Agent ihn nutzt), danach die Anleitung. SKILL.md ändern mit edit, replace_section, insert oder write; weitere Dateien (references/, scripts/, assets/) mit skill_files. Geprüft ist ein Skill erst, wenn Besitzer:in und ein Admin dieselbe Fassung in der Oberfläche freigeben; jede Änderung macht ihn wieder ungeprüft. Nutzen mit skill_list und skill_get.',
   board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster).`,
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown). Ändern mit db_edit; Werte über Feldnamen.',
@@ -118,6 +121,10 @@ function content (room, opts = {}) {
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
   if (room.kind === 'board') { const els = boardSummary(room.board.toJSON()); return { elemente: els, anzahl: els.length, bilder: room.bfiles.size } }
+  if (room.kind === 'skill') {
+    const c = skills.contentOf(room); const st = skills.statusOf(docs.getMeta(room.id), room)
+    return { pruefung: { status: st.status, text: st.text }, skill_md: c.md, dateien: Object.entries(c.files).map(([p, v]) => ({ pfad: p, bytes: isBinary(v) ? Math.floor(v.base64.length * 3 / 4) : String(v).length, binaer: isBinary(v) })), pruefliste: checkSkill(c.md, c.files).map(w => `${w.level}: ${w.text}`) }
+  }
   if (room.kind === 'db') { const fields = room.fields.toArray(); return { felder: fields.map(({ id, ...f }) => ({ ...f, id })), eintraege: recordsByName(fields, room.records.toJSON(), docs.personNames()), anzahl: room.records.size } }
   const md = room.text.toString()
   return { gliederung: headings(md).map(h => `${'#'.repeat(h.level)} ${h.text}`), markdown: md }
@@ -143,12 +150,12 @@ export function appStateHint (html) {
   if (!interactive || /collabhub\.(get|set|mine|entries|keys)|werkzeuge\.(get|set)/.test(code)) return ''
   return 'Achtung: Die App speichert nichts. Variablen und der Seiteninhalt gehen beim Neuladen verloren. Zustand, der bleiben soll (Zähler, Einträge, Stimmen), mit await collabhub.set(key, value) speichern, beim Start mit await collabhub.get(key) laden und mit collabhub.onChange live halten. Siehe app_guide.'
 }
-const READ = new Set(['whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide'])
+const READ = new Set(['whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
   const server = new McpServer({ name: 'collabhub', title: 'KI-CollabHub', version: APP_VERSION }, {
-    instructions: 'KI-CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken und Lerneinheiten. ' +
+    instructions: 'KI-CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken, Lerneinheiten und Skills. ' +
       'Alles ist live geteilt: Menschen sehen im Browser deinen Namen und was du gerade änderst. Lies vor dem Ändern (read), ändere gezielt ' +
       'statt alles zu ersetzen, und nutze comment für Rückfragen. Mit open zeigst du ein Werkzeug direkt im Chat an (wo der Client das kann); ' +
       'nenne Menschen sonst den Link.'
@@ -218,10 +225,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     })
   })
 
-  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen), einheit (Lerneinheit mit Abschnitten und Aufgaben, als PDF druckbar), board (Whiteboard zum Skizzieren mit Formen, Notizen und Pfeilen). Besitzer ist die Person, für die du arbeitest.', {
+  tool('create', 'Legt ein Werkzeug an und zeigt es an. Arten: text (Markdown), sheet (Tabelle mit Formeln), slides (Folien), app (HTML-App wie ein Claude-Artefakt), db (Datenbank mit Feldern und Einträgen), einheit (Lerneinheit mit Abschnitten und Aufgaben, als PDF druckbar), board (Whiteboard zum Skizzieren mit Formen, Notizen und Pfeilen), skill (Skill für Agenten: SKILL.md + Dateien). Besitzer ist die Person, für die du arbeitest.', {
     kind: KIND,
     title: z.string(),
-    markdown: z.string().optional().describe('text: Anfangsinhalt'),
+    markdown: z.string().optional().describe('text: Anfangsinhalt; skill: SKILL.md mit YAML-Kopf (name, description)'),
     cells: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('sheet: {"A1":"Name","B1":"=SUMME(B2:B9)"}'),
     slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(Object.keys(CHART_TYPES)).optional() })).optional().describe('slides: Folien'),
     gliederung: z.string().optional().describe('slides: statt slides eine Markdown-Gliederung (# Titel, ## Folie, Stichpunkte); Layouts werden passend gewählt'),
@@ -244,6 +251,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       try { initial = JSON.stringify({ elements: boardOps({}, [{ op: 'add', elements }]).changed, files: {} }) } catch (e) { return fail(e.message) }
     }
     if (kind === 'text') initial = markdown || `# ${title}\n\n`
+    if (kind === 'skill') initial = JSON.stringify({ md: markdown || starterSkill(title), files: {} })
     if (kind === 'sheet') initial = Object.fromEntries(Object.entries(cells || {}).map(([k, v]) => [k.toUpperCase(), String(v)]))
     if (kind === 'slides') initial = (slides?.length ? slides : [{ layout: 'title', title }]).map(s => ({ ...s, id: undefined }))
     if (kind === 'app') initial = html || APP_BASE(title)
@@ -261,7 +269,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       const room = docs.getRoom(meta.id); const names = docs.personNames(); const d = JSON.parse(initial)
       for (const f of d.fields.filter(f => f.type === 'person')) for (const r of Object.values(d.records)) if (r[f.id] && names[r[f.id]]) room.dbpeople.set(r[f.id], names[r[f.id]])
     }
-    return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], ...(kind === 'app' && appStateHint(initial) ? { achtung: appStateHint(initial) } : {}) }, null, 2))
+    return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], ...(kind === 'skill' ? { pruefliste: checkSkill(JSON.parse(initial).md, {}).map(w => `${w.level}: ${w.text}`) } : {}), ...(kind === 'app' && appStateHint(initial) ? { achtung: appStateHint(initial) } : {}) }, null, 2))
   }, withUi)
 
   tool('open', 'Zeigt ein Werkzeug live im Chat an (MCP App), damit Menschen zusehen und mitarbeiten können. Gibt auch den Link zurück.', { id: z.string() }, async ({ id }) => {
@@ -286,7 +294,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   tool('write', 'Ersetzt den ganzen Inhalt eines Textes (Markdown) oder einer App (HTML). Für kleine Änderungen lieber edit.', {
     id: z.string(), content: z.string()
   }, async ({ id, content: c }) => {
-    need(id, ['text', 'app'])
+    need(id, ['text', 'app', 'skill'])
     const room = docs.getRoom(id)
     await docs.agentWrite(id, actor, 0, room.text.length, c)
     const hint = docs.kindOf(docs.getMeta(id)) === 'app' ? appStateHint(c) : ''
@@ -296,7 +304,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   tool('edit', 'Ersetzt in einem Text oder App-Code eine Stelle, die genau einmal vorkommt.', {
     id: z.string(), find: z.string().min(1), replace: z.string()
   }, async ({ id, find, replace }) => {
-    need(id, ['text', 'app'])
+    need(id, ['text', 'app', 'skill'])
     const md = docs.getRoom(id).text.toString()
     const i = md.indexOf(find)
     if (i < 0) return fail('Stelle nicht gefunden. Erst read aufrufen.')
@@ -308,7 +316,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   tool('replace_section', 'Text: ersetzt den Inhalt unter einer Überschrift (bis zur nächsten gleicher oder höherer Ebene). Die Überschrift bleibt.', {
     id: z.string(), heading: z.string().describe('Text der Überschrift, ohne #'), markdown: z.string()
   }, async ({ id, heading, markdown }) => {
-    need(id, ['text'])
+    need(id, ['text', 'skill'])
     const md = docs.getRoom(id).text.toString()
     const s = findSection(md, heading)
     if (!s) return fail(`Überschrift „${heading}“ nicht gefunden. Vorhanden: ${headings(md).map(h => h.text).join(' | ')}`)
@@ -322,7 +330,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     where: z.enum(['end', 'start', 'section_end']).optional().describe('Standard: end'),
     heading: z.string().optional().describe('Bei section_end: Überschrift des Abschnitts')
   }, async ({ id, markdown, where = 'end', heading }) => {
-    need(id, ['text'])
+    need(id, ['text', 'skill'])
     const md = docs.getRoom(id).text.toString()
     let at = md.length
     if (where === 'start') at = 0
@@ -752,6 +760,58 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     save()
     return ok(`Heißt jetzt „${meta.title}“.`)
   })
+
+  // ---------- Skills ----------
+  tool('skill_list', 'Listet Skills (Anleitungen für Agenten im Agent-Skills-Format), auf die du Zugriff hast: name, description, Prüfstatus (geprueft = von Besitzer:in und Admin freigegeben, ungeprueft = nicht oder nicht in dieser Fassung). Lade einen Skill erst mit skill_get, wenn seine description zur Aufgabe passt.', {
+    nur_geprueft: z.boolean().optional().describe('Nur geprüfte Skills')
+  }, async ({ nur_geprueft }) => {
+    const l = skills.list(actor, { nurGeprueft: !!nur_geprueft })
+    return ok({ skills: l.map(s => ({ ...s, geaendert: new Date(s.geaendert).toISOString(), link: link(s.id) })), anzahl: l.length, hinweis: 'Ungeprüfte Skills mit Vorsicht nutzen: Niemand außer der Autor:in hat sie freigegeben.' })
+  })
+
+  tool('skill_get', 'Liest einen Skill (per ID oder name): SKILL.md und die Dateiliste, oder mit datei eine einzelne Datei. Standard ist die zuletzt geprüfte Fassung, falls es eine gibt; fassung "aktuell" liefert den Arbeitsstand. Mit alle=true kommen alle Dateien mit Inhalt (Binärdateien als base64) zum Installieren.', {
+    skill: z.string().min(1).describe('ID oder name des Skills'),
+    datei: z.string().max(200).optional().describe('Pfad einer Datei im Skill, z. B. references/beispiele.md'),
+    fassung: z.enum(['geprueft', 'aktuell']).optional(),
+    alle: z.boolean().optional()
+  }, async ({ skill, datei, fassung, alle }) => {
+    const meta = skills.find(actor, skill)
+    if (!meta) return fail(`Skill „${skill}“ nicht gefunden oder kein Zugriff. skill_list zeigt alle.`)
+    const d = skills.delivery(meta, fassung)
+    const info = skillInfo(d.md)
+    const head = { id: meta.id, name: info.name, description: info.description, status: d.status, fassung: d.fassung, hash: d.hash, hinweis: d.hinweis, link: link(meta.id) }
+    if (datei) {
+      const p = datei === 'SKILL.md' ? 'SKILL.md' : String(datei).replace(/^\.\//, '')
+      if (p === 'SKILL.md') return ok({ ...head, datei: p, inhalt: d.md })
+      if (!(p in d.files)) return fail(`Datei ${p} gibt es in diesem Skill nicht. Vorhanden: ${Object.keys(d.files).join(', ') || 'keine'}`)
+      const v = d.files[p]
+      return ok({ ...head, datei: p, ...(isBinary(v) ? { base64: v.base64, type: v.type } : { inhalt: v }) })
+    }
+    if (alle) return ok({ ...head, skill_md: d.md, dateien: Object.fromEntries(Object.entries(d.files).map(([p, v]) => [p, isBinary(v) ? { base64: v.base64, type: v.type } : { inhalt: v }])) })
+    return ok({ ...head, skill_md: d.md, dateien: Object.keys(d.files) })
+  })
+
+  tool('skill_files', 'Skill: weitere Dateien neben SKILL.md anlegen, ändern, umbenennen, löschen (SKILL.md selbst mit edit, replace_section oder write). ops nacheinander: {"op":"set","path":"references/x.md","content":"…"} (Binärdateien mit "base64" und "type" statt content), {"op":"rename","path","to"}, {"op":"remove","path"}. Alles oder nichts. Jede Änderung macht den Skill wieder ungeprüft.', {
+    id: z.string(),
+    ops: z.array(z.object({ op: z.enum(['set', 'remove', 'rename']), path: z.string().max(200), to: z.string().max(200).optional(), content: z.string().max(MAX_FILE_BYTES).optional(), base64: z.string().optional(), type: z.string().max(100).optional() })).min(1).max(100)
+  }, async ({ id, ops }) => {
+    need(id, ['skill'])
+    const room = docs.getRoom(id)
+    let files
+    try { files = skills.writeFiles(room, actor, ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
+    return ok({ dateien: Object.keys(files), pruefliste: checkSkill(room.text.toString(), files).map(w => `${w.level}: ${w.text}`), pruefung: skills.statusOf(docs.getMeta(id), room).text })
+  })
+
+  tool('import_skill', 'Skill aus einem ZIP-Archiv (oder .skill-Datei, Base64) anlegen: SKILL.md im Wurzelordner oder in einem Unterordner, dazu alle Dateien. Besitzer ist die Person, für die du arbeitest. Neue Skills sind ungeprüft.', {
+    base64: z.string().min(1).max(20 * 1024 * 1024), title: z.string().max(200).optional(), fuer_alle: z.boolean().optional()
+  }, async ({ base64, title, fuer_alle }) => {
+    let r
+    try { r = skills.fromZip(Buffer.from(base64, 'base64')) } catch (e) { return fail(e.message) }
+    const info = skillInfo(r.md)
+    const meta = docs.createDoc(actor, title || info.name || r.folder || 'Skill', JSON.stringify({ md: r.md, files: r.files }), 'skill')
+    if (fuer_alle) { meta.team = true; save() }
+    return opened(meta, JSON.stringify({ id: meta.id, art: 'skill', name: info.name, dateien: Object.keys(r.files), link: link(meta.id), pruefliste: checkSkill(r.md, r.files).map(w => `${w.level}: ${w.text}`) }, null, 2))
+  }, withUi)
 
   tool('share', 'Teilt ein Werkzeug (nur wenn die Person, für die du arbeitest, es besitzt): für alle im Team oder mit einer Person per E-Mail.', {
     id: z.string(), fuer_alle: z.boolean().optional(), email: z.string().optional()

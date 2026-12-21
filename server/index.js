@@ -28,6 +28,8 @@ import { saveMedia, mediaRoute } from './media.js'
 import * as slidesio from './slidesio.js'
 import { thumbSvg, saveAppShot } from './thumbs.js'
 import * as publink from './publink.js'
+import * as skills from './skills.js'
+import { starterSkill, checkSkill, skillInfo } from '../shared/skillmodel.js'
 import { handleHuddle } from './huddle.js'
 import { APP_BASE } from '../shared/app-guide.js'
 import { policyOf, toolBlocked, DEFAULT_POLICY } from '../shared/policy.js'
@@ -298,7 +300,8 @@ const starterFor = (kind, t) => ({
   app: STARTER_APP(t),
   db: JSON.stringify({ fields: defaultFields(), records: {} }),
   einheit: JSON.stringify(einheitStarter(t)),
-  board: ''
+  board: '',
+  skill: JSON.stringify({ md: starterSkill(t), files: {} })
 }[kind])
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
   const t = String(req.body.title || '').trim() || 'Ohne Titel'
@@ -324,6 +327,27 @@ const needBuzz = (req, res, next) => {
   if (!req.actor) return res.status(401).json({ error: 'Schlüssel ungültig oder abgelaufen' })
   next()
 }
+// ---------- Skills ----------
+const skillName = md => skillInfo(md).name
+const skillFolder = (md, title) => (skillName(md) || String(title || 'skill').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'skill').slice(0, 64)
+const skillState = (me, meta) => { const st = skills.statusOf(meta); return { hash: st.hash, status: st.status, label: st.label, text: st.text, review: st.review, approvedAt: st.approvedAt, roles: skills.rolesFor(me, meta) } }
+app.get('/skills', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.skillsPage({ me: req.person, list: skills.list(req.person), base: URL_ })))
+// Freigabe (nur Menschen in der Oberfläche): Besitzer:in + Admin = geprüft
+app.post('/d/:id/skill/approve', needLogin, sameOrigin, express.json({ limit: '4kb' }), (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || !docs.canAccess(req.person, meta) || docs.kindOf(meta) !== 'skill') return res.status(404).json({ error: 'Nicht gefunden' })
+  const role = req.body?.role === 'admin' ? 'admin' : 'owner'
+  try {
+    skills.approve(req.person, meta, { hash: String(req.body?.hash || ''), role, revoke: !!req.body?.revoke })
+    audit.log(req.person, { tool: req.body?.revoke ? 'skill_freigabe_zurueck' : 'skill_freigabe', doc: meta.id, via: 'web', note: role })
+    res.json(skillState(req.person, meta))
+  } catch (e) { res.status(400).json({ error: e.message, ...skillState(req.person, meta) }) }
+})
+app.get('/d/:id/skill/state', needLogin, (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || !docs.canAccess(req.person, meta) || docs.kindOf(meta) !== 'skill') return res.status(404).json({ error: 'Nicht gefunden' })
+  res.set('Cache-Control', 'no-store').json(skillState(req.person, meta))
+})
 const buzzChannel = (src, { optional = false } = {}) => {
   const relay = String(src?.relay || '').trim().toLowerCase().replace(/\/+$/, '')
   const channel = String(src?.channel || '').trim().toLowerCase()
@@ -462,12 +486,12 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'] }[kind] || []
+  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'], skill: ['zip', 'md'] }[kind] || []
   if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
   const fmt = req.params.fmt
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
-  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank', einheit: 'lerneinheit', board: 'whiteboard' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
+  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank', einheit: 'lerneinheit', board: 'whiteboard', skill: 'skill' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
   if (kind === 'einheit') {
     const unit = einheit.unitOf(meta, docs.getRoom(meta.id))
     if (fmt === 'yaml') return res.type('application/yaml; charset=utf-8').send(einheit.toYaml(unit))
@@ -477,6 +501,13 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
       const fname = `${name} – ${lk ? 'Lehrkraft' : 'Arbeitsblatt'}.pdf`
       return res.type('application/pdf').set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="${lk ? 'lehrkraft' : 'arbeitsblatt'}.pdf"; filename*=UTF-8''${encodeURIComponent(fname)}`).send(buf)
     } catch (e) { return res.status(e.status || 500).set('Content-Disposition', 'inline').send(pages.message('PDF nicht möglich', e.message)) }
+  }
+  if (kind === 'skill') {
+    // Standard: Arbeitsstand (was man sieht); ?fassung=geprueft liefert die zuletzt geprüfte Fassung
+    const d = skills.delivery(meta, req.query.fassung === 'geprueft' ? 'geprueft' : 'aktuell')
+    if (fmt === 'md') return res.type('text/markdown; charset=utf-8').send(d.md)
+    const folder = skillFolder(d.md, meta.title)
+    return res.type('application/zip').set('Content-Disposition', `attachment; filename="${folder}.zip"`).send(skills.toZip(d, folder))
   }
   if (kind === 'board') { const room = docs.getRoom(meta.id); return res.type('application/json; charset=utf-8').send(JSON.stringify(toFile(room.board.toJSON(), boardFiles(room.bfiles.toJSON())))) }
   if (fmt === 'pptx') {
@@ -506,7 +537,17 @@ app.get('/d/:id/range.md', needLogin, (req, res) => {
 })
 app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit: '10mb' }), (req, res) => {
   const filename = decodeURIComponent(String(req.get('x-filename') || 'Import.xlsx'))
-  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md|ya?ml|excalidraw)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html, .md, .yaml (Lerneinheit) oder .excalidraw (Whiteboard) wählen.' })
+  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md|ya?ml|excalidraw|zip|skill)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html, .md, .yaml (Lerneinheit), .excalidraw (Whiteboard) oder .zip/.skill (Skill) wählen.' })
+  // Skill aus einem ZIP mit SKILL.md
+  if (/\.(zip|skill)$/i.test(filename)) {
+    let r
+    try { r = skills.fromZip(req.body || Buffer.alloc(0)) } catch (e) { return res.status(400).json({ error: e.message }) }
+    const name = skillName(r.md)
+    const m = docs.createDoc(req.person, name || r.folder || filename.replace(/\.[^.]+$/, '') || 'Skill', JSON.stringify({ md: r.md, files: r.files }), 'skill')
+    audit.log(req.person, { tool: 'import_skill', doc: m.id, via: 'web', note: filename })
+    const errs = checkSkill(r.md, r.files).filter(w => w.level === 'fehler')
+    return res.json({ id: m.id, url: `/d/${m.id}`, notes: errs.length ? [`Übernommen, aber die Prüfliste meldet ${errs.length} ${errs.length === 1 ? 'Fehler' : 'Fehler'}.`] : [] })
+  }
   // Whiteboard aus einer Excalidraw-Datei; eingebettete Bilder landen unter /media
   if (/\.excalidraw$/i.test(filename)) {
     const src = Buffer.from(req.body || '').toString('utf8')
@@ -593,6 +634,7 @@ app.get('/d/:id', needLogin, (req, res) => {
       buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)
       // Datenbank: wen man im Feld Person auswählen kann (wer Zugriff hat)
       ...(docs.kindOf(meta) === 'einheit' ? { druck: einheit.druckBereit() } : {}),
+      ...(docs.kindOf(meta) === 'skill' ? { skill: skillState(req.person, meta) } : {}),
       ...(docs.kindOf(meta) === 'db' ? { people: (meta.team ? humans() : [owner, ...editors].filter(Boolean)).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),
       share: {
         owner: owner?.name, team: meta.team,
