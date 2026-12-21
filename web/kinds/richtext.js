@@ -104,7 +104,7 @@ export function caretEnd (el, selectAll = false) {
 
 // Markdown-Tabelle aus einer bearbeitbaren HTML-Tabelle
 export function tableToMd (table) {
-  const rows = [...table.querySelectorAll('tr')].map(tr => [...tr.children].map(c => inlineMd(c).replace(/\s*\n\s*/g, ' ').trim().replace(/\|/g, '\\|')))
+  const rows = [...table.querySelectorAll('tr')].map(tr => [...tr.children].map(c => inlineMd(c).replace(/\s*\n\s*/g, ' ').trim())) // | maskiert schon inlineMd (escInline)
   if (!rows.length) return ''
   const cols = Math.max(...rows.map(r => r.length))
   const line = r => `| ${Array.from({ length: cols }, (_, i) => r[i] || ' ').join(' | ')} |`

@@ -9,7 +9,7 @@ const BLOCK = new Set(['P', 'DIV', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'H1', 'H2', '
 export function escInline (s) {
   return String(s)
     .replace(/\\/g, '\\\\')
-    .replace(/([*_`[\]<~])/g, '\\$1')
+    .replace(/([*_`[\]<~|])/g, '\\$1') // | auch, damit Tabellenzellen heil bleiben
 }
 // Zeilenanfänge, die sonst Liste, Überschrift oder Zitat würden
 const escLineStart = s => s
