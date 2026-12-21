@@ -19,7 +19,8 @@ import { APP_BASE, APP_GUIDE } from '../shared/app-guide.js'
 import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFields, findField, newRecordId, recordsByName, orderedRecords, cleanRefs } from '../shared/dbmodel.js'
 import { TYPES, GROUPS, fieldsOf, toUnit, fromUnit, check, newBlock, newBlockId, newSectionId, starter as einheitStarter, cleanMeta, MAX_ITEMS } from '../shared/lehrmodel.js'
 import { parseUnit } from './einheit.js'
-import { applyOps as boardOps, summarize as boardSummary, SHAPES as BOARD_SHAPES, MAX_OPS as BOARD_MAX_OPS, COLORS as BOARD_COLORS } from '../shared/boardmodel.js'
+import { applyOps as boardOps, summarize as boardSummary, checkLayout as boardCheck, SHAPES as BOARD_SHAPES, MAX_OPS as BOARD_MAX_OPS, COLORS as BOARD_COLORS } from '../shared/boardmodel.js'
+import { boardPng } from './boardrender.js'
 import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS, TRANSITIONS } from '../shared/theme.js'
 import { normalizeEls, normalizeFmt, EL_TYPES, MAX_ELS } from '../shared/slideels.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
@@ -32,6 +33,18 @@ import { starterSkill, checkSkill, skillInfo, isBinary, MAX_FILE_BYTES } from '.
 
 const ok = (data, extra = {}) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }], ...extra })
 const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true })
+// Whiteboard: Vorschaubild (PNG) an ein Ergebnis hängen, damit Agenten das Ergebnis sehen und prüfen.
+// Schlägt das Zeichnen fehl, bleibt das Ergebnis gültig (mit Hinweis statt Bild).
+async function withBoardImage (result, byId, area = null) {
+  try {
+    const r = await boardPng(byId, area)
+    result.content.push({ type: 'image', data: r.png.toString('base64'), mimeType: 'image/png' })
+  } catch (e) {
+    result.content.push({ type: 'text', text: `Vorschaubild nicht verfügbar (${e.message}). Prüfe das Whiteboard mit read.` })
+  }
+  return result
+}
+const BOARD_LOOK = 'Sieh dir das Vorschaubild an: Passen alle Texte in ihre Formen, überdeckt sich nichts, zeigen die Pfeile richtig? Sonst mit board_edit korrigieren.'
 const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
@@ -42,7 +55,7 @@ const TYPE_HELP = Object.entries(GROUPS).map(([g, gl]) => `${gl}: ${Object.entri
 const HOW = {
   presenton: 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.',
   skill: 'Skill im Agent-Skills-Format (wie Claude-Skills): SKILL.md mit YAML-Kopf (name: kleinbuchstaben-mit-bindestrich, description: was der Skill tut und wann ein Agent ihn nutzt), danach die Anleitung. SKILL.md ändern mit edit, replace_section, insert oder write; weitere Dateien (references/, scripts/, assets/) mit skill_files. Geprüft ist ein Skill erst, wenn Besitzer:in und ein Admin dieselbe Fassung in der Oberfläche freigeben; jede Änderung macht ihn wieder ungeprüft. Nutzen mit skill_list und skill_get.',
-  board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster).`,
+  board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster). Texte in Formen werden umgebrochen, und die Form wächst, bis der Text passt (fontSize ändert die Schriftgröße). Jede Änderung liefert ein Vorschaubild und eine Prüfung (Text zu groß, Überdeckungen); board_preview zeigt das Whiteboard oder einen Ausschnitt.`,
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown) und auf andere Assets verweisen (_assets, Liste von Dokument-IDs). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
@@ -269,8 +282,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (einheit) u.items = u.items.map(b => (b._k || b.herkunft ? b : { ...b, herkunft: agentOrigin(actor) }))
       initial = JSON.stringify({ meta: u.meta, items: u.items })
     }
+    let board
     if (kind === 'board' && elements?.length) {
-      try { initial = JSON.stringify({ elements: boardOps({}, [{ op: 'add', elements }]).changed, files: {} }) } catch (e) { return fail(e.message) }
+      try { board = boardOps({}, [{ op: 'add', elements }]) } catch (e) { return fail(e.message) }
+      initial = JSON.stringify({ elements: board.changed, files: {} })
     }
     let hinweise
     if (kind === 'presenton') {
@@ -305,6 +320,11 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (kind === 'db') {
       const room = docs.getRoom(meta.id); const names = docs.personNames(); const d = JSON.parse(initial)
       for (const f of d.fields.filter(f => f.type === 'person')) for (const r of Object.values(d.records)) if (r[f.id] && names[r[f.id]]) room.dbpeople.set(r[f.id], names[r[f.id]])
+    }
+    if (board) {
+      const pruefung = boardCheck(board.changed)
+      const res = opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], refs: board.refs, ...(board.notes.length ? { angepasst: board.notes } : {}), pruefung: pruefung.length ? pruefung : ['Keine Auffälligkeiten.'], kontrolle: BOARD_LOOK }, null, 2))
+      return withBoardImage(res, board.changed)
     }
     return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], ...(hinweise ? { warnungen: hinweise } : {}), ...(kind === 'skill' ? { pruefliste: checkSkill(JSON.parse(initial).md, {}).map(w => `${w.level}: ${w.text}`) } : {}), ...(kind === 'app' && appStateHint(initial) ? { achtung: appStateHint(initial) } : {}) }, null, 2))
   }, withUi)
@@ -523,7 +543,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok({ vorlage: out.template, folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
   })
 
-  tool('board_edit', 'Whiteboard: Elemente anlegen, ändern, löschen. ops nacheinander: {"op":"add","elements":[{"type":"rectangle|ellipse|diamond|text|arrow|line|sticky","x","y","width?","height?","text?","strokeColor?","backgroundColor?","ref?"}]} (Pfeile mit "start"/"end" = ID oder ref verbinden Formen), {"op":"update","id","werte":{"x?","y?","width?","height?","text?","strokeColor?","backgroundColor?","link?","locked?"}}, {"op":"remove","id"}, {"op":"clear"}. Alles oder nichts. Gibt die Elemente zurück.', {
+  tool('board_edit', 'Whiteboard: Elemente anlegen, ändern, löschen. ops nacheinander: {"op":"add","elements":[{"type":"rectangle|ellipse|diamond|text|arrow|line|sticky","x","y","width?","height?","text?","fontSize?","strokeColor?","backgroundColor?","ref?"}]} (Pfeile mit "start"/"end" = ID oder ref verbinden Formen), {"op":"update","id","werte":{"x?","y?","width?","height?","text?","fontSize?","strokeColor?","backgroundColor?","link?","locked?"}}, {"op":"remove","id"}, {"op":"clear"}. Texte in Formen werden umgebrochen, die Form wächst bis der Text passt. Alles oder nichts. Gibt die Elemente, eine Prüfung (Text zu groß, Überdeckungen) und ein Vorschaubild zurück: Bild immer ansehen und bei Bedarf korrigieren.', {
     id: z.string(),
     ops: z.array(z.object({
       op: z.enum(['add', 'update', 'remove', 'clear']),
@@ -538,7 +558,21 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     try { r = boardOps(room.board.toJSON(), ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
     room.doc.transact(() => { for (const [eid, e] of Object.entries(r.changed)) room.board.set(eid, e) }, { actor: actor.id })
     docs.addVersion(room, [actor.id])
-    return ok({ erledigt: r.done, ...(Object.keys(r.refs).length ? { refs: r.refs } : {}), ...content(room) })
+    const byId = room.board.toJSON()
+    const pruefung = boardCheck(byId, Object.keys(r.changed))
+    return withBoardImage(ok({ erledigt: r.done, ...(r.notes.length ? { angepasst: r.notes } : {}), pruefung: pruefung.length ? pruefung : ['Keine Auffälligkeiten.'], kontrolle: BOARD_LOOK, ...(Object.keys(r.refs).length ? { refs: r.refs } : {}), ...content(room) }), byId)
+  })
+
+  tool('board_preview', 'Whiteboard als Bild ansehen (PNG) und prüfen lassen: Texte, die über ihre Form ragen, und Überdeckungen. Ohne Ausschnitt das ganze Whiteboard; große Whiteboards werden verkleinert, dann mit x, y, width, height einen Ausschnitt in Board-Koordinaten wählen.', {
+    id: z.string(),
+    x: z.number().optional(), y: z.number().optional(),
+    width: z.number().positive().max(20000).optional(), height: z.number().positive().max(20000).optional()
+  }, async ({ id, x, y, width, height }) => {
+    need(id, ['board'])
+    const byId = docs.getRoom(id).board.toJSON()
+    const area = x != null && y != null && width && height ? { x, y, width, height } : null
+    const pruefung = boardCheck(byId)
+    return withBoardImage(ok({ pruefung: pruefung.length ? pruefung : ['Keine Auffälligkeiten.'], ...(area ? { ausschnitt: area } : {}) }), byId, area)
   })
 
   tool('einheit_edit', 'Lerneinheit: Kopf, Abschnitte und Blöcke ändern. ops nacheinander: {"op":"set_meta","werte":{"fach":"…","lernziele":[…]}}, {"op":"add_section","titel","nach?":Abschnitt-ID}, {"op":"update_section","abschnitt","titel?","zusatz?"}, {"op":"remove_section","abschnitt"} (mit seinen Blöcken), {"op":"add_block","block":{"typ":…,…},"abschnitt?":ID (ans Ende),"nach?":Block-ID}, {"op":"update_block","block":ID,"werte":{…}} (null löscht ein Feld), {"op":"remove_block","block"}, {"op":"move_block","block","abschnitt?","nach?"}, {"op":"replace_all","einheit":{…} oder YAML}. Alles oder nichts. Gibt die Einheit und Warnungen zurück.', {

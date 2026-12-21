@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.36.0', datum: '2026-12-21', titel: 'Whiteboard: Texte passen in ihre Formen, Agenten sehen ihr Ergebnis',
+    medien: [{ hell: 'whiteboard-text-passt-light.webp', dunkel: 'whiteboard-text-passt-dark.webp', alt: 'Whiteboard mit einem Ablauf, den ein Agent angelegt hat: Rechteck „Unterrichtsstunde planen: Ziele, Material und Zeit“, Raute „Material vorhanden?“, Pfeile „ja“ und „nein“, eine Ellipse und eine gelbe Notiz mit langem Text. Alle Texte sind umgebrochen und stehen innerhalb ihrer Formen.' }],
+    punkte: [
+      ['behoben', 'Wenn Agenten Formen oder Notizen mit Text anlegen, ragte der Text oft über den Rand. Jetzt bricht er mit den echten Maßen der Whiteboard-Schrift um, und die Form wächst, bis er passt. Das gilt auch beim Ändern von Text, Größe oder Schriftgröße.'],
+      ['neu', 'Agenten bekommen nach jedem Anlegen und Ändern ein Vorschaubild des Whiteboards und eine Prüfung: Text zu groß für die Form, Formen, die sich überdecken, und kaum sichtbare Pfeile. So sehen sie ihr Ergebnis und korrigieren es selbst.'],
+      ['neu', 'Neues Werkzeug board_preview: Whiteboard oder einen Ausschnitt als Bild ansehen.']
+    ]
+  },
+  {
     version: '0.35.0', datum: '2026-12-21', titel: 'Kommentare an Tickets, auch im Buzz-Board',
     medien: [{ hell: 'ticket-kommentare-light.webp', dunkel: 'ticket-kommentare-dark.webp', alt: 'Ticket-Board mit geöffnetem Eintrag „Elternabend vorbereiten“ und der Kommentarleiste rechts: ein Kommentar „Bitte die Folien bis Freitag fertig machen“ mit dem Bezug „Eintrag: Elternabend vorbereiten“ und den Knöpfen „Erledigt“ und „An Agent“. Die Karte im Board zeigt eine Sprechblase mit 1.' }],
     punkte: [
