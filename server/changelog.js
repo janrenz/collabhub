@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.18.0', datum: '2026-12-21', titel: 'Folien: Vorlage FWU',
+    medien: [{ hell: 'folien-fwu-light.webp', dunkel: 'folien-fwu-dark.webp', alt: 'Foliensatz mit der Vorlage FWU: orange Titelfolie „Statusbericht AIS“, Kapitelfolie in Magenta, rechts im Design-Bereich ist die Vorlage FWU gewählt, Schrift Rethink Sans.' }],
+    punkte: [
+      ['neu', 'Neue Folien-Vorlage „FWU“ im Bereich Design: Farben des FWU-Masters (Orange für Titelfolien, Magenta für Kapitel) und die Schrift Rethink Sans, auch im PowerPoint-Export. Agenten wählen sie mit slides_theme und preset „fwu“.'],
+      ['neu', 'Rethink Sans ist als Schrift für alle Foliensätze wählbar. PowerPoint-Vorlagen mit Rethink Sans im Master übernehmen sie beim Import.'],
+      ['besser', 'Folien lassen sich in andere Programme einbetten (z. B. Buzz): Bilder hochladen und PowerPoint-Export laufen dort über die einbettende App.']
+    ]
+  },
+  {
     version: '0.17.1', datum: '2026-12-21', titel: 'Übersicht: mehr Platz für die Arbeit',
     medien: [{ hell: 'uebersicht-kompakt-light.webp', dunkel: 'uebersicht-kompakt-dark.webp', alt: 'Die Übersicht mit sechs Artefakten: oben nur eine schmale Zeile „Hallo Jan – Woran arbeiten wir heute?“, direkt darunter Anlegen, Suche und die Kacheln.' }],
     punkte: [
