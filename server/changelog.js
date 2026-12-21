@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.31.0', datum: '2026-12-21', titel: 'Tickets verweisen auf andere Assets',
+    medien: [{ hell: 'ticket-verweise-light.webp', dunkel: 'ticket-verweise-dark.webp', alt: 'Ticket-Board mit geöffnetem Eintrag „Elternabend vorbereiten“: unter „Verknüpfte Assets“ stehen ein Text, eine Tabelle und Folien, darunter das Suchfeld „Asset suchen …“. Die Karte im Board zeigt „3 Assets“.' }],
+    punkte: [
+      ['neu', 'Jeder Eintrag einer Datenbank, also auch jedes Ticket, kann auf ein oder mehrere andere Assets verweisen: im Eintrag „+ Asset verknüpfen“, suchen, anklicken. Ein Klick auf den Verweis öffnet das Asset.'],
+      ['neu', 'Karten im Board zeigen, wie viele Assets verknüpft sind.'],
+      ['besser', 'Titel sieht nur, wer selbst Zugriff auf das verknüpfte Asset hat. Agenten setzen Verweise mit db_edit (_assets).']
+    ]
+  },
+  {
     version: '0.30.0', datum: '2026-12-21', titel: 'Neue Startseite: zuletzt verwendet und angeheftete Projekte',
     medien: [{ hell: 'startseite-light.webp', dunkel: 'startseite-dark.webp', alt: 'Startseite mit „Hallo“, darunter „Zuletzt verwendet“ als Liste mit Vorschau (Assets und Projekte gemischt), „Angeheftete Projekte“ als Karten und „Schnell anlegen“ mit Auswahl des Projekts.' }],
     punkte: [

@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws'
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { defaultFields, toCsv, orderedRecords } from '../shared/dbmodel.js'
+import { defaultFields, toCsv, orderedRecords, cleanRefs } from '../shared/dbmodel.js'
 import { starter as einheitStarter } from '../shared/lehrmodel.js'
 import { orderedElements, toFile, fromFile } from '../shared/boardmodel.js'
 import * as loeschen from './loeschen.js'
@@ -1015,6 +1015,24 @@ app.get('/d/:id/versions', cors, (req, res) => {
 app.get('/d/:id/activity', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   res.json(audit.recent({ doc: a.meta.id, limit: 40 }).map(e => ({ at: e.at, by: e.who, who: e.actorName, kind: e.kind, for: e.forName, tool: e.tool, via: e.via, ok: e.ok })))
+})
+// Verknüpfte Assets (Datenbank-Einträge, z. B. Tickets): Titel auflösen und Ziele suchen.
+// Titel nur für Assets, auf die die Person selbst Zugriff hat; Einbett-Schlüssel (?t=) gelten nur für ihr Dokument → keine fremden Titel, keine Suche
+const refInfo = (who, id) => {
+  const m = docs.getMeta(id)
+  return m && !m.trashed && docs.canAccess(who, m) && docs.kindOf(m) !== 'skill' ? { id, title: m.title || 'Ohne Titel', kind: docs.kindOf(m) } : { id, title: null }
+}
+app.get('/d/:id/verweise', cors, (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  const ids = cleanRefs(String(req.query.ids || '').split(','), a.meta.id)
+  res.set('Cache-Control', 'no-store').json(ids.map(id => req.query.t ? { id, title: null } : refInfo(a.who, id)))
+})
+app.get('/d/:id/verweise/suche', cors, (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  if (req.query.t) return res.status(403).json({ error: 'Mit einem Einbett-Schlüssel nicht möglich' })
+  const q = String(req.query.q || '').trim().toLowerCase().slice(0, 200)
+  const hits = docs.listDocs(a.who).filter(m => m.id !== a.meta.id && !m.trashed && docs.kindOf(m) !== 'skill' && (!q || String(m.title || '').toLowerCase().includes(q))).slice(0, 12)
+  res.set('Cache-Control', 'no-store').json(hits.map(m => ({ id: m.id, title: m.title || 'Ohne Titel', kind: docs.kindOf(m) })))
 })
 app.post('/d/:id/restore', cors, textJson, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
