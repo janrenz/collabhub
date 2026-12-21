@@ -148,13 +148,21 @@ export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, curs
   return { html: items.map(d => tile(d, me)).join(''), page: p, pages, total: list.length, sort, pager: pager({ page: p, pages, own, kind, sort }) }
 }
 
+// Großer Kopf mit Bild nur, solange noch nichts da ist (darunter der leere Zustand);
+// sobald es Artefakte gibt, eine schmale Begrüßungszeile, damit die Arbeit oben steht.
+function homeHero (me, compact) {
+  const hi = `Hallo ${esc(String(me.name || '').split(/\s+/)[0])}`
+  if (compact) return `<div class="hero hero-compact"><h1>${hi}</h1><p class="muted">Woran arbeiten wir heute?</p></div>`
+  return `<div class="hero">${heroArt()}<span class="badge">Menschen + Agenten</span><h1>${hi}</h1><p class="muted">Woran arbeiten wir heute?</p></div>`
+}
+
 export function home ({ me, docs, seite = 1, von = '', art = '', sortierung = '', q = '' }) {
   const mine = docs.filter(d => d.owner === me.id).length
   const first = docs.length ? tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite }) : null
   const tiles = first ? first.html : ''
   return layout('Artefakte', `${top(me, '', '/')}
 <main>
-  <div class="hero">${heroArt()}<span class="badge">Menschen + Agenten</span><h1>Hallo ${esc(String(me.name || '').split(/\s+/)[0])}</h1><p class="muted">Woran arbeiten wir heute?</p></div>
+  ${homeHero(me, docs.length > 0)}
   <section>
     <div class="section-head"><h2>Artefakte</h2>
       <form class="inline" method="post" action="/docs"><select name="kind" aria-label="Art"><option value="text">¶ Text</option><option value="sheet">▦ Tabelle</option><option value="slides">▭ Folien</option><option value="app">⧉ App</option><option value="db">☷ Datenbank</option><option value="einheit">✎ Lerneinheit</option><option value="board">✐ Whiteboard</option></select><input name="title" placeholder="Titel" aria-label="Titel" required><button class="btn primary">Neu</button></form><label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text, Excalidraw als Whiteboard übernehmen">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.excalidraw" hidden></label><span class="muted small" id="importstatus" role="status"></span>
