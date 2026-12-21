@@ -5,6 +5,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.17.1', datum: '2026-12-21', titel: 'Übersicht: mehr Platz für die Arbeit',
+    medien: [{ hell: 'uebersicht-kompakt-light.webp', dunkel: 'uebersicht-kompakt-dark.webp', alt: 'Die Übersicht mit sechs Artefakten: oben nur eine schmale Zeile „Hallo Jan – Woran arbeiten wir heute?“, direkt darunter Anlegen, Suche und die Kacheln.' }],
+    punkte: [
+      ['besser', 'Der große Begrüßungskopf mit Bild erscheint auf der Übersicht nur noch, solange du noch keine Artefakte hast. Sobald es etwas gibt, steht oben nur eine schmale Begrüßungszeile, und deine Artefakte rücken nach oben.']
+    ]
+  },
+  {
     version: '0.17.0', datum: '2026-12-21', titel: 'Lerneinheiten: Blöcke per Ziehen verschieben',
     punkte: [
       ['neu', 'Blöcke lassen sich im Lerneinheiten-Editor per Ziehen und Ablegen verschieben: am Griff ⠿ oben links am Block packen und an die neue Stelle ziehen, eine grüne Linie zeigt, wo er landet. In der Gliederung links lassen sich Blöcke und ganze Abschnitte (mit ihren Blöcken) genauso verschieben. Rückgängig macht jedes Ablegen einzeln rückgängig.']

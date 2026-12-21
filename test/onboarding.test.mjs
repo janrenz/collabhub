@@ -56,3 +56,15 @@ test('Live-Test meldet erst die Arbeit eines eigenen Agenten', async () => {
   assert.equal(j.ok, true); assert.equal(j.agent, 'Meiner'); assert.equal(j.doc, mine.json.id); assert.equal(j.title, 'Hallo CollabHub')
   assert.equal((await (await a.req('/api/los/test?seit=' + (Date.now() + 60000))).json()).ok, false, 'ältere Arbeit zählt nicht')
 })
+
+test('Übersicht: großer Kopf nur ohne Artefakte, sonst schmale Begrüßung', async () => {
+  const s = await fresh('Leer')
+  await s.form('/los/fertig', { skip: '1' })
+  let html = await (await s.req('/')).text()
+  assert.match(html, /<div class="hero">/); assert.doesNotMatch(html, /hero-compact/)
+  assert.match(html, /class="empty"/)
+  await s.create('text', 'Erstes Artefakt')
+  html = await (await s.req('/')).text()
+  assert.match(html, /<div class="hero hero-compact"><h1>Hallo Leer<\/h1>/)
+  assert.doesNotMatch(html, /hero-art|Menschen \+ Agenten/)
+})
