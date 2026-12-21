@@ -17,6 +17,7 @@ import * as einheit from './einheit.js'
 import { db, save, person, principalOf, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
 import * as auth from './auth.js'
 import * as docs from './docs.js'
+import * as projects from './projects.js'
 import { buildServer } from './mcp.js'
 import * as agentguide from './agentguide.js'
 import * as kv from './kv.js'
@@ -242,12 +243,15 @@ app.post('/oauth/consent', needLogin, form, sameOrigin, (req, res) => {
 
 // ---------- Oberfläche ----------
 // Übersicht ohne Skills (Jan 21.12.): die stehen nur unter /skills.
-const homeDocs = me => docs.listDocs(me).filter(m => docs.kindOf(m) !== 'skill').map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) }))
+// Dokumente in einem Projekt, das man sieht, stehen in der Projektkarte, nicht noch einmal lose darunter.
+const inVisibleProject = (me, m) => { const pr = projects.get(m.project); return !!pr && projects.canSee(me, pr) }
+const homeDocs = me => docs.listDocs(me).filter(m => docs.kindOf(m) !== 'skill' && !inVisibleProject(me, m)).map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) }))
 function renderHome (req, res, extra = {}) {
   const me = req.person
   res.set('Cache-Control', 'no-store').send(pages.home({
     me,
     docs: homeDocs(me),
+    projects: projects.list(me).map(pr => projects.summary(me, pr)),
     ...extra
   }))
 }
@@ -317,6 +321,89 @@ app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
   res.redirect(`/d/${m.id}`)
 })
 
+// ---------- Projekte (mehrere Assets, Rechte über die Mitgliedschaft) ----------
+app.post('/projekte', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projects.create(req.person, { title: req.body.title, description: req.body.description })
+  audit.log(req.person, { tool: 'project_create', via: 'web', note: pr.title })
+  res.redirect(303, `/p/${pr.id}`)
+})
+const projectFor = (req, res) => {
+  const pr = projects.get(req.params.id)
+  if (pr?.trashed && projects.isOwner(req.person, pr)) { res.status(404).send(pages.message('Im Papierkorb', `Das Projekt „${pr.title}“ liegt im Papierkorb. Unter Papierkorb kannst du es wiederherstellen.`)); return null }
+  if (!pr || !projects.canSee(req.person, pr)) { res.status(404).send(pages.message('Nicht gefunden', 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.')); return null }
+  return pr
+}
+const ownChannelDocs = (me, pr) => pr.buzz ? Object.values(db().docs).filter(m => !m.trashed && !m.project && m.buzz && m.buzz.relay === pr.buzz.relay && m.buzz.channel === pr.buzz.channel && docs.isOwner(me, m)) : []
+function renderProject (req, res, pr, extra = {}) {
+  const me = req.person
+  const isOwner = projects.isOwner(me, pr)
+  const items = projects.items(me, pr).map(m => ({ ...m, kind: docs.kindOf(m), ownerName: person(m.owner)?.name, canRemove: projects.canMove(me, m, null) }))
+  const loose = docs.listDocs(me).filter(m => !m.project && docs.isOwner(me, m) && docs.kindOf(m) !== 'skill').map(m => ({ ...m, kind: docs.kindOf(m) }))
+  res.set('Cache-Control', 'no-store').send(pages.projectPage({
+    me, project: pr, owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner, canEdit: true,
+    candidates: isOwner ? projects.candidates(pr).map(p => ({ id: p.id, name: p.name, domain: sameDomain(me, p) ? '' : domainOf(p) })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : [],
+    channelDocs: isOwner ? ownChannelDocs(me, pr).length : 0,
+    ...extra
+  }))
+}
+app.get('/p/:id', needLogin, (req, res) => { const pr = projectFor(req, res); if (pr) renderProject(req, res, pr, { error: String(req.query.fehler || '').slice(0, 200) }) })
+app.post('/p/:id/docs', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const t = String(req.body.title || '').trim().slice(0, 200) || 'Ohne Titel'
+  const kind = docs.KINDS[req.body.kind] && req.body.kind !== 'skill' ? req.body.kind : 'text'
+  const m = docs.createDoc(req.person, t, starterFor(kind, t), kind)
+  projects.move(m, pr)
+  res.redirect(303, `/d/${m.id}`)
+})
+app.post('/p/:id/add', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const meta = docs.getMeta(String(req.body.doc || ''))
+  if (!meta || meta.project || !projects.canMove(req.person, meta, pr)) return res.redirect(303, `/p/${pr.id}?fehler=${encodeURIComponent('Nur eigene Artefakte, die noch in keinem Projekt liegen, lassen sich hinzufügen.')}`)
+  projects.move(meta, pr)
+  audit.log(req.person, { tool: 'project_add', doc: meta.id, via: 'web', note: pr.title })
+  res.redirect(303, `/p/${pr.id}`)
+})
+app.post('/p/:id/remove', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const meta = docs.getMeta(String(req.body.doc || ''))
+  if (!meta || meta.project !== pr.id || !projects.canMove(req.person, meta, null)) return res.redirect(303, `/p/${pr.id}?fehler=${encodeURIComponent('Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')}`)
+  projects.move(meta, null)
+  audit.log(req.person, { tool: 'project_remove', doc: meta.id, via: 'web', note: pr.title })
+  res.redirect(303, `/p/${pr.id}`)
+})
+app.post('/p/:id/move', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  projects.reorder(req.person, pr, String(req.body.doc || ''), req.body.dir === 'up' ? -1 : 1)
+  res.redirect(303, `/p/${pr.id}`)
+})
+app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  if (!projects.isOwner(req.person, pr)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das Projekt ändern.'))
+  const b = req.body
+  const back = err => res.redirect(303, `/p/${pr.id}${err ? `?fehler=${encodeURIComponent(err)}` : ''}`)
+  if (b.delete === '1') {
+    projects.trash(req.person, pr)
+    audit.log(req.person, { tool: 'papierkorb', via: 'web', note: `Projekt ${pr.title}` })
+    return res.redirect(303, '/papierkorb?neu=' + encodeURIComponent(pr.id))
+  }
+  if (b.title !== undefined || b.description !== undefined) projects.update(pr, { title: b.title, description: b.description })
+  if (b.team === '1' || b.team === '0') projects.update(pr, { team: b.team === '1' })
+  if (b.add) { const p = person(String(b.add)); if (!p || p.kind !== 'human') return back('Diese Person gibt es nicht.'); projects.addMember(pr, p.id) }
+  if (b.remove) projects.removeMember(pr, String(b.remove))
+  if (b.unlink === '1') { delete pr.buzz; save() }
+  if (b.relay || b.channel) {
+    let c
+    try { c = buzzChannel(b) } catch (e) { return back(e.message) }
+    const other = projects.byChannel(c)
+    if (other && other.id !== pr.id) return back('Dieser Kanal gehört schon zu einem anderen Projekt.')
+    pr.buzz = c
+    save()
+  }
+  if (b.adopt === '1') for (const m of ownChannelDocs(req.person, pr)) projects.move(m, pr)
+  audit.log(req.person, { tool: 'project_update', via: 'web', note: pr.title })
+  back()
+})
+
 // ---------- Buzz-Kanäle (Buzz-Plugins, Bearer nt_ für Menschen oder wk_ für Agenten) ----------
 // Ein Dokument gehört zu höchstens einem Kanal (meta.buzz). Zugriff bleibt CollabHub-Zugriff:
 // Das Plugin eines Mitglieds mit Zugriff gleicht die Kanalmitglieder als editors ab (/api/buzz/members).
@@ -365,6 +452,29 @@ const buzzChannel = (src, { optional = false } = {}) => {
 const sameChannel = (m, c) => m.buzz && m.buzz.relay === c.relay && (!c.channel || m.buzz.channel === c.channel) && !m.trashed
 const buzzDoc = m => ({ id: m.id, channel: m.buzz?.channel, kind: docs.kindOf(m), title: m.title, owner: person(m.owner)?.name || '', updated: new Date(m.updated).toISOString(), url: `${URL_}/d/${m.id}`, thumb: `${URL_}/d/${m.id}/thumb.svg` })
 app.get('/api/buzz/me', needBuzz, (req, res) => res.set('Cache-Control', 'no-store').json({ name: req.actor.name, kind: req.actor.kind, base: URL_ }))
+// Projekt eines Kanals (null, wenn keins oder ohne Mitgliedschaft)
+app.get('/api/buzz/project', needBuzz, (req, res) => {
+  let c
+  try { c = buzzChannel(req.query) } catch (e) { return res.status(400).json({ error: e.message }) }
+  const pr = projects.byChannel(c)
+  res.set('Cache-Control', 'no-store').json({ project: pr && projects.canSee(req.actor, pr) ? { ...projects.summary(req.actor, pr), url: `${URL_}/p/${pr.id}` } : null })
+})
+// Kanal mit einem Projekt verbinden (project: ID) oder ein neues anlegen (title). Nur die besitzende Person des Projekts.
+app.post('/api/buzz/project', needBuzz, json, (req, res) => {
+  let c
+  try { c = buzzChannel(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
+  const taken = projects.byChannel(c)
+  let pr = req.body.project ? projects.get(String(req.body.project)) : null
+  if (req.body.project && (!pr || !projects.isOwner(req.actor, pr) || pr.trashed)) return res.status(404).json({ error: 'Projekt nicht gefunden oder nicht deins' })
+  if (taken && taken.id !== pr?.id) return res.status(409).json({ error: 'Dieser Kanal gehört schon zu einem Projekt', project: projects.canSee(req.actor, taken) ? taken.id : null })
+  if (!pr) pr = projects.create(req.actor, { title: String(req.body.title || '').trim() || 'Projekt aus Buzz', description: req.body.description })
+  pr.buzz = c
+  // Eigene Artefakte dieses Kanals, die noch lose sind, ziehen mit ins Projekt
+  for (const m of Object.values(db().docs)) if (!m.trashed && !m.project && sameChannel(m, c) && docs.isOwner(req.actor, m)) projects.move(m, pr)
+  save()
+  audit.log(req.actor, { tool: 'project_link', via: 'buzz', note: pr.title })
+  res.status(201).json({ ...projects.summary(req.actor, pr), url: `${URL_}/p/${pr.id}` })
+})
 app.get('/api/buzz/docs', needBuzz, (req, res) => {
   let c
   try { c = buzzChannel(req.query, { optional: true }) } catch (e) { return res.status(400).json({ error: e.message }) }
@@ -381,6 +491,9 @@ app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
   const kind = docs.KINDS[req.body.kind] ? String(req.body.kind) : 'text'
   const m = docs.createDoc(req.actor, t, starterFor(kind, t, { template: typeof req.body.template === 'string' ? req.body.template : undefined }), kind)
   m.buzz = c
+  // Gehört der Kanal zu einem Projekt, in dem die Person Mitglied ist, landet das Artefakt dort
+  const pr = projects.byChannel(c)
+  if (pr && projects.canSee(req.actor, pr)) projects.move(m, pr)
   save()
   audit.log(req.actor, { tool: 'buzz_create', via: 'buzz', doc: m.id })
   res.status(201).json(buzzDoc(m))
@@ -413,8 +526,11 @@ app.post('/api/buzz/members', needBuzz, json, (req, res) => {
     const next = [...people].filter(id => id !== m.owner).sort()
     if (JSON.stringify(next) !== JSON.stringify([...(m.editors || [])].sort())) { m.editors = next; changed++ }
   }
-  if (changed) { save(); audit.log(req.actor, { tool: 'buzz_members', via: 'buzz', note: `${changed} Dokumente, ${people.size} Personen` }) }
-  res.json({ changed, linked: people.size, unlinked })
+  // Projekt des Kanals: Kanalmitglieder = Projektmitglieder (wie bei den Dokumenten: wer Zugriff hat, gleicht ab)
+  const pr = projects.byChannel(c)
+  const project = !!pr && projects.canSee(req.actor, pr) && projects.setMembers(pr, [...people])
+  if (changed || project) { save(); audit.log(req.actor, { tool: 'buzz_members', via: 'buzz', note: `${changed} Dokumente${project ? ', Projekt ' + pr.title : ''}, ${people.size} Personen` }) }
+  res.json({ changed, project: !!project, linked: people.size, unlinked })
 })
 const STARTER_APP = t => APP_BASE(t)
 
@@ -461,7 +577,23 @@ app.post('/d/:id/policy', needLogin, form, sameOrigin, (req, res) => {
 
 // Papierkorb: eigene gelöschte Dokumente ansehen, wiederherstellen oder endgültig löschen
 app.get('/papierkorb', needLogin, (req, res) => {
-  res.send(pages.trashPage({ me: req.person, docs: docs.listTrash(req.person), days: loeschen.TRASH_DAYS, neu: String(req.query.neu || '') }))
+  res.send(pages.trashPage({ me: req.person, docs: docs.listTrash(req.person), projects: projects.listTrash(req.person), days: loeschen.TRASH_DAYS, neu: String(req.query.neu || '') }))
+})
+app.post('/papierkorb/projekt/:id', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projects.get(req.params.id)
+  if (!pr?.trashed || !projects.isOwner(req.person, pr)) return res.status(404).send(pages.message('Nicht gefunden', 'Das liegt nicht in deinem Papierkorb.'))
+  if (req.body.aktion === 'wiederherstellen') {
+    if (pr.buzz && projects.byChannel(pr.buzz)) delete pr.buzz // Kanal inzwischen anderswo verbunden
+    projects.restore(pr)
+    audit.log(req.person, { tool: 'wiederherstellen', via: 'web', note: `Projekt ${pr.title}` })
+    return res.redirect(303, `/p/${pr.id}`)
+  }
+  if (req.body.aktion === 'endgueltig' && req.body.confirm === '1') {
+    audit.log(req.person, { tool: 'delete', via: 'web', note: `Projekt ${pr.title}` })
+    projects.remove(pr)
+    return res.redirect(303, '/papierkorb')
+  }
+  res.status(400).send(pages.message('Nicht ausgeführt', 'Unbekannte Aktion.'))
 })
 app.post('/papierkorb/:id', needLogin, form, sameOrigin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
@@ -626,6 +758,13 @@ app.get('/d/:id/thumb.svg', needLogin, (req, res) => {
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).end()
   res.set('Cache-Control', 'private, max-age=86400').set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox").set('X-Content-Type-Options', 'nosniff').type('image/svg+xml').send(thumbSvg(meta, docs.kindOf(meta)))
 })
+// Wen man im Datenbank-Feld Person wählen kann: alle mit Zugriff (auch über das Projekt)
+function dbPeople (meta, owner, editors) {
+  const pr = projects.get(meta.project)
+  const live = pr && !pr.trashed ? pr : null
+  if (meta.team || live?.team) return humans()
+  return [...new Map([owner, ...editors, ...(live ? [live.owner, ...(live.members || [])].map(person) : [])].filter(Boolean).map(p => [p.id, p])).values()]
+}
 app.get('/d/:id', needLogin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (meta?.trashed && docs.isOwner(req.person, meta)) return res.status(404).send(pages.message('Im Papierkorb', `„${meta.title}“ liegt im Papierkorb. Unter Papierkorb kannst du es wiederherstellen.`))
@@ -640,10 +779,12 @@ app.get('/d/:id', needLogin, (req, res) => {
       isOwner: docs.isOwner(req.person, meta),
       policy: policyOf(meta),
       buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)
+      // Projekt (nur wenn man es sieht): Zurück-Pfeil und Brotkrume führen dorthin
+      ...(() => { const pr = projects.get(meta.project); return pr && projects.canSee(req.person, pr) ? { project: { id: pr.id, title: pr.title } } : {} })(),
       // Datenbank: wen man im Feld Person auswählen kann (wer Zugriff hat)
       ...(docs.kindOf(meta) === 'einheit' ? { druck: einheit.druckBereit() } : {}),
       ...(docs.kindOf(meta) === 'skill' ? { skill: skillState(req.person, meta) } : {}),
-      ...(docs.kindOf(meta) === 'db' ? { people: (meta.team ? humans() : [owner, ...editors].filter(Boolean)).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),
+      ...(docs.kindOf(meta) === 'db' ? { people: dbPeople(meta, owner, editors).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),
       share: {
         owner: owner?.name, team: meta.team,
         editors: editors.map(e => ({ id: e.id, name: e.name, color: e.color, kind: e.kind })),

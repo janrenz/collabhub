@@ -23,8 +23,12 @@ const rooms = new Map()
 export function canAccess (actor, meta) {
   const p = principalOf(actor)
   if (!p || !meta || meta.trashed) return false // Papierkorb: für niemanden mehr erreichbar, nur wiederherstellbar
-  return meta.team || meta.owner === p.id || (meta.editors || []).includes(p.id)
+  return meta.team || meta.owner === p.id || (meta.editors || []).includes(p.id) || inProject(p, meta.project)
 }
+// Projekte: wer Mitglied eines Projekts ist, darf an alle Dokumente darin (Rechte werden geerbt).
+// Ein Projekt im Papierkorb vererbt nichts mehr; die eigenen Rechte am Dokument bleiben.
+export const projectMember = (p, pr) => !!p && !!pr && !pr.trashed && (pr.team || pr.owner === p.id || (pr.members || []).includes(p.id))
+const inProject = (p, pid) => typeof pid === 'string' && Object.hasOwn(db().projects || {}, pid) && projectMember(p, db().projects[pid])
 export const isOwner = (actor, meta) => principalOf(actor)?.id === meta.owner
 export const listDocs = actor => Object.values(db().docs).filter(m => canAccess(actor, m)).sort((a, b) => b.updated - a.updated)
 // Nur eigene Einträge (kein __proto__ o. Ä. aus der Adresse)
@@ -46,23 +50,27 @@ export function searchDocs (actor, query, { kind, limit = 25, cursor } = {}) {
     if (hits.length >= n) { next = encodeCursor(hits.at(-1)._m); break }
     const inTitle = String(m.title || '').toLowerCase().includes(q)
     let text = ''
-    try {
-      const room = getRoom(m.id)
-      if (room.kind === 'sheet') text = Object.entries(room.cells.toJSON()).map(([k, v]) => `${k}: ${v}`).join(' · ')
-      else if (room.kind === 'db') { const fs = room.fields.toArray(); text = orderedRecords(room.records.toJSON()).map(r => fs.map(f => showValue(f, r[f.id], personNames())).filter(Boolean).join(' – ') + (r._page ? ' – ' + r._page : '')).join(' · ') }
-      else if (room.kind === 'board') text = boardText(room.board.toJSON())
-      else if (room.kind === 'skill') text = [room.text.toString(), ...Object.entries(room.sfiles.toJSON()).map(([p, v]) => typeof v === 'string' ? `${p}: ${v}` : p)].join(' · ')
-      else if (room.kind === 'einheit') text = plainText(room.lmeta.toJSON(), room.litems.toArray().map(m => m.toJSON()))
-      else if (room.kind === 'presenton') text = deckText(room.pslides.toArray().map(m => m.toJSON()))
-      else if (room.kind === 'slides') text = room.slides.toArray().map((sl, i) => `Folie ${i + 1}: ${[sl.get('title'), sl.get('body'), sl.get('body2'), sl.get('notes')].filter(Boolean).join(' – ')}`).join(' · ')
-      else text = room.text.toString()
-    } catch {}
+    try { text = docText(getRoom(m.id)) } catch {}
     const i = text.toLowerCase().indexOf(q)
     if (!inTitle && i < 0) continue
     const snip = i < 0 ? '' : (i > 60 ? '…' : '') + text.slice(Math.max(0, i - 60), i + q.length + 80).replace(/\s+/g, ' ') + '…'
     hits.push({ id: m.id, art: kindOf(m), titel: m.title, ausschnitt: snip, _m: m })
   }
   return { hits: hits.map(({ _m, ...h }) => h), next }
+}
+
+// Inhalt als reiner Text (Suche, Kurzfassung in Projekten)
+export function docText (room) {
+  let text = ''
+  if (room.kind === 'sheet') text = Object.entries(room.cells.toJSON()).map(([k, v]) => `${k}: ${v}`).join(' · ')
+  else if (room.kind === 'db') { const fs = room.fields.toArray(); text = orderedRecords(room.records.toJSON()).map(r => fs.map(f => showValue(f, r[f.id], personNames())).filter(Boolean).join(' – ') + (r._page ? ' – ' + r._page : '')).join(' · ') }
+  else if (room.kind === 'board') text = boardText(room.board.toJSON())
+  else if (room.kind === 'skill') text = [room.text.toString(), ...Object.entries(room.sfiles.toJSON()).map(([p, v]) => typeof v === 'string' ? `${p}: ${v}` : p)].join(' · ')
+  else if (room.kind === 'einheit') text = plainText(room.lmeta.toJSON(), room.litems.toArray().map(m => m.toJSON()))
+  else if (room.kind === 'presenton') text = deckText(room.pslides.toArray().map(m => m.toJSON()))
+  else if (room.kind === 'slides') text = room.slides.toArray().map((sl, i) => `Folie ${i + 1}: ${[sl.get('title'), sl.get('body'), sl.get('body2'), sl.get('notes')].filter(Boolean).join(' – ')}`).join(' · ')
+  else text = room.text.toString()
+  return text
 }
 
 export const KINDS = {

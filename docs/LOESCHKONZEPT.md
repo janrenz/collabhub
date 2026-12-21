@@ -29,6 +29,10 @@ Die Besitzerin legt ein Dokument in den Einstellungen in den **Papierkorb**. Dor
 
 Beim endgültigen Löschen gehen sofort: Inhalt, alle Versionen, App-Daten aller Personen, App-Vorschau, öffentlicher Link. Offene Verbindungen werden getrennt. Bilder werden beim nächsten täglichen Aufräumen nach der Schonfrist entfernt, wenn kein anderes Dokument sie nutzt.
 
+## Löschen eines Projekts
+
+Ein Projekt ist nur eine Klammer um Dokumente (`state.json` → `projects`, je Dokument `project`). Die besitzende Person legt es in den **Papierkorb**: Es ist dann unsichtbar und vererbt keine Rechte mehr; die Dokumente darin bleiben unverändert und für ihre Besitzer:innen (und direkt Freigegebene) erreichbar. Endgültiges Löschen (sofort im Papierkorb oder nach `TRASH_DAYS`) entfernt nur den Projekteintrag; die Dokumente werden wieder lose Dokumente. Bei einer Kontolöschung verschwinden die eigenen Projekte, in fremden Projekten fällt die Mitgliedschaft weg.
+
 ## Löschen eines Kontos
 
 - **Selbst:** unter „Agenten“ → „Konto löschen“ (Bestätigung durch Eintippen von LÖSCHEN). Die letzte Admin-Person kann sich nicht selbst löschen.

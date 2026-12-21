@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { person, principalOf, personByEmail, humans, save, newId } from './store.js'
 import { PUBLIC_URL, createEmbedToken } from './auth.js'
 import * as docs from './docs.js'
+import * as projects from './projects.js'
 import * as audit from './audit.js'
 import { computeAll, display, parseRef, colName, spills } from '../shared/formula.js'
 import { shiftCells, shiftRangeText, sortRange } from '../shared/sheetops.js'
@@ -155,12 +156,13 @@ export function appStateHint (html) {
   if (!interactive || /collabhub\.(get|set|mine|entries|keys)|werkzeuge\.(get|set)/.test(code)) return ''
   return 'Achtung: Die App speichert nichts. Variablen und der Seiteninhalt gehen beim Neuladen verloren. Zustand, der bleiben soll (Zähler, Einträge, Stimmen), mit await collabhub.set(key, value) speichern, beim Start mit await collabhub.get(key) laden und mit collabhub.onChange live halten. Siehe app_guide.'
 }
-const READ = new Set(['presenton_templates', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
+const READ = new Set(['project_list', 'project_get', 'presenton_templates', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
   const server = new McpServer({ name: 'collabhub', title: 'KI-CollabHub', version: APP_VERSION }, {
     instructions: 'KI-CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken, Lerneinheiten und Skills. ' +
+      'Mehrere Artefakte können zu einem Projekt gehören (project_list, project_get liefert alle auf einmal). ' +
       'Alles ist live geteilt: Menschen sehen im Browser deinen Namen und was du gerade änderst. Lies vor dem Ändern (read), ändere gezielt ' +
       'statt alles zu ersetzen, und nutze comment für Rückfragen. Mit open zeigst du ein Werkzeug direkt im Chat an (wo der Client das kann); ' +
       'nenne Menschen sonst den Link.'
@@ -199,6 +201,15 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     _meta: { 'werkzeuge/embed': { base: PUBLIC_URL, id: meta.id, kind: docs.kindOf(meta), token: createEmbedToken(actor, meta.id) } }
   })
   const withUi = { _meta: { ui: { resourceUri: UI }, 'ui/resourceUri': UI } }
+  // Projekt eines Dokuments, nur wenn actor es sieht
+  const projectRef = m => { const pr = projects.get(m.project); return pr && projects.canSee(actor, pr) ? { id: pr.id, titel: pr.title } : null }
+  const needProject = id => {
+    const pr = projects.get(id)
+    if (!pr || !projects.canSee(actor, pr)) throw new Error(`Projekt ${id} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
+    return pr
+  }
+  const plink = id => `${PUBLIC_URL}/p/${id}`
+  const projectOut = pr => { const sm = projects.summary(actor, pr); return { id: pr.id, titel: sm.title, beschreibung: sm.description, besitzer: sm.owner, mitglieder: sm.members, fuer_alle: sm.team, assets: sm.count, arten: sm.kinds, buzz_kanal: sm.buzz?.channel || null, geaendert: new Date(pr.updated).toISOString(), link: plink(pr.id) } }
 
   server.registerResource('werkzeuge-view', UI, { mimeType: UI_MIME, description: 'Live-Ansicht eines Werkzeugs (Text, Tabelle, Folien, App)' }, async () => ({
     contents: [{
@@ -218,11 +229,11 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`Höchstens so viele (Standard ${DEFAULT_LIMIT}, max. ${MAX_LIMIT})`),
     cursor: z.string().max(200).optional().describe('Für die nächste Seite: next aus der vorigen Antwort')
   }
-  tool('list', 'Listet Texte, Tabellen, Folien, Apps, Datenbanken und Lerneinheiten, auf die du Zugriff hast, zuletzt geänderte zuerst. Seitenweise: gibt next zurück, wenn es mehr gibt (dann mit cursor weiterlesen).', { kind: KIND.optional(), ...PAGE }, async ({ kind, limit, cursor }) => {
-    const page = paginate(docs.listDocs(actor).filter(m => !kind || docs.kindOf(m) === kind), { limit, cursor })
+  tool('list', 'Listet Texte, Tabellen, Folien, Apps, Datenbanken und Lerneinheiten, auf die du Zugriff hast, zuletzt geänderte zuerst. Seitenweise: gibt next zurück, wenn es mehr gibt (dann mit cursor weiterlesen).', { kind: KIND.optional(), projekt: z.string().max(40).optional().describe('Nur Artefakte dieses Projekts (ID aus project_list)'), ...PAGE }, async ({ kind, projekt, limit, cursor }) => {
+    const page = paginate(docs.listDocs(actor).filter(m => (!kind || docs.kindOf(m) === kind) && (!projekt || m.project === projekt)), { limit, cursor })
     return ok({
       eintraege: page.items.map(m => ({
-        id: m.id, art: docs.kindOf(m), titel: m.title, besitzer: person(m.owner)?.name, fuer_alle: m.team,
+        id: m.id, art: docs.kindOf(m), titel: m.title, besitzer: person(m.owner)?.name, fuer_alle: m.team, ...(projectRef(m) ? { projekt: projectRef(m) } : {}),
         geaendert: new Date(m.updated).toISOString(), gerade_da: docs.presence(m.id).map(u => u.name), link: link(m.id)
       })),
       gesamt: page.total,
@@ -244,8 +255,11 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     elements: z.array(z.record(z.string(), z.any())).max(BOARD_MAX_OPS).optional().describe('board: Elemente wie bei board_edit add, z. B. [{"type":"sticky","x":0,"y":0,"text":"Idee","ref":"a"},{"type":"arrow","start":"a","end":"b"}]'),
     vorlage: z.string().max(40).optional().describe('presenton: Vorlage (Design), siehe presenton_templates; Standard general'),
     folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, notes}], content in der Form des Layouts (presenton_templates)'),
-    fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
-  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle }) => {
+    fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)'),
+    projekt: z.string().max(40).optional().describe('Direkt in diesem Projekt anlegen (ID aus project_list); alle Mitglieder können dann mitarbeiten')
+  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle, projekt }) => {
+    const pr = projekt ? projects.get(projekt) : null
+    if (projekt && (!pr || !projects.canSee(actor, pr))) return fail(`Projekt ${projekt} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
     if (kind === 'slides' && !slides?.length && gliederung) slides = outlineToSlides(gliederung)
     let initial = ''
     if (kind === 'einheit') {
@@ -286,6 +300,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     const meta = docs.createDoc(actor, title, initial, kind)
     if (fuer_alle) { meta.team = true; save() }
+    if (pr) projects.move(meta, pr)
     if (kind === 'db') {
       const room = docs.getRoom(meta.id); const names = docs.personNames(); const d = JSON.parse(initial)
       for (const f of d.fields.filter(f => f.type === 'person')) for (const r of Object.values(d.records)) if (r[f.id] && names[r[f.id]]) room.dbpeople.set(r[f.id], names[r[f.id]])
@@ -305,7 +320,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (range && docs.kindOf(meta) !== 'sheet') return fail('range gibt es nur für Tabellen.')
     const room = docs.getRoom(id)
     return ok({
-      id, art: docs.kindOf(meta), titel: meta.title, link: link(id), so_aendern: HOW[docs.kindOf(meta)],
+      id, art: docs.kindOf(meta), titel: meta.title, link: link(id), ...(projectRef(meta) ? { projekt: projectRef(meta) } : {}), so_aendern: HOW[docs.kindOf(meta)],
       gerade_da: docs.presence(id), offene_kommentare: docs.comments(id).filter(c => !c.resolved),
       ...content(room, { range })
     })
@@ -896,6 +911,59 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (fuer_alle) { meta.team = true; save() }
     return opened(meta, JSON.stringify({ id: meta.id, art: 'skill', name: info.name, dateien: Object.keys(r.files), link: link(meta.id), pruefliste: checkSkill(r.md, r.files).map(w => `${w.level}: ${w.text}`) }, null, 2))
   }, withUi)
+
+  // ---------- Projekte ----------
+  tool('project_list', 'Listet Projekte, in denen die Person, für die du arbeitest, Mitglied ist. Ein Projekt hält mehrere Artefakte (Assets) zusammen; alle Mitglieder dürfen an alle Assets.', {}, async () =>
+    ok({ projekte: projects.list(actor).map(projectOut) }))
+
+  tool('project_get', 'Liest ein Projekt mit allen Assets in ihrer Reihenfolge: je Asset ID, Art, Titel, Link und Kurzinhalt (die ersten Zeichen als Text). Gut, um mit einem Aufruf den ganzen Kontext zu bekommen; Einzelheiten dann mit read.', {
+    id: z.string().max(40), kurz: z.number().int().min(0).max(4000).optional().describe('Zeichen Kurzinhalt je Asset (Standard 400, 0 = keiner)')
+  }, async ({ id, kurz = 400 }) => {
+    const pr = needProject(id)
+    const assets = projects.items(actor, pr).map(m => {
+      let text = ''
+      if (kurz) { try { text = docs.docText(docs.getRoom(m.id)).replace(/\s+/g, ' ').trim() } catch {} }
+      return { id: m.id, art: docs.kindOf(m), titel: m.title, besitzer: person(m.owner)?.name, geaendert: new Date(m.updated).toISOString(), link: link(m.id), ...(kurz ? { kurz: text.length > kurz ? text.slice(0, kurz) + ' …' : text } : {}) }
+    })
+    return ok({ ...projectOut(pr), assets })
+  })
+
+  tool('project_create', 'Legt ein Projekt an. Besitzer ist die Person, für die du arbeitest. Mitglieder per E-Mail (nur bekannte Personen). Danach Assets mit create (projekt) anlegen oder vorhandene mit project_add hineinlegen.', {
+    titel: z.string().min(1).max(projects.MAX_TITLE), beschreibung: z.string().max(projects.MAX_DESC).optional(),
+    mitglieder: z.array(z.string().max(200)).max(50).optional().describe('E-Mail-Adressen'), fuer_alle: z.boolean().optional()
+  }, async ({ titel, beschreibung, mitglieder = [], fuer_alle }) => {
+    const unknown = mitglieder.filter(e => !personByEmail(e))
+    if (unknown.length) return fail(`Unbekannt: ${unknown.join(', ')}. Nichts wurde angelegt.`)
+    const pr = projects.create(actor, { title: titel, description: beschreibung, team: fuer_alle })
+    projects.setMembers(pr, mitglieder.map(e => personByEmail(e).id))
+    return ok(projectOut(pr))
+  })
+
+  tool('project_update', 'Ändert ein Projekt (nur wenn die Person, für die du arbeitest, es besitzt): Titel, Beschreibung, für alle, Mitglieder hinzufügen oder entfernen (E-Mail). Nur angegebene Felder ändern sich.', {
+    id: z.string().max(40), titel: z.string().min(1).max(projects.MAX_TITLE).optional(), beschreibung: z.string().max(projects.MAX_DESC).optional(), fuer_alle: z.boolean().optional(),
+    hinzufuegen: z.array(z.string().max(200)).max(50).optional().describe('E-Mail-Adressen'), entfernen: z.array(z.string().max(200)).max(50).optional().describe('E-Mail-Adressen')
+  }, async ({ id, titel, beschreibung, fuer_alle, hinzufuegen = [], entfernen = [] }) => {
+    const pr = needProject(id)
+    if (!projects.isOwner(actor, pr)) return fail('Nur die besitzende Person kann das Projekt ändern.')
+    const unknown = [...hinzufuegen, ...entfernen].filter(e => !personByEmail(e))
+    if (unknown.length) return fail(`Unbekannt: ${unknown.join(', ')}. Nichts wurde geändert.`)
+    projects.update(pr, { title: titel, description: beschreibung, team: fuer_alle })
+    const drop = new Set(entfernen.map(e => personByEmail(e).id))
+    projects.setMembers(pr, [...(pr.members || []), ...hinzufuegen.map(e => personByEmail(e).id)].filter(m => !drop.has(m)))
+    return ok(projectOut(pr))
+  })
+
+  tool('project_add', 'Legt ein Artefakt in ein Projekt (projekt = ID) oder nimmt es heraus (projekt weglassen). Hineinlegen: nur eigene Artefakte der Person, für die du arbeitest, und nur in Projekte, in denen sie Mitglied ist; ein Artefakt liegt in höchstens einem Projekt. Herausnehmen löscht nichts.', {
+    id: z.string().max(40), projekt: z.string().max(40).optional()
+  }, async ({ id, projekt }) => {
+    const meta = need(id)
+    const pr = projekt ? needProject(projekt) : null
+    if (pr && meta.project === pr.id) return ok({ id, projekt: projectRef(meta) })
+    if (pr && meta.project) return fail(`„${meta.title}“ liegt schon in einem anderen Projekt. Erst herausnehmen (project_add ohne projekt).`)
+    if (!projects.canMove(actor, meta, pr)) return fail(pr ? 'Nur eigene Artefakte lassen sich in ein Projekt legen.' : 'Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')
+    projects.move(meta, pr)
+    return ok({ id, titel: meta.title, projekt: projectRef(meta) })
+  })
 
   tool('share', 'Teilt ein Werkzeug (nur wenn die Person, für die du arbeitest, es besitzt): für alle im Team oder mit einer Person per E-Mail.', {
     id: z.string(), fuer_alle: z.boolean().optional(), email: z.string().optional()

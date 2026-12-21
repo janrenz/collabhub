@@ -39,8 +39,8 @@ export async function createDoc (page, kind, title) {
     await page.getByRole('button', { name: 'Neuer Skill', exact: true }).click()
   } else {
     await page.goto('/')
-    await page.selectOption('select[name=kind]', kind)
-    await page.fill('input[name=title]', title)
+    await page.selectOption('form[action="/docs"] select[name=kind]', kind)
+    await page.fill('form[action="/docs"] input[name=title]', title)
     await page.getByRole('button', { name: 'Neu', exact: true }).click()
   }
   await page.waitForURL(/\/d\/[0-9a-f]+$/)
