@@ -1,6 +1,6 @@
 {
   "name": "uds-werkzeuge",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "private": true,
   "type": "module",
   "description": "Prototyp: MCP-Gateway mit Anmeldung für Menschen und Agenten und einem gemeinsamen Markdown-Editor (Yjs)",

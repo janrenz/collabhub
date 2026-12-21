@@ -57,7 +57,14 @@ test('Web: Projekt anlegen, Assets darin, Mitglieder erben Zugriff und verlieren
   page = await (await anna.req(`/p/${pid}`)).text()
   assert.ok(page.indexOf('Ablaufplan Klima') < page.indexOf('Budget Klima'))
   // Herausnehmen (Projektbesitzerin) löscht nichts, nimmt aber den geerbten Zugriff
-  await anna.form(`/p/${pid}/remove`, { doc: loose })
+  // Erst Rechte-Vorschau: Ben verliert Zugriff; nichts passiert ohne Bestätigung
+  r = await anna.form(`/p/${pid}/remove`, { doc: loose })
+  assert.equal(r.status, 200)
+  const conf = await r.text()
+  assert.match(conf, /Verlieren Zugriff[\s\S]*Ben Projekt/)
+  assert.match(conf, /name="bestaetigt" value="1"/)
+  assert.equal((await ben.req(`/d/${loose}`)).status, 200, 'ohne Bestätigung unverändert')
+  await anna.form(`/p/${pid}/remove`, { doc: loose, bestaetigt: '1' })
   assert.equal((await ben.req(`/d/${loose}`)).status, 404)
   assert.equal((await anna.req(`/d/${loose}`)).status, 200)
   // Mitglied entfernen

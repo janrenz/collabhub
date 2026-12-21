@@ -109,7 +109,7 @@ const DOWNLOADS = {
   board: [['excalidraw', 'Excalidraw-Datei']], presenton: [['json', 'JSON']], skill: [['zip', 'ZIP'], ['md', 'SKILL.md']]
 }
 // Rücksprung nach einer Menü-Aktion: nur die Übersicht oder eine Projektseite (kein offener Redirect)
-export const backPath = v => { const s = String(v || ''); return s === '/' || /^\/p\/[A-Za-z0-9_-]{1,40}$/.test(s) ? s : '' }
+export const backPath = v => { const s = String(v || ''); return s === '/' || s === '/assets' || /^\/p\/[A-Za-z0-9_-]{1,40}$/.test(s) ? s : '' }
 // „…“-Menü an jedem Asset (Übersicht, Projektseite). Geht ohne JavaScript (details/summary, echte Links und Formulare);
 // das Skript (MENU_SCRIPT) schließt andere Menüs, reagiert auf Escape und kopiert Links.
 // ctx: { me, back, projects: [{id,title}] zum Hinzufügen, project: {id,title} wenn das Asset darin liegt, canRemove, druck }
@@ -308,6 +308,24 @@ export function dashboard ({ me, recent = [], pinned = [], projects = [], target
     ${pinTiles.length ? `<div class="tiles">${pinTiles.map(p => projectTile({ ...p, pinned: pinned.includes(p) })).join('')}</div>${pinned.length ? '' : '<p class="muted small">Tipp: Im Projekt mit „☆ Anheften“ legst du fest, welche Projekte hier oben stehen.</p>'}` : '<p class="muted small">Noch kein Projekt. Ein Projekt hält mehrere Assets zusammen; alle Mitglieder können daran arbeiten. <a href="/projekte">Projekt anlegen</a></p>'}
   </section>
   <section aria-labelledby="neu-h" class="dash-new"><h2 id="neu-h">Schnell anlegen</h2>${newForm(targets)}</section>`}
+</main>`)
+}
+
+// Rechte-Vorschau vor dem Verschieben ins Projekt oder heraus: wer bekommt, wer verliert Zugriff.
+// fields: dieselben Formularfelder noch einmal, dazu bestaetigt=1
+const nameList = (names, max = 12) => names.length <= max ? names.map(esc).join(', ') : `${names.slice(0, max).map(esc).join(', ')} und ${names.length - max} weitere`
+export function moveConfirm ({ me, title, from, to, diff, action, fields = {}, cancel = '/' }) {
+  const hidden = Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('')
+  const what = to ? `„${esc(title)}“ ins Projekt „${esc(to)}“ legen?` : `„${esc(title)}“ aus dem Projekt „${esc(from)}“ nehmen?`
+  return layout('Zugriff ändert sich', `${top(me)}
+<main class="narrow mvc">
+  <div class="card stack">
+    <span class="badge">Zugriff ändert sich</span>
+    <h1>${what}</h1>
+    ${diff.gain.length ? `<div class="mvc-box mvc-gain"><h2>Bekommen Zugriff <span class="muted small">${diff.gain.length}</span></h2><p>${diff.everyoneGain ? '<b>Alle im Team</b> (das Projekt ist für alle geöffnet)' : nameList(diff.gain)}</p><p class="muted small">Sie können es öffnen und bearbeiten, auch mit ihren Agenten.</p></div>` : ''}
+    ${diff.lose.length ? `<div class="mvc-box mvc-lose"><h2>Verlieren Zugriff <span class="muted small">${diff.lose.length}</span></h2><p>${diff.everyoneLose ? '<b>Alle im Team</b> außer den direkt Geteilten' : nameList(diff.lose)}</p><p class="muted small">Sie (und ihre Agenten) können es danach nicht mehr öffnen. Direkt geteilte Personen behalten ihren Zugriff.</p></div>` : ''}
+    <form method="post" action="${esc(action)}" class="row">${hidden}<input type="hidden" name="bestaetigt" value="1"><button class="btn primary">${to ? 'Ja, ins Projekt legen' : 'Ja, herausnehmen'}</button><a class="btn ghost" href="${esc(cancel)}">Abbrechen</a></form>
+  </div>
 </main>`)
 }
 

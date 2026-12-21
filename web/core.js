@@ -324,10 +324,16 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     const s = side.querySelector('[data-p=share]')
     const sh = cfg.share || {}
     const action = `/d/${esc(cfg.docId)}/settings`
-    s.innerHTML = `<h3>Teilen</h3><p class="small">Besitzer:in: ${esc(sh.owner)}</p>` + (cfg.isOwner
+    // Woher der Zugriff kommt: über das Projekt (Mitglieder) oder direkt geteilt (Personen unten)
+    const via = sh.via
+    const viaHtml = via ? `<div class="share-via"><h4 class="small">Über Projekt <a href="/p/${esc(via.id)}">„${esc(via.title)}“</a></h4>
+        ${via.team ? '<p class="small">Das Projekt ist für alle im Team geöffnet.</p>' : `<div class="share-people">${(via.people || []).map(p => `<span class="share-person">${avatar(p)} ${esc(p.name)}</span>`).join('')}</div>`}
+        <p class="muted small">Mitglieder des Projekts (und ihre Agenten) können es öffnen und bearbeiten. Änderst du die Mitglieder, ändert sich das hier mit.</p></div>` : ''
+    s.innerHTML = `<h3>Teilen</h3><p class="small">Besitzer:in: ${esc(sh.owner)}</p>` + viaHtml + (cfg.isOwner
       ? `<form method="post" action="${action}" class="stack"><input type="hidden" name="team" value="${sh.team ? '0' : '1'}">
           <label class="check"><input type="checkbox" ${sh.team ? 'checked' : ''} class="autosubmit"> Für alle im Team</label></form>
-        <div class="stack">${(sh.editors || []).map(e => `<form method="post" action="${action}" class="row">${avatar(e)} ${esc(e.name)}<span class="spacer"></span><input type="hidden" name="remove" value="${esc(e.id)}"><button class="btn ghost small">Entfernen</button></form>`).join('')}</div>
+        ${via ? `<h4 class="small share-direct-h">Direkt geteilt${(sh.editors || []).length ? '' : ' <span class="muted">(noch niemand)</span>'}</h4><p class="muted small">Auch Personen außerhalb des Projekts; sie behalten den Zugriff, wenn das Asset das Projekt verlässt.</p>` : ''}
+        <div class="stack">${(sh.editors || []).map(e => `<form method="post" action="${action}" class="row">${avatar(e)} ${esc(e.name)}${via ? ' <span class="badge small">direkt</span>' : ''}<span class="spacer"></span><input type="hidden" name="remove" value="${esc(e.id)}"><button class="btn ghost small">Entfernen</button></form>`).join('')}</div>
         ${(sh.candidates || []).length ? `<form method="post" action="${action}" class="row" id="addform"><select name="add" aria-label="Person"></select><button class="btn small">Hinzufügen</button></form>${sh.candidates.some(p => !p.own) ? `<label class="check small"><input type="checkbox" id="alldomains"> Auch andere Domains (${sh.candidates.filter(p => !p.own).length})</label>` : ''}` : ''}
         <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>
         <form method="post" action="${action}" id="delform"><input type="hidden" name="delete" value="1"><button class="btn danger small" id="delbtn">In den Papierkorb</button></form><p class="muted small">Im Papierkorb bleibt es 30 Tage wiederherstellbar.</p>`

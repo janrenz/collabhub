@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.32.0', datum: '2026-12-21', titel: 'Zugriff ändert sich: erst zeigen, dann verschieben',
+    medien: [{ hell: 'rechte-vorschau-light.webp', dunkel: 'rechte-vorschau-dark.webp', alt: 'Seite „Zugriff ändert sich“ vor dem Verschieben eines Assets ins Projekt: Kasten „Bekommen Zugriff“ mit den Namen der Projektmitglieder, Knöpfe „Ja, ins Projekt legen“ und „Abbrechen“.' }],
+    punkte: [
+      ['neu', 'Bevor ein Asset in ein Projekt kommt oder es verlässt, siehst du, wer dadurch Zugriff bekommt oder verliert. Erst nach „Ja“ wird verschoben; ändert sich nichts, geht es ohne Rückfrage.'],
+      ['neu', 'In „Teilen“ steht jetzt, woher der Zugriff kommt: über das Projekt (mit seinen Mitgliedern) oder direkt geteilt. Direkt geteilte Personen behalten den Zugriff, auch wenn das Asset das Projekt verlässt.']
+    ]
+  },
+  {
     version: '0.31.0', datum: '2026-12-21', titel: 'Tickets verweisen auf andere Assets',
     medien: [{ hell: 'ticket-verweise-light.webp', dunkel: 'ticket-verweise-dark.webp', alt: 'Ticket-Board mit geöffnetem Eintrag „Elternabend vorbereiten“: unter „Verknüpfte Assets“ stehen ein Text, eine Tabelle und Folien, darunter das Suchfeld „Asset suchen …“. Die Karte im Board zeigt „3 Assets“.' }],
     punkte: [
