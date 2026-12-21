@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.20.2', datum: '2026-12-21', titel: 'Für Agent kopieren: ein Klick statt Formular',
+    medien: [{ hell: 'agent-kopieren-light.webp', dunkel: 'agent-kopieren-dark.webp', alt: 'Ein offener Text, oben rechts der Knopf „Kopiert ✓ Beim Agenten einfügen“. Es gibt kein Formular und keine Seitenleiste mehr.' }],
+    punkte: [
+      ['besser', '„✦ Agent fragen“ heißt jetzt „✦ Für Agent kopieren“ und braucht nur noch einen Klick: Titel, Link, markierte Stelle und der Hinweis fürs Verbinden landen sofort in der Zwischenablage. Deinen Auftrag schreibst du direkt beim Agenten dazu, statt ihn erst hier einzutippen.'],
+      ['besser', '„✦ An Agent“ an einem Kommentar kopiert ebenfalls sofort, mit dem Kommentar als Auftrag. In Artefakten mit Buzz-Kanal wird ein Kommentar mit @Name gleich mit Link kopiert, zum Einfügen im Kanal.']
+    ]
+  },
+  {
     version: '0.20.1', datum: '2026-12-21', titel: 'Skills nicht mehr in der Übersicht',
     punkte: [
       ['besser', 'Skills stehen nur noch auf der Seite „Skills“. Die Übersicht der Artefakte, ihre Suche, der Art-Filter und „Neu“ zeigen sie nicht mehr; anlegen und importieren geht unter „Skills“.']
