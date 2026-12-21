@@ -132,6 +132,17 @@ export function mount (ctx) {
     if (f.type === 'number') return `<input type="text" inputmode="decimal" class="db-in" value="${esc(v == null ? '' : String(v).replace('.', ','))}" aria-label="${esc(f.name)}">`
     return `<input type="text" class="db-in" value="${esc(v ?? '')}" aria-label="${esc(f.name)}"${f.type === 'link' ? ' placeholder="https://… oder Text"' : ''}>`
   }
+  // Vorschläge für Textfelder (z. B. Zuständig aus den Kanalmitgliedern, cfg.suggest(feldname) → Namen):
+  // Klick fügt den Namen zur Komma-Liste hinzu oder nimmt ihn heraus
+  const listOf = v => String(v ?? '').split(/\s*,\s*/).filter(Boolean)
+  function sugHtml (f, v) {
+    if (f.type !== 'text' || !cfg.suggest) return ''
+    let names = []
+    try { names = (cfg.suggest(f.name) || []).filter(n => typeof n === 'string' && n.trim()).slice(0, 30) } catch {}
+    if (!names.length) return ''
+    const have = new Set(listOf(v).map(x => x.toLowerCase()))
+    return `<span class="db-sug" role="group" aria-label="Vorschläge für ${esc(f.name)}">${names.map(n => `<button type="button" class="db-sugb${have.has(n.toLowerCase()) ? ' on' : ''}" data-d="sug" data-fid="${esc(f.id)}" data-v="${esc(n)}" aria-pressed="${have.has(n.toLowerCase())}">${esc(n)}</button>`).join('')}</span>`
+  }
   const chip = (f, v) => f.type === 'select' && v ? `<span class="db-chip" data-c="${(f.options || []).indexOf(v) % 8}">${esc(v)}</span>` : ''
   function cellHtml (f, r, nm) {
     const v = r[f.id]
@@ -247,6 +258,8 @@ export function mount (ctx) {
     return sf.find(f => f.id === want) || sf[0] || null
   }
   function renderBoard () {
+    const open = ctx.openComments?.() || new Map()
+    const cmt = rid => { const n = open.get('rec:' + rid); return n ? `<span class="small muted db-ccount" title="${n === 1 ? '1 offener Kommentar' : n + ' offene Kommentare'}">💬 ${n}</span>` : '' }
     const g = groupField(); const fs = fields(); const nm = names()
     if (!g) { boardEl.innerHTML = '<div class="db-empty"><p class="muted">Für das Board braucht die Datenbank ein Auswahlfeld, zum Beispiel Status.</p><button type="button" class="btn small" data-act="mkstatus">Feld „Status“ anlegen</button></div>'; return }
     const rs = list()
@@ -257,7 +270,7 @@ export function mount (ctx) {
     boardEl.innerHTML = cols.map((o, ci) => {
       const items = rs.filter(r => (r[g.id] || '') === o || (o === '' && r[g.id] && !(g.options || []).includes(r[g.id])))
       return `<section class="db-col" data-opt="${esc(o)}"><header><span class="db-chip" data-c="${o ? ci % 8 : 'none'}">${esc(o || `Ohne ${g.name}`)}</span><span class="muted small">${items.length}</span></header>
-        <div class="db-cards">${items.map(r => `<article class="db-card${r.id === openId ? ' open' : ''}" draggable="true" data-rid="${esc(r.id)}" tabindex="0">${tag(r)}<b>${esc(recordTitle(fs, r))}</b>${show.map(f => r[f.id] != null && r[f.id] !== '' && r[f.id] !== false ? `<span class="small muted">${f.type === 'select' ? chip(f, r[f.id]) : `${cfg.boardFields ? esc(f.name) + ':' : TYPE_ICON[f.type]} ${esc(showValue(f, r[f.id], nm))}`}</span>` : '').join('')}${r._page ? '<span class="small muted">▤ Seite</span>' : ''}${refsOf(r).length ? `<span class="small muted db-refcount">⧉ ${refsOf(r).length === 1 ? '1 Asset' : refsOf(r).length + ' Assets'}</span>` : ''}</article>`).join('')}</div>
+        <div class="db-cards">${items.map(r => `<article class="db-card${r.id === openId ? ' open' : ''}" draggable="true" data-rid="${esc(r.id)}" tabindex="0">${tag(r)}<b>${esc(recordTitle(fs, r))}</b>${show.map(f => r[f.id] != null && r[f.id] !== '' && r[f.id] !== false ? `<span class="small muted">${f.type === 'select' ? chip(f, r[f.id]) : `${cfg.boardFields ? esc(f.name) + ':' : TYPE_ICON[f.type]} ${esc(showValue(f, r[f.id], nm))}`}</span>` : '').join('')}${r._page ? '<span class="small muted">▤ Seite</span>' : ''}${cmt(r.id)}${refsOf(r).length ? `<span class="small muted db-refcount">⧉ ${refsOf(r).length === 1 ? '1 Asset' : refsOf(r).length + ' Assets'}</span>` : ''}</article>`).join('')}</div>
         <button type="button" class="btn ghost small" data-act="addin" data-opt="${esc(o)}">+ Eintrag</button></section>`
     }).join('')
   }
@@ -289,12 +302,12 @@ export function mount (ctx) {
     renderDetail()
     render()
     const r = records.get(rid)?.toJSON()
-    if (r) ctx.setQuote(recordTitle(fields(), r))
+    if (r) ctx.setQuote(recordTitle(fields(), r), 'rec:' + rid)
     if (focusTitle) detailEl.querySelector('.db-in')?.focus()
   }
   function renderDetail () {
     const m = openId && records.get(openId)
-    if (!m) { detailEl.hidden = true; work.classList.remove('has-detail'); openId = null; return }
+    if (!m) { detailEl.hidden = true; work.classList.remove('has-detail'); openId = null; if (String(ctx.anchor || '').startsWith('rec:')) ctx.setQuote(''); return }
     const r = m.toJSON(); const fs = fields(); const nm = names()
     const ae = active()
     const focused = ae && detailEl.contains(ae) ? ae.dataset.fid : null
@@ -303,13 +316,13 @@ export function mount (ctx) {
     const sel = pageFocused ? [ae.selectionStart, ae.selectionEnd] : null
     detailEl.hidden = false; work.classList.add('has-detail')
     detailEl.innerHTML = `<div class="row"><b class="db-dtitle">${esc(recordTitle(fs, r))}</b><span class="spacer"></span><button type="button" class="btn ghost small" data-d="close" title="Schließen (Esc)">✕</button></div>
-      <div class="db-fields">${fs.map(f => `<label class="small"><span>${TYPE_ICON[f.type]} ${esc(f.name)}</span><span class="db-fv" data-fid="${esc(f.id)}">${editorHtml(f, r[f.id], nm).replace('class="db-in"', `class="db-in" data-fid="${esc(f.id)}"`)}</span></label>`).join('')}</div>
+      <div class="db-fields">${fs.map(f => `<label class="small"><span>${TYPE_ICON[f.type]} ${esc(f.name)}</span><span class="db-fv" data-fid="${esc(f.id)}">${editorHtml(f, r[f.id], nm).replace('class="db-in"', `class="db-in" data-fid="${esc(f.id)}"`)}</span>${sugHtml(f, r[f.id])}</label>`).join('')}</div>
       <section class="db-refs" aria-label="Verknüpfte Assets"><span class="small">⧉ Verknüpfte Assets</span>
         <ul class="db-reflist">${refsOf(r).map(refChip).join('')}</ul>
         ${refApi?.search && refsOf(r).length < MAX_REFS ? (pickOpen ? `<div class="db-pick"><input type="search" class="db-pick-q" data-fid="_pick" placeholder="Asset suchen …" aria-label="Asset suchen" autocomplete="off"><ul class="db-pick-list"></ul><button type="button" class="btn ghost small" data-d="pickclose">Fertig</button></div>` : '<button type="button" class="btn ghost small" data-d="pick">+ Asset verknüpfen</button>') : ''}
       </section>
       <label class="small db-page">Seite (Markdown)<textarea data-fid="_page" rows="12" placeholder="Notizen, Beschreibung, Protokoll …">${esc(r._page || '')}</textarea></label>
-      <div class="row"><button type="button" class="btn ghost small danger-text" data-d="del">Eintrag löschen</button></div>`
+      <div class="row">${ctx.openPanel ? `<button type="button" class="btn ghost small" data-d="comments">💬 ${(n => n ? (n === 1 ? '1 Kommentar' : n + ' Kommentare') : 'Kommentieren')(ctx.openComments?.().get('rec:' + openId) || 0)}</button>` : ''}<span class="spacer"></span><button type="button" class="btn ghost small danger-text" data-d="del">Eintrag löschen</button></div>`
     if (pageFocused) { const t = detailEl.querySelector('textarea'); t.focus(); t.setSelectionRange(...sel) }
     loadRefs(refsOf(r))
   }
@@ -336,6 +349,14 @@ export function mount (ctx) {
   detailEl.addEventListener('click', e => {
     const b = e.target.closest('[data-d]'); if (!b) return
     if (b.dataset.d === 'close') { openId = null; pickOpen = false; renderDetail(); render() }
+    if (b.dataset.d === 'comments') { ctx.openPanel('comments'); return }
+    if (b.dataset.d === 'sug') {
+      const f = fields().find(x => x.id === b.dataset.fid); const r = records.get(openId)?.toJSON(); if (!f || !r) return
+      const cur = listOf(r[f.id]); const v = b.dataset.v
+      const next = cur.some(x => x.toLowerCase() === v.toLowerCase()) ? cur.filter(x => x.toLowerCase() !== v.toLowerCase()) : [...cur, v]
+      setValue(openId, f, next.join(', ') || null)
+      return
+    }
     if (b.dataset.d === 'pick') { pickOpen = true; renderDetail(); const q = detailEl.querySelector('.db-pick-q'); q?.focus(); runPick(''); return }
     if (b.dataset.d === 'pickclose') { pickOpen = false; renderDetail(); detailEl.querySelector('[data-d=pick]')?.focus(); return }
     if (b.dataset.d === 'ref' || b.dataset.d === 'unref') {
@@ -375,9 +396,13 @@ export function mount (ctx) {
     $('#groupwrap').hidden = mode !== 'board' || sf.length < 2
     if (mode === 'board') renderBoard(); else renderTable()
   }
+  // Kommentare zu einem Eintrag (Anker rec:<id>): Bezeichnung, Klick öffnet den Eintrag, Zähler auf den Karten
+  ctx.anchorLabel = (a, q) => { const r = String(a).startsWith('rec:') && records.get(a.slice(4))?.toJSON(); return r ? 'Eintrag: ' + recordTitle(fields(), r) : (q || 'Eintrag (gelöscht)') }
+  ctx.revealAnchor = a => { const id = String(a).replace(/^rec:/, ''); if (records.get(id)) openRecord(id) }
+  ctx.onComments = () => { if (mode === 'board') render(); if (openId) renderDetail() }
   ctx.onView = v => { mode = v === 'board' ? 'board' : 'table'; render() }
   fieldsY.observe(() => { render(); renderDetail() })
-  records.observeDeep(() => { render(); if (openId) renderDetail() })
+  records.observeDeep(() => { render(); if (openId) renderDetail(); if (String(ctx.anchor || '').startsWith('rec:')) { ctx.refreshQuote?.(); ctx.refreshComments?.() } })
   dbpeople.observe(() => render())
   ctx.initView()
   render()

@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.35.0', datum: '2026-12-21', titel: 'Kommentare an Tickets, auch im Buzz-Board',
+    medien: [{ hell: 'ticket-kommentare-light.webp', dunkel: 'ticket-kommentare-dark.webp', alt: 'Ticket-Board mit geöffnetem Eintrag „Elternabend vorbereiten“ und der Kommentarleiste rechts: ein Kommentar „Bitte die Folien bis Freitag fertig machen“ mit dem Bezug „Eintrag: Elternabend vorbereiten“ und den Knöpfen „Erledigt“ und „An Agent“. Die Karte im Board zeigt eine Sprechblase mit 1.' }],
+    punkte: [
+      ['neu', 'Kommentare gehören jetzt zu einem Eintrag oder Ticket: im Eintrag „Kommentieren“, schreiben, fertig. Karten im Board zeigen offene Kommentare, ein Klick auf den Bezug öffnet den Eintrag.'],
+      ['neu', 'Das Ticket-Board in Buzz hat jetzt dieselben Kommentare wie CollabHub, mit „An Agent“. Für „Zuständig“ schlägt es die Menschen und Agents des Kanals vor.'],
+      ['besser', 'Kommentare sind ein eigener Baustein, den CollabHub und die Buzz-Plugins (Tickets, Tabellen, Whiteboards) gemeinsam nutzen.']
+    ]
+  },
+  {
     version: '0.34.0', datum: '2026-12-21', titel: 'Skills gehören jetzt auch zu Projekten',
     medien: [{ hell: 'projekt-skills-light.webp', dunkel: 'projekt-skills-dark.webp', alt: 'Projektseite mit dem Abschnitt „Skills“: ein verknüpfter Skill mit Abzeichen „Ungeprüft“ und „Lösen“, darunter eine Auswahl und „Skill verknüpfen“.' }],
     punkte: [
