@@ -2,7 +2,7 @@
 import * as Y from 'yjs'
 import { WebsocketProvider } from 'y-websocket'
 import { kindArt, whoArt } from '../shared/art.js'
-import { agentPrompt } from '../shared/askagent.js'
+import { commentsHtml, mountComments } from './comments.js'
 import { DEFAULT_POLICY, READ_TOOLS, WRITE_TOOLS } from '../shared/policy.js'
 
 // localStorage ist in abgeschotteten iframes (MCP App) gesperrt: dann nur im Speicher
@@ -17,7 +17,6 @@ export const when = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'short
 export const initials = n => String(n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
 export const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild }
 
-const MENTION = /(^|\s)@[\p{L}\p{N}_.-]{2,}/u
 
 export const KINDS = {
   text: { label: 'Text', icon: '¶' },
@@ -90,19 +89,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     ${cfg.embed ? '' : '<div class="huddle-bar" id="huddle-bar" hidden></div>'}
     <div class="work" id="work"></div>
     <aside class="side" id="side" hidden>
-      <section data-p="comments" hidden>
-        <h3>Kommentare</h3>
-        <form id="cform" class="stack"><div class="quote small muted" id="cquote" hidden></div>
-          <textarea id="ctext" rows="3" placeholder="Kommentar schreiben"></textarea>
-          <button class="btn primary small">Kommentieren</button>
-          <p class="notice ok small" id="cnote" role="status" hidden></p></form>
-        <div id="clist" class="stack"></div>
-      </section>
-      <section data-p="agent" hidden>
-        <h3>Für Agent kopieren</h3>
-        <p class="muted small">Kopieren ging nicht automatisch. Der Text ist markiert: mit ⌘C bzw. Strg+C kopieren und bei deinem Agenten einfügen.</p>
-        <label class="stack small" for="aprompt">Text für den Agenten<textarea id="aprompt" rows="9" readonly></textarea></label>
-      </section>
+      ${commentsHtml()}
       <section data-p="versions" hidden><h3>Versionen</h3><div id="vlist" class="stack"></div>
         <h3 class="mt">Protokoll</h3><div id="alist" class="stack"></div></section>
       <section data-p="share" hidden></section>
@@ -136,7 +123,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
 
   // Seitenleiste
   let panel = null
-  const ctx = { cfg, conn, app, work, side, quote: '', onPresence: fn => { presenceListeners.push(fn); renderPresence() }, setQuote: (q, anchor = null) => { ctx.quote = q; ctx.anchor = anchor; updateQuote() }, anchor: null }
+  const ctx = { cfg, conn, app, work, side, quote: '', onPresence: fn => { presenceListeners.push(fn); renderPresence() }, anchor: null }
   function openPanel (p) {
     panel = panel === p ? null : p
     side.hidden = !panel
@@ -149,90 +136,12 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   for (const b of app.querySelectorAll('[data-panel]')) b.onclick = () => openPanel(b.dataset.panel)
   ctx.openPanel = openPanel
 
-  // Kommentare
-  const ycomments = conn.ydoc.getArray('comments')
-  const clist = $('#clist', app)
-  function renderComments () {
-    const all = ycomments.toArray().map((m, i) => ({ ...m.toJSON(), i }))
-    $('#ccount', app).textContent = all.filter(c => !c.resolved).length ? `(${all.filter(c => !c.resolved).length})` : ''
-    if (panel !== 'comments') return
-    clist.innerHTML = all.reverse().map(c => `<div class="comment${c.resolved ? ' resolved' : ''}">
-      <div class="row small"><span class="av${c.kind === 'agent' ? ' agent' : ''}" style="--c:${esc(c.color)}">${c.kind === 'agent' ? '✦' : esc(initials(c.name))}</span><b>${esc(c.name)}</b><span class="muted">${when(c.at)}</span></div>
-      ${c.anchor && ctx.anchorLabel ? `<button class="quote small" data-anchor="${esc(c.anchor)}">${esc(ctx.anchorLabel(c.anchor, c.quote))}</button>` : c.quote ? `<button class="quote small" data-find="${esc(c.quote)}">„${esc(c.quote.slice(0, 140))}“</button>` : ''}
-      <div class="ctext">${esc(c.text)}</div>
-      ${c.resolved ? '<div class="muted small">erledigt</div>' : `<div class="row"><button class="btn ghost small" data-resolve="${c.i}">Erledigt</button><button class="btn ghost small" data-ask="${c.i}" title="Diesen Kommentar als Auftrag an einen Agenten geben">✦ An Agent</button></div>`}
-    </div>`).join('') || '<p class="muted small">Noch keine Kommentare.</p>'
-  }
-  // Offene Kommentare je Anker (z. B. Folien-ID), damit Arten Markierungen zeigen können
-  ctx.openComments = () => { const n = new Map(); for (const m of ycomments.toArray()) { const a = m.get('anchor'); if (a && !m.get('resolved')) n.set(a, (n.get(a) || 0) + 1) } return n }
-  ycomments.observeDeep(() => ctx.onComments?.())
-  ycomments.observeDeep(renderComments)
-  ctx.refreshComments = renderComments // wenn sich die Bezeichnung eines Ankers ändert (z. B. Folientitel)
-  conn.provider.on('sync', renderComments)
-  clist.addEventListener('click', e => {
-    const r = e.target.closest('[data-resolve]')
-    if (r) { ycomments.get(Number(r.dataset.resolve)).set('resolved', true); return }
-    const ask = e.target.closest('[data-ask]')
-    if (ask) { const c = ycomments.get(Number(ask.dataset.ask))?.toJSON(); if (c) askAgent(c.text, c.anchor && ctx.anchorLabel ? ctx.anchorLabel(c.anchor, c.quote) : c.quote, ask); return }
-    const an = e.target.closest('[data-anchor]')
-    if (an) { ctx.revealAnchor?.(an.dataset.anchor); return }
-    const q = e.target.closest('[data-find]')
-    if (q) ctx.reveal?.(q.dataset.find)
-  })
-  // Für Agent kopieren: ein Klick legt Titel, Link, Bezug (und ggf. den Kommentar als Auftrag) in die
-  // Zwischenablage (shared/askagent.js). Den Auftrag schreibt die Person beim Agenten dazu.
-  // Nur wenn das Kopieren scheitert, geht die Seitenleiste mit dem markierten Text auf.
-  const currentRef = () => (ctx.anchor && ctx.anchorLabel ? ctx.anchorLabel(ctx.anchor, ctx.quote) : ctx.quote) || ''
-  async function copyForAgent (text, btn, okLabel = 'Kopiert ✓ Beim Agenten einfügen') {
-    let ok = false
-    try { await navigator.clipboard.writeText(text); ok = true } catch {}
-    if (!ok) {
-      $('#aprompt', app).value = text
-      if (panel !== 'agent') openPanel('agent')
-      $('#aprompt', app).select()
-      return false
-    }
-    if (btn) {
-      const was = btn.textContent
-      btn.textContent = okLabel
-      btn.classList.add('on')
-      clearTimeout(btn._t)
-      btn._t = setTimeout(() => { btn.textContent = was; btn.classList.remove('on') }, 2500)
-    }
-    return true
-  }
-  const promptFor = (task, quote, comment) => agentPrompt({ base: cfg.base || location.origin, docId: cfg.docId, kind: cfg.kind, title: cfg.title, task, quote, comment })
-  function askAgent (task, quote, btn) {
-    return copyForAgent(promptFor(task, quote, true), btn, 'Kopiert ✓')
-  }
-  ctx.askAgent = askAgent
+  // Kommentare und „Für Agent kopieren“ (web/comments.js, auch in eingebetteten Ansichten)
+  const comments = mountComments(side, ctx, { isOpen: () => panel === 'comments', open: p => { if (panel !== p) openPanel(p) }, onCount: n => { $('#ccount', app).textContent = n ? `(${n})` : '' } })
+  const renderComments = comments.render
   const askBtn = $('#askagent', app)
-  askBtn.addEventListener('pointerdown', () => { askBtn._ref = currentRef() }) // Markierung sichern, bevor der Klick sie aufhebt
-  askBtn.onclick = () => { const q = askBtn._ref ?? currentRef(); askBtn._ref = null; copyForAgent(promptFor('', q, false), askBtn) }
-  function updateQuote () {
-    const el = $('#cquote', app)
-    el.hidden = !(ctx.quote || ctx.anchor)
-    el.textContent = ctx.anchor && ctx.anchorLabel ? `Zu: ${ctx.anchorLabel(ctx.anchor, ctx.quote)}` : ctx.quote ? `Zu: „${ctx.quote.slice(0, 140)}“` : ''
-  }
-  $('#cform', app).onsubmit = e => {
-    e.preventDefault()
-    const text = $('#ctext', app).value.trim()
-    if (!text) return
-    const m = new Y.Map()
-    const entry = { id: Math.random().toString(16).slice(2), author: cfg.me.id, name: cfg.me.name, kind: 'human', color: cfg.me.color, quote: ctx.quote, ...(ctx.anchor ? { anchor: ctx.anchor } : {}), text, at: Date.now(), resolved: false }
-    conn.ydoc.transact(() => { for (const [key, v] of Object.entries(entry)) m.set(key, v); ycomments.push([m]) })
-    $('#ctext', app).value = ''
-    // Erwähnung (@Name) in einem Artefakt mit Buzz-Kanal: Kommentar mit Link gleich kopieren, damit er im
-    // Kanal als echte Erwähnung eingefügt werden kann (CollabHub postet nicht selbst)
-    if (cfg.buzz && MENTION.test(text)) {
-      askAgent(text, entry.anchor && ctx.anchorLabel ? ctx.anchorLabel(entry.anchor, entry.quote) : entry.quote).then(ok => {
-        const n = $('#cnote', app)
-        if (ok && n) { n.hidden = false; n.textContent = 'Kommentar mit Link kopiert ✓ Im Buzz-Kanal einfügen, damit der Agent ihn sieht.'; clearTimeout(n._t); n._t = setTimeout(() => { n.hidden = true }, 6000) }
-      })
-    }
-    ctx.setQuote('')
-    ctx.onCommented?.() // z. B. Folien: Bezug zur gewählten Folie bleibt
-  }
+  askBtn.addEventListener('pointerdown', () => { askBtn._ref = ctx.currentRef() }) // Markierung sichern, bevor der Klick sie aufhebt
+  askBtn.onclick = () => { const q = askBtn._ref ?? ctx.currentRef(); askBtn._ref = null; ctx.copyForAgent(ctx.promptFor('', q, false), askBtn) }
 
   // Versionen
   const vlist = $('#vlist', app)
