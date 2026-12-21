@@ -130,15 +130,16 @@ export function rolesFor (me, meta) {
 }
 // Fassung mit Prüfsumme hash freigeben (role: owner|admin) oder Freigabe zurückziehen (revoke)
 export function approve (me, meta, { hash, role, revoke = false }) {
+  if (role !== 'owner' && role !== 'admin') throw new Error('Unbekannte Rolle.')
   if (!rolesFor(me, meta).includes(role)) throw new Error(role === 'admin' ? 'Nur ein Admin (nicht die Besitzer:in selbst) kann als zweite Person freigeben.' : 'Nur die Besitzer:in kann so freigeben.')
   const room = docs.getRoom(meta.id)
   const c = contentOf(room)
   const cur = hashOf(c)
   if (hash !== cur) throw new Error('Der Skill wurde inzwischen geändert. Bitte die aktuelle Fassung ansehen und erneut freigeben.')
   if (!revoke && checkSkill(c.md, c.files).some(w => w.level === 'fehler')) throw new Error('Die Prüfliste enthält Fehler. Erst beheben, dann freigeben.')
-  const r = meta.skillReview?.hash === cur ? { ...meta.skillReview } : { hash: cur }
-  if (revoke) delete r[role]
-  else r[role] = { id: me.id, name: me.name, at: now() }
+  const old = meta.skillReview?.hash === cur ? meta.skillReview : {}
+  const entry = revoke ? null : { id: me.id, name: me.name, at: now() }
+  const r = { hash: cur, owner: role === 'owner' ? entry : old.owner || null, admin: role === 'admin' ? entry : old.admin || null }
   meta.skillReview = r
   save()
   if (r.owner && r.admin) {
