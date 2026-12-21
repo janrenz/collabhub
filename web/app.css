@@ -1211,6 +1211,7 @@ dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
 .amenu > summary { list-style: none; }
 .amenu > summary::-webkit-details-marker { display: none; }
 .amenu-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; cursor: pointer; font-size: 18px; line-height: 1; letter-spacing: .04em; color: var(--text); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.amenu-btn > svg { display: block; fill: currentColor; }
 .amenu-btn:hover, .amenu[open] > .amenu-btn { border-color: var(--border-strong); }
 .amenu-btn:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
 .amenu-list { position: absolute; right: 0; top: calc(100% + 6px); width: min(280px, 86vw); display: flex; flex-direction: column; padding: 6px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); text-align: left; }

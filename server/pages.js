@@ -121,7 +121,7 @@ export function assetMenu (d, ctx) {
   const proj = ctx.project
     ? `<a href="/p/${esc(ctx.project.id)}">Projekt „${esc(ctx.project.title)}“ öffnen</a>${ctx.canRemove ? `<form method="post" action="/d/${id}/projekt">${back}<input type="hidden" name="project" value=""><button>Aus dem Projekt nehmen</button></form>` : ''}`
     : own ? `<form method="post" action="/d/${id}/projekt" class="amenu-form">${back}<label class="small muted">Zu Projekt hinzufügen <select name="project">${(ctx.projects || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}<option value="neu">In ein neues Projekt „${t}“</option></select></label><button class="btn primary small">Hinzufügen</button></form>` : ''
-  return `<details class="amenu"><summary class="amenu-btn" aria-label="Aktionen für „${t}“" title="Aktionen"><span aria-hidden="true">…</span></summary>
+  return `<details class="amenu"><summary class="amenu-btn" aria-label="Aktionen für „${t}“" title="Aktionen"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></summary>
       <div class="amenu-list">
         <a href="/d/${id}">Öffnen</a>
         <a href="/d/${id}" target="_blank" rel="noopener">In neuem Tab öffnen</a>
