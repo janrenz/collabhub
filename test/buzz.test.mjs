@@ -79,3 +79,18 @@ test('Agent (wk_) legt für seine Person an; ohne Schlüssel 401; Eingaben werde
   assert.equal((await bot.api('/api/buzz/docs?relay=http://x&channel=' + CH)).status, 400)
   assert.equal((await bot.api('/api/buzz/members', { method: 'POST', body: JSON.stringify({ relay: RELAY, channel: CH }) })).status, 400)
 })
+
+test('Folien als PowerPoint für das Plugin: JSON mit Base64, nur mit Zugriff', async () => {
+  const anna = await nostrUser('Anna')
+  const fremd = await nostrUser('Fremd')
+  const d = await (await anna.api('/api/buzz/docs', { method: 'POST', body: JSON.stringify({ relay: RELAY, channel: CH, kind: 'slides', title: 'Status/Bericht' }) })).json()
+  const r = await anna.api(`/api/buzz/docs/${d.id}/export.pptx`)
+  assert.equal(r.status, 200)
+  const j = await r.json()
+  assert.equal(j.name, 'StatusBericht.pptx')
+  assert.equal(Buffer.from(j.data, 'base64').subarray(0, 2).toString(), 'PK', 'pptx ist ein ZIP')
+  assert.equal((await fremd.api(`/api/buzz/docs/${d.id}/export.pptx`)).status, 404)
+  assert.equal((await fetch(`${srv.base}/api/buzz/docs/${d.id}/export.pptx`)).status, 401)
+  const sheet = await (await anna.api('/api/buzz/docs', { method: 'POST', body: JSON.stringify({ relay: RELAY, channel: CH, kind: 'sheet', title: 'T' }) })).json()
+  assert.equal((await anna.api(`/api/buzz/docs/${sheet.id}/export.pptx`)).status, 404)
+})

@@ -5,6 +5,7 @@ export const FONTS = {
   sans: { label: 'Serifenlos', css: 'Geist, system-ui, -apple-system, "Segoe UI", sans-serif', pptx: 'Arial' },
   serif: { label: 'Serif', css: 'Georgia, Cambria, "Times New Roman", serif', pptx: 'Georgia' },
   rounded: { label: 'Gerundet', css: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif', pptx: 'Arial Rounded MT Bold' },
+  rethink: { label: 'Rethink Sans', css: '"Rethink Sans", Geist, system-ui, sans-serif', pptx: 'Rethink Sans' },
   mono: { label: 'Schreibmaschine', css: '"Geist Mono", ui-monospace, Menlo, monospace', pptx: 'Courier New' }
 }
 export const LOGO_POS = { tr: 'oben rechts', tl: 'oben links', br: 'unten rechts', bl: 'unten links' }
@@ -21,7 +22,9 @@ export const PRESETS = {
   klassisch: { label: 'Klassisch', bg: '#ffffff', fg: '#1c2433', accent: '#1f4e8c', titleBg: '#1f4e8c', titleFg: '#ffffff', sectionBg: '#e8eef7', sectionFg: '#1f4e8c', font: 'serif' },
   nacht: { label: 'Nacht', bg: '#14161a', fg: '#eceef2', accent: '#8ab4ff', titleBg: '#0b0c0e', titleFg: '#ffffff', sectionBg: '#262a33', sectionFg: '#8ab4ff', font: 'sans' },
   papier: { label: 'Papier', bg: '#f6f1e7', fg: '#2b2622', accent: '#c0532b', titleBg: '#2b2622', titleFg: '#f6f1e7', sectionBg: '#e9dcc4', sectionFg: '#2b2622', font: 'serif' },
-  kontrast: { label: 'Kontrast', bg: '#ffffff', fg: '#000000', accent: '#000000', titleBg: '#ffd60a', titleFg: '#000000', sectionBg: '#000000', sectionFg: '#ffd60a', font: 'sans' }
+  kontrast: { label: 'Kontrast', bg: '#ffffff', fg: '#000000', accent: '#000000', titleBg: '#ffd60a', titleFg: '#000000', sectionBg: '#000000', sectionFg: '#ffd60a', font: 'sans' },
+  // FWU-Master (Statusbericht): Orange #fe7235, Magenta #96375c, Rethink Sans. Akzent etwas dunkler, damit er auf Weiß 3:1 erreicht.
+  fwu: { label: 'FWU', bg: '#ffffff', fg: '#191919', accent: '#e5601f', titleBg: '#fe7235', titleFg: '#191919', sectionBg: '#96375c', sectionFg: '#ffffff', font: 'rethink' }
 }
 export const DEFAULT_PRESET = 'minze'
 
@@ -85,7 +88,7 @@ export function themeFromOoxml (xml) {
   const dk1 = clr('dk1'); const lt1 = clr('lt1'); const dk2 = clr('dk2'); const lt2 = clr('lt2'); const accent = clr('accent1')
   if (!dk1 && !lt1 && !accent) return null
   const major = (/<a:majorFont>\s*<a:latin typeface="([^"]*)"/.exec(xml) || [])[1] || ''
-  const font = /mono|courier|consol/i.test(major) ? 'mono' : /rounded|nunito|quicksand/i.test(major) ? 'rounded' : /serif|times|georgia|cambria|garamond|palatino|book/i.test(major) && !/sans/i.test(major) ? 'serif' : 'sans'
+  const font = /rethink/i.test(major) ? 'rethink' : /mono|courier|consol/i.test(major) ? 'mono' : /rounded|nunito|quicksand/i.test(major) ? 'rounded' : /serif|times|georgia|cambria|garamond|palatino|book/i.test(major) && !/sans/i.test(major) ? 'serif' : 'sans'
   const t = {
     preset: DEFAULT_PRESET, bg: lt1 || '#ffffff', fg: dk1 || '#000000', accent: accent || dk2 || '#3fb68b',
     titleBg: dk2 || dk1 || '#191919', titleFg: lt1 || '#ffffff', sectionBg: lt2 || accent || '#eeeeee', sectionFg: dk2 || dk1 || '#191919', font

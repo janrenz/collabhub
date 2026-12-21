@@ -116,7 +116,8 @@ export function mount (ctx) {
     const cfg = ctx.cfg || {}
     const base = cfg.embed ? (cfg.base || '') : ''
     ctx.tools.innerHTML = `<button class="btn small" id="addslide">+ Folie</button><details class="dropdown"><summary class="btn small" title="Weitere Arten, Folien anzulegen" aria-label="Weitere Arten, Folien anzulegen">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="outline" title="Stichpunkte oder Gliederung einfügen, daraus werden Folien">Aus Gliederung …</button></div></details>` +
-      `<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><a class="btn ghost small" href="${base}/d/${encodeURIComponent(cfg.docId || '')}/export.pptx" target="_blank" rel="noopener">PowerPoint (.pptx)</a><button class="btn ghost small" id="pdf">PDF (Drucken)</button></div></details>` +
+      // Einbettung (z. B. Buzz-Plugin): Download über cfg.exportPptx (eigener Netzweg); kein Druckfenster, Plugins dürfen keine Fenster öffnen
+      `<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu">${cfg.exportPptx ? '<button class="btn ghost small" id="pptx">PowerPoint (.pptx)</button>' : `<a class="btn ghost small" href="${base}/d/${encodeURIComponent(cfg.docId || '')}/export.pptx" target="_blank" rel="noopener">PowerPoint (.pptx)</a>`}${cfg.embed && cfg.exportPptx ? '' : '<button class="btn ghost small" id="pdf">PDF (Drucken)</button>'}</div></details>` +
       `<button class="btn small primary" id="present">Präsentieren</button>` +
       `${cfg.embed ? '' : '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button></div></details>'}`
   }
@@ -364,10 +365,16 @@ export function mount (ctx) {
     if (f.size > 8_000_000) { st.textContent = 'Das Bild ist größer als 8 MB.'; return }
     st.textContent = 'Wird hochgeladen …'
     try {
-      const r = await api(cfg, `/d/${encodeURIComponent(cfg.docId)}/media`, { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f })
-      const j = await r.json()
-      if (!r.ok) throw new Error(j.error || r.status)
-      step(); m.set(forLogo ? 'logo' : 'image', j.url); step(); st.textContent = ''; renderInspector(true)
+      let url
+      if (cfg.uploadImage) url = await cfg.uploadImage(f) // Einbettung ohne direkten Netzzugang (Buzz-Plugin)
+      else {
+        const r = await api(cfg, `/d/${encodeURIComponent(cfg.docId)}/media`, { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f })
+        const j = await r.json()
+        if (!r.ok) throw new Error(j.error || r.status)
+        url = j.url
+      }
+      if (!url) throw new Error('keine Adresse erhalten')
+      step(); m.set(forLogo ? 'logo' : 'image', url); step(); st.textContent = ''; renderInspector(true)
     } catch (err) { st.textContent = 'Hochladen fehlgeschlagen: ' + err.message }
     e.target.value = ''
   })
@@ -387,7 +394,17 @@ export function mount (ctx) {
   document.addEventListener('keydown', undoKey)
 
   // PDF: alle Folien in ein Druckfenster (16:9-Seiten), dort „Als PDF sichern“
-  ctx.tools.querySelector('#pdf').onclick = () => {
+  const pptxBtn = ctx.tools.querySelector('#pptx')
+  if (pptxBtn) {
+    pptxBtn.onclick = async () => {
+      ctx.tools.querySelector('.dropdown[open]')?.removeAttribute('open')
+      const label = pptxBtn.textContent
+      pptxBtn.disabled = true; pptxBtn.textContent = 'Wird erstellt …'
+      try { await cfg.exportPptx() } catch (err) { alert('PowerPoint-Export fehlgeschlagen: ' + err.message) } finally { pptxBtn.disabled = false; pptxBtn.textContent = label }
+    }
+  }
+  const pdfBtn = ctx.tools.querySelector('#pdf')
+  if (pdfBtn) pdfBtn.onclick = () => {
     ctx.tools.querySelector('.dropdown')?.removeAttribute('open')
     const w = window.open('', '_blank')
     if (!w) { alert('Das Druckfenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.'); return }
