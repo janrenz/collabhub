@@ -600,7 +600,31 @@ app.post('/d/:id/policy', needLogin, form, sameOrigin, (req, res) => {
 
 // Papierkorb: eigene gelöschte Dokumente ansehen, wiederherstellen oder endgültig löschen
 app.get('/papierkorb', needLogin, (req, res) => {
-  res.send(pages.trashPage({ me: req.person, docs: docs.listTrash(req.person), projects: projects.listTrash(req.person), days: loeschen.TRASH_DAYS, neu: String(req.query.neu || '') }))
+  const me = req.person
+  // Gerade wiederhergestellt: Hinweis mit „Öffnen“ (nur Eigenes)
+  const w = String(req.query.wieder || '')
+  const wd = docs.getMeta(w); const wp = projects.get(w)
+  const wieder = wd && !wd.trashed && docs.isOwner(me, wd) ? { title: wd.title, href: `/d/${wd.id}` } : wp && !wp.trashed && projects.isOwner(me, wp) ? { title: wp.title, href: `/p/${wp.id}` } : null
+  const projectTitle = m => { const pr = m.project && projects.get(m.project); return pr && projects.canSee(me, pr) ? pr.title : '' }
+  res.set('Cache-Control', 'no-store').send(pages.trashPage({ me, docs: docs.listTrash(me).map(m => ({ ...m, kind: docs.kindOf(m), projectTitle: projectTitle(m) })), projects: projects.listTrash(me), days: loeschen.TRASH_DAYS, neu: String(req.query.neu || ''), wieder }))
+})
+// Alles auf einmal: wiederherstellen oder (mit Bestätigung) endgültig leeren; nur Eigenes
+app.post('/papierkorb/alle', needLogin, form, sameOrigin, (req, res) => {
+  const me = req.person
+  const ds = docs.listTrash(me); const ps = projects.listTrash(me)
+  if (req.body.aktion === 'wiederherstellen') {
+    for (const pr of ps) { if (pr.buzz && projects.byChannel(pr.buzz)) delete pr.buzz; projects.restore(pr) }
+    for (const m of ds) docs.restoreDoc(m.id)
+    audit.log(me, { tool: 'wiederherstellen', via: 'web', note: `alle (${ds.length + ps.length})` })
+    return res.redirect(303, '/papierkorb')
+  }
+  if (req.body.aktion === 'leeren' && req.body.confirm === '1') {
+    audit.log(me, { tool: 'delete', via: 'web', note: `Papierkorb geleert (${ds.length + ps.length})` })
+    for (const pr of ps) projects.remove(pr)
+    for (const m of ds) loeschen.deleteDocFully(m.id)
+    return res.redirect(303, '/papierkorb')
+  }
+  res.status(400).send(pages.message('Nicht ausgeführt', 'Unbekannte Aktion.'))
 })
 app.post('/papierkorb/projekt/:id', needLogin, form, sameOrigin, (req, res) => {
   const pr = projects.get(req.params.id)
@@ -609,7 +633,7 @@ app.post('/papierkorb/projekt/:id', needLogin, form, sameOrigin, (req, res) => {
     if (pr.buzz && projects.byChannel(pr.buzz)) delete pr.buzz // Kanal inzwischen anderswo verbunden
     projects.restore(pr)
     audit.log(req.person, { tool: 'wiederherstellen', via: 'web', note: `Projekt ${pr.title}` })
-    return res.redirect(303, `/p/${pr.id}`)
+    return res.redirect(303, req.body.ziel === 'liste' ? `/papierkorb?wieder=${encodeURIComponent(pr.id)}` : `/p/${pr.id}`)
   }
   if (req.body.aktion === 'endgueltig' && req.body.confirm === '1') {
     audit.log(req.person, { tool: 'delete', via: 'web', note: `Projekt ${pr.title}` })
@@ -624,7 +648,7 @@ app.post('/papierkorb/:id', needLogin, form, sameOrigin, (req, res) => {
   if (req.body.aktion === 'wiederherstellen') {
     docs.restoreDoc(meta.id)
     audit.log(req.person, { tool: 'wiederherstellen', doc: meta.id, via: 'web' })
-    return res.redirect(303, `/d/${meta.id}`)
+    return res.redirect(303, req.body.ziel === 'liste' ? `/papierkorb?wieder=${encodeURIComponent(meta.id)}` : `/d/${meta.id}`)
   }
   if (req.body.aktion === 'endgueltig' && req.body.confirm === '1') {
     audit.log(req.person, { tool: 'delete', doc: meta.id, via: 'web', note: meta.title })
@@ -804,7 +828,8 @@ app.post('/d/:id/thumb', needLogin, sameOrigin, express.text({ type: () => true,
 // Vorschaubild für die Kachel (SVG, ohne Skripte; Version im Query, daher lange cachebar)
 app.get('/d/:id/thumb.svg', needLogin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
-  if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).end()
+  // Im Papierkorb sieht nur die Besitzerin das Vorschaubild (für die Karte im Papierkorb)
+  if (!meta || !(docs.canAccess(req.person, meta) || (meta.trashed && docs.isOwner(req.person, meta)))) return res.status(404).end()
   res.set('Cache-Control', 'private, max-age=86400').set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox").set('X-Content-Type-Options', 'nosniff').type('image/svg+xml').send(thumbSvg(meta, docs.kindOf(meta)))
 })
 // Wen man im Datenbank-Feld Person wählen kann: alle mit Zugriff (auch über das Projekt)

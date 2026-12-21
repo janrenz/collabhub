@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.29.0', datum: '2026-12-21', titel: 'Papierkorb: übersichtlich, mit Vorschau und Frist',
+    medien: [{ hell: 'papierkorb-karten-light.webp', dunkel: 'papierkorb-karten-dark.webp', alt: 'Papierkorb mit einem gelöschten Projekt und vier Assets als Karten: graue Vorschau, Art, Löschdatum, Balken „noch 30 Tage“, Knöpfe „Wiederherstellen“ und „Endgültig löschen“; oben „Alle wiederherstellen“ und „Papierkorb leeren“.' }],
+    punkte: [
+      ['besser', 'Gelöschtes steht als Karte mit Vorschau, Art und Projekt; ein Balken zeigt, wie lange es noch wiederherstellbar ist (rot in den letzten drei Tagen). Was zuerst abläuft, steht vorne.'],
+      ['neu', 'Direkt nach dem Löschen: „Rückgängig“. Nach dem Wiederherstellen bleibst du im Papierkorb und kannst das Asset mit „Öffnen“ aufrufen.'],
+      ['neu', '„Alle wiederherstellen“ und „Papierkorb leeren“ (mit Rückfrage).']
+    ]
+  },
+  {
     version: '0.28.0', datum: '2026-12-21', titel: 'Navigation: Projekte und Assets, alles andere unter Einstellungen',
     medien: [{ hell: 'navi-light.webp', dunkel: 'navi-dark.webp', alt: 'Kopfzeile mit den Punkten „Projekte“ und „Assets“ und rechts dem geöffneten Menü „Einstellungen“ mit Agenten, Skills, Protokoll, Papierkorb, Einbinden & Hilfe, Was ist neu, Einstieg mit Assistent und Abmelden.' }],
     punkte: [
