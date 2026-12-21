@@ -10,14 +10,16 @@ import { esc, api } from '../core.js'
 import { parseTable, parseItems, slideChartSvg, EXAMPLES, CHART_TYPES, MAX_ROWS, MAX_COLS } from '../../shared/slidedata.js'
 import { outlineToSlides } from '../../shared/outline.js'
 import { toggleInline, toggleLines, insertLink } from './mdformat.js'
-import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS } from '../../shared/theme.js'
+import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS, MASTERS } from '../../shared/theme.js'
 import { normalizeEls, normalizeFmt, fmtStyle, elHtml, newEl, elBox, snap, EL_LABEL, SW, SH, hexOr, MAX_ELS } from '../../shared/slideels.js'
 import { makeRich, caretEnd, RICH, richState, tableToMd } from './richtext.js'
+import { fwuSlide, chapters } from './slidemaster.js'
+export { chapters }
 
 export const LAYOUTS = [
   ['title', 'Titelfolie'], ['section', 'Kapitel'], ['text', 'Titel + Text'], ['two', 'Zwei Spalten'],
   ['quote', 'Zitat'], ['number', 'Große Zahl'], ['image', 'Bild'],
-  ['table', 'Tabelle'], ['chart', 'Diagramm'], ['cards', 'Karten'], ['timeline', 'Zeitstrahl'], ['blank', 'Leer']
+  ['table', 'Tabelle'], ['chart', 'Diagramm'], ['cards', 'Karten'], ['timeline', 'Zeitstrahl'], ['end', 'Abschluss'], ['blank', 'Leer']
 ]
 const LNAME = Object.fromEntries(LAYOUTS)
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
@@ -60,7 +62,7 @@ export function renderSlide (s, theme = {}, pos = {}) {
   const t = `<h2 ${T}>${esc(s.title)}</h2>`
   let inner
   switch (s.layout) {
-    case 'title': inner = `<h1 ${T}>${esc(s.title)}</h1><div class="sub" ${B}>${md(s.body)}</div>`; break
+    case 'title': case 'end': inner = `<h1 ${T}>${esc(s.title)}</h1><div class="sub" ${B}>${md(s.body)}</div>`; break
     case 'section': inner = `<div class="kicker">Kapitel</div><h1 ${T}>${esc(s.title)}</h1>`; break
     case 'two': inner = `${t}<div class="cols2"><div ${B}>${md(s.body)}</div><div ${F('body2')}>${md(s.body2)}</div></div>`; break
     case 'quote': inner = `<blockquote ${B}>${md(s.body)}</blockquote><div class="src" ${T}>${esc(s.title)}</div>`; break
@@ -85,9 +87,14 @@ export function renderSlide (s, theme = {}, pos = {}) {
     case 'blank': inner = ''; break
     default: inner = `${t}<div class="body" ${B}>${md(s.body)}</div>`
   }
-  const fg = s.layout === 'title' ? th.titleFg : s.layout === 'section' ? th.sectionFg : th.fg
+  const fg = s.layout === 'title' || s.layout === 'end' ? th.titleFg : s.layout === 'section' ? th.sectionFg : th.fg
   const els = normalizeEls(s.els)
   const layer = els.length ? `<div class="els">${els.map(e => elHtml(e, { md, esc, accent: th.accent, fg })).join('')}</div>` : ''
+  // Master-Rahmen (z. B. FWU): eigenes Raster, Logo-Plätze, Kapitelblock, Fußzeile und Nummer statt der allgemeinen
+  if (th.master === 'fwu') {
+    const m = fwuSlide(s, th, pos, inner, { esc, md, F, safeUrl })
+    return `<div class="slide m-fwu l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="fm" aria-hidden="true">${m.frame}</div><div class="slide-in">${m.inner}</div>${layer}</div>`
+  }
   const logo = th.logo && safeUrl(th.logo) ? `<img class="slide-logo pos-${th.logoPos}" src="${esc(safeUrl(th.logo))}" alt="">` : ''
   const foot = th.footer || (th.numbers && pos.nr) ? `<div class="slide-foot"><span>${esc(th.footer)}</span>${th.numbers && pos.nr ? `<span class="slide-nr">${pos.nr}${pos.total ? ` / ${pos.total}` : ''}</span>` : ''}</div>` : ''
   return `<div class="slide l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="slide-in">${inner}</div>${layer}${logo}${foot}</div>`
@@ -189,7 +196,7 @@ export function mount (ctx) {
   const idx = id => list().findIndex(m => m.get('id') === id)
   const newId = () => Math.random().toString(16).slice(2, 18)
   const toMap = obj => { const m = new Y.Map(); for (const [k, v] of Object.entries(obj)) if (v !== undefined) m.set(k, v); return m }
-  const rs = (s, i) => renderSlide(s, theme, { nr: i + 1, total: list().length })
+  const rs = (s, i) => renderSlide(s, theme, { nr: i + 1, total: list().length, chapter: chapters(list())[i] })
   const getEls = m => normalizeEls(m?.get('els'))
   const fgOf = m => { const l = m?.get('layout'); return l === 'title' ? theme.titleFg : l === 'section' ? theme.sectionFg : theme.fg }
   const elOpts = m => ({ md, esc, accent: theme.accent, fg: fgOf(m) })
@@ -960,6 +967,9 @@ export function mount (ctx) {
       for (const b of insp.querySelectorAll('[data-preset]')) b.classList.toggle('on', b.dataset.preset === t.preset)
       const w = insp.querySelector('[data-warn]'); if (w) w.innerHTML = warnHtml()
       const lg = insp.querySelector('[data-logo]'); if (lg) lg.innerHTML = logoHtml()
+      const lg2 = insp.querySelector('[data-logo2]'); if (lg2) lg2.innerHTML = logoHtml('logo2')
+      const lgi = insp.querySelector('[data-logoinv]'); if (lgi) lgi.innerHTML = logoHtml('logoInv')
+      if (!!insp.querySelector('[data-master]') !== !!t.master) return renderDesign(true)
       return
     }
     insp.dataset.id = '__design'
@@ -970,13 +980,19 @@ export function mount (ctx) {
       <div data-warn>${warnHtml()}</div>
       <label>Schrift<select data-t="font">${Object.entries(FONTS).map(([k, f]) => `<option value="${k}"${k === t.font ? ' selected' : ''}>${esc(f.label)}</option>`).join('')}</select></label>
       <div class="stack small"><b>Logo</b><div data-logo>${logoHtml()}</div>
-        <label>Position<select data-t="logoPos">${Object.entries(LOGO_POS).map(([k, l]) => `<option value="${k}"${k === t.logoPos ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+        ${t.master ? '<p class="muted small">Steht an den Plätzen des Masters: groß auf Titel-, Kapitel- und Abschlussfolie, klein oben rechts.</p>' : `<label>Position<select data-t="logoPos">${Object.entries(LOGO_POS).map(([k, l]) => `<option value="${k}"${k === t.logoPos ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
+      ${t.master ? `<div class="stack small" data-master><b>Master ${esc(MASTERS[t.master])}</b>
+        <span class="muted">Logo auf Farbflächen (Titel, Kapitel, Abschluss)</span><div data-logoinv>${logoHtml('logoInv')}</div>
+        <span class="muted">Zweites Logo (Titelfolie unten links)</span><div data-logo2>${logoHtml('logo2')}</div>
+        <label>Zeile oben links (Titelfolie)<input data-t="claim" maxlength="60" value="${esc(t.claim)}"></label>
+        <label>Datum (Titelfolie unten rechts)<input data-t="date" maxlength="30" placeholder="z. B. 20.02.2026" value="${esc(t.date)}"></label>
+        <span class="muted">Kapitelnummer und Kapiteltext oben links kommen von der letzten Kapitelfolie davor.</span></div>` : ''}
       <label>Fußzeile<input data-t="footer" maxlength="80" placeholder="z. B. Name der Veranstaltung" value="${esc(t.footer)}"></label>
       <label class="check"><input type="checkbox" data-t="numbers"${t.numbers ? ' checked' : ''}> Foliennummern</label>
       <label>Übergang beim Präsentieren<select data-t="transition">${Object.entries(TRANSITIONS).map(([k, l]) => `<option value="${k}"${k === t.transition ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
   }
   const warnHtml = () => { const w = contrastWarnings(theme); return w.length ? `<div class="warn small">⚠ Schwer lesbar: ${w.map(esc).join('; ')}</div>` : '' }
-  const logoHtml = () => `${theme.logo ? `<img class="logo-prev" src="${esc(safeUrl(theme.logo))}" alt="Logo"> <button class="btn ghost small" data-act="logo-del">Entfernen</button>` : ''}<label class="btn small upload">${theme.logo ? 'Anderes Logo …' : 'Logo hochladen …'}<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-upload="logo" hidden></label><span class="muted small" data-upstat></span>`
+  const logoHtml = (k = 'logo') => `${theme[k] ? `<img class="logo-prev" src="${esc(safeUrl(theme[k]))}" alt="${k === 'logo2' ? 'Zweites Logo' : k === 'logoInv' ? 'Logo auf Farbflächen' : 'Logo'}"> <button class="btn ghost small" data-act="${k}-del">Entfernen</button>` : ''}<label class="btn small upload">${theme[k] ? 'Anderes Logo …' : 'Logo hochladen …'}<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-upload="${k}" hidden></label><span class="muted small" data-upstat></span>`
   const num = (k, l, v, step = 1) => `<label class="numf"><span>${l}</span><input type="number" data-e="${k}" value="${Math.round(v * 10) / 10}" step="${step}"></label>`
   function elPanel (m) {
     const e = getEls(m).find(x => x.id === selEl); if (!e) return ''
@@ -1135,7 +1151,7 @@ export function mount (ctx) {
     const au = e.target.closest('[data-auto]')?.dataset.auto
     if (au && m) { setEls(m, a => a.map(x => x.id === selEl ? { ...x, [au]: '' } : x)); renderInspector(true); return }
     const act = e.target.closest('[data-act]')?.dataset.act
-    if (act === 'logo-del') { themeMap.set('logo', ''); return }
+    if (['logo-del', 'logo2-del', 'logoInv-del'].includes(act)) { themeMap.set(act.slice(0, -4), ''); return }
     if (act === 'from-sheet') { fromSheet(); return }
     if (act === 'dup') { picked = [current]; duplicateSlides(); return }
     if (act === 'del') { picked = [current]; deleteSlides() }
@@ -1145,15 +1161,16 @@ export function mount (ctx) {
   // Bild hochladen (Layout „Bild“ und Logo): landet unter /media (inhaltsadressiert)
   insp.addEventListener('change', async e => {
     if (!e.target.matches('[data-upload]')) return
-    const forLogo = e.target.dataset.upload === 'logo'
+    const logoKey = ['logo', 'logo2', 'logoInv'].includes(e.target.dataset.upload) ? e.target.dataset.upload : ''
+    const forLogo = !!logoKey
     const f = e.target.files?.[0]; const m = forLogo ? themeMap : cur()
-    const st = insp.querySelector('[data-upstat]')
+    const st = e.target.closest('[data-logo], .inspector')?.querySelector('[data-upstat]') || insp.querySelector('[data-upstat]')
     if (!f || !m) return
     st.textContent = 'Wird hochgeladen …'
     try {
       const url = await uploadImage(f)
       if (!url) throw new Error('keine Adresse erhalten')
-      step(); m.set(forLogo ? 'logo' : 'image', url); step(); st.textContent = ''; renderInspector(true)
+      step(); m.set(forLogo ? logoKey : 'image', url); step(); st.textContent = ''; renderInspector(true)
     } catch (err) { st.textContent = 'Hochladen fehlgeschlagen: ' + err.message }
     e.target.value = ''
   })

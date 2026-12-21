@@ -343,6 +343,8 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .slide ul { margin: 0; padding-left: 1.2em; } .slide li { margin: .3em 0; } .slide p { margin: 0 0 .5em; }
 .slide .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; }
 .slide.l-title .slide-in, .slide.l-section .slide-in, .slide.l-number .slide-in, .slide.l-quote .slide-in { justify-content: center; }
+.slide.l-end .slide-in { justify-content: center; }
+.slide.l-end { background: var(--t-title-bg, #191919); color: var(--t-title-fg, #fafafa); } .slide.l-end h1 { font-size: calc(7cqw * var(--fs, 1)); }
 .slide.l-title { background: var(--t-title-bg, #191919); color: var(--t-title-fg, #fafafa); } .slide.l-title h1, .slide.l-title .sub { color: inherit; } .slide.l-title h1 { font-size: calc(7cqw * var(--fs, 1)); }
 .slide.l-section { background: var(--t-section-bg, var(--main)); color: var(--t-section-fg, #191919); } .slide.l-section h1 { color: inherit; } .slide .kicker { color: inherit; font: 500 1.8cqw var(--mono); text-transform: uppercase; letter-spacing: .04em; border: .15cqw solid currentColor; border-radius: 999px; padding: .3cqw 1.4cqw; align-self: flex-start; }
 .slide .big.long { font-size: calc(7cqw * var(--fs, 1)); }
@@ -378,6 +380,65 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .slide-foot { position: absolute; left: 8cqw; right: 8cqw; bottom: 3cqw; display: flex; justify-content: space-between; gap: 2cqw; font: 500 1.3cqw var(--mono); text-transform: uppercase; letter-spacing: .04em; color: inherit; opacity: .55; }
 .slide-logo { position: absolute; height: 6cqw; max-width: 18cqw; object-fit: contain; } .slide-logo.pos-tr { top: 3cqw; right: 3.5cqw; } .slide-logo.pos-tl { top: 3cqw; left: 3.5cqw; } .slide-logo.pos-br { bottom: 3cqw; right: 3.5cqw; } .slide-logo.pos-bl { bottom: 3cqw; left: 3.5cqw; }
 .slide-logo.pos-bl ~ .slide-foot { left: 24cqw; } .slide-logo.pos-br ~ .slide-foot { right: 24cqw; }
+/* FWU-Master (shared/theme.js master: 'fwu'): Maße aus der Vorlage, 1″ = 7,5cqw, 1 pt ≈ 0,104cqw */
+.slide.m-fwu { --fm-line: var(--t-accent, #fe7235); --fm-dot: max(1px, .11cqw); --fm-gap: .42cqw; font-weight: 400; }
+.slide.m-fwu .fm { position: absolute; inset: 0; pointer-events: none; }
+.slide.m-fwu .fm i { position: absolute; display: block; }
+/* Punktlinien wie „sysDot“ in PowerPoint: kurze Punkte mit Abstand */
+.slide.m-fwu .fm-v, .slide.m-fwu .fm-n { width: var(--fm-dot); background: repeating-linear-gradient(to bottom, var(--fm-line) 0 var(--fm-dot), transparent var(--fm-dot) var(--fm-gap)); }
+.slide.m-fwu .fm-h { height: var(--fm-dot); background: repeating-linear-gradient(to right, var(--fm-line) 0 var(--fm-dot), transparent var(--fm-dot) var(--fm-gap)); }
+.slide.m-fwu .fm-v { left: 12.375cqw; top: 0; bottom: 0; }
+.slide.m-fwu .fm-h { left: 0; right: 0; top: 50.85cqw; }
+.slide.m-fwu .fm-n { left: 94.43cqw; top: 51cqw; bottom: 0; }
+.slide.m-fwu .fm-logo { position: absolute; left: 93.4cqw; top: 2.4cqw; width: 3.83cqw; height: 3.83cqw; object-fit: contain; }
+.slide.m-fwu .fm-ch { position: absolute; left: 1.43cqw; top: 1.95cqw; width: 9cqw; color: var(--t-accent, #fe7235); display: flex; flex-direction: column; }
+.slide.m-fwu .fm-ch b { font-size: 4.375cqw; font-weight: 500; line-height: 1.15; letter-spacing: -.01em; }
+.slide.m-fwu .fm-ch span { margin-top: .4cqw; padding-left: .37cqw; width: 7.5cqw; font-size: .83cqw; line-height: 1.2; overflow-wrap: anywhere; }
+.slide.m-fwu .fm-foot, .slide.m-fwu .fm-nr { position: absolute; top: 52.2cqw; height: 3cqw; display: flex; align-items: center; font-size: .94cqw; font-weight: 500; color: var(--t-accent, #fe7235); white-space: nowrap; overflow: hidden; }
+.slide.m-fwu .fm-foot { left: 16.8cqw; width: 67cqw; } .slide.m-fwu .fm-nr { left: 94.8cqw; width: 4.6cqw; justify-content: center; }
+/* Inhaltsfolien: Titel 33 pt fett bei 2,24″/0,76″, Inhalt ab 1,92″ bis 6,62″ */
+.slide.m-fwu .slide-in { inset: 5.7cqw 16cqw 6.6cqw 16.8cqw; gap: 1.6cqw; }
+.slide.m-fwu h2 { font-size: calc(3.44cqw * var(--fs, 1)); font-weight: 700; line-height: 1.1; letter-spacing: 0; min-height: 6.6cqw; }
+.slide.m-fwu .body, .slide.m-fwu .cols2 > div, .slide.m-fwu figcaption { font-size: calc(1.875cqw * var(--fs, 1)); line-height: 1.35; }
+.slide.m-fwu .body h3, .slide.m-fwu .cols2 h3 { font-size: 1.1em; font-weight: 700; margin: 0 0 .4em; }
+.slide.m-fwu .cols2 { gap: 4.3cqw; }
+.slide.m-fwu ul { padding-left: 1.1em; } .slide.m-fwu li { margin: .15em 0; } .slide.m-fwu li::marker { color: currentColor; }
+.slide.m-fwu blockquote { border-left-color: var(--t-accent); font-style: normal; font-size: calc(3cqw * var(--fs, 1)); }
+.slide.m-fwu .big { color: var(--t-accent); font-weight: 700; }
+.slide.m-fwu .data-table table { font-size: 1.25cqw; }
+.slide.m-fwu .data-table th { background: none; border-bottom: var(--fm-dot) solid var(--t-fg, #000); font-weight: 700; }
+.slide.m-fwu .data-table th, .slide.m-fwu .data-table td { border-bottom: var(--fm-dot) dotted var(--t-fg, #000); padding: .8cqw 1cqw; }
+.slide.m-fwu .data-table td:first-child { font-weight: 700; }
+.slide.m-fwu .cards { align-content: start; }
+.slide.m-fwu .scard { background: #fef3e9; border-top: 0; border-radius: .9cqw; }
+.slide.m-fwu .scard b { font-size: 1.9cqw; } .slide.m-fwu .scard span { font-size: 1.46cqw; opacity: 1; }
+.slide.m-fwu .timeline::before { height: var(--fm-dot); background: none; border-top: .25cqw dotted var(--t-accent); }
+/* Titelfolie: orange, Raster in Nude bei 2,38″/2,11″, Overhead 18 pt, Titel 44 pt */
+.slide.m-fwu.l-title, .slide.m-fwu.l-section, .slide.m-fwu.l-end { --fm-line: var(--t-title-fg, #fef3e9); }
+.slide.m-fwu.l-section { --fm-line: var(--t-section-fg, #fef3e9); }
+.slide.m-fwu.l-title .fm-v { left: 17.85cqw; } .slide.m-fwu.l-title .fm-h { top: 15.83cqw; }
+.slide.m-fwu .fm-claim { position: absolute; left: 3.3cqw; top: 4.43cqw; width: 12cqw; font-size: 1.46cqw; line-height: 1.2; color: var(--fm-line); }
+.slide.m-fwu.l-title .fm-logo, .slide.m-fwu.l-section .fm-logo { left: 87.9cqw; top: 2.93cqw; width: 8.85cqw; height: 8.85cqw; }
+.slide.m-fwu .fm-logo2 { position: absolute; left: 4.05cqw; top: 47.5cqw; width: 8cqw; height: 6cqw; object-fit: contain; object-position: left bottom; }
+.slide.m-fwu .fm-date { position: absolute; right: 3.2cqw; top: 52.4cqw; font-size: .94cqw; color: var(--fm-line); }
+.slide.m-fwu.l-title .slide-in { inset: 21.15cqw 19cqw 9cqw 22.9cqw; justify-content: flex-start; gap: 1cqw; }
+.slide.m-fwu.l-title h1 { font-size: calc(4.58cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1.1; }
+.slide.m-fwu .fm-over { font-size: calc(1.875cqw * var(--fs, 1)); line-height: 1.3; min-height: 2.4cqw; } .slide.m-fwu .fm-over p { margin: 0; }
+/* Kapitel: orange, Raster bei 4,06″/2,54″, Nummer 110 pt weiß, Titel 32 pt, Beschreibung 12 pt */
+.slide.m-fwu.l-section .fm-v { left: 30.45cqw; } .slide.m-fwu.l-section .fm-h { top: 19.05cqw; }
+.slide.m-fwu .fm-bignr { position: absolute; left: 5.7cqw; top: 3.2cqw; font-size: 11.46cqw; font-weight: 700; line-height: 1; color: #ffffff; letter-spacing: -.02em; }
+.slide.m-fwu.l-section .slide-in { inset: 34.6cqw 5cqw 5cqw 5.7cqw; display: grid; grid-template-columns: 23.7cqw 29.7cqw; column-gap: 7.8cqw; align-items: start; justify-content: start; }
+.slide.m-fwu.l-section h1 { font-size: calc(3.33cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1.1; overflow-wrap: break-word; }
+.slide.m-fwu .fm-desc { font-size: calc(1.25cqw * var(--fs, 1)); line-height: 1.35; }
+.slide.m-fwu.l-section .fm-desc { margin-top: -3cqw; }
+/* Abschlussfolie: Raster bei 10,18″/2,29″, „Danke“ 60 pt, Text 12 pt, Anschrift unten rechts 10 pt */
+.slide.m-fwu.l-end { background: var(--t-title-bg, #f07538); color: var(--t-title-fg, #fef3e9); }
+.slide.m-fwu.l-end .fm-v { left: 76.35cqw; } .slide.m-fwu.l-end .fm-h { top: 17.2cqw; }
+.slide.m-fwu.l-end .fm-logo { left: 82.9cqw; top: 4.8cqw; width: 9.15cqw; height: 9.15cqw; }
+.slide.m-fwu.l-end .slide-in { inset: 8.1cqw 26cqw 4cqw 8.7cqw; display: block; }
+.slide.m-fwu.l-end h1 { font-size: calc(6.25cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1; min-height: 11.5cqw; }
+.slide.m-fwu.l-end .fm-desc { margin-top: 6cqw; width: 18.5cqw; }
+.slide.m-fwu .fm-addr { position: absolute; left: 70.2cqw; top: 34.4cqw; width: 21cqw; font-size: calc(1.04cqw * var(--fs, 1)); line-height: 1.6; } .slide.m-fwu .fm-addr p { margin: 0 0 .6em; }
 
 .present { position: fixed; inset: 0; background: #000; z-index: 100; display: grid; place-items: center; cursor: pointer; }
 .present .slide { width: min(100vw, calc(100vh * 16 / 9)); }

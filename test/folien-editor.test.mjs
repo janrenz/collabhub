@@ -144,6 +144,35 @@ test('MCP und PowerPoint: Elemente, Ausblenden und Format kommen in den Export',
   assert.match(x2, /333333/)
 })
 
+test('FWU-Master: PowerPoint im Raster der Vorlage (Punktlinien, Kapitelnummer, Fußzeile, Abschluss)', async () => {
+  const s = await session(srv, await loginLink(srv.base, 'Mastermensch'))
+  const call = mcpClient(srv, await s.agentKey())
+  const id = (await call('create', { kind: 'slides', title: 'FWU-Master' })).json.id
+  const th = await call('slides_theme', { id, preset: 'fwu', footer: 'Stg AIS, 20.2', date: '20.02.2026' })
+  assert.equal(th.isError, false, th.text)
+  assert.equal(th.json.design.master, 'fwu')
+  const e = await call('slides_edit', { id, ops: [
+    { op: 'add', slide: { layout: 'section', title: 'Programm Status', body: 'Aktueller Stand' } },
+    { op: 'add', slide: { layout: 'text', title: 'AIS Programm Status', body: '- Sprint 3' } },
+    { op: 'add', slide: { layout: 'end', title: 'Vielen Dank', body: 'Fragen?', body2: 'Musterstraße 1' } }
+  ] })
+  assert.equal(e.isError, false, e.text)
+  const res = await s.req(`/d/${id}/export.pptx`)
+  assert.equal(res.status, 200)
+  const files = unzipSync(new Uint8Array(await res.arrayBuffer()))
+  const slide = n => strFromU8(files[`ppt/slides/slide${n}.xml`])
+  const n = Object.keys(files).filter(f => /^ppt\/slides\/slide\d+\.xml$/.test(f)).length
+  const sec = slide(n - 2); const txt = slide(n - 1); const end = slide(n)
+  assert.match(sec, />01</, 'große Kapitelnummer')
+  assert.match(sec, /FE7235/i, 'orange Kapitelfolie')
+  assert.match(txt, /custDash/, 'Punktlinien des Rasters')
+  assert.match(txt, /Stg AIS, 20\.2/, 'Fußzeile')
+  assert.match(txt, />Programm Status</, 'Kapiteltext oben links')
+  assert.match(txt, /sz="3300"/, 'Titel 33 pt wie im Master')
+  assert.match(txt, /Rethink Sans/)
+  assert.match(end, /Vielen Dank/); assert.match(end, /Musterstraße 1/)
+})
+
 test('Öffentlicher Link: ausgeblendete Folien und Notizen bleiben privat', async () => {
   const s = await session(srv, await loginLink(srv.base, 'Linkmensch'))
   const call = mcpClient(srv, await s.agentKey())
