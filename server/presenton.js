@@ -18,15 +18,17 @@ export const hasTemplate = id => TEMPLATE_ID.test(String(id || '')) && listTempl
 
 // Vorlage mit Layouts (oder null); ohne Beschreibungen der Layouts nicht kürzen: die Agenten brauchen sie
 export function loadTemplate (id) {
-  if (!hasTemplate(id)) return null
-  if (cache.has(id)) return cache.get(id)
+  // Pfad nur aus der eigenen Liste (index.json), nie aus der Eingabe
+  const known = TEMPLATE_ID.test(String(id || '')) ? listTemplates().find(x => x.id === id) : null
+  if (!known) return null
+  if (cache.has(known.id)) return cache.get(known.id)
   let t = null
   try {
-    t = JSON.parse(fs.readFileSync(path.join(DIR, id, 'template.json'), 'utf8'))
+    t = JSON.parse(fs.readFileSync(path.join(DIR, known.id, 'template.json'), 'utf8'))
     if (!Array.isArray(t?.layouts)) t = null
-    else t.id = id
+    else t.id = known.id
   } catch { t = null }
-  cache.set(id, t)
+  cache.set(known.id, t)
   return t
 }
 

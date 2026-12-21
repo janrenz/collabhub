@@ -13,7 +13,8 @@ export function stripLayout (x) {
   if (Array.isArray(x)) return x.map(stripLayout)
   if (x && typeof x === 'object') {
     const out = {}
-    for (const [k, v] of Object.entries(x)) if (k !== 'description' && k !== '__proto__') out[k] = stripLayout(v)
+    // defineProperty statt Zuweisung: Schlüssel wie __proto__ bleiben normale Daten (keine Prototyp-Verschmutzung)
+    for (const [k, v] of Object.entries(x)) if (k !== 'description') Object.defineProperty(out, k, { value: stripLayout(v), enumerable: true, writable: true, configurable: true })
     return out
   }
   return x

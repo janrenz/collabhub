@@ -14,6 +14,7 @@ const ready = async p => {
 const deck = (p, url) => p.evaluate(async u => (await fetch(u + '/export.json')).json(), url)
 
 test('Präsentation: Text auf der Folie bearbeiten, Folie anlegen, Notizen bleiben nach dem Neuladen', async ({ person }) => {
+  test.slow() // WebKit unter Linux (CI) zeichnet Konva-Folien langsam
   const p = await person()
   const url = await createDoc(p, 'presenton', `Präsentation ${Date.now()}`)
   await ready(p)
@@ -51,10 +52,11 @@ test('Präsentation: Text auf der Folie bearbeiten, Folie anlegen, Notizen bleib
   await ready(p)
   await expect(p.locator('.pres-ri')).toHaveCount(2)
   await p.locator('.pres-ri .pres-thumb').nth(1).click()
-  await expect(p.locator('#pres-notes')).toHaveValue('Hier erzähle ich etwas.')
+  await expect(p.locator('#pres-notes')).toHaveValue('Hier erzähle ich etwas.', { timeout: 20_000 })
 })
 
 test('Präsentation: Raster, Vorlage wechseln, Präsentieren und PowerPoint-Export', async ({ person }) => {
+  test.slow()
   const p = await person()
   const url = await createDoc(p, 'presenton', `Präsentation Export ${Date.now()}`)
   await ready(p)
