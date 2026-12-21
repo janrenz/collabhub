@@ -25,8 +25,8 @@ export function hashOf ({ md, files }) {
 
 // Dateien ändern: ops [{op:'set', path, content | base64, type?}, {op:'remove', path}, {op:'rename', path, to}]. Alles oder nichts.
 export function applyFileOps (files, ops) {
-  const next = { ...files }
-  const changed = {}
+  const next = Object.assign(Object.create(null), files)
+  const changed = Object.create(null)
   const removed = new Set()
   for (const o of ops || []) {
     if (o.op === 'set') {
@@ -48,7 +48,7 @@ export function applyFileOps (files, ops) {
   if (Object.keys(next).length > MAX_FILES) throw new Error(`Zu viele Dateien (höchstens ${MAX_FILES}).`)
   const total = Object.values(next).reduce((s, v) => s + fileBytes(v), 0)
   if (total > MAX_TOTAL_BYTES) throw new Error(`Der Skill wird zu groß (höchstens ${MAX_TOTAL_BYTES / 1e6} MB).`)
-  return { next, changed, removed: [...removed] }
+  return { next: { ...next }, changed: { ...changed }, removed: [...removed] }
 }
 export function writeFiles (room, actor, ops) {
   const r = applyFileOps(filesOf(room), ops)
@@ -93,7 +93,7 @@ export function fromZip (buf) {
   const main = names.filter(n => /(^|\/)SKILL\.md$/.test(n)).sort((a, b) => a.split('/').length - b.split('/').length)[0]
   if (!main) throw new Error('Im Archiv fehlt SKILL.md.')
   const root = main.slice(0, -'SKILL.md'.length)
-  const files = {}
+  const files = Object.create(null)
   for (const n of names) {
     if (n === main || !n.startsWith(root)) continue
     const p = checkPath(n.slice(root.length))
@@ -101,7 +101,7 @@ export function fromZip (buf) {
   }
   const md = strFromU8(entries[main])
   const folder = root.replace(/\/$/, '').split('/').pop() || ''
-  return { md, files, folder }
+  return { md, files: { ...files }, folder }
 }
 export function toZip ({ md, files }, folder) {
   const dir = slug(folder) || 'skill'

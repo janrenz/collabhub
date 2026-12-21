@@ -36,7 +36,7 @@ test('Modell: Prüfliste findet falsche Namen, fehlende Beschreibung, tote Verwe
 
 test('Modell: Pfade sind relativ und ohne ..', () => {
   assert.equal(checkPath('./references/a.md'), 'references/a.md')
-  for (const bad of ['../x', '/etc/passwd', 'a//b', 'SKILL.md', 'a/../b', '']) assert.throws(() => checkPath(bad))
+  for (const bad of ['../x', '/etc/passwd', 'a//b', 'SKILL.md', 'a/../b', '', '__proto__', 'a/constructor']) assert.throws(() => checkPath(bad))
 })
 
 test('Modell: Prüfstatus braucht Besitzer:in und Admin für dieselbe Fassung', () => {

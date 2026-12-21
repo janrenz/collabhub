@@ -17,7 +17,7 @@ export const starterSkill = (title = 'Neuer Skill') => {
   return `---\nname: ${name}\ndescription: Beschreibe in einem Satz, was der Skill tut und wann ein Agent ihn nutzen soll.\n---\n\n# ${title}\n\n## Wann nutzen\n\n- …\n\n## Vorgehen\n\n1. …\n`
 }
 export const slug = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64).replace(/-+$/, '')
+  .split(/[^a-z0-9]+/).filter(Boolean).join('-').slice(0, 64).split('-').filter(Boolean).join('-')
 
 // YAML-Kopf zwischen --- und ---; Fehler werden zurückgegeben, nicht geworfen
 export function parseSkill (md) {
@@ -38,6 +38,7 @@ export function checkPath (p) {
   if (s.startsWith('/') || s.split('/').some(x => x === '..' || x === '.' || x === '')) throw new Error(`Ungültiger Pfad „${s}“ (relativ, ohne ..).`)
   if (!/^[\p{L}\p{N} ._()+@-]+(\/[\p{L}\p{N} ._()+@-]+)*$/u.test(s)) throw new Error(`Ungültige Zeichen im Pfad „${s}“.`)
   if (s === 'SKILL.md') throw new Error('SKILL.md ist der Haupttext des Skills, keine eigene Datei.')
+  if (s.split('/').some(x => x === '__proto__' || x === 'constructor' || x === 'prototype')) throw new Error(`Ungültiger Pfad „${s}“.`)
   return s
 }
 
