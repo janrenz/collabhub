@@ -1,11 +1,12 @@
+// Grenzen: Vorlagen wie ein PowerPoint-Master (7–8 MB) müssen passen.
 // Skills (Agent-Skills-Format): ein Ordner mit SKILL.md (YAML-Kopf name + description, danach die Anleitung)
 // und weiteren Dateien (references/, scripts/, assets/). Hier: Kopf lesen, prüfen, Pfade und Inhalte begrenzen.
 // Läuft im Browser und auf dem Server (keine Node-Module).
 import YAML from 'yaml'
 
 export const MAX_FILES = 200
-export const MAX_FILE_BYTES = 2 * 1024 * 1024
-export const MAX_TOTAL_BYTES = 10 * 1024 * 1024
+export const MAX_FILE_BYTES = 10 * 1024 * 1024
+export const MAX_TOTAL_BYTES = 16 * 1024 * 1024
 export const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const RESERVED = ['anthropic', 'claude']
 const SCRIPT_RE = /\.(sh|bash|zsh|py|js|mjs|cjs|ts|rb|pl|ps1|bat|cmd|exe|bin)$/i
