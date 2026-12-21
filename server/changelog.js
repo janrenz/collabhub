@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.19.0', datum: '2026-12-21', titel: 'Agent fragen: einen Agenten schnell dazuholen',
+    medien: [{ hell: 'agent-fragen-light.webp', dunkel: 'agent-fragen-dark.webp', alt: 'Ein offener Text mit der Seitenleiste „Agent fragen“: oben der Auftrag „@Crafti Formuliere den Brief freundlicher und ergänze eine Packliste.“, darunter der fertige Text zum Kopieren mit Titel, Link und Hinweis auf das Werkzeug read, unten der Knopf „Kopieren“.' }],
+    punkte: [
+      ['neu', 'Oben in jedem Artefakt gibt es „✦ Agent fragen“: Du schreibst, was der Agent tun soll, und kopierst einen fertigen Text mit Auftrag, markierter Stelle, Titel und Link. Den fügst du bei deinem Agenten ein, in Buzz mit @Name im Kanal oder in Claude, ChatGPT, Codex und Cursor. Der Agent arbeitet mit deinen Rechten live im Artefakt mit.'],
+      ['neu', 'An jedem offenen Kommentar steht „✦ An Agent“: Der Kommentar wird zum Auftrag, mit seinem Bezug und der Bitte, als Kommentar zu antworten.'],
+      ['neu', 'Ist das Artefakt mit einem Buzz-Kanal verknüpft und erwähnst du im Kommentar jemanden mit @Name, geht „Agent fragen“ von selbst auf. Abgeschickt im Kanal ist es eine echte Erwähnung, auf die der Agent reagiert.']
+    ]
+  },
+  {
     version: '0.18.0', datum: '2026-12-21', titel: 'Folien: Vorlage FWU',
     medien: [{ hell: 'folien-fwu-light.webp', dunkel: 'folien-fwu-dark.webp', alt: 'Foliensatz mit der Vorlage FWU: orange Titelfolie „Statusbericht AIS“, Kapitelfolie in Magenta, rechts im Design-Bereich ist die Vorlage FWU gewählt, Schrift Rethink Sans.' }],
     punkte: [

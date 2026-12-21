@@ -590,6 +590,7 @@ app.get('/d/:id', needLogin, (req, res) => {
       me: { id: req.person.id, name: req.person.name, color: req.person.color },
       isOwner: docs.isOwner(req.person, meta),
       policy: policyOf(meta),
+      buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)
       // Datenbank: wen man im Feld Person auswählen kann (wer Zugriff hat)
       ...(docs.kindOf(meta) === 'einheit' ? { druck: einheit.druckBereit() } : {}),
       ...(docs.kindOf(meta) === 'db' ? { people: (meta.team ? humans() : [owner, ...editors].filter(Boolean)).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),

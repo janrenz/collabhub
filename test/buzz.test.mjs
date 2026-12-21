@@ -39,6 +39,9 @@ test('Anlegen im Kanal, Liste nur mit Zugriff, Abgleich gibt Mitgliedern Zugriff
   assert.equal(r.status, 201)
   const doc = await r.json()
   assert.equal(doc.kind, 'sheet'); assert.match(doc.url, /\/d\/[a-f0-9]+$/)
+  // Editor weiß, dass das Dokument an einen Kanal gebunden ist („Agent fragen“ nach Erwähnung); ohne Kanal nicht
+  assert.match(await (await anna.web.req(`/d/${doc.id}`)).text(), /"buzz":true/)
+  assert.match(await (await anna.web.req(`/d/${await anna.web.create('text', 'Ohne Kanal')}`)).text(), /"buzz":false/)
   assert.deepEqual((await (await anna.api('/api/buzz/docs?' + q)).json()).docs.map(d => d.title), ['Budget'])
   let ben1 = await (await ben.api('/api/buzz/docs?' + q)).json()
   assert.equal(ben1.docs.length, 0); assert.equal(ben1.hidden, 1, 'Ben sieht nur, dass es eins gibt')
