@@ -39,7 +39,8 @@ test('Projekt als ZIP laden und als Vorlage kopieren', async ({ person }) => {
   await p.locator('.proj-crumb').click()
   const dl = p.waitForEvent('download')
   await p.getByRole('link', { name: '↓ Als ZIP' }).click()
-  expect((await dl).suggestedFilename()).toBe(`${title}.zip`)
+  // WebKit ersetzt Leerzeichen im vorgeschlagenen Dateinamen durch _
+  expect((await dl).suggestedFilename().replace(/_/g, ' ')).toBe(`${title}.zip`)
   await p.getByText('Als Vorlage kopieren').click()
   await p.getByLabel('Name der Kopie').fill(`${title} B`)
   await p.getByRole('button', { name: 'Kopie anlegen' }).click()
