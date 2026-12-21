@@ -186,7 +186,10 @@ export function projectPage ({ me, project: pr, owner, members = [], items = [],
   <p class="small"><a href="/">← Übersicht</a></p>
   <div class="phead">
     <div><span class="badge">Projekt</span><h1>${esc(pr.title)}</h1>${pr.description ? `<p class="muted pdesc">${esc(pr.description)}</p>` : ''}</div>
-    <div class="avs" aria-label="Mitglieder">${people.map(p => avatar(p)).join('')}${pr.team ? '<span class="badge">für alle</span>' : ''}</div>
+    <div class="phead-side"><div class="avs" aria-label="Mitglieder">${people.map(p => avatar(p)).join('')}${pr.team ? '<span class="badge">für alle</span>' : ''}</div>
+      <div class="row-actions"><a class="btn small" href="/p/${esc(pr.id)}/export.zip" download title="Alle Assets als Dateien (Markdown, Excel, PowerPoint …) und eine Übersicht">↓ Als ZIP</a>
+      <details class="newproj"><summary class="btn small">Als Vorlage kopieren</summary><form class="card newproj-form" method="post" action="/p/${esc(pr.id)}/copy"><label>Name der Kopie <input name="title" required maxlength="200" value="${esc(pr.title)} (Kopie)"></label><p class="muted small">Kopiert alle Assets, die du siehst, in ein neues Projekt, das dir gehört. Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.</p><button class="btn primary">Kopie anlegen</button></form></details></div>
+    </div>
   </div>
   ${error ? `<p class="error small" role="alert">${esc(error)}</p>` : ''}
   <section aria-labelledby="assets-h">
@@ -496,7 +499,8 @@ export const TOOLS = [
   ['share', 'für das Team oder eine Person freigeben', 'ändert'],
   ['project_list / project_get', 'Projekte auflisten; ein Projekt mit allen Assets (mit Kurzinhalt) lesen', 'liest'],
   ['project_create / project_update', 'Projekt anlegen; Titel, Beschreibung, Mitglieder ändern', 'ändert'],
-  ['project_add', 'Artefakt in ein Projekt legen oder herausnehmen', 'ändert']
+  ['project_add', 'Artefakt in ein Projekt legen oder herausnehmen', 'ändert'],
+  ['project_copy / project_export', 'Projekt mit allen Assets als Vorlage kopieren; Download-Link für das ganze Projekt als ZIP', 'ändert/liest']
 ]
 // Anleitungen je Programm: auf /hilfe alle, im Einstieg (/los) die passende
 export const GUIDE_ORDER = ['claude', 'chatgpt', 'code', 'codex', 'cursor', 'nod', 'buzz', 'cli', 'andere']

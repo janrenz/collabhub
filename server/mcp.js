@@ -6,6 +6,7 @@ import { person, principalOf, personByEmail, humans, save, newId } from './store
 import { PUBLIC_URL, createEmbedToken } from './auth.js'
 import * as docs from './docs.js'
 import * as projects from './projects.js'
+import * as projectio from './projectio.js'
 import * as audit from './audit.js'
 import { computeAll, display, parseRef, colName, spills } from '../shared/formula.js'
 import { shiftCells, shiftRangeText, sortRange } from '../shared/sheetops.js'
@@ -156,7 +157,7 @@ export function appStateHint (html) {
   if (!interactive || /collabhub\.(get|set|mine|entries|keys)|werkzeuge\.(get|set)/.test(code)) return ''
   return 'Achtung: Die App speichert nichts. Variablen und der Seiteninhalt gehen beim Neuladen verloren. Zustand, der bleiben soll (Zähler, Einträge, Stimmen), mit await collabhub.set(key, value) speichern, beim Start mit await collabhub.get(key) laden und mit collabhub.onChange live halten. Siehe app_guide.'
 }
-const READ = new Set(['project_list', 'project_get', 'presenton_templates', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
+const READ = new Set(['project_list', 'project_get', 'project_export', 'presenton_templates', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
@@ -963,6 +964,21 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (!projects.canMove(actor, meta, pr)) return fail(pr ? 'Nur eigene Artefakte lassen sich in ein Projekt legen.' : 'Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')
     projects.move(meta, pr)
     return ok({ id, titel: meta.title, projekt: projectRef(meta) })
+  })
+
+  tool('project_copy', 'Kopiert ein Projekt als Vorlage (Blaupause): neues Projekt mit Kopien aller Assets, die du siehst, in derselben Reihenfolge. Besitzer ist die Person, für die du arbeitest; Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.', {
+    id: z.string().max(40), titel: z.string().min(1).max(projects.MAX_TITLE).optional()
+  }, async ({ id, titel }) => {
+    const pr = needProject(id)
+    const { project: copy, count } = projectio.copyProject(actor, pr, titel)
+    return ok({ ...projectOut(copy), kopiert: count, aus: pr.id })
+  })
+
+  tool('project_export', 'Gibt den Download-Link für das ganze Projekt als ZIP zurück (jedes Asset im Standardformat: Text .md, Tabelle .xlsx, Folien .pptx, Datenbank .csv, Lerneinheit .yaml, Whiteboard .excalidraw, dazu LIESMICH.md). Der Link funktioniert für angemeldete Menschen mit Zugriff.', {
+    id: z.string().max(40)
+  }, async ({ id }) => {
+    const pr = needProject(id)
+    return ok({ id: pr.id, titel: pr.title, zip: `${plink(pr.id)}/export.zip`, formate: projectio.FORMAT })
   })
 
   tool('share', 'Teilt ein Werkzeug (nur wenn die Person, für die du arbeitest, es besitzt): für alle im Team oder mit einer Person per E-Mail.', {
