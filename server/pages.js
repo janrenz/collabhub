@@ -38,16 +38,25 @@ export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#7ddcbc"/><path d="M9 11h14M9 16h14M9 21h9" stroke="#191919" stroke-width="2.5" stroke-linecap="round"/></svg>')}">
 </head><body class="${bodyClass}">${body}${bodyClass.includes('full') ? '' : footer()}${script}</body></html>`
 
-// Hauptnavigation (#8): Artefakte, Agenten, Protokoll, Personen (nur Admins) als eigene Seiten
-const NAV = [['/', 'Artefakte'], ['/skills', 'Skills'], ['/agenten', 'Agenten'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin']]
-const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.filter(n => !n[2] || me.admin || me.orgAdmin).map(([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>` : ''
+// Hauptnavigation: Projekte und Assets als eigene Punkte; alles andere im Menü „Einstellungen“ (Avatar oben rechts)
+const NAV = [['/projekte', 'Projekte'], ['/', 'Assets']]
+const MENU = [['/agenten', 'Agenten'], ['/skills', 'Skills'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin'], ['/papierkorb', 'Papierkorb'], null, ['/hilfe', 'Einbinden & Hilfe'], ['/neu', 'Was ist neu'], ['/los', 'Einstieg mit Assistent']]
+const navLink = cur => ([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${esc(label)}</a>`
+const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.map(navLink(cur)).join('')}</nav>` : ''
+const NAVMENU_SCRIPT = `<script>(()=>{const m=document.getElementById('navmenu');if(!m)return;const close=()=>{m.open=false}
+document.addEventListener('click',e=>{if(m.open&&!m.contains(e.target))close()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.open){close();m.querySelector('summary').focus()}})})()</script>`
+const settingsMenu = (me, cur) => {
+  const items = MENU.filter(n => !n || !n[2] || me.admin || me.orgAdmin)
+  const here = items.some(n => n && n[0] === cur)
+  return `<details class="navmenu" id="navmenu"><summary class="me"${here ? ' data-here="1"' : ''}><span aria-hidden="true" class="navmenu-av">${avatar(me)}</span> <span class="navmenu-label">Einstellungen</span> <span aria-hidden="true">▾</span></summary>
+    <div class="dropdown-menu navmenu-list"><div class="navmenu-who small muted">${esc(me.name)}</div>${items.map(n => n ? navLink(cur)(n) : '<hr>').join('')}<hr>
+    <form method="post" action="/logout"><button class="navmenu-out">Abmelden</button></form></div></details>${NAVMENU_SCRIPT}`
+}
 export const top = (me, extra = '', cur = '') => `<header class="top">
   <a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a>
   ${mainNav(me, cur)}<div class="spacer"></div>${extra}
-  <a class="btn ghost small" href="/neu">Neu</a>
-  <a class="btn ghost small" href="/hilfe"><span class="hide-narrow">Einbinden &amp; </span>Hilfe</a>
-  ${me ? `<a class="me" href="/los" title="Einstieg mit Assistent">${avatar(me)} <span class="hide-narrow">${esc(me.name)}</span></a>
-  <form method="post" action="/logout"><button class="btn ghost small">Abmelden</button></form>` : ''}
+  ${me ? settingsMenu(me, cur) : '<a class="btn ghost small" href="/hilfe">Einbinden &amp; Hilfe</a>'}
 </header>`
 
 export const message = (title, text) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`)
@@ -137,6 +146,7 @@ const tile = (d, ctx) => { const me = ctx.me; const k = HOME_KIND[d.kind] || HOM
       <div class="tile-top"><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span><span class="badge">${k[1]}</span></div>
       <div class="tile-title"><a class="tile-link" href="/d/${esc(d.id)}">${esc(d.title)}</a></div>
       <div class="muted small">${esc(d.ownerName)} · ${when(d.updated)}${d.team ? ' · für alle' : ''}</div>
+      ${d.projectTitle ? `<div class="small tile-proj" title="Liegt im Projekt „${esc(d.projectTitle)}“"><span aria-hidden="true">▤</span> ${esc(d.projectTitle)}</div>` : ''}
       <div class="avs">${(d.here || []).map(u => avatar(u)).join('')}</div>
       ${assetMenu(d, ctx)}</div>` }
 
@@ -199,15 +209,20 @@ const projectTile = p => `<a class="tile ptile" href="/p/${esc(p.id)}">
       ${p.description ? `<div class="muted small ptile-desc">${esc(p.description.slice(0, 140))}${p.description.length > 140 ? ' …' : ''}</div>` : ''}
       <div class="ptile-kinds" aria-hidden="true">${p.kinds.slice(0, 6).map(k => `<span class="tile-art mini">${kindArt(k, 20)}</span>`).join('')}</div>
       <div class="muted small">${esc(p.owner)}${p.members.length ? ` + ${p.members.length} ${p.members.length === 1 ? 'Mitglied' : 'Mitglieder'}` : ''}${p.team ? ' · für alle' : ''}${p.buzz ? ' · Buzz-Kanal' : ''} · ${when(p.updated)}</div></a>`
-function projectsSection (projects) {
-  return `<section class="projects" aria-labelledby="projekte-h">
-    <div class="section-head"><h2 id="projekte-h">Projekte</h2>
+export function projectsPage ({ me, projects = [] }) {
+  return layout('Projekte', `${top(me, '', '/projekte')}
+<main>
+  <section class="projects" aria-labelledby="projekte-h">
+    <div class="section-head"><h1 id="projekte-h">Projekte <span class="muted small">${projects.length || ''}</span></h1>
       <details class="newproj"><summary class="btn">+ Neues Projekt</summary>
         <form class="card newproj-form" method="post" action="/projekte"><label>Name des Projekts <input name="title" required maxlength="200" placeholder="z. B. Projektwoche Klima"></label><label>Beschreibung <textarea name="description" rows="2" maxlength="2000" placeholder="Worum geht es? (optional)"></textarea></label><button class="btn primary">Projekt anlegen</button></form>
       </details>
     </div>
-    ${projects.length ? `<div class="tiles" id="ptiles">${projects.map(projectTile).join('')}</div>` : '<p class="muted small">Ein Projekt hält mehrere Artefakte zusammen (Texte, Tabellen, Folien, Whiteboards …). Wer Mitglied ist, kann an alle.</p>'}
-  </section>`
+    <p class="muted small">Ein Projekt hält mehrere Assets zusammen (Texte, Tabellen, Folien, Whiteboards …). Wer Mitglied ist, kann an alle, auch mit seinen Agenten.</p>
+    ${projects.length ? `<div class="tiles" id="ptiles">${projects.map(projectTile).join('')}</div>` : `<div class="empty">${emptyArt()}<p class="muted">Noch kein Projekt. Lege eines an und sammle darin, was zusammengehört.</p></div>`}
+    <p class="small trash-link"><a href="/papierkorb">Papierkorb</a></p>
+  </section>
+</main>`)
 }
 
 // Projektseite: Assets in Reihenfolge, Anlegen und Hinzufügen; Einstellungen nur für die besitzende Person
@@ -222,9 +237,9 @@ export function projectPage ({ me, project: pr, owner, members = [], items = [],
       </div>` : ''}
       ${assetMenu(d, { me, back: `/p/${pr.id}`, project: { id: pr.id, title: pr.title }, canRemove: d.canRemove, druck })}</li>` }
   const people = [owner, ...members].filter(Boolean)
-  return layout(pr.title, `${top(me, '', '/')}
+  return layout(pr.title, `${top(me, '', '/projekte')}
 <main>
-  <p class="small"><a href="/">← Übersicht</a></p>
+  <p class="small"><a href="/projekte">← Projekte</a></p>
   <div class="phead">
     <div><span class="badge">Projekt</span><h1>${esc(pr.title)}</h1>${pr.description ? `<p class="muted pdesc">${esc(pr.description)}</p>` : ''}</div>
     <div class="phead-side"><div class="avs" aria-label="Mitglieder">${people.map(p => avatar(p)).join('')}${pr.team ? '<span class="badge">für alle</span>' : ''}</div>
@@ -275,15 +290,14 @@ export function home ({ me, docs, projects = [], druck = false, seite = 1, von =
   const mine = docs.filter(d => d.owner === me.id).length
   const first = docs.length ? tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projects: projects.map(p => ({ id: p.id, title: p.title })), druck }) : null
   const tiles = first ? first.html : ''
-  return layout('Artefakte', `${top(me, '', '/')}
+  return layout('Assets', `${top(me, '', '/')}
 <main>
-  ${homeHero(me, docs.length > 0 || projects.length > 0)}
-  ${projectsSection(projects)}
+  ${homeHero(me, docs.length > 0)}
   <section>
-    <div class="section-head"><h2>${projects.length ? 'Weitere Artefakte' : 'Artefakte'}</h2>
+    <div class="section-head"><h2>Assets</h2>
       <form class="inline" method="post" action="/docs"><select name="kind" aria-label="Art">${KIND_OPTIONS}</select><input name="title" placeholder="Titel" aria-label="Titel" required><button class="btn primary">Neu</button></form><label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text, Excalidraw als Whiteboard übernehmen (Skills unter „Skills“)">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.excalidraw" hidden></label><span class="muted small" id="importstatus" role="status"></span>
     </div>
-    <div class="searchbar"><input type="search" id="q" placeholder="In allen Artefakten suchen (Titel und Inhalt) …" aria-label="Suchen" autocomplete="off" value="${esc(q)}"><kbd class="hide-narrow" title="Taste / springt in die Suche">/</kbd></div>
+    <div class="searchbar"><input type="search" id="q" placeholder="In allen Assets suchen (Titel und Inhalt) …" aria-label="Suchen" autocomplete="off" value="${esc(q)}"><kbd class="hide-narrow" title="Taste / springt in die Suche">/</kbd></div>
     <div class="hits" id="hits" role="region" aria-live="polite" aria-label="Suchtreffer" hidden></div>
     <div class="filters"><div class="chips" id="ownchips" role="group" aria-label="Wem gehört es"><button class="chip on" data-o="" aria-pressed="true">Alle <span class="n">${docs.length}</span></button><button class="chip" data-o="mine" aria-pressed="false">Meine <span class="n">${mine}</span></button><button class="chip" data-o="shared" aria-pressed="false">Mit mir geteilt <span class="n">${docs.length - mine}</span></button></div>
     <div class="chips" id="chips" role="group" aria-label="Art"><button class="chip on" data-k="" aria-pressed="true">Alle Arten</button><button class="chip" data-k="text">Texte</button><button class="chip" data-k="sheet">Tabellen</button><button class="chip" data-k="slides">Folien</button><button class="chip" data-k="app">Apps</button><button class="chip" data-k="db">Datenbanken</button><button class="chip" data-k="einheit">Lerneinheiten</button><button class="chip" data-k="board">Whiteboards</button><button class="chip" data-k="presenton">Präsentationen</button></div>

@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.28.0', datum: '2026-12-21', titel: 'Navigation: Projekte und Assets, alles andere unter Einstellungen',
+    medien: [{ hell: 'navi-light.webp', dunkel: 'navi-dark.webp', alt: 'Kopfzeile mit den Punkten „Projekte“ und „Assets“ und rechts dem geöffneten Menü „Einstellungen“ mit Agenten, Skills, Protokoll, Papierkorb, Einbinden & Hilfe, Was ist neu, Einstieg mit Assistent und Abmelden.' }],
+    punkte: [
+      ['besser', 'Oben stehen nur noch zwei Punkte: „Projekte“ (eigene Seite mit allen Projekten) und „Assets“ (alle Texte, Tabellen, Folien, Whiteboards …).'],
+      ['besser', 'Agenten, Skills, Protokoll, Personen, Papierkorb, Hilfe, „Was ist neu“ und Abmelden liegen im Menü „Einstellungen“ hinter deinem Bild oben rechts.'],
+      ['besser', 'Unter „Assets“ stehen jetzt auch die Assets aus Projekten; die Kachel nennt das Projekt.']
+    ]
+  },
+  {
     version: '0.27.0', datum: '2026-12-21', titel: 'Jedes Asset hat ein „…“-Menü',
     medien: [{ hell: 'asset-menu-light.webp', dunkel: 'asset-menu-dark.webp', alt: 'Übersicht mit der Kachel „Notenübersicht 8b“; das geöffnete „…“-Menü zeigt Öffnen, In neuem Tab öffnen, Teilen, Link kopieren, Herunterladen als Excel oder CSV, Zu Projekt hinzufügen mit Auswahl „Elternabend 8b“, Duplizieren, Umbenennen und In den Papierkorb.' }],
     punkte: [

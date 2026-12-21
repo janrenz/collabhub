@@ -10,6 +10,8 @@ const audit = async (page) => {
 test('Projekt anlegen, Asset darin, Brotkrume, barrierefrei', async ({ person }) => {
   const p = await person()
   const title = `E2E Projekt ${Date.now()}`
+  await p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Projekte' }).click()
+  await expect(p.getByRole('heading', { level: 1, name: /Projekte/ })).toBeVisible()
   await p.getByText('+ Neues Projekt').click()
   await p.getByLabel('Name des Projekts').fill(title)
   await p.getByLabel('Beschreibung').fill('Für den Test')
@@ -23,14 +25,18 @@ test('Projekt anlegen, Asset darin, Brotkrume, barrierefrei', async ({ person })
   await p.locator('.proj-crumb').click()
   await expect(p.locator('.pitem')).toHaveCount(1)
   await expect(p.locator('.pitem')).toContainText('Projekttext')
-  await p.goto('/?seite=1')
+  await p.goto('/projekte')
   await expect(p.locator('.ptile', { hasText: title })).toContainText('1 Asset')
   expect(await audit(p)).toEqual([])
+  // Unter Assets steht das Projekt-Asset mit dem Projektnamen
+  await p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Assets' }).click()
+  await expect(p.locator('#tiles .tile', { hasText: 'Projekttext' }).first()).toContainText(title)
 })
 
 test('Projekt als ZIP laden und als Vorlage kopieren', async ({ person }) => {
   const p = await person()
   const title = `E2E Vorlage ${Date.now()}`
+  await p.goto('/projekte')
   await p.getByText('+ Neues Projekt').click()
   await p.getByLabel('Name des Projekts').fill(title)
   await p.getByRole('button', { name: 'Projekt anlegen' }).click()

@@ -1205,3 +1205,17 @@ table.trash .row-actions { justify-content: flex-end; }
 .amenu-form .btn { align-self: flex-start; }
 .pitem > .amenu { flex: none; }
 .amenu-sub > summary.danger-text { color: var(--danger-text); }
+/* Hauptnavigation: Menü „Einstellungen“ oben rechts (Agenten, Skills, Protokoll, Hilfe, Abmelden …) */
+.navmenu { position: relative; }
+.navmenu > summary { list-style: none; cursor: pointer; color: inherit; border-radius: 999px; padding: 2px 10px 2px 2px; white-space: nowrap; }
+.navmenu > summary::-webkit-details-marker { display: none; }
+.navmenu > summary:hover, .navmenu[open] > summary, .navmenu > summary[data-here] { background: var(--gray); }
+.navmenu .navmenu-list.dropdown-menu { right: 0; left: auto; min-width: 220px; z-index: 40; }
+.navmenu-list a, .navmenu-out { display: block; padding: 7px 10px; border-radius: 6px; color: var(--text); text-decoration: none; font: inherit; font-size: 14px; text-align: left; background: none; border: 0; width: 100%; cursor: pointer; }
+.navmenu-list a:hover, .navmenu-out:hover, .navmenu-list a[aria-current="page"] { background: var(--gray); }
+.navmenu-list a[aria-current="page"] { font-weight: 600; }
+.navmenu-who { padding: 4px 10px 2px; }
+.navmenu-list form { display: block; margin: 0; }
+.tile-proj { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.navmenu-av { display: inline-flex; }
+@media (max-width: 760px) { .navmenu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }

@@ -245,8 +245,9 @@ app.post('/oauth/consent', needLogin, form, sameOrigin, (req, res) => {
 // ---------- Oberfläche ----------
 // Übersicht ohne Skills (Jan 21.12.): die stehen nur unter /skills.
 // Dokumente in einem Projekt, das man sieht, stehen in der Projektkarte, nicht noch einmal lose darunter.
-const inVisibleProject = (me, m) => { const pr = projects.get(m.project); return !!pr && projects.canSee(me, pr) }
-const homeDocs = me => docs.listDocs(me).filter(m => docs.kindOf(m) !== 'skill' && !inVisibleProject(me, m)).map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id) }))
+// Assets: alles, was die Person öffnen darf (ohne Skills); liegt es in einem sichtbaren Projekt, steht dessen Name auf der Kachel
+const visibleProject = (me, m) => { const pr = m.project && projects.get(m.project); return pr && !pr.trashed && projects.canSee(me, pr) ? pr : null }
+const homeDocs = me => docs.listDocs(me).filter(m => docs.kindOf(m) !== 'skill').map(m => ({ ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id), projectTitle: visibleProject(me, m)?.title || '' }))
 function renderHome (req, res, extra = {}) {
   const me = req.person
   res.set('Cache-Control', 'no-store').send(pages.home({
@@ -324,6 +325,7 @@ app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
 })
 
 // ---------- Projekte (mehrere Assets, Rechte über die Mitgliedschaft) ----------
+app.get('/projekte', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.projectsPage({ me: req.person, projects: projects.list(req.person).map(pr => projects.summary(req.person, pr)) })))
 app.post('/projekte', needLogin, form, sameOrigin, (req, res) => {
   const pr = projects.create(req.person, { title: req.body.title, description: req.body.description })
   audit.log(req.person, { tool: 'project_create', via: 'web', note: pr.title })

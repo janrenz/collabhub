@@ -45,7 +45,8 @@ test('Einstieg: Agent wählen, verbinden, Probelauf, Arten, fertig', async ({ pe
   // danach kein Umleiten mehr, der Einstieg bleibt über den Namen oben erreichbar
   await p.goto('/')
   await expect(p).toHaveURL(BASE() + '/')
-  await p.getByTitle('Einstieg mit Assistent').click()
+  await p.locator('#navmenu summary').click()
+  await p.getByRole('link', { name: 'Einstieg mit Assistent' }).click()
   await expect(p).toHaveURL(/\/los$/)
 })
 
