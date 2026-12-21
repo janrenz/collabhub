@@ -31,9 +31,9 @@ test('Web: Projekt anlegen, Assets darin, Mitglieder erben Zugriff und verlieren
   // Projekte haben eine eigene Seite; unter Assets stehen alle Assets, mit dem Projekt auf der Kachel
   const plist = await (await anna.req('/projekte')).text()
   assert.match(plist, /class="tile ptile"[\s\S]*2 Assets[\s\S]*Projektwoche Klima/)
-  const home = await (await anna.req('/?seite=1')).text()
+  const home = await (await anna.req('/assets?seite=1')).text()
   assert.doesNotMatch(home, /class="tile ptile"/, 'keine Projektkarten unter Assets')
-  assert.match(home, /Ablaufplan Klima[\s\S]*?class="small tile-proj"[^>]*>[\s\S]*?Projektwoche Klima/)
+  assert.match(home, /Ablaufplan Klima[\s\S]*?class="small tile-acc tile-proj"[^>]*>[\s\S]*?Projektwoche Klima/)
 
   // Ben ist (noch) kein Mitglied
   assert.equal((await ben.req(`/p/${pid}`)).status, 404)

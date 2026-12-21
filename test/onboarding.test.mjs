@@ -13,7 +13,8 @@ test('Erster Besuch führt zum Einstieg, Abschluss beendet das Umleiten', async 
   const s = await fresh('Neu')
   let r = await s.req('/')
   assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/los')
-  assert.equal((await s.req('/?q=x')).status, 200, 'mit Suchparametern kein Umleiten')
+  r = await s.req('/?q=x')
+  assert.equal(r.status, 302, 'alte Suchadresse'); assert.equal(r.headers.get('location'), '/assets?q=x', 'mit Suchparametern zu den Assets, nicht zum Einstieg')
   const html = await (await s.req('/los')).text()
   for (const n of ['Claude', 'Claude Code', 'ChatGPT', 'Codex', 'Cursor / VS Code', 'Sonstige (MCP)']) assert.ok(html.includes(n), n)
   r = await s.form('/los/fertig', {})
@@ -62,9 +63,14 @@ test('Übersicht: großer Kopf nur ohne Artefakte, sonst schmale Begrüßung', a
   await s.form('/los/fertig', { skip: '1' })
   let html = await (await s.req('/')).text()
   assert.match(html, /<div class="hero">/); assert.doesNotMatch(html, /hero-compact/)
-  assert.match(html, /class="empty"/)
+  assert.match(html, /class="card dash-first"/)
   await s.create('text', 'Erstes Artefakt')
   html = await (await s.req('/')).text()
   assert.match(html, /<div class="hero hero-compact"><h1>Hallo Leer<\/h1>/)
   assert.doesNotMatch(html, /hero-art|Menschen \+ Agenten/)
+  // Projekte und Assets haben keine Begrüßung, nur die gleiche Seitenüberschrift
+  for (const [u, h] of [['/assets', 'Assets'], ['/projekte', 'Projekte']]) {
+    const t = await (await s.req(u)).text()
+    assert.doesNotMatch(t, /class="hero/, u); assert.match(t, new RegExp(`<div class="section-head"><h1 id="[a-z]+-h">${h} `), u)
+  }
 })

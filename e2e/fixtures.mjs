@@ -38,7 +38,7 @@ export async function createDoc (page, kind, title) {
     await page.fill('input[name=title]', title)
     await page.getByRole('button', { name: 'Neuer Skill', exact: true }).click()
   } else {
-    await page.goto('/')
+    await page.goto('/assets')
     await page.selectOption('form[action="/docs"] select[name=kind]', kind)
     await page.fill('form[action="/docs"] input[name=title]', title)
     await page.getByRole('button', { name: 'Neu', exact: true }).click()

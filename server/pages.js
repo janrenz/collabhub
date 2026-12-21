@@ -39,7 +39,7 @@ export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!
 </head><body class="${bodyClass}">${body}${bodyClass.includes('full') ? '' : footer()}${script}</body></html>`
 
 // Hauptnavigation: Projekte und Assets als eigene Punkte; alles andere im Menü „Einstellungen“ (Avatar oben rechts)
-const NAV = [['/projekte', 'Projekte'], ['/', 'Assets']]
+const NAV = [['/', 'Start'], ['/projekte', 'Projekte'], ['/assets', 'Assets']]
 const MENU = [['/agenten', 'Agenten'], ['/skills', 'Skills'], ['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin'], ['/papierkorb', 'Papierkorb'], null, ['/hilfe', 'Einbinden & Hilfe'], ['/neu', 'Was ist neu'], ['/los', 'Einstieg mit Assistent']]
 const navLink = cur => ([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ''}>${esc(label)}</a>`
 const mainNav = (me, cur) => me ? `<nav class="mainnav" aria-label="Hauptnavigation">${NAV.map(navLink(cur)).join('')}</nav>` : ''
@@ -146,9 +146,16 @@ const tile = (d, ctx) => { const me = ctx.me; const k = HOME_KIND[d.kind] || HOM
       <div class="tile-top"><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span><span class="badge">${k[1]}</span></div>
       <div class="tile-title"><a class="tile-link" href="/d/${esc(d.id)}">${esc(d.title)}</a></div>
       <div class="muted small">${esc(d.ownerName)} · ${when(d.updated)}${d.team ? ' · für alle' : ''}</div>
-      ${d.projectTitle ? `<div class="small tile-proj" title="Liegt im Projekt „${esc(d.projectTitle)}“"><span aria-hidden="true">▤</span> ${esc(d.projectTitle)}</div>` : ''}
+      ${accessTag(d)}
       <div class="avs">${(d.here || []).map(u => avatar(u)).join('')}</div>
       ${assetMenu(d, ctx)}</div>` }
+// Woher der Zugriff kommt: Projekt, für alle, eigenes geteilt, mit dir geteilt, nur ich
+const ACCESS = { alle: ['◎', 'Für alle', 'Alle im Team können es öffnen'], geteilt: ['⇄', 'Geteilt', 'Du hast es mit anderen geteilt'], mitdir: ['⇄', 'Mit dir geteilt', 'Jemand hat es direkt mit dir geteilt'], ich: ['◌', 'Nur ich', 'Nur du (und deine Agenten) können es öffnen'] }
+const accessTag = d => {
+  if (d.projectTitle) return `<div class="small tile-acc tile-proj" title="Liegt im Projekt „${esc(d.projectTitle)}“; alle Mitglieder können es öffnen"><span aria-hidden="true">▤</span> ${esc(d.projectTitle)}</div>`
+  const a = ACCESS[d.access]
+  return a ? `<div class="small tile-acc acc-${esc(d.access)}" title="${a[2]}"><span aria-hidden="true">${a[0]}</span> ${a[1]}</div>` : ''
+}
 
 // Suchtreffer (#1): Titel, Art, Ausschnitt mit markiertem Suchwort
 const mark = (text, q) => { const t = String(text || ''); const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length))}` }
@@ -158,7 +165,7 @@ export function searchHits (hits, q) {
 }
 
 // Seitenleiste unter den Kacheln: echte Links (gehen auch ohne JavaScript), das Skript lädt sie nach.
-const homeHref = (seite, own, kind, sort) => { const q = new URLSearchParams(); if (seite > 1) q.set('seite', seite); if (own) q.set('von', own); if (kind) q.set('art', kind); if (sort) q.set('sortierung', sort); const s = q.toString(); return s ? `/?${s}` : '/' }
+const homeHref = (seite, own, kind, sort) => { const q = new URLSearchParams(); if (seite > 1) q.set('seite', seite); if (own) q.set('von', own); if (kind) q.set('art', kind); if (sort) q.set('sortierung', sort); const s = q.toString(); return s ? `/assets?${s}` : '/assets' }
 // Sortierung der Übersicht (#7): '' = zuletzt geändert
 export const SORTS = { '': 'Zuletzt geändert', erstellt: 'Zuletzt erstellt', titel: 'Titel A–Z', art: 'Art' }
 const kindLabel = d => (HOME_KIND[d.kind] || HOME_KIND.text)[1]
@@ -204,7 +211,7 @@ const KIND_OPTIONS = '<option value="text">¶ Text</option><option value="sheet"
 // ---------- Projekte ----------
 // Karte eines Projekts in der Übersicht: Titel, Zahl und Arten der Assets, Mitglieder
 const projectTile = p => `<a class="tile ptile" href="/p/${esc(p.id)}">
-      <div class="tile-top"><span class="badge">Projekt</span><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}</span></div>
+      <div class="tile-top"><span class="badge">Projekt${p.pinned ? ' <span title="Angeheftet">★</span>' : ''}</span><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}</span></div>
       <div class="tile-title">${esc(p.title)}</div>
       ${p.description ? `<div class="muted small ptile-desc">${esc(p.description.slice(0, 140))}${p.description.length > 140 ? ' …' : ''}</div>` : ''}
       <div class="ptile-kinds" aria-hidden="true">${p.kinds.slice(0, 6).map(k => `<span class="tile-art mini">${kindArt(k, 20)}</span>`).join('')}</div>
@@ -226,7 +233,7 @@ export function projectsPage ({ me, projects = [] }) {
 }
 
 // Projektseite: Assets in Reihenfolge, Anlegen und Hinzufügen; Einstellungen nur für die besitzende Person
-export function projectPage ({ me, project: pr, owner, members = [], items = [], loose = [], candidates = [], isOwner = false, canEdit = false, channelDocs = 0, error = '', druck = false }) {
+export function projectPage ({ me, project: pr, pinned = false, owner, members = [], items = [], loose = [], candidates = [], isOwner = false, canEdit = false, channelDocs = 0, error = '', druck = false }) {
   const row = (d, i) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<li class="pitem">
       <a class="pitem-main" href="/d/${esc(d.id)}"><span class="pitem-thumb"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async"></span>
         <span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span>
@@ -243,7 +250,7 @@ export function projectPage ({ me, project: pr, owner, members = [], items = [],
   <div class="phead">
     <div><span class="badge">Projekt</span><h1>${esc(pr.title)}</h1>${pr.description ? `<p class="muted pdesc">${esc(pr.description)}</p>` : ''}</div>
     <div class="phead-side"><div class="avs" aria-label="Mitglieder">${people.map(p => avatar(p)).join('')}${pr.team ? '<span class="badge">für alle</span>' : ''}</div>
-      <div class="row-actions"><a class="btn small" href="/p/${esc(pr.id)}/export.zip" download title="Alle Assets als Dateien (Markdown, Excel, PowerPoint …) und eine Übersicht">↓ Als ZIP</a>
+      <div class="row-actions"><form method="post" action="/p/${esc(pr.id)}/pin"><button class="btn small${pinned ? ' on' : ''}" aria-pressed="${pinned ? 'true' : 'false'}" title="${pinned ? 'Nicht mehr auf der Startseite zeigen' : 'Auf der Startseite oben zeigen'}">${pinned ? '★ Angeheftet' : '☆ Anheften'}</button></form><a class="btn small" href="/p/${esc(pr.id)}/export.zip" download title="Alle Assets als Dateien (Markdown, Excel, PowerPoint …) und eine Übersicht">↓ Als ZIP</a>
       <details class="newproj"><summary class="btn small">Als Vorlage kopieren</summary><form class="card newproj-form" method="post" action="/p/${esc(pr.id)}/copy"><label>Name der Kopie <input name="title" required maxlength="200" value="${esc(pr.title)} (Kopie)"></label><p class="muted small">Kopiert alle Assets, die du siehst, in ein neues Projekt, das dir gehört. Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.</p><button class="btn primary">Kopie anlegen</button></form></details></div>
     </div>
   </div>
@@ -278,6 +285,32 @@ export function projectPage ({ me, project: pr, owner, members = [], items = [],
 </main>${MENU_SCRIPT}`)
 }
 
+// „Neu“ mit Zielort: ohne Projekt oder in eines der eigenen Projekte
+const newForm = (projects = []) => `<form class="inline newasset" method="post" action="/docs"><select name="kind" aria-label="Art">${KIND_OPTIONS}</select><input name="title" placeholder="Titel" aria-label="Titel" required>${projects.length ? `<select name="projekt" aria-label="Wohin"><option value="">Ohne Projekt</option>${projects.map(p => `<option value="${esc(p.id)}">▤ ${esc(p.title)}</option>`).join('')}</select>` : ''}<button class="btn primary">Neu</button></form>`
+
+// Start (Dashboard): Begrüßung, zuletzt geöffnet, angeheftete Projekte, schnell etwas anlegen
+export function dashboard ({ me, recent = [], pinned = [], projects = [], targets = [], projectCount = 0, assetCount = 0 }) {
+  const card = it => it.t === 'p'
+    ? `<a class="rcard rcard-p" href="/p/${esc(it.project.id)}"><span class="rcard-icon" aria-hidden="true">▤</span><span class="rcard-text"><span class="rcard-title">${esc(it.project.title)}</span><span class="muted small">Projekt · ${it.project.count} ${it.project.count === 1 ? 'Asset' : 'Assets'}</span></span><span class="muted small rcard-when">${when(it.at)}</span></a>`
+    : (() => { const d = it.doc; const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<a class="rcard" href="/d/${esc(d.id)}"><span class="rcard-thumb" aria-hidden="true"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async"></span><span class="rcard-text"><span class="rcard-title">${esc(d.title)}</span><span class="muted small">${k[1]}${d.projectTitle ? ` · ▤ ${esc(d.projectTitle)}` : ''}</span></span><span class="muted small rcard-when">${when(it.at)}</span></a>` })()
+  const empty = !recent.length && !projects.length
+  const pinTiles = pinned.length ? pinned : projects
+  return layout('Start', `${top(me, '', '/')}
+<main class="dash">
+  ${homeHero(me, !empty)}
+  ${empty ? `<div class="card dash-first"><h2>Leg los</h2><p class="muted">Lege ein Asset an, starte ein Projekt oder lass deinen Agenten etwas anlegen.</p>${newForm([])}<p class="small"><a href="/projekte">Projekt anlegen</a> · <a href="/los">Agent verbinden</a></p></div>` : `
+  <section aria-labelledby="recent-h">
+    <div class="section-head"><h2 id="recent-h">Zuletzt verwendet</h2><a class="btn ghost small" href="/assets">Alle Assets (${assetCount})</a></div>
+    <div class="rcards">${recent.map(card).join('')}</div>
+  </section>
+  <section aria-labelledby="pins-h">
+    <div class="section-head"><h2 id="pins-h">${pinned.length ? 'Angeheftete Projekte' : 'Deine Projekte'}</h2><a class="btn ghost small" href="/projekte">Alle Projekte (${projectCount})</a></div>
+    ${pinTiles.length ? `<div class="tiles">${pinTiles.map(p => projectTile({ ...p, pinned: pinned.includes(p) })).join('')}</div>${pinned.length ? '' : '<p class="muted small">Tipp: Im Projekt mit „☆ Anheften“ legst du fest, welche Projekte hier oben stehen.</p>'}` : '<p class="muted small">Noch kein Projekt. Ein Projekt hält mehrere Assets zusammen; alle Mitglieder können daran arbeiten. <a href="/projekte">Projekt anlegen</a></p>'}
+  </section>
+  <section aria-labelledby="neu-h" class="dash-new"><h2 id="neu-h">Schnell anlegen</h2>${newForm(targets)}</section>`}
+</main>`)
+}
+
 // Großer Kopf mit Bild nur, solange noch nichts da ist (darunter der leere Zustand);
 // sobald es Artefakte gibt, eine schmale Begrüßungszeile, damit die Arbeit oben steht.
 function homeHero (me, compact) {
@@ -290,12 +323,11 @@ export function home ({ me, docs, projects = [], druck = false, seite = 1, von =
   const mine = docs.filter(d => d.owner === me.id).length
   const first = docs.length ? tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projects: projects.map(p => ({ id: p.id, title: p.title })), druck }) : null
   const tiles = first ? first.html : ''
-  return layout('Assets', `${top(me, '', '/')}
+  return layout('Assets', `${top(me, '', '/assets')}
 <main>
-  ${homeHero(me, docs.length > 0)}
-  <section>
-    <div class="section-head"><h2>Assets</h2>
-      <form class="inline" method="post" action="/docs"><select name="kind" aria-label="Art">${KIND_OPTIONS}</select><input name="title" placeholder="Titel" aria-label="Titel" required><button class="btn primary">Neu</button></form><label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text, Excalidraw als Whiteboard übernehmen (Skills unter „Skills“)">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.excalidraw" hidden></label><span class="muted small" id="importstatus" role="status"></span>
+  <section aria-labelledby="assets-h">
+    <div class="section-head"><h1 id="assets-h">Assets <span class="muted small">${docs.length || ''}</span></h1>
+      ${newForm(projects)}<label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text, Excalidraw als Whiteboard übernehmen (Skills unter „Skills“)">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.excalidraw" hidden></label><span class="muted small" id="importstatus" role="status"></span>
     </div>
     <div class="searchbar"><input type="search" id="q" placeholder="In allen Assets suchen (Titel und Inhalt) …" aria-label="Suchen" autocomplete="off" value="${esc(q)}"><kbd class="hide-narrow" title="Taste / springt in die Suche">/</kbd></div>
     <div class="hits" id="hits" role="region" aria-live="polite" aria-label="Suchtreffer" hidden></div>
@@ -320,7 +352,7 @@ if(inp.value.trim())run()})()</script>
   <script>(()=>{const u=new URLSearchParams(location.search);const f={o:u.get('von')||'',k:u.get('art')||'',s:u.get('sortierung')||''};if(!u.has('von')){try{f.o=localStorage.getItem('hub-own')||''}catch{}}if(!u.has('sortierung')){try{f.s=localStorage.getItem('hub-sort')||''}catch{}}const sel=document.getElementById('sortsel');if(![...sel.options].some(o=>o.value===f.s))f.s=''
 const tiles=document.getElementById('tiles'),pager=document.getElementById('pager'),st=document.getElementById('morestatus');let page=parseInt(u.get('seite'),10)||1
 const mark=()=>{sel.value=f.s;for(const[id,key,attr]of[['ownchips','o','data-o'],['chips','k','data-k']])for(const c of document.querySelectorAll('#'+id+' .chip')){const on=c.getAttribute(attr)===f[key];c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)}}
-const url=()=>{const q=new URLSearchParams();if(page>1)q.set('seite',page);if(f.o)q.set('von',f.o);if(f.k)q.set('art',f.k);if(f.s)q.set('sortierung',f.s);const s=q.toString();return s?'/?'+s:'/'}
+const url=()=>{const q=new URLSearchParams();if(page>1)q.set('seite',page);if(f.o)q.set('von',f.o);if(f.k)q.set('art',f.k);if(f.s)q.set('sortierung',f.s);const s=q.toString();return s?'/assets?'+s:'/assets'}
 // Jede Seite und jeder Filter kommt vom Server; die Adresse merkt sich Seite und Filter (Zurück-Taste, Lesezeichen).
 const load=async(push)=>{st.textContent='Lädt …';try{const r=await fetch('/api/docs?'+new URLSearchParams({own:f.o,kind:f.k,sort:f.s,page}));if(!r.ok)throw new Error(r.status);const j=await r.json();if(!tiles.querySelector('.empty')||j.total)tiles.innerHTML=j.html;page=j.page;pager.innerHTML=j.pager||'';document.getElementById('nofilter').hidden=j.total>0||!!tiles.querySelector('.empty');st.textContent='';if(push)history.pushState(null,'',url());else history.replaceState(null,'',url())}catch(e){st.textContent='Konnte nicht laden ('+e.message+').'}}
 pager.onclick=e=>{const a=e.target.closest('a.pg');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();page=parseInt(a.dataset.p,10)||1;load(true).then(()=>document.getElementById('tiles').scrollIntoView({block:'nearest',behavior:'smooth'}))}

@@ -6,7 +6,7 @@ test('Asset-Menü in der Übersicht', async ({ person }, info) => {
   const p = await person()
   const T = `E2E Menü ${info.project.name} ${Date.now()}`
   await createDoc(p, 'text', T)
-  await p.goto('/')
+  await p.goto('/assets')
   const tile = p.locator('.tile', { hasText: T })
   const btn = tile.getByLabel(`Aktionen für „${T}“`)
   await btn.click()
@@ -32,7 +32,7 @@ test('Kachel-Fläche öffnet das Asset', async ({ person }, info) => {
   const p = await person()
   const T = `E2E Kachel ${info.project.name} ${Date.now()}`
   const url = await createDoc(p, 'text', T)
-  await p.goto('/')
+  await p.goto('/assets')
   await p.locator('.tile', { hasText: T }).click({ position: { x: 30, y: 30 } }) // Bildfläche, nicht der Titel
   await p.waitForURL(url)
 })

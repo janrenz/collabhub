@@ -1,5 +1,6 @@
 // Löschkonzept (docs/LOESCHKONZEPT.md): was beim Löschen eines Dokuments oder Kontos mitgeht
 // und was regelmäßig automatisch aufgeräumt wird.
+import * as merken from './merken.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { db, save, person, DATA_DIR } from './store.js'
@@ -40,7 +41,7 @@ export function deletePerson (id) {
   for (const key of ['sessions', 'loginLinks', 'codes', 'tokens']) {
     for (const [k, v] of Object.entries(s[key])) if (ids.has(v.personId) || ids.has(v.agentId)) delete s[key][k]
   }
-  for (const a of ids) delete s.people[a]
+  for (const a of ids) { delete s.people[a]; merken.forget(a) }
   scrubFiles(ids)
   save()
   return { docs, agents: agents.length }
