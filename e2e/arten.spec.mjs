@@ -8,7 +8,9 @@ for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', '
     await expect(p.locator('.work')).toBeVisible()
     await expect(p.locator('#status')).toHaveAttribute('data-s', 'connected')
     await p.goto('/')
-    await expect(p.locator('body')).toContainText(`E2E ${name}`)
+    // Skills nur unter /skills, nicht in der Übersicht
+    if (kind === 'skill') await expect(p.locator('#tiles')).not.toContainText(`E2E ${name}`)
+    else await expect(p.locator('body')).toContainText(`E2E ${name}`)
   })
 }
 

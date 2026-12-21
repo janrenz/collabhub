@@ -32,10 +32,17 @@ export const test = base.extend({
 export { expect }
 
 export async function createDoc (page, kind, title) {
-  await page.goto('/')
-  await page.selectOption('select[name=kind]', kind)
-  await page.fill('input[name=title]', title)
-  await page.getByRole('button', { name: 'Neu', exact: true }).click()
+  // Skills stehen nicht in der Übersicht, sie werden unter /skills angelegt
+  if (kind === 'skill') {
+    await page.goto('/skills')
+    await page.fill('input[name=title]', title)
+    await page.getByRole('button', { name: 'Neuer Skill', exact: true }).click()
+  } else {
+    await page.goto('/')
+    await page.selectOption('select[name=kind]', kind)
+    await page.fill('input[name=title]', title)
+    await page.getByRole('button', { name: 'Neu', exact: true }).click()
+  }
   await page.waitForURL(/\/d\/[0-9a-f]+$/)
   return page.url()
 }

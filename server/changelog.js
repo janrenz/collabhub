@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.20.1', datum: '2026-12-21', titel: 'Skills nicht mehr in der Übersicht',
+    punkte: [
+      ['besser', 'Skills stehen nur noch auf der Seite „Skills“. Die Übersicht der Artefakte, ihre Suche, der Art-Filter und „Neu“ zeigen sie nicht mehr; anlegen und importieren geht unter „Skills“.']
+    ]
+  },
+  {
     version: '0.20.0', datum: '2026-12-21', titel: 'Skills für Agenten verwalten',
     medien: [{ hell: 'skills-light.webp', dunkel: 'skills-dark.webp', alt: 'Ein Skill im Editor: links die Dateien (SKILL.md, references/beispiele.md), in der Mitte SKILL.md mit name und description im Kopf, rechts Prüfstatus „Ungeprüft“, die Prüfliste und der Knopf zum Freigeben.' }],
     punkte: [
