@@ -18,6 +18,12 @@ const SHIM = {
 };
 // Kleine Eingriffe in vendor-Dateien beim Bauen (die Kopie bleibt unverändert). [Datei, gesucht, ersetzt]
 const PATCHES = [
+  // Schatten-DOM (Buzz-Plugin): event.target ist dort der Schatten-Wirt, jeder Klick gälte als „außerhalb“ und
+  // verwürfe die Textänderung. Der eigentliche Ursprung steht in composedPath()[0].
+  ["components/slide-editor/text/TiptapInlineTextEditor.tsx", "    const handlePointerDown = (event: PointerEvent) => {\n      const target = event.target;",
+    "    const handlePointerDown = (event: PointerEvent) => {\n      const target = event.composedPath?.()[0] ?? event.target;"],
+  ["components/slide-editor/surface/TemplateV2KonvaSlide.tsx", "      const targetNode = event.target instanceof Node ? event.target : null;\n      const target = event.target instanceof Element ? event.target : null;",
+    "      const __origin = event.composedPath?.()[0] ?? event.target;\n      const targetNode = __origin instanceof Node ? __origin : null;\n      const target = __origin instanceof Element ? __origin : null;"],
   // Schriften: /vendor/fonts/… liegt im Vorlagen-Repo unter _shared/fonts/…
   ["components/slide-editor/text/local-fonts.ts", "function fontSource(sourceUrl: string) {",
     "import { resolveFontUrl as __presFont } from \"" + path.join(shims, "api.ts") + "\";\nfunction fontSource(sourceUrl: string) {\n  sourceUrl = __presFont(sourceUrl);"],

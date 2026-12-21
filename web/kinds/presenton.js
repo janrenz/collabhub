@@ -95,6 +95,14 @@ export function mount (ctx) {
   const rail = $('#presrail')
   const stage = $('#pres-stage')
   const stageWrap = $('#pres-stagewrap')
+  // Klick außerhalb der Folie (Leiste, Notizen, Folienleiste) übernimmt den gerade bearbeiteten Text, bevor Presenton
+  // die Auswahl aufhebt (sonst wäre die Änderung verloren). Vor dem Einhängen der Folie registriert, damit es zuerst läuft;
+  // meldet sich selbst ab, sobald der Editor nicht mehr im Dokument hängt (es gibt keinen Aufräum-Haken).
+  const commitOutside = e => {
+    if (!stage.isConnected) { document.removeEventListener('pointerdown', commitOutside, true); return }
+    if (!e.composedPath().includes(stage)) window.dispatchEvent(new Event('presenton:commit-template-v2-inline-text'))
+  }
+  document.addEventListener('pointerdown', commitOutside, true)
   const gridEl = $('#pres-grid')
   const notes = $('#pres-notes')
   const toastEl = $('#pres-toast')
