@@ -173,6 +173,59 @@ test('FWU-Master: PowerPoint im Raster der Vorlage (Punktlinien, Kapitelnummer, 
   assert.match(end, /Vielen Dank/); assert.match(end, /Musterstraße 1/)
 })
 
+test('FWU-Master: weitere Layouts aus der Vorlage (Titel hell, Kapitel mit Bild, Inhaltsverzeichnis, Quellen, Galerie, Bildseiten)', async () => {
+  const s = await session(srv, await loginLink(srv.base, 'Layoutmensch'))
+  const call = mcpClient(srv, await s.agentKey())
+  const id = (await call('create', { kind: 'slides', title: 'FWU-Layouts' })).json.id
+  assert.equal((await call('slides_theme', { id, preset: 'fwu' })).isError, false)
+  const cur = JSON.parse((await call('read', { id })).text).folien
+  const e = await call('slides_edit', { id, ops: [
+    ...cur.map(f => ({ op: 'delete', id: f.id })),
+    { op: 'add', slide: { layout: 'titlenude', title: 'Programmpläne', body: 'Statusbericht' } },
+    { op: 'add', slide: { layout: 'toc', title: 'Inhaltsverzeichnis' } },
+    { op: 'add', slide: { layout: 'sectionimg', title: 'Programm Status', body: 'Stand' } },
+    { op: 'add', slide: { layout: 'sources', title: 'Begleitung', body: '- Studie', body2: '1. Quelle Alpha\n2. Quelle Beta' } },
+    { op: 'add', slide: { layout: 'sectionnude', title: 'Ausblick', body: 'Was kommt' } },
+    { op: 'add', slide: { layout: 'statement', title: 'Kernaussage', body: 'Eine starke Aussage.' } },
+    { op: 'add', slide: { layout: 'gallery', title: 'Pilotschulen', body: '- **Schule B** Brandenburg\n- Schule C' } },
+    { op: 'add', slide: { layout: 'imagetext', title: 'Neues Design', body: 'Text rechts' } },
+    { op: 'add', slide: { layout: 'imagebox', title: 'Zu Besuch', body: 'Im Kasten' } }
+  ] })
+  assert.equal(e.isError, false, e.text)
+  const res = await s.req(`/d/${id}/export.pptx`)
+  assert.equal(res.status, 200)
+  const files = unzipSync(new Uint8Array(await res.arrayBuffer()))
+  const slide = n => strFromU8(files[`ppt/slides/slide${n}.xml`])
+  assert.equal(Object.keys(files).filter(f => /^ppt\/slides\/slide\d+\.xml$/.test(f)).length, 9)
+  assert.match(slide(1), /FEF3E9/i, 'Titelfolie hell: Nude-Hintergrund')
+  assert.match(slide(1), /Programmpläne/)
+  // Inhaltsverzeichnis aus den Kapitelfolien: Nummer, Titel, Foliennummer
+  const toc = slide(2)
+  assert.match(toc, />01</); assert.match(toc, />Programm Status</); assert.match(toc, />02</); assert.match(toc, />Ausblick</); assert.match(toc, />5</)
+  assert.match(slide(3), />01</, 'Kapitel mit Bild zählt als Kapitel')
+  assert.match(slide(4), /Quelle Alpha/); assert.match(slide(4), /Quelle Beta/)
+  assert.match(slide(4), />Programm Status</, 'Kapiteltext oben links')
+  assert.match(slide(5), />02</); assert.match(slide(5), /FEF3E9/i)
+  assert.match(slide(6), /sz="2000"/, 'plakativer Text 20 pt wie im Master')
+  assert.match(slide(7), /Schule B/); assert.match(slide(7), /Schule C/)
+  assert.match(slide(8), /Text rechts/)
+  assert.match(slide(9), /Im Kasten/)
+  assert.doesNotMatch(slide(9), /custDash/, 'Bildseite ohne Punktraster')
+})
+
+test('FWU-Layouts: Kacheln lesen, Inhaltsverzeichnis und Kapitel zählen', async () => {
+  const { parseTiles } = await import('../shared/slidedata.js')
+  const t = parseTiles('- ![Schule A](https://example.org/a.png) Schule A\n- **B** Text\n- ![x](javascript:alert(1))\n- 4\n- 5\n- 6\n- 7')
+  assert.equal(t.length, 6, 'höchstens 6 Kacheln')
+  assert.deepEqual(t[0], { img: 'https://example.org/a.png', alt: 'Schule A', text: 'Schule A' })
+  assert.equal(t[1].img, ''); assert.equal(t[1].text, '**B** Text')
+  assert.equal(t[2].img, '', 'nur https- oder eigene Bilder')
+  const { chapters, tocEntries } = await import('../web/kinds/slidemaster.js')
+  const list = [{ layout: 'title' }, { layout: 'toc' }, { layout: 'section', title: 'A' }, { layout: 'text' }, { layout: 'sectionimg', title: 'B', body: 'b' }, { layout: 'sectionnude', title: 'C' }]
+  assert.deepEqual(chapters(list).map(c => c?.nr || null), [null, null, '01', '01', '02', '03'])
+  assert.deepEqual(tocEntries(list).map(e => [e.nr, e.title, e.slide]), [['01', 'A', 3], ['02', 'B', 5], ['03', 'C', 6]])
+})
+
 test('Öffentlicher Link: ausgeblendete Folien und Notizen bleiben privat', async () => {
   const s = await session(srv, await loginLink(srv.base, 'Linkmensch'))
   const call = mcpClient(srv, await s.agentKey())

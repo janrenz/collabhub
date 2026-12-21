@@ -10,14 +10,15 @@ import { chartSvg, CHART_TYPES } from './analysis.js'
 export { CHART_TYPES }
 export const MAX_ROWS = 12
 export const MAX_COLS = 6
-export const MAX_ITEMS = { cards: 8, timeline: 7 }
+export const MAX_ITEMS = { cards: 8, timeline: 7, tiles: 6, sources: 4 }
 
 // Beispiele, wenn eine Folie auf ein Daten-Layout umgestellt wird und noch leer ist
 export const EXAMPLES = {
   table: '| Was | Wer | Bis |\n| --- | --- | --- |\n| Entwurf | Team A | März |\n| Abstimmung | Alle | April |\n| Start | Team B | Mai |',
   chart: 'Januar: 12\nFebruar: 18\nMärz: 25\nApril: 31',
   cards: '- **Schnell** In Minuten eingerichtet\n- **Sicher** Daten bleiben bei uns\n- **Gemeinsam** Alle arbeiten live mit',
-  timeline: '- 2024: Idee und erste Tests\n- 2025: Pilot mit drei Schulen\n- 2026: Start für alle'
+  timeline: '- 2024: Idee und erste Tests\n- 2025: Pilot mit drei Schulen\n- 2026: Start für alle',
+  gallery: '- **Planen** Ziele und Zeitplan\n- **Bauen** Erste Fassung\n- **Testen** Mit drei Schulen\n- **Auswerten** Rückmeldungen sammeln\n- **Verbessern** Zweite Fassung\n- **Starten** Für alle'
 }
 
 const cellsOf = line => {
@@ -88,6 +89,15 @@ export function parseItems (md, kind = 'cards') {
     if (out.length >= MAX_ITEMS[kind]) break
   }
   return out
+}
+
+// Kacheln (Layout gallery): je Listenpunkt eine Kachel, Text oder Bild „![Beschreibung](https://…)“ mit optionalem Text dahinter
+const IMG_MD = /^!\[([^\]]*)\]\((https:\/\/[^\s)"'<>]{1,800}|\/media\/[^\s)"'<>]{1,800}|http:\/\/localhost(?::\d+)?\/media\/[^\s)"'<>]{1,800})\)\s*(.*)$/
+export function parseTiles (md) {
+  return listLines(md).slice(0, MAX_ITEMS.tiles).map(l => {
+    const m = IMG_MD.exec(l)
+    return m ? { img: m[2], alt: m[1].trim(), text: m[3].trim() } : { img: '', alt: '', text: l }
+  })
 }
 
 // Farben der Reihen: erste Farbe = Akzent des Designs, danach feste, gut unterscheidbare Farben
