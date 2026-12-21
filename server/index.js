@@ -354,6 +354,18 @@ app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
   audit.log(req.actor, { tool: 'buzz_create', via: 'buzz', doc: m.id })
   res.status(201).json(buzzDoc(m))
 })
+// Folien als PowerPoint für Plugins (Buzz kann Binärantworten nur ohne Anmeldung laden): JSON mit Base64
+app.get('/api/buzz/docs/:id/export.pptx', needBuzz, async (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || meta.trashed || !docs.canAccess(req.actor, meta) || docs.kindOf(meta) !== 'slides') return res.status(404).json({ error: 'Nicht gefunden oder kein Zugriff' })
+  try {
+    const chunks = []
+    for await (const c of await slidesio.toPptx(docs.getRoom(meta.id).slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))) chunks.push(Buffer.from(c))
+    const name = (meta.title || 'Folien').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Folien'
+    audit.log(req.actor, { tool: 'export', doc: meta.id, via: 'buzz', note: 'pptx' })
+    res.set('Cache-Control', 'no-store').json({ name: name + '.pptx', data: Buffer.concat(chunks).toString('base64') })
+  } catch (e) { res.status(500).json({ error: 'Export fehlgeschlagen: ' + e.message }) }
+})
 app.post('/api/buzz/members', needBuzz, json, (req, res) => {
   let c
   try { c = buzzChannel(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
