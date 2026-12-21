@@ -28,7 +28,12 @@ export const KIND_ART = {
     P('m4', '18,44 22,44 16,58 12,58') + P('m4', '42,44 46,44 52,58 48,58') +
     P('m1', '38,15 51,15 51,28 38,28') + P('m3', '45,28 51,22 51,28') +
     '<rect class="pf-ink" x="15" y="19" width="14" height="2.6" rx="1.3"/><polygon class="pf-ink" points="29,16 34,20.3 29,24.6"/>' +
-    '<rect class="pf-ink" x="15" y="28" width="18" height="2.6" rx="1.3"/><rect class="pf-ink" x="15" y="35" width="11" height="2.6" rx="1.3"/>'
+    '<rect class="pf-ink" x="15" y="28" width="18" height="2.6" rx="1.3"/><rect class="pf-ink" x="15" y="35" width="11" height="2.6" rx="1.3"/>',
+  // Skill: gefaltete Karteikarte mit Funkelstern (Anleitung für Agenten)
+  skill: P('p1', '12,10 44,10 52,18 52,56 12,56') + P('p2', '12,56 52,56 52,34') + P('p3', '12,10 12,56 20,48 20,18') +
+    P('m2', '44,10 44,18 52,18') +
+    P('m1', '36,22 39,31 48,34 39,37 36,46 33,37 24,34 33,31') + P('m3', '36,22 39,31 36,34 33,31') + P('m4', '36,46 39,37 36,34 33,37') +
+    '<rect class="pf-ink" x="24" y="49" width="20" height="2.6" rx="1.3"/>'
 }
 export const kindArt = (kind, size = 36) => `<svg class="pf" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${KIND_ART[kind] || KIND_ART.text}</svg>`
 

@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.20.0', datum: '2026-12-21', titel: 'Skills für Agenten verwalten',
+    medien: [{ hell: 'skills-light.webp', dunkel: 'skills-dark.webp', alt: 'Ein Skill im Editor: links die Dateien (SKILL.md, references/beispiele.md), in der Mitte SKILL.md mit name und description im Kopf, rechts Prüfstatus „Ungeprüft“, die Prüfliste und der Knopf zum Freigeben.' }],
+    punkte: [
+      ['neu', 'Neue Art „Skill“: Anleitungen für KI-Agenten im offenen Agent-Skills-Format (SKILL.md mit name und description, dazu Dateien wie references/, scripts/, assets/). Skills funktionieren in Claude, Claude Code, Buzz und anderen Programmen. Links die Dateien, in der Mitte der Editor (SKILL.md gemeinsam live), rechts eine Prüfliste: gültiger Kopf, Name, Beschreibung, tote Verweise, Skripte und versehentlich eingefügte Schlüssel.'],
+      ['neu', 'Vier-Augen-Prüfung: Ein Skill ist „geprüft“, wenn die Besitzer:in und ein Admin dieselbe Fassung freigeben. Jede Änderung macht ihn wieder ungeprüft; Agenten bekommen dann weiter die zuletzt geprüfte Fassung. Ungeprüfte Skills sind nutzbar, aber überall so gekennzeichnet.'],
+      ['neu', 'Neue Seite „Skills“ mit allen Skills und ihrem Status. Import und Export als ZIP (auch .skill), zum Beispiel für Claude.ai. Agenten nutzen die neuen Werkzeuge skill_list, skill_get, skill_files und import_skill; die Kommandozeile holt mit „collabhub skills pull“ alle geprüften Skills in den eigenen Skill-Ordner und zeigt vor dem Überschreiben, was sich ändert.']
+    ]
+  },
+  {
     version: '0.19.0', datum: '2026-12-21', titel: 'Agent fragen: einen Agenten schnell dazuholen',
     medien: [{ hell: 'agent-fragen-light.webp', dunkel: 'agent-fragen-dark.webp', alt: 'Ein offener Text mit der Seitenleiste „Agent fragen“: oben der Auftrag „@Crafti Formuliere den Brief freundlicher und ergänze eine Packliste.“, darunter der fertige Text zum Kopieren mit Titel, Link und Hinweis auf das Werkzeug read, unten der Knopf „Kopieren“.' }],
     punkte: [

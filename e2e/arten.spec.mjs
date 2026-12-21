@@ -1,7 +1,7 @@
 // Jede Art lässt sich anlegen und öffnet ohne Fehler
 import { test, expect, createDoc } from './fixtures.mjs'
 
-for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', 'Folien'], ['app', 'App'], ['db', 'Datenbank'], ['einheit', 'Lerneinheit']]) {
+for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', 'Folien'], ['app', 'App'], ['db', 'Datenbank'], ['einheit', 'Lerneinheit'], ['skill', 'Skill']]) {
   test(`${name} anlegen und öffnen`, async ({ person }) => {
     const p = await person()
     await createDoc(p, kind, `E2E ${name}`)

@@ -7,7 +7,7 @@ const audit = async (page) => {
   return r.violations.map(v => `${v.id} (${v.impact}): ${v.nodes.length}× ${v.nodes[0]?.target?.join(' ')} – ${v.help}`)
 }
 
-const PAGES = [['Übersicht', '/'], ['Agenten', '/agenten'], ['Protokoll', '/protokoll'], ['Neu', '/neu'], ['Hilfe', '/hilfe'], ['Einrichten', '/einrichten'], ['Sicherheit', '/sicherheit'], ['Personen', '/personen'], ['Papierkorb', '/papierkorb']]
+const PAGES = [['Übersicht', '/'], ['Agenten', '/agenten'], ['Protokoll', '/protokoll'], ['Neu', '/neu'], ['Hilfe', '/hilfe'], ['Einrichten', '/einrichten'], ['Sicherheit', '/sicherheit'], ['Personen', '/personen'], ['Papierkorb', '/papierkorb'], ['Skills', '/skills']]
 for (const [name, path] of PAGES) {
   test(`axe: ${name}`, async ({ person }) => {
     const p = await person()
@@ -16,7 +16,7 @@ for (const [name, path] of PAGES) {
   })
 }
 
-for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', 'Folien'], ['db', 'Datenbank'], ['einheit', 'Lerneinheit'], ['board', 'Whiteboard']]) {
+for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', 'Folien'], ['db', 'Datenbank'], ['einheit', 'Lerneinheit'], ['board', 'Whiteboard'], ['skill', 'Skill']]) {
   test(`axe: Editor ${name}`, async ({ person }) => {
     const p = await person()
     await createDoc(p, kind, `A11y ${name}`)
@@ -26,7 +26,7 @@ for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['slides', '
   })
 }
 
-for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['db', 'Datenbank'], ['einheit', 'Lerneinheit'], ['board', 'Whiteboard']]) {
+for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['db', 'Datenbank'], ['einheit', 'Lerneinheit'], ['board', 'Whiteboard'], ['skill', 'Skill']]) {
   test(`mobil 390 px: ${name} ohne seitliches Scrollen der Seite`, async ({ person }) => {
     const p = await person({ width: 390 })
     await createDoc(p, kind, `Mobil ${name}`)
