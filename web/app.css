@@ -1289,3 +1289,24 @@ dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
 .share-people { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .share-person { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .mvc .badge { align-self: flex-start; }
+
+/* Seitenleiste (Variante A): ab 1200px links neben dem Inhalt, darunter bleibt die Navi oben */
+.sbar { display: none; }
+@media (min-width: 1200px) {
+  body:has(> .sbar) { position: relative; padding-left: 248px; }
+  body:has(> .sbar) > header.top { margin-left: -248px; }
+  body:has(> .sbar) .mainnav { display: none; }
+  .sbar { display: block; position: absolute; left: 0; top: 59px; bottom: 0; width: 248px; border-right: 1px solid var(--border); background: var(--bg); }
+  .sbar-in { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 20px 14px 24px; display: flex; flex-direction: column; gap: 4px; }
+  .sbar-nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+  .sbar-nav a, .sbar-list a { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 14px; min-width: 0; }
+  .sbar-list a { color: var(--muted); }
+  .sbar-nav a:hover, .sbar-list a:hover { background: var(--gray); color: var(--text); }
+  .sbar-nav a[aria-current="page"], .sbar-list a[aria-current="page"] { background: var(--gray); color: var(--text); font-weight: 600; }
+  .sbar-h { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 12px 10px 4px; }
+  .sbar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+  .sbar-list a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .sbar-dot { display: inline-block; width: 8px; height: 8px; border-radius: 3px; background: var(--border-strong); margin-right: 8px; vertical-align: 1px; }
+  .sbar-more { margin: 4px 10px; }
+  .sbar-new { align-self: flex-start; margin: 12px 6px 0; }
+}

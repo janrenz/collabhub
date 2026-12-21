@@ -281,6 +281,15 @@ function renderHome (req, res, extra = {}) {
     ...extra
   }))
 }
+// Seitenleiste: angeheftete Projekte, danach die zuletzt geänderten (höchstens 8)
+const SIDE_MAX = 8
+pages.setSideData(me => {
+  const all = projects.list(me).filter(pr => !pr.trashed)
+  const pinIds = merken.pins(me.id)
+  const pinned = pinIds.map(id => all.find(pr => pr.id === id)).filter(Boolean)
+  const rest = all.filter(pr => !pinIds.includes(pr.id))
+  return { pinned: pinned.map(pr => ({ id: pr.id, title: pr.title })), projects: rest.slice(0, SIDE_MAX).map(pr => ({ id: pr.id, title: pr.title })), more: rest.length > SIDE_MAX }
+})
 // Unterseiten der Hauptnavigation (#8)
 const renderAgents = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.agentsPage({ me: req.person, grants: auth.listGrants(req.person.id), nostrKeys: auth.nostrKeysFor(req.person), ...extra }))
 const renderPeople = (req, res, extra = {}) => {
