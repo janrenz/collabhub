@@ -2,7 +2,7 @@
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { clean } from './purify.js'
-import { renderSlide } from './kinds/slides.js'
+import { renderSlide, chapters } from './kinds/slides.js'
 import { showValue } from '../shared/dbmodel.js'
 import { unitHtml, attach } from './kinds/einheit-view.js'
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
@@ -57,7 +57,7 @@ function sheet () {
 function slides () {
   const list = (Array.isArray(data.slides) ? data.slides : []).filter(s => !s.hidden) // ausgeblendete Folien nicht öffentlich zeigen
   const theme = data.theme || {}
-  const rs = (s, i) => renderSlide(s, theme, { nr: i + 1, total: list.length })
+  const rs = (s, i) => renderSlide(s, theme, { nr: i + 1, total: list.length, chapter: chapters(list)[i] })
   root.innerHTML = list.length
     ? list.map((s, i) => `<div class="stage pub-stage" data-i="${i}">${rs(s, i)}</div>`).join('')
     : '<p class="muted">Keine Folien.</p>'

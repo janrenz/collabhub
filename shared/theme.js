@@ -25,9 +25,12 @@ export const PRESETS = {
   nacht: { label: 'Nacht', bg: '#14161a', fg: '#eceef2', accent: '#8ab4ff', titleBg: '#0b0c0e', titleFg: '#ffffff', sectionBg: '#262a33', sectionFg: '#8ab4ff', font: 'sans' },
   papier: { label: 'Papier', bg: '#f6f1e7', fg: '#2b2622', accent: '#c0532b', titleBg: '#2b2622', titleFg: '#f6f1e7', sectionBg: '#e9dcc4', sectionFg: '#2b2622', font: 'serif' },
   kontrast: { label: 'Kontrast', bg: '#ffffff', fg: '#000000', accent: '#000000', titleBg: '#ffd60a', titleFg: '#000000', sectionBg: '#000000', sectionFg: '#ffd60a', font: 'sans' },
-  // FWU-Master (Statusbericht): Orange #fe7235, Magenta #96375c, Rethink Sans. Akzent etwas dunkler, damit er auf Weiß 3:1 erreicht.
-  fwu: { label: 'FWU', bg: '#ffffff', fg: '#191919', accent: '#e5601f', titleBg: '#fe7235', titleFg: '#191919', sectionBg: '#96375c', sectionFg: '#ffffff', font: 'rethink' }
+  // FWU-Master (Statusbericht) mit seinem Folienrahmen (master: 'fwu'): Orange #fe7235, Nude #fef3e9, Rethink Sans.
+  // Farben genau wie im Original; Nude auf Orange liegt unter 4,5:1, das Design zeigt dazu eine Warnung.
+  fwu: { label: 'FWU', bg: '#ffffff', fg: '#000000', accent: '#fe7235', titleBg: '#fe7235', titleFg: '#fef3e9', sectionBg: '#fe7235', sectionFg: '#fef3e9', font: 'rethink', master: 'fwu', claim: 'Das Medieninstitut der Länder' }
 }
+// Folienrahmen wie eine PowerPoint-Masterfolie: Raster, Kapitelblock, Logo-Plätze, Fußzeile, Abschlussfolie
+export const MASTERS = { fwu: 'FWU-Master' }
 export const DEFAULT_PRESET = 'minze'
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -47,11 +50,22 @@ export function normalizeTheme (t = {}) {
   out.footer = String(t.footer ?? '').replace(/[\r\n]+/g, ' ').slice(0, 80)
   out.numbers = t.numbers === true || t.numbers === 'true'
   out.transition = TRANSITIONS[t.transition] && t.transition !== 'none' ? t.transition : 'none'
+  // Master-Rahmen: helles Logo für Farbflächen, zweites Logo (Titelfolie unten links), Zeile oben links auf Titelfolien, Datum der Titelfolie
+  // ohne Angabe: Rahmen der Vorlage (ältere FWU-Sätze bekommen so den Master)
+  out.master = MASTERS[t.master] ? t.master : t.master == null ? (base.master || '') : ''
+  out.logo2 = safeLogo(t.logo2)
+  out.logoInv = safeLogo(t.logoInv) // Logo auf Farbflächen (Titel, Kapitel, Abschluss); leer = logo
+  const line = (v, n) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, n)
+  out.claim = line(t.claim ?? base.claim, 60)
+  out.date = line(t.date, 30)
   return out
 }
 
-// Vorlage wählen: setzt Farben und Schrift, behält Logo, Fußzeile, Nummern
-export const applyPreset = (t, preset) => normalizeTheme({ ...t, ...(PRESETS[preset] || {}), preset })
+// Vorlage wählen: setzt Farben, Schrift und Rahmen, behält Logo, Fußzeile, Nummern
+export const applyPreset = (t, preset) => {
+  const p = PRESETS[preset] || {}
+  return normalizeTheme({ ...t, ...p, master: p.master || '', claim: p.master ? (t.claim || p.claim || '') : t.claim, preset })
+}
 
 // Kontrast nach WCAG 2.x
 function lum (h) {

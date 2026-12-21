@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.23.0', datum: '2026-12-21', titel: 'Folien wie im FWU-Master',
+    medien: [{ hell: 'folien-fwu-master-light.webp', dunkel: 'folien-fwu-master-dark.webp', alt: 'Folieneditor mit der Vorlage FWU: Inhaltsfolie mit orangem Punktraster, Kapitelnummer 01 oben links, Lampenlogo oben rechts, Fußzeile und Foliennummer unten. Links Titelfolie und Kapitelfolie in Orange, rechts die Layouts mit der neuen Abschlussfolie.' }],
+    punkte: [
+      ['besser', 'Die Vorlage FWU sieht jetzt aus wie der FWU-Master aus PowerPoint: Punktraster, Lampenlogo, „75 Jahre FWU“ und „Das Medieninstitut der Länder“ auf der Titelfolie, Kapitelfolie mit großer Nummer, Inhaltsfolien mit Kapitelnummer oben links, Fußzeile und Foliennummer, Farben und Schriftgrößen wie im Original.'],
+      ['neu', 'Kapitelnummer und Kapiteltext oben links kommen automatisch von der letzten Kapitelfolie davor.'],
+      ['neu', 'Neues Layout „Abschluss“ (z. B. „Vielen Dank“, mit Text und Anschrift unten rechts), auch in allen anderen Vorlagen.'],
+      ['neu', 'Design beim FWU-Master: eigene Logos (hell und orange) statt der Logos der Vorlage, Zeile oben links und Datum der Titelfolie.'],
+      ['besser', 'Der PowerPoint-Export setzt Folien im selben Raster mit Logos, Punktlinien, Kapitelnummer und Fußzeile.']
+    ]
+  },
+  {
     version: '0.22.1', datum: '2026-12-21', titel: 'Folienleiste flackert nicht mehr',
     punkte: [
       ['behoben', 'Die Vorschaubilder links flackerten, wenn die Maus darauf stand: Die Leiste wurde bei jeder Änderung (Tippen, Klicken, Änderungen anderer) komplett neu aufgebaut. Jetzt wird nur die Folie neu gezeichnet, die sich geändert hat.']
