@@ -32,6 +32,11 @@ export function deletePerson (id) {
     if ((m.editors || []).includes(id)) m.editors = m.editors.filter(e => e !== id)
     if (m.pub && ids.has(m.pub.by)) delete m.pub.by
   }
+  // Projekte: eigene verschwinden (übrige Assets anderer bleiben lose erhalten), in fremden fällt die Mitgliedschaft weg
+  for (const pr of Object.values(s.projects || {})) {
+    if (pr.owner === id) { for (const m of Object.values(s.docs)) if (m.project === pr.id) delete m.project; delete s.projects[pr.id]; continue }
+    if ((pr.members || []).includes(id)) pr.members = pr.members.filter(e => e !== id)
+  }
   for (const key of ['sessions', 'loginLinks', 'codes', 'tokens']) {
     for (const [k, v] of Object.entries(s[key])) if (ids.has(v.personId) || ids.has(v.agentId)) delete s[key][k]
   }
@@ -99,6 +104,14 @@ export function pruneTrash (days = TRASH_DAYS) {
   const cutoff = Date.now() - days * DAY
   let n = 0
   for (const m of Object.values(db().docs)) if (m.trashed && m.trashed.at < cutoff) { deleteDocFully(m.id); n++ }
+  // Projekte im Papierkorb: nur der Projekteintrag geht, die Assets bleiben lose erhalten
+  for (const pr of Object.values(db().projects || {})) {
+    if (!pr.trashed || pr.trashed.at >= cutoff) continue
+    for (const m of Object.values(db().docs)) if (m.project === pr.id) delete m.project
+    delete db().projects[pr.id]
+    n++
+  }
+  if (n) save()
   return n
 }
 

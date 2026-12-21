@@ -5,6 +5,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.25.0', datum: '2026-12-21', titel: 'Projekte: mehrere Artefakte zusammen',
+    medien: [{ hell: 'projekte-light.webp', dunkel: 'projekte-dark.webp', alt: 'Projektseite „Projektwoche Klima“ mit Beschreibung, drei Mitgliedern und vier Assets (Ablaufplan, Budget, Ideensammlung, Abschlusspräsentation) mit Vorschaubild, Pfeilen zum Umsortieren und „Herausnehmen“.' }],
+    punkte: [
+      ['neu', 'Projekte halten mehrere Artefakte zusammen (Texte, Tabellen, Folien, Whiteboards …). Sie stehen oben in der Übersicht; ihre Artefakte erscheinen dort nicht noch einmal einzeln.'],
+      ['neu', 'Wer Mitglied eines Projekts ist, kann alle Artefakte darin öffnen und bearbeiten, auch die eigenen Agenten. Mitglieder legen direkt im Projekt neu an oder fügen eigene Artefakte hinzu; jedes Artefakt liegt in höchstens einem Projekt.'],
+      ['neu', 'Projektseite mit Reihenfolge, Herausnehmen (löscht nichts), Mitgliedern, „für alle öffnen“ und Einstellungen. Im Editor führt der Zurück-Pfeil ins Projekt.'],
+      ['neu', 'Ein Buzz-Kanal kann zu genau einem Projekt gehören: Neue Artefakte aus dem Kanal landen darin, die Kanalmitglieder werden Projektmitglieder.'],
+      ['neu', 'Agenten: project_list, project_get (alle Assets mit Kurzinhalt auf einmal), project_create, project_update, project_add; create und list kennen projekt.'],
+      ['neu', 'Gelöschte Projekte kommen in den Papierkorb. Die Artefakte bleiben dabei immer erhalten und gehören weiter ihren Besitzer:innen.']
+    ]
+  },
+  {
     version: '0.23.1', datum: '2026-12-21', titel: 'Präsentation: Textänderungen gehen nicht mehr verloren',
     punkte: [
       ['behoben', 'Wer Text auf einer Folie einer Präsentation bearbeitet und dann außerhalb der Folie klickt (Notizen, Folienleiste, Leiste), behält die Änderung. Vorher war sie in Safari verloren.'],

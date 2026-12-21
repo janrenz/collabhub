@@ -16,7 +16,8 @@ const empty = () => ({
   pending: {},     // id -> { clientId, params, expires }
   codes: {},       // hash -> { clientId, personId, agentId, challenge, redirectUri, resource, expires }
   tokens: {},      // hash -> { type: 'access'|'refresh'|'key', agentId, clientId, expires }
-  docs: {}         // id -> { id, title, owner, team, editors: [], created, updated }
+  docs: {},        // id -> { id, title, owner, team, editors: [], project?, created, updated }
+  projects: {}     // id -> { id, title, description, owner, members: [], team, items: [Dokument-IDs in Reihenfolge], buzz?, trashed?, created, updated }
 })
 
 let state = empty()

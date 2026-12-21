@@ -148,6 +148,77 @@ export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, curs
   return { html: items.map(d => tile(d, me)).join(''), page: p, pages, total: list.length, sort, pager: pager({ page: p, pages, own, kind, sort }) }
 }
 
+const KIND_OPTIONS = '<option value="text">¶ Text</option><option value="sheet">▦ Tabelle</option><option value="slides">▭ Folien</option><option value="app">⧉ App</option><option value="db">☷ Datenbank</option><option value="einheit">✎ Lerneinheit</option><option value="board">✐ Whiteboard</option><option value="presenton">◩ Präsentation</option>'
+
+// ---------- Projekte ----------
+// Karte eines Projekts in der Übersicht: Titel, Zahl und Arten der Assets, Mitglieder
+const projectTile = p => `<a class="tile ptile" href="/p/${esc(p.id)}">
+      <div class="tile-top"><span class="badge">Projekt</span><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}</span></div>
+      <div class="tile-title">${esc(p.title)}</div>
+      ${p.description ? `<div class="muted small ptile-desc">${esc(p.description.slice(0, 140))}${p.description.length > 140 ? ' …' : ''}</div>` : ''}
+      <div class="ptile-kinds" aria-hidden="true">${p.kinds.slice(0, 6).map(k => `<span class="tile-art mini">${kindArt(k, 20)}</span>`).join('')}</div>
+      <div class="muted small">${esc(p.owner)}${p.members.length ? ` + ${p.members.length} ${p.members.length === 1 ? 'Mitglied' : 'Mitglieder'}` : ''}${p.team ? ' · für alle' : ''}${p.buzz ? ' · Buzz-Kanal' : ''} · ${when(p.updated)}</div></a>`
+function projectsSection (projects) {
+  return `<section class="projects" aria-labelledby="projekte-h">
+    <div class="section-head"><h2 id="projekte-h">Projekte</h2>
+      <details class="newproj"><summary class="btn">+ Neues Projekt</summary>
+        <form class="card newproj-form" method="post" action="/projekte"><label>Name des Projekts <input name="title" required maxlength="200" placeholder="z. B. Projektwoche Klima"></label><label>Beschreibung <textarea name="description" rows="2" maxlength="2000" placeholder="Worum geht es? (optional)"></textarea></label><button class="btn primary">Projekt anlegen</button></form>
+      </details>
+    </div>
+    ${projects.length ? `<div class="tiles" id="ptiles">${projects.map(projectTile).join('')}</div>` : '<p class="muted small">Ein Projekt hält mehrere Artefakte zusammen (Texte, Tabellen, Folien, Whiteboards …). Wer Mitglied ist, kann an alle.</p>'}
+  </section>`
+}
+
+// Projektseite: Assets in Reihenfolge, Anlegen und Hinzufügen; Einstellungen nur für die besitzende Person
+export function projectPage ({ me, project: pr, owner, members = [], items = [], loose = [], candidates = [], isOwner = false, canEdit = false, channelDocs = 0, error = '' }) {
+  const row = (d, i) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<li class="pitem">
+      <a class="pitem-main" href="/d/${esc(d.id)}"><span class="pitem-thumb"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async"></span>
+        <span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span>
+        <span class="pitem-text"><span class="tile-title">${esc(d.title)}</span><span class="muted small">${k[1]} · ${esc(d.ownerName)} · ${when(d.updated)}</span></span></a>
+      ${canEdit ? `<div class="row-actions">
+        <form method="post" action="/p/${esc(pr.id)}/move"><input type="hidden" name="doc" value="${esc(d.id)}"><input type="hidden" name="dir" value="up"><button class="btn ghost small" aria-label="„${esc(d.title)}“ nach oben"${i === 0 ? ' disabled' : ''}>↑</button></form>
+        <form method="post" action="/p/${esc(pr.id)}/move"><input type="hidden" name="doc" value="${esc(d.id)}"><input type="hidden" name="dir" value="down"><button class="btn ghost small" aria-label="„${esc(d.title)}“ nach unten"${i === items.length - 1 ? ' disabled' : ''}>↓</button></form>
+        ${d.canRemove ? `<form method="post" action="/p/${esc(pr.id)}/remove"><input type="hidden" name="doc" value="${esc(d.id)}"><button class="btn ghost small" aria-label="„${esc(d.title)}“ aus dem Projekt nehmen" title="Aus dem Projekt nehmen (wird nicht gelöscht)">Herausnehmen</button></form>` : ''}
+      </div>` : ''}</li>` }
+  const people = [owner, ...members].filter(Boolean)
+  return layout(pr.title, `${top(me, '', '/')}
+<main>
+  <p class="small"><a href="/">← Übersicht</a></p>
+  <div class="phead">
+    <div><span class="badge">Projekt</span><h1>${esc(pr.title)}</h1>${pr.description ? `<p class="muted pdesc">${esc(pr.description)}</p>` : ''}</div>
+    <div class="avs" aria-label="Mitglieder">${people.map(p => avatar(p)).join('')}${pr.team ? '<span class="badge">für alle</span>' : ''}</div>
+  </div>
+  ${error ? `<p class="error small" role="alert">${esc(error)}</p>` : ''}
+  <section aria-labelledby="assets-h">
+    <div class="section-head"><h2 id="assets-h">Assets <span class="muted small">${items.length}</span></h2>
+      ${canEdit ? `<form class="inline" method="post" action="/p/${esc(pr.id)}/docs"><select name="kind" aria-label="Art">${KIND_OPTIONS}</select><input name="title" placeholder="Titel" aria-label="Titel des neuen Assets" required maxlength="200"><button class="btn primary">Neu im Projekt</button></form>` : ''}
+    </div>
+    ${items.length ? `<ol class="pitems">${items.map(row).join('')}</ol>` : `<div class="empty">${emptyArt()}<p class="muted">Noch keine Assets. Lege eines an oder füge ein vorhandenes hinzu.</p></div>`}
+    ${canEdit && loose.length ? `<form class="inline padd" method="post" action="/p/${esc(pr.id)}/add"><label class="small muted">Vorhandenes hinzufügen <select name="doc" aria-label="Vorhandenes Artefakt">${loose.map(d => `<option value="${esc(d.id)}">${esc((HOME_KIND[d.kind] || HOME_KIND.text)[0])} ${esc(d.title)}</option>`).join('')}</select></label><button class="btn">Hinzufügen</button></form><p class="muted small">Du kannst nur eigene Artefakte hinzufügen, die noch in keinem Projekt liegen. Alle Mitglieder des Projekts können dann daran mitarbeiten.</p>` : ''}
+  </section>
+  <section class="card psettings" aria-labelledby="members-h">
+    <h2 id="members-h">Mitglieder</h2>
+    <p class="muted small">Mitglieder können alle Assets dieses Projekts öffnen und bearbeiten, auch ihre Agenten. ${isOwner ? '' : `Verwaltet von ${esc(owner?.name || '')}.`}</p>
+    <ul class="plist">${people.map(p => `<li>${avatar(p)} <span>${esc(p.name)}</span>${p.id === pr.owner ? ' <span class="muted small">besitzt das Projekt</span>' : isOwner ? `<form method="post" action="/p/${esc(pr.id)}/settings"><input type="hidden" name="remove" value="${esc(p.id)}"><button class="btn ghost small" aria-label="${esc(p.name)} entfernen">Entfernen</button></form>` : ''}</li>`).join('')}</ul>
+    ${isOwner ? `${candidates.length ? `<form class="inline" method="post" action="/p/${esc(pr.id)}/settings"><select name="add" aria-label="Person hinzufügen">${candidates.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.domain ? ` (${esc(p.domain)})` : ''}</option>`).join('')}</select><button class="btn">Hinzufügen</button></form>` : ''}
+    <form class="inline" method="post" action="/p/${esc(pr.id)}/settings"><input type="hidden" name="team" value="${pr.team ? '0' : '1'}"><button class="btn ghost small">${pr.team ? 'Nicht mehr für alle' : 'Für alle im Team öffnen'}</button></form>` : ''}
+  </section>
+  ${isOwner ? `<section class="card psettings" aria-labelledby="settings-h">
+    <h2 id="settings-h">Einstellungen</h2>
+    <form method="post" action="/p/${esc(pr.id)}/settings" class="pform"><label>Titel <input name="title" value="${esc(pr.title)}" required maxlength="200"></label><label>Beschreibung <textarea name="description" rows="3" maxlength="2000">${esc(pr.description || '')}</textarea></label><button class="btn">Speichern</button></form>
+    <h3>Buzz-Kanal</h3>
+    ${pr.buzz ? `<p class="small">Verbunden mit Kanal <code>${esc(pr.buzz.channel)}</code> auf <code>${esc(pr.buzz.relay)}</code>. Neue Artefakte aus diesem Kanal landen im Projekt; die Kanalmitglieder werden als Projektmitglieder abgeglichen.</p>
+    <form method="post" action="/p/${esc(pr.id)}/settings"><input type="hidden" name="unlink" value="1"><button class="btn ghost small">Verbindung lösen</button></form>`
+    : `<p class="muted small">Ein Buzz-Kanal kann genau zu einem Projekt gehören. Dann landen Artefakte aus dem Kanal hier, und die Kanalmitglieder werden Projektmitglieder.</p>
+    <form method="post" action="/p/${esc(pr.id)}/settings" class="pform"><label>Relay <input name="relay" placeholder="wss://…" pattern="wss://.+" required></label><label>Kanal-ID <input name="channel" placeholder="z. B. 9bffc859-b4a7-…" required></label><button class="btn">Verbinden</button></form>`}
+    ${channelDocs ? `<div class="small padopt">${channelDocs} ${channelDocs === 1 ? 'eigenes Artefakt' : 'eigene Artefakte'} aus dem Kanal liegen noch außerhalb. <form class="inline" method="post" action="/p/${esc(pr.id)}/settings"><input type="hidden" name="adopt" value="1"><button class="btn small">Ins Projekt holen</button></form></div>` : ''}
+    <h3>Projekt löschen</h3>
+    <p class="muted small">Das Projekt kommt in den Papierkorb. Die Assets bleiben erhalten und gehören weiter ihren Besitzer:innen; nur die geerbten Rechte der Mitglieder entfallen.</p>
+    <details class="email-edit"><summary class="btn ghost small danger-text">In den Papierkorb</summary><form method="post" action="/p/${esc(pr.id)}/settings" class="row"><input type="hidden" name="delete" value="1"><button class="btn small danger-text">Ja, Projekt „${esc(pr.title)}“ in den Papierkorb</button></form></details>
+  </section>` : ''}
+</main>`)
+}
+
 // Großer Kopf mit Bild nur, solange noch nichts da ist (darunter der leere Zustand);
 // sobald es Artefakte gibt, eine schmale Begrüßungszeile, damit die Arbeit oben steht.
 function homeHero (me, compact) {
@@ -156,16 +227,17 @@ function homeHero (me, compact) {
   return `<div class="hero">${heroArt()}<span class="badge">Menschen + Agenten</span><h1>${hi}</h1><p class="muted">Woran arbeiten wir heute?</p></div>`
 }
 
-export function home ({ me, docs, seite = 1, von = '', art = '', sortierung = '', q = '' }) {
+export function home ({ me, docs, projects = [], seite = 1, von = '', art = '', sortierung = '', q = '' }) {
   const mine = docs.filter(d => d.owner === me.id).length
   const first = docs.length ? tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite }) : null
   const tiles = first ? first.html : ''
   return layout('Artefakte', `${top(me, '', '/')}
 <main>
-  ${homeHero(me, docs.length > 0)}
+  ${homeHero(me, docs.length > 0 || projects.length > 0)}
+  ${projectsSection(projects)}
   <section>
-    <div class="section-head"><h2>Artefakte</h2>
-      <form class="inline" method="post" action="/docs"><select name="kind" aria-label="Art"><option value="text">¶ Text</option><option value="sheet">▦ Tabelle</option><option value="slides">▭ Folien</option><option value="app">⧉ App</option><option value="db">☷ Datenbank</option><option value="einheit">✎ Lerneinheit</option><option value="board">✐ Whiteboard</option><option value="presenton">◩ Präsentation</option></select><input name="title" placeholder="Titel" aria-label="Titel" required><button class="btn primary">Neu</button></form><label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text, Excalidraw als Whiteboard übernehmen (Skills unter „Skills“)">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.excalidraw" hidden></label><span class="muted small" id="importstatus" role="status"></span>
+    <div class="section-head"><h2>${projects.length ? 'Weitere Artefakte' : 'Artefakte'}</h2>
+      <form class="inline" method="post" action="/docs"><select name="kind" aria-label="Art">${KIND_OPTIONS}</select><input name="title" placeholder="Titel" aria-label="Titel" required><button class="btn primary">Neu</button></form><label class="btn" title="Excel-, ODS- oder CSV-Datei als Tabelle, PowerPoint als Folien, HTML als App, Markdown als Text, Excalidraw als Whiteboard übernehmen (Skills unter „Skills“)">↑ Importieren<input type="file" id="importfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.excalidraw" hidden></label><span class="muted small" id="importstatus" role="status"></span>
     </div>
     <div class="searchbar"><input type="search" id="q" placeholder="In allen Artefakten suchen (Titel und Inhalt) …" aria-label="Suchen" autocomplete="off" value="${esc(q)}"><kbd class="hide-narrow" title="Taste / springt in die Suche">/</kbd></div>
     <div class="hits" id="hits" role="region" aria-live="polite" aria-label="Suchtreffer" hidden></div>
@@ -292,10 +364,17 @@ const personRow = (me, p, people) => {
   return `<tr${p.blocked ? ' class="blocked"' : ''}><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="small">${badges}</td><td class="muted small">${p.owned ? `${p.owned} Dok.` : ''}</td><td><div class="row-actions">${actions}</div></td></tr>`
 }
 // Papierkorb: eigene gelöschte Dokumente, wiederherstellbar bis zum endgültigen Löschen
-export function trashPage ({ me, docs, days, neu = '' }) {
+export function trashPage ({ me, docs, projects = [], days, neu = '' }) {
   const DAY = 86400000
   const left = d => Math.max(0, Math.ceil((d.trashed.at + days * DAY - Date.now()) / DAY))
-  const fresh = docs.find(d => d.id === neu)
+  const fresh = docs.find(d => d.id === neu) || projects.find(p => p.id === neu)
+  const prows = projects.map(p => `<tr>
+    <td><span class="badge">Projekt</span></td>
+    <td><b>${esc(p.title)}</b><div class="muted small">Projekt · gelöscht ${when(p.trashed.at)} · noch ${left(p)} ${left(p) === 1 ? 'Tag' : 'Tage'} · die Assets bleiben in jedem Fall erhalten</div></td>
+    <td><div class="row-actions">
+      <form method="post" action="/papierkorb/projekt/${esc(p.id)}"><input type="hidden" name="aktion" value="wiederherstellen"><button class="btn small">Wiederherstellen</button></form>
+      <details class="email-edit"><summary class="btn ghost small danger-text">Endgültig löschen</summary><form method="post" action="/papierkorb/projekt/${esc(p.id)}" class="row"><input type="hidden" name="aktion" value="endgueltig"><input type="hidden" name="confirm" value="1"><span class="small">Nur das Projekt verschwindet, die Assets bleiben.</span><button class="btn small danger-text">Ja, Projekt „${esc(p.title)}“ endgültig löschen</button></form></details>
+    </div></td></tr>`).join('')
   const rows = docs.map(d => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<tr>
     <td><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 24)}</span></td>
     <td><b>${esc(d.title)}</b><div class="muted small">${k[1]} · gelöscht ${when(d.trashed.at)} · noch ${left(d)} ${left(d) === 1 ? 'Tag' : 'Tage'}</div></td>
@@ -308,7 +387,7 @@ export function trashPage ({ me, docs, days, neu = '' }) {
   <h1>Papierkorb</h1>
   ${fresh ? `<p class="trash-note small" role="status">„${esc(fresh.title)}“ liegt jetzt im Papierkorb.</p>` : ''}
   <p class="muted">Gelöschte Dokumente bleiben hier ${days} Tage und lassen sich wiederherstellen; danach werden sie automatisch endgültig gelöscht. Hier siehst du nur Dokumente, die dir gehören. Solange sie im Papierkorb liegen, kann niemand sie öffnen, auch kein Agent und kein öffentlicher Link.</p>
-  ${docs.length ? `<table class="trash"><tbody>${rows}</tbody></table>` : `<div class="empty">${emptyArt()}<p class="muted">Der Papierkorb ist leer.</p></div>`}
+  ${docs.length || projects.length ? `<table class="trash"><tbody>${prows}${rows}</tbody></table>` : `<div class="empty">${emptyArt()}<p class="muted">Der Papierkorb ist leer.</p></div>`}
   <p><a class="btn ghost small" href="/">Zur Übersicht</a></p>
 </main>`)
 }
@@ -414,7 +493,10 @@ export const TOOLS = [
   ['skill_list / skill_get', 'Skills auflisten (mit Prüfstatus) und laden, auch einzelne Dateien oder alles zum Installieren', 'liest'],
   ['skill_files', 'Skill: weitere Dateien (references/, scripts/, assets/) anlegen, ändern, umbenennen, löschen', 'ändert'],
   ['import_skill', 'Skill aus einem ZIP-Archiv mit SKILL.md anlegen', 'ändert'],
-  ['share', 'für das Team oder eine Person freigeben', 'ändert']
+  ['share', 'für das Team oder eine Person freigeben', 'ändert'],
+  ['project_list / project_get', 'Projekte auflisten; ein Projekt mit allen Assets (mit Kurzinhalt) lesen', 'liest'],
+  ['project_create / project_update', 'Projekt anlegen; Titel, Beschreibung, Mitglieder ändern', 'ändert'],
+  ['project_add', 'Artefakt in ein Projekt legen oder herausnehmen', 'ändert']
 ]
 // Anleitungen je Programm: auf /hilfe alle, im Einstieg (/los) die passende
 export const GUIDE_ORDER = ['claude', 'chatgpt', 'code', 'codex', 'cursor', 'nod', 'buzz', 'cli', 'andere']
