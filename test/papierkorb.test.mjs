@@ -41,6 +41,31 @@ test('Löschen legt in den Papierkorb, Wiederherstellen holt alles zurück', asy
   assert.match((await call('read', { id })).text, /Inhalt bleibt erhalten/)
 })
 
+test('Karten mit Vorschau, Wiederherstellen in der Liste, alles auf einmal', async () => {
+  const s = await session(srv, await loginLink(srv.base, 'Papierkorb Vier'))
+  const other = await session(srv, await loginLink(srv.base, 'Papierkorb Fünf'))
+  const a = await s.create('text', 'Karte A'); const b = await s.create('text', 'Karte B'); const c = await s.create('text', 'Karte C')
+  for (const id of [a, b, c]) await s.form(`/d/${id}/settings`, { delete: '1' })
+  // Vorschaubild nur für die Besitzerin
+  assert.equal((await s.req(`/d/${a}/thumb.svg`)).status, 200)
+  assert.equal((await other.req(`/d/${a}/thumb.svg`)).status, 404)
+  // Aus der Liste wiederherstellen bleibt in der Liste, mit Hinweis
+  const r = await s.form(`/papierkorb/${a}`, { aktion: 'wiederherstellen', ziel: 'liste' })
+  assert.equal(r.headers.get('location'), `/papierkorb?wieder=${a}`)
+  assert.match(await (await s.req(`/papierkorb?wieder=${a}`)).text(), /„Karte A“ ist wiederhergestellt/)
+  assert.doesNotMatch(await (await other.req(`/papierkorb?wieder=${a}`)).text(), /Karte A/, 'fremder Hinweis bleibt leer')
+  // Leeren nur mit Bestätigung und nur Eigenes
+  const fremd = await other.create('text', 'Fremd im Korb'); await other.form(`/d/${fremd}/settings`, { delete: '1' })
+  assert.equal((await s.form('/papierkorb/alle', { aktion: 'leeren' })).status, 400)
+  assert.equal((await s.form('/papierkorb/alle', { aktion: 'wiederherstellen' })).status, 303)
+  assert.equal((await s.req(`/d/${b}`)).status, 200)
+  for (const id of [b, c]) await s.form(`/d/${id}/settings`, { delete: '1' })
+  assert.equal((await s.form('/papierkorb/alle', { aktion: 'leeren', confirm: '1' })).status, 303)
+  const list = await (await s.req('/papierkorb')).text()
+  assert.match(list, /Der Papierkorb ist leer/)
+  assert.match(await (await other.req('/papierkorb')).text(), /Fremd im Korb/)
+})
+
 test('Endgültig löschen nur mit Bestätigung', async () => {
   const s = await session(srv, await loginLink(srv.base, 'Papierkorb Drei'))
   const id = await s.create('text', 'Weg damit')

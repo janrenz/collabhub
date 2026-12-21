@@ -423,31 +423,46 @@ const personRow = (me, p, people) => {
   return `<tr${p.blocked ? ' class="blocked"' : ''}><td>${avatar(p)} ${esc(p.name)}</td><td class="muted small">${esc(p.email)}</td><td class="small">${badges}</td><td class="muted small">${p.owned ? `${p.owned} Dok.` : ''}</td><td><div class="row-actions">${actions}</div></td></tr>`
 }
 // Papierkorb: eigene gelöschte Dokumente, wiederherstellbar bis zum endgültigen Löschen
-export function trashPage ({ me, docs, projects = [], days, neu = '' }) {
+export function trashPage ({ me, docs, projects = [], days, neu = '', wieder = null }) {
   const DAY = 86400000
   const left = d => Math.max(0, Math.ceil((d.trashed.at + days * DAY - Date.now()) / DAY))
+  const tage = n => `${n} ${n === 1 ? 'Tag' : 'Tage'}`
   const fresh = docs.find(d => d.id === neu) || projects.find(p => p.id === neu)
-  const prows = projects.map(p => `<tr>
-    <td><span class="badge">Projekt</span></td>
-    <td><b>${esc(p.title)}</b><div class="muted small">Projekt · gelöscht ${when(p.trashed.at)} · noch ${left(p)} ${left(p) === 1 ? 'Tag' : 'Tage'} · die Assets bleiben in jedem Fall erhalten</div></td>
-    <td><div class="row-actions">
-      <form method="post" action="/papierkorb/projekt/${esc(p.id)}"><input type="hidden" name="aktion" value="wiederherstellen"><button class="btn small">Wiederherstellen</button></form>
-      <details class="email-edit"><summary class="btn ghost small danger-text">Endgültig löschen</summary><form method="post" action="/papierkorb/projekt/${esc(p.id)}" class="row"><input type="hidden" name="aktion" value="endgueltig"><input type="hidden" name="confirm" value="1"><span class="small">Nur das Projekt verschwindet, die Assets bleiben.</span><button class="btn small danger-text">Ja, Projekt „${esc(p.title)}“ endgültig löschen</button></form></details>
-    </div></td></tr>`).join('')
-  const rows = docs.map(d => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<tr>
-    <td><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 24)}</span></td>
-    <td><b>${esc(d.title)}</b><div class="muted small">${k[1]} · gelöscht ${when(d.trashed.at)} · noch ${left(d)} ${left(d) === 1 ? 'Tag' : 'Tage'}</div></td>
-    <td><div class="row-actions">
-      <form method="post" action="/papierkorb/${esc(d.id)}"><input type="hidden" name="aktion" value="wiederherstellen"><button class="btn small">Wiederherstellen</button></form>
-      <details class="email-edit"><summary class="btn ghost small danger-text">Endgültig löschen</summary><form method="post" action="/papierkorb/${esc(d.id)}" class="row"><input type="hidden" name="aktion" value="endgueltig"><input type="hidden" name="confirm" value="1"><span class="small">Lässt sich nicht rückgängig machen.</span><button class="btn small danger-text">Ja, „${esc(d.title)}“ endgültig löschen</button></form></details>
-    </div></td></tr>` }).join('')
+  const freshKind = fresh && projects.includes(fresh) ? 'projekt/' : ''
+  // Läuft zuerst ab, steht zuerst
+  const soon = (a, b) => a.trashed.at - b.trashed.at
+  const clock = d => { const n = left(d); const pct = Math.round(Math.max(0, Math.min(1, n / days)) * 100); return `<div class="trash-clock${n <= 3 ? ' urgent' : ''}"><span class="trash-bar" aria-hidden="true"><span style="width:${pct}%"></span></span><span class="small">${n ? `noch ${tage(n)}` : 'wird heute gelöscht'}</span></div>` }
+  const actions = (action, title, warn) => `<div class="trash-actions">
+      <form method="post" action="${action}"><input type="hidden" name="aktion" value="wiederherstellen"><input type="hidden" name="ziel" value="liste"><button class="btn small primary" aria-label="„${esc(title)}“ wiederherstellen">↺ Wiederherstellen</button></form>
+      <details class="trash-kill"><summary class="btn ghost small danger-text" aria-label="„${esc(title)}“ endgültig löschen">Endgültig löschen</summary>
+        <form method="post" action="${action}" class="trash-confirm"><input type="hidden" name="aktion" value="endgueltig"><input type="hidden" name="confirm" value="1"><span class="small">${warn}</span><button class="btn small danger">Ja, endgültig löschen</button></form></details>
+    </div>`
+  const pcard = p => `<li class="tcard tcard-proj">
+    <div class="tcard-head"><span class="badge">Projekt</span><span class="muted small">gelöscht ${when(p.trashed.at)}</span></div>
+    <div class="tile-title">${esc(p.title)}</div>
+    <p class="muted small">Die Assets darin bleiben erhalten, nur die Projektrechte sind weg.</p>
+    ${clock(p)}${actions(`/papierkorb/projekt/${esc(p.id)}`, p.title, 'Nur das Projekt verschwindet, die Assets bleiben.')}</li>`
+  const dcard = d => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<li class="tcard">
+    <div class="tcard-thumb" aria-hidden="true"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}-t" alt="" loading="lazy" decoding="async"></div>
+    <div class="tcard-head"><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 24)}</span><span class="badge">${k[1]}</span></div>
+    <div class="tile-title">${esc(d.title)}</div>
+    <div class="muted small">gelöscht ${when(d.trashed.at)}${d.projectTitle ? ` · aus Projekt „${esc(d.projectTitle)}“` : ''}</div>
+    ${clock(d)}${actions(`/papierkorb/${esc(d.id)}`, d.title, 'Lässt sich nicht rückgängig machen.')}</li>` }
+  const n = docs.length + projects.length
   return layout('Papierkorb', `${top(me, '', '/papierkorb')}
-<main>
-  <h1>Papierkorb</h1>
-  ${fresh ? `<p class="trash-note small" role="status">„${esc(fresh.title)}“ liegt jetzt im Papierkorb.</p>` : ''}
-  <p class="muted">Gelöschte Dokumente bleiben hier ${days} Tage und lassen sich wiederherstellen; danach werden sie automatisch endgültig gelöscht. Hier siehst du nur Dokumente, die dir gehören. Solange sie im Papierkorb liegen, kann niemand sie öffnen, auch kein Agent und kein öffentlicher Link.</p>
-  ${docs.length || projects.length ? `<table class="trash"><tbody>${prows}${rows}</tbody></table>` : `<div class="empty">${emptyArt()}<p class="muted">Der Papierkorb ist leer.</p></div>`}
-  <p><a class="btn ghost small" href="/">Zur Übersicht</a></p>
+<main class="trash-page">
+  <div class="section-head"><h1>Papierkorb ${n ? `<span class="muted small">${n}</span>` : ''}</h1>
+    ${n ? `<div class="row-actions">
+      <form method="post" action="/papierkorb/alle"><input type="hidden" name="aktion" value="wiederherstellen"><button class="btn">↺ Alle wiederherstellen</button></form>
+      <details class="trash-kill"><summary class="btn ghost danger-text">Papierkorb leeren</summary>
+        <form method="post" action="/papierkorb/alle" class="trash-confirm trash-confirm-all"><input type="hidden" name="aktion" value="leeren"><input type="hidden" name="confirm" value="1"><span class="small">${n === 1 ? 'Ein Eintrag wird' : `Alle ${n} Einträge werden`} endgültig gelöscht. Das lässt sich nicht rückgängig machen.</span><button class="btn small danger">Ja, Papierkorb leeren</button></form></details>
+    </div>` : ''}</div>
+  ${fresh ? `<div class="trash-note" role="status"><span>„${esc(fresh.title)}“ liegt jetzt im Papierkorb.</span><form method="post" action="/papierkorb/${freshKind}${esc(fresh.id)}"><input type="hidden" name="aktion" value="wiederherstellen"><button class="btn small">Rückgängig</button></form></div>` : ''}
+  ${wieder ? `<div class="trash-note ok" role="status"><span>„${esc(wieder.title)}“ ist wiederhergestellt.</span><a class="btn small" href="${esc(wieder.href)}">Öffnen</a></div>` : ''}
+  <p class="trash-info muted small"><span aria-hidden="true">🕑</span> Gelöschtes bleibt ${days} Tage hier, danach wird es automatisch endgültig gelöscht. Du siehst nur, was dir gehört. Solange etwas hier liegt, kann es niemand öffnen, auch kein Agent und kein öffentlicher Link.</p>
+  ${projects.length ? `<section aria-labelledby="tp-h"><h2 id="tp-h">Projekte</h2><ul class="tcards">${[...projects].sort(soon).map(pcard).join('')}</ul></section>` : ''}
+  ${docs.length ? `<section aria-labelledby="td-h">${projects.length ? '<h2 id="td-h">Assets</h2>' : '<h2 id="td-h" class="sr-only">Assets</h2>'}<ul class="tcards">${[...docs].sort(soon).map(dcard).join('')}</ul></section>` : ''}
+  ${n ? '' : `<div class="empty trash-empty">${emptyArt()}<p><b>Der Papierkorb ist leer.</b></p><p class="muted small">Was du löschst, landet zuerst hier und lässt sich ${days} Tage lang wiederherstellen.</p><p><a class="btn" href="/">Zu den Assets</a></p></div>`}
 </main>`)
 }
 
