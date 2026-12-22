@@ -67,5 +67,7 @@ export async function createDoc (page, kind, title) {
     }, { kind, title })
   }
   await page.waitForURL(/\/d\/[0-9a-f]+$/)
+  // Erst wenn der Anfangstext („# Titel“) vom Server da ist; sonst schreibt der Test davor und beides steht nebeneinander
+  if (kind === 'text') await expect(page.locator('.cm-content')).toContainText(title)
   return page.url()
 }
