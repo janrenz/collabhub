@@ -86,5 +86,10 @@ test('Design: Vorlage FWU setzt Farben und lädt Rethink Sans', async ({ person,
   await p.locator('.rail .thumb').nth(2).click()
   await expect(p.locator('.stage .fm-foot')).toHaveText(`Stand ${heute}`)
   await p.locator('.rail .thumb').nth(0).click()
+  // Klassifizierung steht auf jeder Folie
+  await expect(p.locator('.klasse-marke')).toHaveCount(0)
+  await p.locator('[data-t=klasse]').selectOption('vertraulich')
+  await expect(p.locator('.stage .klasse-marke')).toHaveText('Vertraulich')
+  await expect(p.locator('.rail .klasse-marke')).toHaveCount(3)
   if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/fwu-vorlage-${colorScheme === 'dark' ? 'dark' : 'light'}.png` })
 })

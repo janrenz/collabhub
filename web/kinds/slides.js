@@ -16,6 +16,7 @@ import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FON
 import { normalizeEls, normalizeFmt, fmtStyle, elHtml, newEl, elBox, snap, EL_LABEL, SW, SH, hexOr, MAX_ELS } from '../../shared/slideels.js'
 import { makeRich, caretEnd, RICH, richState, tableToMd } from './richtext.js'
 import { fwuSlide, chapters } from './slidemaster.js'
+import { KLASSEN, klasseText } from '../../shared/klassifizierung.js'
 import { mitDatum, heute } from '../../shared/datum.js'
 export { chapters }
 
@@ -93,15 +94,16 @@ export function renderSlide (s, theme = {}, pos = {}) {
   }
   const fg = s.layout === 'title' || s.layout === 'end' ? th.titleFg : s.layout === 'section' ? th.sectionFg : th.fg
   const els = normalizeEls(s.els)
+  const marke = th.klasse ? `<div class="klasse-marke">${esc(klasseText(th.klasse))}</div>` : ''
   const layer = els.length ? `<div class="els">${els.map(e => elHtml(e, { md, esc, accent: th.accent, fg })).join('')}</div>` : ''
   // Master-Rahmen (z. B. FWU): eigenes Raster, Logo-Plätze, Kapitelblock, Fußzeile und Nummer statt der allgemeinen
   if (th.master === 'fwu') {
     const m = fwuSlide(s, th, pos, inner, { esc, md, F, safeUrl })
-    return `<div class="slide m-fwu l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="fm" aria-hidden="true">${m.frame}</div><div class="slide-in">${m.inner}</div>${layer}</div>`
+    return `<div class="slide m-fwu l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="fm" aria-hidden="true">${m.frame}</div><div class="slide-in">${m.inner}</div>${layer}${marke}</div>`
   }
   const logo = th.logo && safeUrl(th.logo) ? `<img class="slide-logo pos-${th.logoPos}" src="${esc(safeUrl(th.logo))}" alt="">` : ''
   const foot = th.footer || (th.numbers && pos.nr) ? `<div class="slide-foot"><span>${esc(th.footer)}</span>${th.numbers && pos.nr ? `<span class="slide-nr">${pos.nr}${pos.total ? ` / ${pos.total}` : ''}</span>` : ''}</div>` : ''
-  return `<div class="slide l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="slide-in">${inner}</div>${layer}${logo}${foot}</div>`
+  return `<div class="slide l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="slide-in">${inner}</div>${layer}${logo}${foot}${marke}</div>`
 }
 
 // Kleine Symbole (SVG, currentColor) für die Leiste
@@ -1017,6 +1019,7 @@ export function mount (ctx) {
         <label>Datum (Titelfolie unten rechts)<select data-t="dateMode">${Object.entries(DATE_MODES).map(([k, l]) => `<option value="${k}"${k === t.dateMode ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
         ${t.dateMode === 'fest' ? `<label>Text für das Datum<input data-t="date" maxlength="30" placeholder="z. B. 20.02.2026" value="${esc(t.date)}"></label>` : `<span class="muted">${t.dateMode === 'auto' ? `Zeigt immer den heutigen Tag (${heute()}), auch in PowerPoint.` : 'Die Titelfolie zeigt kein Datum.'}</span>`}
         <span class="muted">Kapitelnummer und Kapiteltext oben links kommen von der letzten Kapitelfolie davor.</span></div>` : ''}
+      <label>Klassifizierung<select data-t="klasse"><option value="">Keine Kennzeichnung</option>${Object.entries(KLASSEN).map(([k, l]) => `<option value="${k}"${k === t.klasse ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><span class="muted small">Steht unten auf jeder Folie, auch im Export.</span></label>
       <label>Fußzeile<input data-t="footer" maxlength="80" placeholder="z. B. Name der Veranstaltung" value="${esc(t.footer)}"><span class="muted small">{datum} zeigt den heutigen Tag.</span></label>
       <label class="check"><input type="checkbox" data-t="numbers"${t.numbers ? ' checked' : ''}> Foliennummern</label>
       <label>Übergang beim Präsentieren<select data-t="transition">${Object.entries(TRANSITIONS).map(([k, l]) => `<option value="${k}"${k === t.transition ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`

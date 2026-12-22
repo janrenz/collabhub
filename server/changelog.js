@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.44.0', datum: '2026-12-22', titel: 'Folien und Präsentationen klassifizieren',
+    medien: [
+      { hell: 'klassifizierung-light.webp', dunkel: 'klassifizierung-dark.webp', alt: 'Präsentation mit geöffnetem Dialog „Klassifizierung“: Keine Kennzeichnung, Öffentlich, Intern, Vertraulich, Streng vertraulich, je mit kurzer Erklärung.' }
+    ],
+    punkte: [
+      ['neu', 'Stufe je Satz festlegen: Öffentlich, Intern, Vertraulich oder Streng vertraulich, wie für ISO 27001 üblich. Sie steht unten auf jeder Folie, auch beim Präsentieren, in PowerPoint und PDF.'],
+      ['neu', 'Folien: Auswahl im Bereich „Design“. Präsentation: im Menü „…“ unter „Klassifizierung …“.'],
+      ['neu', 'Agenten sehen die Stufe und setzen sie mit slides_theme oder presenton_edit (klasse).']
+    ]
+  },
+  {
     version: '0.43.0', datum: '2026-12-22', titel: 'FWU-Folien zeigen immer das heutige Datum',
     medien: [
       { hell: 'fwu-datum-light.webp', dunkel: 'fwu-datum-dark.webp', alt: 'Folien im FWU-Master: Titelfolie mit dem heutigen Datum unten rechts, daneben im Bereich Design die Auswahl „Datum“ mit „Automatisch (heute)“.' }

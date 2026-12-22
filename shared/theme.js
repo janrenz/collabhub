@@ -1,6 +1,8 @@
 // Folien-Design (wie ein Master): gilt für alle Folien eines Satzes.
 // Gespeichert als Y.Map 'theme' im Dokument (live für alle), genutzt von Editor, Präsentieren, PDF, PPTX und MCP.
 
+import { klasseOf } from './klassifizierung.js'
+
 export const FONTS = {
   sans: { label: 'Serifenlos', css: 'Geist, system-ui, -apple-system, "Segoe UI", sans-serif', pptx: 'Arial' },
   serif: { label: 'Serif', css: 'Georgia, Cambria, "Times New Roman", serif', pptx: 'Georgia' },
@@ -50,6 +52,7 @@ export function normalizeTheme (t = {}) {
   out.logo = safeLogo(t.logo)
   out.logoPos = LOGO_POS[t.logoPos] ? t.logoPos : 'tr'
   out.footer = String(t.footer ?? '').replace(/[\r\n]+/g, ' ').slice(0, 80)
+  out.klasse = klasseOf(t.klasse) // Klassifizierung, steht auf jeder Folie
   out.numbers = t.numbers === true || t.numbers === 'true'
   out.transition = TRANSITIONS[t.transition] && t.transition !== 'none' ? t.transition : 'none'
   // Master-Rahmen: helles Logo für Farbflächen, zweites Logo (Titelfolie unten links), Zeile oben links auf Titelfolien, Datum der Titelfolie

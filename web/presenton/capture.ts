@@ -2,6 +2,7 @@
 // als Zeilen mit Lage und Schrift. Presentons Konva-Oberfläche setzt Texte selbst Zeile für Zeile;
 // wir lesen die fertigen Konva-Text-Knoten, statt das Layout (Flex, Grid, Gruppen) nachzurechnen.
 import Konva from "konva";
+import { klasseText, MARKE } from "../../shared/klassifizierung.js";
 import { mountSlide, SLIDE_W, SLIDE_H, type SlideProps } from "./editor";
 
 export type Run = { text: string; font: string; size: number; bold: boolean; italic: boolean; underline: boolean; color: string; alpha: number };
@@ -106,6 +107,18 @@ export function collectTexts(stage: Konva.Stage): TextBox[] {
   return out;
 }
 
+/** Klassifizierung als eigene Konva-Ebene: steckt damit im Bild (PDF, Miniatur) und ist in PowerPoint bearbeitbarer Text. */
+function addMarke(stage: Konva.Stage, klasse?: string) {
+  const text = klasseText(klasse);
+  if (!text) return;
+  const layer = new Konva.Layer();
+  const t = new Konva.Text({ text, fontSize: MARKE.schrift, fontStyle: "bold", fontFamily: "Rethink Sans, Arial, sans-serif", fill: MARKE.farbe, wrap: "none" });
+  const w = t.width() + 2 * MARKE.rand, x = (SLIDE_W - w) / 2, y = SLIDE_H - MARKE.h - MARKE.unten;
+  t.position({ x: x + MARKE.rand, y: y + (MARKE.h - t.height()) / 2 });
+  layer.add(new Konva.Rect({ x, y, width: w, height: MARKE.h, cornerRadius: MARKE.h / 2, fill: MARKE.flaeche }), t);
+  stage.add(layer);
+}
+
 async function settle(stage: Konva.Stage, budget = 4000) {
   const t0 = Date.now();
   let prev = "";
@@ -125,7 +138,7 @@ async function settle(stage: Konva.Stage, budget = 4000) {
  * texts: true → Texte werden ausgeblendet ins Bild gerendert und als Textfelder geliefert (PowerPoint),
  * sonst steckt der Text im Bild (PDF).
  */
-export async function captureSlide(props: Omit<SlideProps, "edit" | "scale" | "onChange">, opts: { texts?: boolean; pixelRatio?: number; type?: "image/png" | "image/jpeg" } = {}): Promise<Capture> {
+export async function captureSlide(props: Omit<SlideProps, "edit" | "scale" | "onChange"> & { klasse?: string }, opts: { texts?: boolean; pixelRatio?: number; type?: "image/png" | "image/jpeg" } = {}): Promise<Capture> {
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
   host.style.cssText = `position:fixed;left:-${SLIDE_W * 4}px;top:0;width:${SLIDE_W}px;height:${SLIDE_H}px;pointer-events:none;contain:strict`;
@@ -137,6 +150,7 @@ export async function captureSlide(props: Omit<SlideProps, "edit" | "scale" | "o
     for (let i = 0; i < 100 && !stage; i++) { await wait(30); stage = findStage(host); }
     if (!stage) throw new Error("Folie ließ sich nicht rendern.");
     await settle(stage);
+    addMarke(stage, props.klasse);
     const pixelRatio = opts.pixelRatio ?? 2;
     const type = opts.type ?? "image/png";
     if (!opts.texts) return { image: stage.toDataURL({ pixelRatio, mimeType: type, quality: 0.9 }), texts: [] };

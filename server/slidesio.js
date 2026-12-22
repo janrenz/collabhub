@@ -8,6 +8,7 @@ import { checkZip, publicHost } from './guard.js'
 import { deckToPptx } from './vendor/cf-pptx.js'
 import { localMedia } from './media.js'
 import { normalizeTheme, themeFromOoxml, themeDate, FONTS } from '../shared/theme.js'
+import { klasseText, MARKE } from '../shared/klassifizierung.js'
 import { mitDatum, markiert, pptxDatumsfelder } from '../shared/datum.js'
 import { parseTable, parseItems, parseSeries, mix } from '../shared/slidedata.js'
 import { withCharts, CHART_MARK, PPTX_CHARTS } from './pptxchart.js'
@@ -275,6 +276,15 @@ async function fwuSlideBlocks (s, th) {
   })
 }
 
+// Klassifizierung unten in der Mitte, wie .klasse-marke im Browser
+function markeBlocks (th) {
+  const text = klasseText(th.klasse); if (!text) return []
+  const k = W / 1280; const h = MARKE.h * k; const w = (text.length * MARKE.schrift * 0.62 + 2 * MARKE.rand) * k
+  const box = { x: (W - w) / 2, y: H - (MARKE.h + MARKE.unten) * k, w, h }
+  return [{ type: 'shape', ...box, props: { kind: 'rect', fill: MARKE.flaeche } },
+    { type: 'text', ...box, props: { text, fontSize: MARKE.schrift * k, lineHeight: 1.2, weight: 700, color: MARKE.farbe, align: 'center', fontFamily: th.ff } }]
+}
+
 export async function toPptx (slides, theme = {}) {
   const th = { ...normalizeTheme(theme) }
   th.ff = FONTS[th.font].pptx
@@ -289,8 +299,8 @@ export async function toPptx (slides, theme = {}) {
   const logoMain = fwu ? logoSrc || FWU_PNG('lampOrange') : logoSrc
   const chs = fwu ? chapterList(list) : []
   const deck = { slides: await Promise.all(list.map(async (s, i) => ({ background: { color: bg[s.layout] || th.bg, inset: false }, blocks: fwu
-    ? [...await fwuSlideBlocks(s, th, chs[i]), ...await elBlocks(s.els, th, fgOf(s.layout)), ...fwuFrame(th, { logo: logoMain, logo2: logo2Src, logoInv: logoInvSrc }, s.layout, i + 1, chs[i])]
-    : [...await slideBlocks(s, th), ...await elBlocks(s.els, th, fgOf(s.layout)), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length)] }))) }
+    ? [...await fwuSlideBlocks(s, th, chs[i]), ...await elBlocks(s.els, th, fgOf(s.layout)), ...fwuFrame(th, { logo: logoMain, logo2: logo2Src, logoInv: logoInvSrc }, s.layout, i + 1, chs[i]), ...markeBlocks(th)]
+    : [...await slideBlocks(s, th), ...await elBlocks(s.els, th, fgOf(s.layout)), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length), ...markeBlocks(th)] }))) }
   let buf = Buffer.from(await new Response(deckToPptx(deck)).arrayBuffer())
   const charts = list.map((s, i) => s.layout === 'chart' && s.chart !== 'kpi' ? { slide: i, data: parseSeries(s.body), type: PPTX_CHARTS.includes(s.chart) ? s.chart : 'bar' } : null).filter(c => c && !c.data.error)
   buf = withCharts(buf, charts, th)

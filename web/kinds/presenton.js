@@ -10,6 +10,7 @@ import { api, avatar, esc } from '../core.js'
 import { icon } from '../../shared/icons.js'
 import { praesentierKnopf } from '../kopf.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
+import { KLASSEN, KLASSEN_INFO, klasseOf, klasseText } from '../../shared/klassifizierung.js'
 import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
 import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shared/presenton/presence.js'
@@ -126,12 +127,12 @@ export function mount (ctx) {
     ctx.haupt.querySelector('[data-start]').onclick = () => ctx.haupt.querySelector('#pres-present').click()
     const eintrag = (attr, ic, text, cls = '') => `<button type="button" ${attr}${cls ? ` class="${cls}"` : ''}>${icon(ic, 18)}<span>${text}</span></button>`
     ctx.menue(eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF') +
-      (readonly ? '' : eintrag('data-folie="dup"', 'copy', 'Folie duplizieren', 'nur-schmal') + eintrag('data-folie="hide"', 'eyeoff', 'Folie aus-/einblenden', 'nur-schmal') + eintrag('data-folie="del"', 'trash', 'Folie löschen', 'nur-schmal')))
+      (readonly ? '' : eintrag('id="pres-klasse"', 'shield', 'Klassifizierung …') + eintrag('data-folie="dup"', 'copy', 'Folie duplizieren', 'nur-schmal') + eintrag('data-folie="hide"', 'eyeoff', 'Folie aus-/einblenden', 'nur-schmal') + eintrag('data-folie="del"', 'trash', 'Folie löschen', 'nur-schmal')))
     ctx.app.querySelector('#emenu').addEventListener('click', e => { const b = e.target.closest('[data-folie]'); if (b) ribbon.querySelector(`[data-act="${b.dataset.folie}"]`).click() })
   } else {
     ctx.tools.innerHTML =
       `<button class="btn small" id="pres-gridbtn" aria-pressed="false" title="Rasteransicht">${I.grid}<span class="sr-only">Rasteransicht</span></button>` +
-      '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button></div></details>' +
+      '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button>' + (readonly ? '' : '<button class="btn ghost small" id="pres-klasse">Klassifizierung …</button>') + '</div></details>' +
       '<button class="btn small primary" id="pres-present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>' +
       '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-fromstart">Von Anfang an</button>' +
       `${cfg.embed ? '' : '<button class="btn ghost small" id="pres-presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button>'}</div></details>`
@@ -144,6 +145,7 @@ export function mount (ctx) {
   }
 
   // ---------- Modell ----------
+  const klasse = () => klasseOf(ymeta.get('klasse'))
   const template = () => (TEMPLATE_ID.test(ymeta.get('template') || '') ? ymeta.get('template') : DEFAULT_TEMPLATE)
   const toPlain = m => ({ id: m.get('id'), layout: m.get('layout'), ui: m.get('ui'), ...(m.get('notes') ? { notes: m.get('notes') } : {}), ...(m.get('hidden') ? { hidden: true } : {}) })
   const list = () => yslides.toArray().map(toPlain)
@@ -303,11 +305,11 @@ export function mount (ctx) {
   const shots = new Map() // Schlüssel -> data:-URL
   const queue = []
   let busy = false
-  const sig = (s, tid) => `${tid}|${s.id}|${JSON.stringify(s.ui)}`
+  const sig = (s, tid) => `${tid}|${klasse()}|${s.id}|${JSON.stringify(s.ui)}`
   function shot (s, tid, ratio = 0.3) {
     const key = `${ratio}|${sig(s, tid)}`
     if (shots.has(key)) return Promise.resolve(shots.get(key))
-    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve }); pump() })
+    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve, klasse: klasse() }); pump() })
   }
   async function pump () {
     if (busy || !eng) return
@@ -319,7 +321,7 @@ export function mount (ctx) {
         try {
           const t = await tplOf(job.tid)
           eng.bridge.template = job.tid
-          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
+          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, klasse: job.klasse, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
           if (shots.size > 600) shots.clear()
           shots.set(job.key, cap.image)
           job.resolve(cap.image)
@@ -419,6 +421,30 @@ export function mount (ctx) {
     if (!r.width || !r.height) return scale
     return Math.max(0.1, Math.min((r.width - 32) / SW, (r.height - 32) / SH))
   }
+  // Klassifizierung über der Folie (im Editor als eigenes Element, damit offener Text unberührt bleibt)
+  function zeigeMarke () {
+    let m = stage.querySelector('.klasse-marke')
+    const text = klasseText(klasse())
+    if (!text) { m?.remove(); return }
+    if (!m) { m = document.createElement('div'); m.className = 'klasse-marke'; stage.append(m) }
+    m.textContent = text; m.style.setProperty('--k', `${scale}px`)
+  }
+  function openKlasse () {
+    const root = work.getRootNode() instanceof ShadowRoot ? work.getRootNode() : document.body
+    const dlg = document.createElement('dialog')
+    dlg.className = 'outline-dlg klasse-dlg'
+    dlg.setAttribute('aria-labelledby', 'klasse-t')
+    const wahl = (k, l, info) => `<label class="klasse-wahl"><input type="radio" name="klasse" value="${k}"${k === klasse() ? ' checked' : ''}><span><b>${esc(l)}</b><span class="muted small">${esc(info)}</span></span></label>`
+    dlg.innerHTML = `<form method="dialog" class="stack"><h2 id="klasse-t">Klassifizierung</h2><p class="muted small">Gilt für die ganze Präsentation und steht unten auf jeder Folie, auch in PowerPoint und PDF.</p>
+      ${wahl('', 'Keine Kennzeichnung', 'Auf den Folien steht keine Einstufung.')}${Object.entries(KLASSEN).map(([k, l]) => wahl(k, l, KLASSEN_INFO[k])).join('')}
+      <div class="row"><span class="spacer"></span><button class="btn ghost small" value="">Abbrechen</button><button class="btn primary small" value="ok">Übernehmen</button></div></form>`
+    dlg.addEventListener('close', () => {
+      const v = dlg.querySelector('input:checked')?.value ?? ''
+      if (dlg.returnValue === 'ok' && v !== klasse()) { ydoc.transact(() => ymeta.set('klasse', v), LOCAL); renderAll() }
+      dlg.remove()
+    })
+    root.append(dlg); dlg.showModal(); dlg.querySelector('input:checked')?.focus()
+  }
   async function renderStage () {
     if (!eng || grid) return
     const s = find(current)
@@ -454,6 +480,7 @@ export function mount (ctx) {
       if (!same) shown = p.layout
       shownIndex = p.index
     }
+    zeigeMarke()
     notes.value === (s.notes || '') || document.activeElement === notes || (notes.value = s.notes || '')
   }
   new ResizeObserver(() => { if (handle && Math.abs(fit() - scale) > 0.01) { const id = current; handleFor = null; teardownStage(); current = id; renderStage() } }).observe(stageWrap)
@@ -619,7 +646,7 @@ export function mount (ctx) {
   document.addEventListener('keydown', onKey)
 
   // ---------- Export ----------
-  const deck = () => ({ template: template(), slides: list().filter(s => !s.hidden) })
+  const deck = () => ({ template: template(), klasse: klasse(), slides: list().filter(s => !s.hidden) })
   async function exportAs (kind, btn) {
     T('.dropdown[open]')?.removeAttribute('open')
     if (!eng) return
@@ -634,6 +661,7 @@ export function mount (ctx) {
       toast(`${kind === 'pdf' ? 'PDF' : 'PowerPoint'} heruntergeladen: ${name}`)
     } catch (err) { toast(`Export fehlgeschlagen: ${err.message}`) } finally { btn.disabled = false; beschr.textContent = lbl }
   }
+  if (T('#pres-klasse')) T('#pres-klasse').onclick = e => { e.currentTarget.closest('details')?.removeAttribute('open'); openKlasse() }
   T('#pres-pptx').onclick = e => exportAs('pptx', e.currentTarget)
   T('#pres-pdf').onclick = e => exportAs('pdf', e.currentTarget)
 
@@ -658,7 +686,7 @@ export function mount (ctx) {
       i = Math.max(0, Math.min(i, n - 1))
       const s = v[i]
       if (!s) { ov.innerHTML = '<p class="pres-end">Keine sichtbaren Folien.</p>'; return }
-      ov.innerHTML = `<img class="pres-slideimg" alt="${esc(label(s, idx(s.id)))}" hidden><p class="pres-wait">Folie wird vorbereitet …</p><div class="pres-pnr">${i + 1} / ${n}</div>${blank ? `<div class="pres-blank ${blank}"></div>` : ''}`
+      ov.innerHTML = `<img class="pres-slideimg" alt="${esc([label(s, idx(s.id)), klasseText(klasse())].filter(Boolean).join(', '))}" hidden><p class="pres-wait">Folie wird vorbereitet …</p><div class="pres-pnr">${i + 1} / ${n}</div>${blank ? `<div class="pres-blank ${blank}"></div>` : ''}`
       const want = s.id
       const src = await big(s)
       const img = ov.querySelector('.pres-slideimg')
@@ -686,14 +714,14 @@ export function mount (ctx) {
     }
     const onRemote = () => show()
     const close = () => {
-      document.removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', fsOff); yslides.unobserveDeep(onRemote); clearInterval(tick); ov.remove()
+      document.removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', fsOff); yslides.unobserveDeep(onRemote); ymeta.unobserve(onRemote); clearInterval(tick); ov.remove()
       if (pw && !pw.closed) pw.close()
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
       const id = vis()[i]?.id; if (id) select(id)
     }
     ov.onclick = e => go(e.clientX > innerWidth / 3 ? 1 : -1)
     document.addEventListener('keydown', key)
-    yslides.observeDeep(onRemote)
+    yslides.observeDeep(onRemote); ymeta.observe(onRemote)
     if (withPresenter) {
       pw = window.open('', 'collabhub-referent', 'width=1100,height=720')
       if (pw) {
@@ -748,7 +776,7 @@ export function mount (ctx) {
       renderAll()
     }, 30)
   })
-  ymeta.observe((ev, tr) => { if (tr.origin !== LOCAL) { teardownStage(); renderAll() } })
+  ymeta.observe((ev, tr) => { if (tr.origin !== LOCAL) { if (ev.keysChanged.has('template')) teardownStage(); renderAll() } })
 
   // ---------- Start ----------
   const synced = new Promise(resolve => {

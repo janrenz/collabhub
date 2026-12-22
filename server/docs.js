@@ -12,6 +12,7 @@ import { order, decodeCursor, encodeCursor } from '../shared/page.js'
 import { orderedRecords, showValue } from '../shared/dbmodel.js'
 import { boardText, restoreBoard } from '../shared/boardmodel.js'
 import { plainText } from '../shared/lehrmodel.js'
+import { klasseOf } from '../shared/klassifizierung.js'
 import { deckText, cleanSlide, slideTexts, DEFAULT_TEMPLATE, TEMPLATE_ID } from '../shared/presenton/model.js'
 
 const DOCS = path.join(DATA_DIR, 'docs')
@@ -143,6 +144,8 @@ export function restoreContent (room, data, origin) {
       let d = {}; try { d = JSON.parse(data || '{}') } catch {}
       const template = TEMPLATE_ID.test(d.template || '') ? d.template : DEFAULT_TEMPLATE
       if (room.pmeta.get('template') !== template) room.pmeta.set('template', template)
+      // Klassifizierung nur setzen, wenn der Stand eine hat: eine ältere Fassung hebt die Einstufung nie auf
+      if (klasseOf(d.klasse)) room.pmeta.set('klasse', d.klasse)
       room.pslides.delete(0, room.pslides.length)
       room.pslides.push((Array.isArray(d.slides) ? d.slides : []).map(s => recordMap(cleanSlide(s))))
     } else if (room.kind === 'slides') {
@@ -155,7 +158,7 @@ export function restoreContent (room, data, origin) {
   }, origin)
 }
 // Präsentation (Presenton) als { template, slides }
-export const deckOf = room => ({ template: room.pmeta.get('template') || DEFAULT_TEMPLATE, slides: room.pslides.toArray().map(m => m.toJSON()) })
+export const deckOf = room => ({ template: room.pmeta.get('template') || DEFAULT_TEMPLATE, ...(klasseOf(room.pmeta.get('klasse')) ? { klasse: room.pmeta.get('klasse') } : {}), slides: room.pslides.toArray().map(m => m.toJSON()) })
 export function recordMap (obj) {
   const m = new Y.Map()
   for (const [k, v] of Object.entries(obj || {})) if (v !== null && v !== undefined) m.set(k, v)
@@ -259,7 +262,7 @@ export function getRoom (id) {
     litems: doc.getArray('litems'), // Lerneinheit: Abschnitt-Köpfe und Blöcke als Y.Map, in Reihenfolge
     board: doc.getMap('board'), // Whiteboard: Element-ID -> Excalidraw-Element (shared/boardmodel.js)
     bfiles: doc.getMap('bfiles'), // Whiteboard: Datei-ID -> { mimeType, url } (Bilder unter /media)
-    pmeta: doc.getMap('pmeta'), // Präsentation (Presenton): { template }
+    pmeta: doc.getMap('pmeta'), // Präsentation (Presenton): { template, klasse }
     pslides: doc.getArray('pslides'), // Präsentation: Y.Map je Folie { id, layout, ui, notes, hidden } (shared/presenton/model.js)
     sfiles: doc.getMap('sfiles'), // Skill: Pfad -> Text oder { base64, type } (SKILL.md selbst steht in text)
     comments: doc.getArray('comments'),
@@ -519,7 +522,7 @@ export async function agentSlides (docId, actor, ops) {
 
 // Präsentation (Presenton): neuen Stand übernehmen. Gleiche Reihenfolge → nur geänderte Felder je Folie setzen
 // (gleichzeitige Änderungen anderer an anderen Folien bleiben), sonst Liste neu aufbauen.
-export async function agentPresenton (docId, actor, { template, slides }) {
+export async function agentPresenton (docId, actor, { template, slides, klasse }) {
   const room = getRoom(docId)
   const origin = { actor: actor.id }
   const cur = room.pslides.toArray()
@@ -527,6 +530,7 @@ export async function agentPresenton (docId, actor, { template, slides }) {
   const changed = []
   room.doc.transact(() => {
     if (template && room.pmeta.get('template') !== template) room.pmeta.set('template', template)
+    if (klasse !== undefined && (room.pmeta.get('klasse') || '') !== klasse) room.pmeta.set('klasse', klasse)
     if (sameOrder) {
       slides.forEach((s, i) => {
         const m = cur[i]

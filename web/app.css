@@ -1618,3 +1618,8 @@ main .ptile-kopf .tile-link, main .pskill-text a { text-decoration: none; } main
   .konto { bottom: calc(59px + max(6px, env(safe-area-inset-bottom))); } .konto-v span { display: none; }
 }
 .lu-x.lu-xkopf { padding-top: 24px; }
+
+/* Klassifizierung (shared/klassifizierung.js, Maße wie MARKE): unten in der Mitte jeder Folie. --k = 1 px der 1280er Folie */
+.klasse-marke { --k: .078125cqw; position: absolute; left: 50%; bottom: calc(4 * var(--k)); transform: translateX(-50%); z-index: 2; height: calc(18 * var(--k)); padding: 0 calc(10 * var(--k)); border-radius: calc(9 * var(--k)); display: flex; align-items: center; background: #fff; color: #1f2328; font: 700 calc(12 * var(--k))/1 "Rethink Sans", Arial, sans-serif; white-space: nowrap; pointer-events: none; }
+.klasse-dlg { width: min(460px, calc(100vw - 32px)); }
+.klasse-wahl { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; cursor: pointer; } .klasse-wahl > span { display: grid; gap: 2px; } .klasse-wahl input { margin-top: 3px; width: auto; }
