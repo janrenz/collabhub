@@ -11,6 +11,8 @@ import { templateInfo, layoutInfo, slideOut, buildSlides, applyOps as presentonO
 
 // 75-Jahre-Logo nur bei der Vorlage nennen, die es hat
 const jubiOut = d => (d.template === 'fwu' ? { jubilaeum: d.jubilaeum !== false } : {})
+// Angaben zum ganzen Deck für die Leseansicht
+const deckKopf = (m = {}) => ({ template: TEMPLATE_ID.test(m.template || '') ? m.template : DEFAULT_TEMPLATE, klasse: klasseOf(m.klasse) || '', jubilaeum: jubilaeumAn(m.jubilaeum) })
 const hilfe = 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext; Ausnahme: das Feld datum der Vorlage fwu weglassen, „Datum“ zeigt dort immer den heutigen Tag), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.'
 
 export default {
@@ -32,6 +34,9 @@ export default {
     room.pslides.push((Array.isArray(d.slides) ? d.slides : []).map(s => docs.recordMap(cleanSlide(s))))
   },
   lesen (room) { const d = docs.deckOf(room); return { vorlage: d.template, klassifizierung: d.klasse || '', ...jubiOut(d), folien: d.slides.map(slideOut) } },
+  // Öffentlich: ohne Notizen, ausgeblendete Folien und Folien-IDs
+  oeffentlich: c => ({ ...deckKopf(c.pmeta), slides: c.pslides.filter(s => !s.hidden).map(s => ({ layout: s.layout, ui: s.ui })) }),
+  fassung (text) { const d = JSON.parse(text || '{}'); return { ...deckKopf(d), slides: Array.isArray(d.slides) ? d.slides : [] } },
   // Kommentare: Folie per id oder Nummer ab 1
   kommentarAnker (room, { slide }) {
     if (!slide) return null

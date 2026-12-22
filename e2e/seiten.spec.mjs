@@ -62,7 +62,7 @@ test('Versionen: Fassung nur mit Zugriff, Tabelle als Tabelle', async ({ person 
   expect((await fremd.request.get(`/d/${id}/fassung/${v}`)).status()).not.toBe(200)
 })
 
-test('Versionen: Präsentation zeigt nur Text, Wiederherstellen bringt Vorlage und Folien zurück', async ({ person }) => {
+test('Versionen: Präsentation zeigt die Folien, Wiederherstellen bringt Vorlage und Folien zurück', async ({ person }) => {
   const p = await person()
   const id = await anlegen(p, { kind: 'presenton', title: 'Fassung Präsentation' })
   const alt = (await versionen(p, id)).at(-1)
@@ -74,7 +74,8 @@ test('Versionen: Präsentation zeigt nur Text, Wiederherstellen bringt Vorlage u
   await bereit(p)
   await p.locator(`#vlist [data-v="${alt.v}"]`).click()
   const f = p.locator('#fassung')
-  await expect(f).toContainText('Hier siehst du nur den Text, beim Wiederherstellen bleibt die Gestaltung erhalten.')
+  await expect(p.frameLocator('#fassung iframe').locator('.pub-folie img').first()).toBeVisible({ timeout: 60_000 })
+  await expect(f).not.toContainText('Hier siehst du nur den Text')
   await f.getByRole('button', { name: 'Wiederherstellen' }).click()
   await expect(p.locator('#vmeldung')).toContainText('wiederhergestellt')
   // Die Liste kommt neueste zuerst: wiederhergestellt, davor der gesicherte Stand mit der neuen Vorlage

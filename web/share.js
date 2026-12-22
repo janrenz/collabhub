@@ -5,6 +5,7 @@ import { clean } from './purify.js'
 import { belebe } from './mdbelebt.js'
 import { renderSlide, chapters, tocEntries } from './kinds/slides.js'
 import { showValue } from '../shared/dbmodel.js'
+import { zeigePraesentation } from './kinds/presenton-view.js'
 import { unitHtml, attach } from './kinds/einheit-view.js'
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
 import { byColumn, ruleAt, optionOf } from '../shared/sheetselect.js'
@@ -75,30 +76,54 @@ function slides () {
   root.innerHTML = list.length
     ? list.map((s, i) => `<div class="stage pub-stage" data-i="${i}">${rs(s, i)}</div>`).join('')
     : '<p class="muted">Keine Folien.</p>'
+  praesentierKnopf(list.length, (ov, i) => { ov.innerHTML = `${rs(list[i], i)}<div class="pnr">${i + 1} / ${list.length}</div>` })
+}
+
+// Knopf „Präsentieren“: Folie für Folie im Vollbild. zeig(ov, i) malt Folie i in das Element ov
+function praesentierKnopf (anzahl, zeig) {
   const btn = document.getElementById('pub-present')
-  if (!btn || !list.length) { if (btn) btn.hidden = true; return }
+  if (!btn) return
+  btn.hidden = !anzahl
   btn.onclick = () => {
     if (document.querySelector('.present')) return
     const ov = document.createElement('div')
     ov.className = 'present'
     document.body.append(ov)
     let i = 0
-    const show = () => { ov.innerHTML = `${rs(list[i], i)}<div class="pnr">${i + 1} / ${list.length}</div>` }
-    const go = d => { i = Math.max(0, Math.min(i + d, list.length - 1)); show() }
+    const show = () => zeig(ov, i)
+    const go = d => { i = Math.max(0, Math.min(i + d, anzahl - 1)); show() }
     const key = e => {
       if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1) }
       if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1) }
       if (e.key === 'Home') { i = 0; show() }
-      if (e.key === 'End') { i = list.length - 1; show() }
+      if (e.key === 'End') { i = anzahl - 1; show() }
       if (e.key === 'Escape') close()
     }
-    const close = () => { document.removeEventListener('keydown', key); ov.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }
+    const vollbild = () => { if (!document.fullscreenElement) close() }
+    const close = () => { document.removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', vollbild); ov.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); btn.focus() }
     ov.onclick = e => go(e.clientX > innerWidth / 3 ? 1 : -1)
     document.addEventListener('keydown', key)
-    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ov.isConnected) close() }, { once: false })
+    document.addEventListener('fullscreenchange', vollbild)
     document.documentElement.requestFullscreen?.().catch(() => {})
     show()
   }
+}
+
+async function presenton () {
+  const { anzahl, bild, beschreibung } = await zeigePraesentation(root, data, { alles })
+  praesentierKnopf(anzahl, async (ov, i) => {
+    ov.dataset.i = i
+    ov.innerHTML = `<p class="pub-wartet">Folie wird vorbereitet …</p><div class="pnr">${i + 1} / ${anzahl}</div>`
+    let src = null
+    try { src = await bild(i, true) } catch {}
+    if (ov.dataset.i !== String(i)) return // inzwischen weitergeblättert
+    const p = ov.querySelector('.pub-wartet')
+    if (!src) { p.textContent = 'Diese Folie lässt sich nicht anzeigen.'; return }
+    const img = new Image()
+    img.className = 'pub-vollbild'; img.alt = beschreibung(i); img.src = src
+    p.replaceWith(img)
+    if (i + 1 < anzahl) bild(i + 1).catch(() => {}) // nächste vorbereiten
+  })
 }
 
 function db () {
@@ -135,7 +160,7 @@ const ausPlugin = async () => {
 
 let fertig = null // Formeln und Diagramme gezeichnet
 try {
-  const r = fertig = (payload.web ? ausPlugin : { text, sheet, slides, db, einheit, board }[kind] || text)()
+  const r = fertig = (payload.web ? ausPlugin : { text, sheet, slides, presenton, db, einheit, board }[kind] || text)()
   if (r?.catch) r.catch(e => { root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
 } catch (e) {
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`

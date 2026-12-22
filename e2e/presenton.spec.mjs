@@ -245,3 +245,43 @@ test('Präsentation: Klassifizierung wählen, steht auf der Folie, bei der zweit
   expect(Math.abs(x - 293)).toBeLessThan(3)
   if (process.env.SHOT_DIR) { fs.writeFileSync(`${process.env.SHOT_DIR}/pres-${colorScheme}.pptx`, fs.readFileSync(await dl.path())); await p.locator('#pres-present').click(); await expect(p.locator('.pres-slideimg:not([hidden])')).toBeVisible({ timeout: 30_000 }); await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-klasse-show-${colorScheme}.png` }) }
 })
+
+test('Präsentation: öffentlicher Link zeigt die Folien ohne Anmeldung und lässt sich präsentieren', async ({ person, browser }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, 'Redner'))
+  const c = await mcp('create', { kind: 'presenton', title: `Öffentlich ${Date.now()}`, vorlage: 'fwu', folien: [
+    { layout: 'titel_orange', content: { titelblock: { praesentationstitel: 'Photosynthese' } } },
+    { layout: 'kapitel', content: {}, notes: 'nur für mich' },
+    { layout: 'inhalt', content: { inhalt: { titel: 'Was passiert?', punkte: ['Licht', 'Wasser'] } } }
+  ] })
+  const id = c.json.id
+  await mcp('presenton_edit', { id, ops: [{ op: 'set', nr: 2, hidden: true }], klasse: 'intern' })
+  await p.goto(`/d/${id}?panel=share`)
+  await p.locator('summary', { hasText: 'Öffentlichen Link anlegen' }).click()
+  await p.locator('input[name=confirm]').check()
+  await p.getByRole('button', { name: 'Öffentlichen Link anlegen' }).click()
+  const link = await p.locator('#publink').inputValue()
+
+  const anon = await browser.newContext({ viewport: { width: 390, height: 800 } })
+  const errors = []
+  const q = await anon.newPage()
+  q.on('pageerror', e => errors.push(e.message))
+  q.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) errors.push(m.text()) })
+  q.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`) })
+  await q.goto(link)
+  const bilder = q.locator('.pub-folie img')
+  await expect(bilder).toHaveCount(2, { timeout: 60_000 }) // die ausgeblendete fehlt
+  await expect(bilder.first()).toHaveAttribute('alt', /^Folie 1: .*Photosynthese/)
+  expect(await bilder.first().evaluate(i => i.decode().then(() => i.naturalWidth))).toBe(1920)
+  expect(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await q.getByRole('button', { name: 'Präsentieren' }).click()
+  await expect(q.locator('.present .pub-vollbild')).toHaveAttribute('alt', /Photosynthese/)
+  await q.keyboard.press('ArrowRight')
+  await expect(q.locator('.present .pub-vollbild')).toHaveAttribute('alt', /Was passiert\?/)
+  await expect(q.locator('.present .pnr')).toHaveText('2 / 2')
+  await q.keyboard.press('Escape')
+  await expect(q.locator('.present')).toHaveCount(0)
+  await anon.close()
+  expect(errors).toEqual([])
+})
