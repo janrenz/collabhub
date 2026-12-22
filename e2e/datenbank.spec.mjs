@@ -52,6 +52,29 @@ test('Datenbank: Eintrag verweist auf andere Assets (suchen, öffnen, entfernen,
   await expect(b.locator('.db-detail .db-ref')).toHaveCount(1)
 })
 
+test('Datenbank: Klick auf einen Treffer geht nicht verloren, wenn währenddessen neue Suchergebnisse kommen', async ({ person }) => {
+  const a = await person()
+  const stamp = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  await createDoc(a, 'text', `Konzept ${stamp}`)
+  await createDoc(a, 'db', `Tickets ${stamp}`)
+  await a.click('.seg [data-view=board]')
+  await a.click('.db-col[data-opt="Offen"] [data-act=addin]')
+  await a.locator('.db-detail .db-in').first().fill('Elternabend'); await a.keyboard.press('Enter')
+  // Die Antwort auf die getippte Suche kommt erst, wenn die Maustaste schon gedrückt ist
+  let los; const halt = new Promise(resolve => { los = resolve })
+  await a.route(/verweise\/suche\?q=k/, async r => { await halt; await r.continue() })
+  await a.click('.db-detail [data-d=pick]')
+  const hit = a.locator(`.db-pick-hit:has-text("Konzept ${stamp}")`)
+  await expect(hit).toBeVisible()
+  const gesucht = a.waitForResponse(/verweise\/suche\?q=k/)
+  await a.locator('.db-pick-q').fill(stamp)
+  await hit.hover(); await a.mouse.down()
+  los(); await gesucht; await a.waitForTimeout(150)
+  await a.mouse.up()
+  await expect(a.locator('.db-detail .db-ref')).toHaveCount(1)
+  await expect(a.locator('.db-pick-hit')).toHaveCount(0)
+})
+
 test('Datenbank: Kommentar zu einem Eintrag (Zähler auf der Karte, Klick öffnet den Eintrag, live bei anderen)', async ({ person }) => {
   const a = await person(); const b = await person()
   const url = await createDoc(a, 'db', `Kommentare ${Date.now().toString(36)}`)

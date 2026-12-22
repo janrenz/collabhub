@@ -56,6 +56,12 @@ export function setze (ydoc, { id, from, to, neu, grund }, wer, frisch = false) 
   if (!da || frisch || stelle(ydoc, da.get('von')) !== from || stelle(ydoc, da.get('bis')) !== to) setzeStelle(m, ytext, from, to)
   if (!da) arr.push([m])
 }
+// Die Stelle hat jemand geändert: Der Vorschlag bleibt mit dem alten Wortlaut stehen und passt damit nicht mehr
+export function halteFest (ydoc, { id, from, to, alt, neu }, wer) {
+  const arr = vorschlaegeOf(ydoc); const i = finde(arr, id); const da = i >= 0 ? arr.get(i) : null
+  if (da && da.get('alt') === alt) { if (da.get('neu') !== neu) da.set('neu', neu); return }
+  setze(ydoc, { id, from, to, neu }, wer); arr.get(finde(arr, id)).set('alt', alt)
+}
 export function entferne (ydoc, ids) { const arr = vorschlaegeOf(ydoc); for (const id of ids) { const i = finde(arr, id); if (i >= 0) arr.delete(i) } }
 // Annehmen in der Reihenfolge der Entstehung; was danach nicht mehr passt, bleibt stehen. → angenommene ids
 export function nimmAn (ydoc, ids) {

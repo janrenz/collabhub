@@ -9,7 +9,7 @@ import { inlineHtml } from '../../shared/markdown.js'
 import * as V from '../../shared/vorschlag.js'
 import { clean } from '../purify.js'
 import { api } from '../core.js'
-import { aus, ausDelta, nachziehen, stuecke, wende, zuordnen } from './mdentwurf.js'
+import { aus, ausDelta, getroffen, nachziehen, stuecke, wende, zuordnen } from './mdentwurf.js'
 import { live } from './mdlive.js'
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -166,13 +166,23 @@ export function vorschlaege (o) {
     const { D, text, meine } = feld(); const da = new Set(arr.toArray().map(m => m.get?.('id')))
     const fort = meine.filter(m => !da.has(m.id)); if (!r && !fort.length) return
     const R = r; r = null
-    const entwurf = view.state.doc.toString(); const ids = new Map(zuordnen(stuecke(D, text, entwurf), meine).map(s => [s.from + ':' + s.fromB, s.id]))
-    const n = nachziehen(D, text, entwurf, R, s => !fort.some(m => m.id === ids.get(s.from + ':' + s.fromB)))
+    const entwurf = view.state.doc.toString(); const st = zuordnen(stuecke(D, text, entwurf), meine); const ort = s => s.from + ':' + s.fromB
+    const erledigt = st.filter(s => fort.some(m => m.id === s.id))
+    // Jemand hat genau die ersetzte Stelle geändert: raus aus dem Entwurf, als „passt nicht mehr“ aufheben
+    const alt = R ? getroffen(st.filter(s => !erledigt.includes(s)), R, text) : []
+    for (const s of alt) { da.delete(s.id); s.id ||= Math.random().toString(36).slice(2, 12) }
+    const raus = new Set([...erledigt, ...alt].map(ort))
+    const n = nachziehen(D, text, entwurf, R, s => !raus.has(ort(s)))
     vonAussen = true
     try {
       o.lokal.doc.transact(() => { for (const c of n.aenderung.slice().reverse()) { if (c.to > c.from) o.lokal.delete(c.from, c.to - c.from); if (c.insert) o.lokal.insert(c.from, c.insert) } }, 'aussen')
       setzeBild({ D: n.D, text: n.text, meine: meine.filter(m => da.has(m.id)).map(m => (R ? { id: m.id, from: R.mapPos(m.from, 1), to: Math.max(R.mapPos(m.from, 1), R.mapPos(m.to, -1)) } : m)) })
     } finally { vonAussen = false }
+    if (alt.length) {
+      schreibt = true
+      try { ydoc.transact(() => { for (const s of alt) V.halteFest(ydoc, { ...s, from: R.mapPos(s.from, -1), to: R.mapPos(s.to, 1) }, { id: me.id, name: me.name, kind: 'human', color: me.color }) }, LEISE) } catch (e) { o.meldung(e.message, 8000) } finally { schreibt = false }
+      bald()
+    }
     if (R) plane()
   })
   const plane = () => { clearTimeout(takt); takt = setTimeout(sichere, 350) }
