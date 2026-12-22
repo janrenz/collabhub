@@ -26,7 +26,7 @@ test('Folien umwandeln: Editor zeigt die Präsentation, Fassung ist lesbar, Date
 
   const datei = await (await p.request.get(`${neu}/export.collabhub`)).body()
   await p.goto('/assets')
-  await p.locator('#importfile').setInputFiles({ name: 'Umzug.collabhub', mimeType: 'application/json', buffer: datei })
+  await p.locator('#neu-datei').setInputFiles({ name: 'Umzug.collabhub', mimeType: 'application/json', buffer: datei })
   await p.waitForURL(u => /\/d\/[0-9a-f]+$/.test(u.pathname) && u.pathname !== neu)
   await expect(p.locator('.pres-stage[data-ready] canvas').first()).toBeVisible({ timeout: 30_000 })
 })
