@@ -33,7 +33,7 @@ jobs:
           p=$(jq -cn --arg sha "$SHA" --arg repo "$REPO" '{ref:"refs/heads/main",after:$sha,repository:{full_name:$repo},commits:[{message:"deploy",added:[],modified:[],removed:[]}]}')
           sig=$(printf '%s' "$p" | openssl dgst -sha256 -hmac "$SECRET" -r | cut -d' ' -f1)
           curl -fsS -X POST "$URL/webhooks/source/github/events/manual" -H "Content-Type: application/json" -H "X-GitHub-Event: push" -H "X-Hub-Signature-256: sha256=$sig" --data "$p" > r.json
-          jq -e '.[0].status=="success"' r.json > /dev/null || { echo "::error::Webhook abgelehnt"; jq -r '.[0].message // .' r.json; exit 1; }
+          jq -e 'any(.[]; .status=="success")' r.json > /dev/null || { echo "::error::Webhook abgelehnt"; jq -c . r.json; exit 1; }
           [ -n "$PUBLIC" ] || { echo "Ausrollen angestoßen (ohne PUBLIC_URL keine Prüfung)."; exit 0; }
           short=${SHA:0:7}
           for _ in $(seq 1 90); do

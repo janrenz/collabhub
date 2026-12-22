@@ -51,6 +51,7 @@ export default {
   editorCfg: () => ({ druck: einheit.druckBereit() }),
   downloads: [['pdf?fassung=lernende&download=1', 'PDF für Lernende', 'druck'], ['pdf?fassung=lehrkraft&download=1', 'PDF für Lehrkräfte', 'druck'], ['yaml', 'YAML']],
   dateiname: 'lerneinheit',
+  pdfBereit: einheit.druckBereit,
   exporte: { yaml: ({ meta, room }) => ({ typ: 'application/yaml; charset=utf-8', daten: yaml(meta, room) }), pdf },
   zip: 'yaml',
   importe: [{

@@ -112,9 +112,10 @@ test('Text: als Word laden, Druckansicht', async ({ person }) => {
   await setze(p, '# Kopf\n\nText')
   await expect.poll(() => inhalt(p, url)).toContain('Kopf')
   await p.locator('#emenu > summary').click()
-  await expect(p.getByRole('link', { name: 'PDF (Drucken)' })).toHaveAttribute('href', /\/druck$/)
+  await expect(p.locator('#emenu').getByRole('link', { name: 'Herunterladen: PDF' })).toHaveAttribute('href', /\/export\.pdf$/)
   const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('link', { name: /Word/ }).click()])
   expect(d.suggestedFilename()).toBe('Export.docx')
+  // Ohne PDF-Dienst führt das Menü auf die Druckansicht; sie bleibt erreichbar
   await p.addInitScript(() => { window.print = () => { window.gedruckt = (window.gedruckt || 0) + 1 } })
   await p.goto(url + '/druck')
   await expect.poll(() => p.evaluate(() => window.gedruckt)).toBe(1)

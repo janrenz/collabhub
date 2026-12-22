@@ -34,6 +34,7 @@ export default {
     const c = skills.contentOf(room); const st = skills.statusOf(docs.getMeta(room.id), room)
     return { pruefung: { status: st.status, text: st.text }, skill_md: c.md, dateien: Object.entries(c.files).map(([p, v]) => ({ pfad: p, bytes: isBinary(v) ? Math.floor(v.base64.length * 3 / 4) : String(v).length, binaer: isBinary(v) })), pruefliste: pruefliste(c.md, c.files) }
   },
+  pdfAnsicht (c) { const i = skillInfo(c.text); return { name: i.name || '', beschreibung: i.description || '', md: c.text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, ''), dateien: Object.keys(c.sfiles || {}).sort() } },
   vorschau: c => textThumb(c.text),
   editorCfg: ({ meta, me }) => ({ skill: skillState(me, meta) }),
   downloads: [['zip', 'ZIP'], ['md', 'SKILL.md']],

@@ -5,6 +5,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.58.0', datum: '2026-12-22', titel: 'Export: fertige PDFs für alle Arten und ganze Projekte',
+    medien: [{ hell: 'export-projekt.webp', dunkel: 'export-projekt.webp', alt: 'Seiten eines Projekt-PDFs: Deckblatt mit Inhaltsverzeichnis, Text, Tabelle, Folien und Whiteboard' }],
+    punkte: [
+      ['neu', 'Texte, Tabellen, Datenbanken, Folien, Präsentationen, Whiteboards und Skills lassen sich direkt als PDF herunterladen, ohne Druckdialog. Du findest das im „…“-Menü.'],
+      ['neu', 'Ein ganzes Projekt gibt es als ein PDF mit Deckblatt, Inhaltsverzeichnis, Lesezeichen und durchgehenden Seitenzahlen, oder als ZIP mit einzelnen PDFs.'],
+      ['besser', 'Breite Tabellen wählen das passende Papier. Was dann noch nicht passt, wird auf mehrere Seiten verteilt, mit der ersten Spalte vorn. Überschriften wiederholen sich auf jeder Seite.'],
+      ['neu', 'Agenten nennen dir mit „export“ die Download-Links in allen Formaten.']
+    ]
+  },
+  {
     version: '0.57.0', datum: '2026-12-22', titel: 'Präsentationen öffentlich teilen',
     medien: [{ hell: 'praesentation-oeffentlich-light.webp', dunkel: 'praesentation-oeffentlich-dark.webp', alt: 'Öffentliche Ansicht einer Präsentation: oben Titel, Knopf „Präsentieren“ und der Hinweis „Nur lesen“, darunter die Folien untereinander.' }],
     punkte: [
