@@ -165,3 +165,16 @@ test('Lerneinheit: Import aller Blocktypen und öffentlicher Link', async ({ per
   await expect(q.locator('.lu-doc')).not.toContainText('Pizzastücken')
   await anon.close()
 })
+
+test('Lerneinheit: Rückgängig nach dem Löschen holt den Block mit der letzten Änderung zurück', async ({ person }) => {
+  const p = await person({ width: 1400 })
+  await createDoc(p, 'einheit', 'Rückgängig')
+  const merk = block(p, 'Merksatz')
+  await edit(p, 'Merksatz')
+  // Tippen und Löschen ohne Pause: trotzdem zwei Schritte
+  await insp(p).locator('textarea').first().fill('Frisch getippt')
+  await merk.getByRole('button', { name: 'Block löschen' }).evaluate(b => { b.click(); b.click() })
+  await expect(p.locator('#luview .lu-merksatz')).toHaveCount(0)
+  await p.click('#undo')
+  await expect(p.locator('#luview .lu-merksatz')).toContainText('Frisch getippt')
+})

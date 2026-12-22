@@ -5,9 +5,10 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    version: '0.63.1', datum: '2026-12-22', titel: 'Präsentationen in Buzz: Bilder auch in Miniaturen und im Export',
+    version: '0.63.1', datum: '2026-12-22', titel: 'Fehlerbehebungen: Bilder in Buzz, Rückgängig in Lerneinheiten',
     punkte: [
-      ['behoben', 'Folien mit hochgeladenen Bildern zeigen in Buzz jetzt wieder ihre Miniaturen und lassen sich als PowerPoint und PDF herunterladen.']
+      ['behoben', 'Folien mit hochgeladenen Bildern zeigen in Buzz jetzt wieder ihre Miniaturen und lassen sich als PowerPoint und PDF herunterladen.'],
+      ['behoben', 'Lerneinheiten: „Rückgängig“ holt einen gelöschten Block zurück, ohne die Änderungen kurz davor mit zu verwerfen.']
     ]
   },
   {
