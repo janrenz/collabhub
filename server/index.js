@@ -101,6 +101,9 @@ app.use((req, res, next) => {
   next()
 })
 app.use((req, res, next) => {
+  // Alles ab hier gilt nur für die Person, die fragt: nie in fremden Zwischenspeichern (Proxy, CDN) ablegen. Ohne diese
+  // Kopfzeile speichern CDNs Adressen mit Dateiendung (export.pdf) von sich aus. Öffentliche Routen setzen danach ihre eigene.
+  if (!req.path.startsWith('/media/')) res.set('Cache-Control', 'private, no-store')
   if (!req.path.startsWith('/media/')) res.set({ 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': pageCsp(res.locals.nonce || ''), 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Content-Type-Options': 'nosniff', 'Permissions-Policy': 'camera=(), geolocation=(), payment=()', ...(URL_.startsWith('https:') ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}) })
   next()
 })
