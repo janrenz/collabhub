@@ -14,7 +14,7 @@ async function rpc (key, method, params) {
 }
 
 test('Die Ansicht sagt dem Host, welches Dokument offen ist', async ({ person }) => {
-  const page = await person()
+  const page = await person({ serviceWorkers: 'block' })
   const key = await (await session({ base: BASE() })).agentKey('Ansicht-Test')
   const title = `Witzesammlung ${test.info().project.name}`
   const created = await rpc(key, 'tools/call', { name: 'create', arguments: { kind: 'text', title } })
@@ -48,7 +48,7 @@ test('Die Ansicht sagt dem Host, welches Dokument offen ist', async ({ person })
 })
 
 test('Eingebettet: kein Kopf, Werkzeuge in der Zeile, „Präsentieren“ dabei', async ({ person }) => {
-  const page = await person({ width: 900 })
+  const page = await person({ width: 900, serviceWorkers: 'block' })
   const fehler = []; page.on('pageerror', e => fehler.push(e.message))
   const key = await (await session({ base: BASE() })).agentKey('Einbetten-Test')
   const html = (await rpc(key, 'resources/read', { uri: 'ui://werkzeuge/view.html' })).contents[0].text

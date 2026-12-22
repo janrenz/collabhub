@@ -46,5 +46,13 @@ await build({ entryPoints: { extras: 'web/mdextras.js' }, bundle: true, minify: 
 fs.copyFileSync('web/app.css', 'dist/app.css')
 fs.cpSync('web/fonts', 'dist/fonts', { recursive: true })
 fs.copyFileSync('web/cli.mjs', 'dist/cli.mjs')
+// Symbole der installierten App (server/pwa.js)
+{
+  const { initWasm, Resvg } = await import('@resvg/resvg-wasm')
+  const { APP_ICONS, appIcon } = await import('./shared/appicon.js')
+  await initWasm(fs.readFileSync('node_modules/@resvg/resvg-wasm/index_bg.wasm'))
+  fs.mkdirSync('dist/icons', { recursive: true })
+  for (const [datei, n, form] of APP_ICONS) fs.writeFileSync(`dist/icons/${datei}`, new Resvg(appIcon(form), { fitTo: { mode: 'width', value: n } }).render().asPng())
+}
 fs.cpSync('web/neu', 'dist/neu', { recursive: true })
 console.log('gebaut: dist/editor.js, dist/view.js, dist/app.css')

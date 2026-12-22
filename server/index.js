@@ -30,6 +30,7 @@ import * as agentguide from './agentguide.js'
 import * as hilfe from './hilfe.js'
 import * as kv from './kv.js'
 import * as pages from './pages.js'
+import { pwaRoutes } from './pwa.js'
 import * as audit from './audit.js'
 import * as onboarding from './onboarding.js'
 import * as sheetio from './sheetio.js'
@@ -78,6 +79,7 @@ app.use('/plugins/:id', (req, res, next) => {
 })
 app.use('/static', express.static(new URL('../dist', import.meta.url).pathname, { maxAge: '1h' }))
 app.get('/healthz', (_, res) => res.json({ ok: true, version: APP_VERSION, commit: COMMIT }))
+pwaRoutes(app)
 // Sandbox für Apps: leere Startseite, die App-Code per postMessage bekommt. Die Regeln stehen als HTTP-Kopfzeilen
 // fest (CSP mit „sandbox“: eigener, leerer Ursprung ohne Cookies und Speicher, auch wenn jemand die Seite direkt
 // öffnet), kein Netz, keine fremden Bilder. Nur der Hub selbst darf sie einbetten.
@@ -1150,7 +1152,7 @@ const pubHeaders = res => res.set({
   // connect-src 'self': das Whiteboard bettet beim Darstellen seine Schriften ein (lädt sie von /static/board)
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 })
-const pubGone = res => res.status(404).send(pages.message('Link nicht gültig', 'Dieser öffentliche Link ist abgelaufen, wurde zurückgezogen oder hat nie existiert.'))
+const pubGone = res => res.status(404).send(pages.message('Link nicht gültig', 'Dieser öffentliche Link ist abgelaufen, wurde zurückgezogen oder hat nie existiert.', { pwa: false }))
 app.get('/s/:token', (req, res) => {
   pubHeaders(res)
   const meta = publink.find(String(req.params.token))
