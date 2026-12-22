@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.42.1', datum: '2026-12-22', titel: 'Kleinigkeiten an Versionen, Menü und Papierkorb',
+    punkte: [
+      ['besser', 'Versionen von Präsentation, Skill und App: Der Hinweis sagt jetzt, dass du nur den Text siehst und die Gestaltung beim Wiederherstellen erhalten bleibt.'],
+      ['behoben', 'Handy: Bei offenem Menü ist unten „Mehr“ hervorgehoben statt der Seite dahinter.'],
+      ['behoben', 'Handy: Der Status eines Skills im Projekt steht bündig unter dem Text.'],
+      ['besser', 'Papierkorb: Vor dem Hinweis zu den 30 Tagen steht ein Symbol statt eines Emojis.']
+    ]
+  },
+  {
     version: '0.42.0', datum: '2026-12-22', titel: 'Frühere Fassungen direkt ansehen, Projekte und Menü aufgeräumt',
     medien: [
       { hell: 'fassung-light.webp', dunkel: 'fassung-dark.webp', alt: 'Text „Elternbrief Projektwoche“ in einer früheren Fassung: oben ein blauer Hinweis „Nur zum Ansehen“ mit den Knöpfen „Zur aktuellen“ und „Wiederherstellen“, rechts die Liste der Versionen nach Tagen.' },

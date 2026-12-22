@@ -62,6 +62,27 @@ test('Versionen: Fassung nur mit Zugriff, Tabelle als Tabelle', async ({ person 
   expect((await fremd.request.get(`/d/${id}/fassung/${v}`)).status()).not.toBe(200)
 })
 
+test('Versionen: Präsentation zeigt nur Text, Wiederherstellen bringt Vorlage und Folien zurück', async ({ person }) => {
+  const p = await person()
+  const id = await anlegen(p, { kind: 'presenton', title: 'Fassung Präsentation' })
+  const alt = (await versionen(p, id)).at(-1)
+  await p.goto(`/d/${id}?panel=versions`)
+  await bereit(p)
+  const mcp = mcpClient({ base: BASE() }, await (await session({ base: BASE() })).agentKey('Seiten-Test 2'))
+  const r = await mcp('presenton_template', { id, vorlage: 'modern' }); expect(r.isError, r.text).toBeFalsy()
+  await p.reload()
+  await bereit(p)
+  await p.locator(`#vlist [data-v="${alt.v}"]`).click()
+  const f = p.locator('#fassung')
+  await expect(f).toContainText('Hier siehst du nur den Text, beim Wiederherstellen bleibt die Gestaltung erhalten.')
+  await f.getByRole('button', { name: 'Wiederherstellen' }).click()
+  await expect(p.locator('#vmeldung')).toContainText('wiederhergestellt')
+  // Die Liste kommt neueste zuerst: wiederhergestellt, davor der gesicherte Stand mit der neuen Vorlage
+  const [neu, davor] = await versionen(p, id)
+  expect(neu.text).toBe(alt.text)
+  expect(JSON.parse(davor.text).template).toBe('modern')
+})
+
 test('Projekte: anheften ordnet nach oben, Skills leer, schmal ohne Überlauf', async ({ person }, info) => {
   const p = await person()
   const n = `Anheften ${info.project.name} ${Date.now()}`
@@ -94,6 +115,12 @@ for (const width of [1280, 390]) {
     for (const name of ['Protokoll', 'Papierkorb', 'Personen verwalten', 'Sicherheit und Löschung', 'Fehler oder Idee melden']) await expect(k.getByRole('link', { name })).toBeVisible()
     await expect(k.getByRole('button', { name: 'Abmelden' })).toBeVisible()
     await expect(p.locator('footer.foot')).toHaveCount(0)
+    if (width < 760) {
+      const dicke = async sel => Number(await p.locator(sel).evaluate(e => getComputedStyle(e).fontWeight))
+      expect(await dicke('.bnav [popovertarget=konto]')).toBe(600)
+      expect(await dicke('.bnav [aria-current=page]')).toBe(400)
+      await expect(p.locator('.bnav [aria-current=page]')).toHaveText('Assets')
+    }
     expect(await audit(p)).toEqual([])
   })
 }
