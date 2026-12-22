@@ -11,6 +11,7 @@ import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 import { icon, kindIcon, kindTile } from '../shared/icons.js'
 import { alle, aktive, gibt, plugin, importe, inUebersicht } from './plugins.js'
+import { kannPdf, pdfBereit } from './pdf.js'
 
 // Versionskennung der gebauten Dateien, damit Cloudflare nach einem Deploy keine alten Stände ausliefert.
 // Version im Kopf: Git-Commit des Deploys (Coolify gibt SOURCE_COMMIT mit), sonst Hash der gebauten Dateien
@@ -176,17 +177,23 @@ export const consent = ({ me, reqId, client }) => layout('Zugriff erlauben', `${
 const PAGE = 24
 // Art für die Anzeige: [Zeichen, Name]
 const artOf = kind => { const p = plugin(kind || 'text'); return [p.zeichen, esc(p.name)] }
-export const downloadsOf = (kind, druck) => (plugin(kind).downloads || []).filter(x => x[2] !== 'druck' || druck).map(([f, label]) => [f, label])
+// Mit PDF-Dienst (server/pdf.js) steht „PDF“ oben und ersetzt den Umweg über den Druckdialog („druck“)
+export function downloadsOf (kind) {
+  const p = plugin(kind)
+  const pdf = kannPdf(kind)
+  const liste = (p.downloads || []).filter(([f, , braucht]) => braucht === 'druck' ? pdf : !(f === 'druck' && pdf)).map(([f, label]) => [f, label])
+  return pdf && !liste.some(([f]) => f.startsWith('pdf')) ? [['pdf', 'PDF'], ...liste] : liste
+}
 // Rücksprung nach einer Menü-Aktion: nur die Übersicht oder eine Projektseite (kein offener Redirect)
 export const backPath = v => { const s = String(v || ''); return s === '/' || s === '/assets' || /^\/p\/[A-Za-z0-9_-]{1,40}(\/o\/[A-Za-z0-9_-]{1,40})?$/.test(s) ? s : '' }
 // „…“-Menü an jedem Asset (Übersicht, Projektseite). Geht ohne JavaScript (details/summary, echte Links und Formulare);
 // das Skript (MENU_SCRIPT) schließt andere Menüs, reagiert auf Escape und kopiert Links.
-// ctx: { me, back, projects: [{id,title}] zum Hinzufügen, project: {id,title} wenn das Asset darin liegt, canRemove, auf der Projektseite sort: {up, down}, ordner: ID des offenen Ordners, ablegen: „Verschieben nach“; druck }
+// ctx: { me, back, projects: [{id,title}] zum Hinzufügen, project: {id,title} wenn das Asset darin liegt, canRemove, auf der Projektseite sort: {up, down}, ordner: ID des offenen Ordners, ablegen: „Verschieben nach“ }
 export function assetMenu (d, ctx) {
   const id = esc(d.id); const kind = d.kind || 'text'; const t = esc(d.title)
   const own = d.owner === ctx.me.id
   const back = `<input type="hidden" name="back" value="${esc(ctx.back || '/')}">`
-  const dls = downloadsOf(kind, ctx.druck)
+  const dls = downloadsOf(kind)
   const proj = ctx.project
     ? `<a href="/p/${esc(ctx.project.id)}">Projekt „${esc(ctx.project.title)}“ öffnen</a>${ctx.canRemove ? `<form method="post" action="/d/${id}/projekt">${back}<input type="hidden" name="project" value=""><button>Aus dem Projekt nehmen</button></form>` : ''}`
     : own ? `<form method="post" action="/d/${id}/projekt" class="amenu-form">${back}<label class="small muted">Zu Projekt hinzufügen <select name="project">${(ctx.projects || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}<option value="neu">In ein neues Projekt „${t}“</option></select></label><button class="btn primary small">Hinzufügen</button></form>` : ''
@@ -263,9 +270,9 @@ export function pager ({ page, pages, own = '', kind = '', sort = '', projekt = 
 
 // Eine Seite Kacheln, gefiltert nach own (mine|shared) und kind. Für die Übersicht und GET /api/docs.
 // page: Seitennummer ab 1 (Übersicht); cursor: Keyset-Blättern wie bisher (für Skripte).
-export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, cursor, limit = PAGE, projects = [], druck = false, projekt = '', ansicht = 'kacheln' }) {
+export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, cursor, limit = PAGE, projects = [], projekt = '', ansicht = 'kacheln' }) {
   const draw = ansicht === 'liste' ? listRow : tile
-  const ctx = { me, back: '/assets', projects, druck }
+  const ctx = { me, back: '/assets', projects }
   if (own !== 'mine' && own !== 'shared') own = ''
   if (!gibt(kind)) kind = ''
   if (!SORT_FN[sort]) sort = ''
@@ -299,7 +306,7 @@ export function projectsPage ({ me, projects = [] }) {
 }
 
 // Projektseite mit Reitern: Assets, Skills, Mitglieder, Einstellungen (nur für die besitzende Person)
-export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null, verschoben = null, pinned = false, owner, members = [], items = [], loose = [], candidates = [], waiting = [], isOwner = false, channelDocs = 0, error = '', druck = false, skills = [], skillChoices = [] }) {
+export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null, verschoben = null, pinned = false, owner, members = [], items = [], loose = [], candidates = [], waiting = [], isOwner = false, channelDocs = 0, error = '', skills = [], skillChoices = [] }) {
   const url = `/p/${esc(pr.id)}`
   const people = [owner, ...members].filter(Boolean)
   const alle = pr.folders || []
@@ -311,7 +318,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
       <a class="pitem-main" href="/d/${esc(d.id)}"><span class="pitem-thumb">${thumb(d)}</span>${kindTile(d.kind || 'text', 'nur-handy')}
         <span class="pitem-text"><span class="tile-title">${esc(d.title)}</span><span class="muted small">${k[1]} · ${esc(d.ownerName)} · ${time(d.updated)}</span></span></a>
       <span class="avs">${(d.here || []).map(u => avatar(u)).join('')}</span>
-      ${assetMenu(d, { me, back: `/p/${pr.id}${ordner ? `/o/${ordner.id}` : ''}`, project: { id: pr.id, title: pr.title }, canRemove: d.canRemove, sort: { up: i > 0, down: i < hier.length - 1 }, ordner: ordner?.id, ablegen: true, druck })}</li>` }
+      ${assetMenu(d, { me, back: `/p/${pr.id}${ordner ? `/o/${ordner.id}` : ''}`, project: { id: pr.id, title: pr.title }, canRemove: d.canRemove, sort: { up: i > 0, down: i < hier.length - 1 }, ordner: ordner?.id, ablegen: true })}</li>` }
   // Ordner: Zeile auf der Projektseite; dasselbe Menü steht im geöffneten Ordner neben dem Pfad
   const ordnerMenu = (f, n, i) => `<details class="amenu"><summary class="amenu-btn" aria-label="Aktionen für den Ordner „${esc(f.title)}“" title="Aktionen">${icon('more')}</summary><div class="amenu-list">
         ${ordner ? (items.length > hier.length ? '<button type="button" data-auswahl>Assets auswählen …</button>' : '') : `<a href="${url}/o/${esc(f.id)}">Öffnen</a>`}
@@ -385,7 +392,8 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
       <form method="post" action="${url}/pin"><button class="ibtn rund${pinned ? ' on' : ''}" aria-pressed="${pinned ? 'true' : 'false'}" aria-label="Anheften" title="${pinned ? 'Angeheftet. Klick löst es.' : 'In der Leiste und auf Start oben zeigen'}">${icon('pin')}</button></form>
       ${isOwner ? `<a class="btn" href="${url}/mitglieder">${icon('users', 18)} Einladen</a>` : ''}
       <details class="amenu"><summary class="amenu-btn" aria-label="Aktionen für das Projekt" title="Aktionen">${icon('more')}</summary><div class="amenu-list">
-        <a href="${url}/export.zip" download title="Alle Assets als Dateien und eine Übersicht">Als ZIP herunterladen</a>
+        ${pdfBereit() ? `<form method="post" action="${url}/export"><button name="format" value="pdf" title="Alle Assets hintereinander, mit Deckblatt und Inhaltsverzeichnis">Herunterladen: Ein PDF</button><button name="format" value="pdfzip" title="Jedes Asset als eigenes PDF">Herunterladen: ZIP mit PDFs</button></form>` : ''}
+        <a href="${url}/export.zip" download title="Alle Assets als bearbeitbare Dateien (Markdown, Excel, PowerPoint …) und eine Übersicht">Herunterladen: ZIP zum Bearbeiten</a>
         <details class="amenu-sub"><summary>Als Vorlage kopieren</summary><form method="post" action="${url}/copy" class="amenu-form"><label class="small muted">Name der Kopie <input name="title" required maxlength="200" value="${esc(pr.title)} (Kopie)"></label><p class="muted small">Kopiert alle Assets, die du siehst, in ein neues Projekt, das dir gehört. Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.</p><button class="btn primary small">Kopie anlegen</button></form></details>
         ${isOwner ? `<hr><a href="${url}/einstellungen">Einstellungen</a>` : ''}</div></details>
     </div>
@@ -478,10 +486,10 @@ const listFilters = ({ action, art, von, projekt, projects, rest = '', hidden = 
     <span class="spacer"></span>${rest}<noscript><button class="btn">Anwenden</button></noscript></form>
   <script nonce="${NONCE}">document.getElementById('lfilter').addEventListener('change',e=>{const f=e.currentTarget;for(const s of f.querySelectorAll('select'))if(!s.value&&s.name!=='sortierung')s.disabled=true;f.submit()});addEventListener('pageshow',()=>{for(const s of document.querySelectorAll('#lfilter select'))s.disabled=false})</script>`
 
-export function home ({ me, docs, projects = [], druck = false, seite = 1, von = '', art = '', sortierung = '', projekt = '', ansicht = 'liste' }) {
+export function home ({ me, docs, projects = [], seite = 1, von = '', art = '', sortierung = '', projekt = '', ansicht = 'liste' }) {
   if (ansicht !== 'kacheln') ansicht = 'liste'
   const plist = projects.map(p => ({ id: p.id, title: p.title }))
-  const pg = tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projekt, ansicht, projects: plist, druck })
+  const pg = tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projekt, ansicht, projects: plist })
   const view = (v, label, ic) => `<button name="ansicht" value="${v}" class="ibtn${v === ansicht ? ' on' : ''}" aria-pressed="${v === ansicht}" aria-label="${label}" title="${label}">${icon(ic)}</button>`
   const shared = von === 'shared' && !art && !projekt
   return layout(shared ? 'Mit mir geteilt' : 'Assets', `${top(me, '', von === 'shared' ? '/assets?von=shared' : '/assets')}
@@ -497,9 +505,9 @@ export function home ({ me, docs, projects = [], druck = false, seite = 1, von =
 }
 
 // Suche: das Feld steht in der Leiste, auf schmaleren Bildschirmen auf der Seite. Beim Tippen wird #treffer nachgeladen.
-export function searchPage ({ me, q = '', hits = [], more = false, projects = [], druck = false, art = '', von = '', projekt = '' }) {
+export function searchPage ({ me, q = '', hits = [], more = false, projects = [], art = '', von = '', projekt = '' }) {
   const plist = projects.map(p => ({ id: p.id, title: p.title }))
-  const ctx = { me, back: '/assets', projects: plist, druck, q }
+  const ctx = { me, back: '/assets', projects: plist, q }
   const none = q.length < 2
     ? '<p class="muted">Gib mindestens zwei Zeichen ein. Gesucht wird in Titeln und Inhalten.</p>'
     : `<div class="empty such-leer">${icon('search', 36)}<h2>Nichts zu „${esc(q)}“ gefunden</h2><p class="muted">Prüfe die Schreibweise oder suche nach einem Wort aus dem Text.</p><p><a class="btn" href="/suche">Suche zurücksetzen</a></p></div>`
@@ -720,6 +728,26 @@ export const versionView = ({ title, kind, web, data, at }) => layout(dokTitel(t
 <script type="application/json" id="pub-data">${json({ kind, web, data, alles: true })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body fassung-seite full' })
 
+// Ansicht für den PDF-Dienst (server/pdf.js): Leseansicht ohne Knöpfe, web/share.js setzt Papierformat und meldet, wenn alles gezeichnet ist
+export const pdfView = ({ titel, kind, web, data }) => layout(titel || 'Ohne Titel', `<main class="pub pub-${esc(kind)}" id="pub"></main>
+<script type="application/json" id="pub-data">${json({ kind, web, titel, data, pdf: true })}</script>
+<script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body druck-seite pdf-seite full' })
+
+// Export eines ganzen Projekts: Stand und Datei. Lädt sich ohne Skript selbst neu, bis alles fertig ist.
+export const exportStand = ({ me, project: pr, auftrag: a }) => {
+  const url = `/p/${pr.id}/export/${a.id}`
+  const was = a.format === 'pdf' ? 'Ein PDF' : 'ZIP mit PDFs'
+  const kopf = a.fehler ? '' : `<meta http-equiv="refresh" content="${a.datei ? `0;url=${url}?datei=1` : '2'}">`
+  return layout(`Export · ${pr.title}`, `${top(me, '', '/p/' + pr.id, { project: pr.id })}<main class="narrow"><div class="card stack">
+  <h1>${a.fehler ? 'Export nicht möglich' : a.datei ? 'Export ist fertig' : 'Export läuft'}</h1>
+  <p>${was} aus „${esc(pr.title)}“</p>
+  ${a.fehler ? `<p class="error" role="alert">${esc(a.fehler)}</p>`
+    : a.datei ? `<p>Der Download startet von selbst. Die Datei liegt zehn Minuten bereit.</p><p><a class="btn primary" href="${url}?datei=1" download>Herunterladen</a></p>`
+    : `<p role="status">${a.fertig} von ${a.gesamt} Assets fertig</p><progress max="${a.gesamt || 1}" value="${a.fertig}" aria-label="Fortschritt"></progress><p class="muted small">Du kannst diese Seite offen lassen und in einem anderen Tab weiterarbeiten.</p>`}
+  <p><a class="btn" href="/p/${esc(pr.id)}">Zurück zum Projekt</a></p>
+</div></main>${kopf}`)
+}
+
 // Druckansicht eines Textes, immer hell; web/share.js öffnet nach dem Laden den Druckdialog
 export const printView = ({ title, data }) => layout(title, `<div class="druck-leiste"><button class="btn primary" id="drucken" type="button">Drucken oder als PDF sichern</button><span class="muted small">Im Druckdialog „Als PDF sichern“ wählen.</span></div>
 <main class="pub pub-text" id="pub"></main>
@@ -791,7 +819,8 @@ export const TOOLS = [
   ['project_add', 'Artefakt in ein Projekt oder einen Ordner legen oder herausnehmen', 'ändert'],
   ['project_folder', 'Ordner im Projekt anlegen, umbenennen, auflösen, Assets hineinlegen', 'ändert'],
   ['project_skill', 'Skill mit einem Projekt verknüpfen oder lösen (nur Besitzer:in des Projekts)', 'ändert'],
-  ['project_copy / project_export', 'Projekt mit allen Assets als Vorlage kopieren; Download-Link für das ganze Projekt als ZIP', 'ändert/liest']
+  ['project_copy / project_export', 'Projekt mit allen Assets als Vorlage kopieren; Download-Link für das ganze Projekt als ZIP', 'ändert/liest'],
+  ['export', 'Download-Links für ein Asset in allen Formaten, auch als PDF', 'liest']
 ]
 // Anleitungen je Programm: auf /hilfe alle, im Einstieg (/los) die passende
 export const GUIDE_ORDER = ['claude', 'chatgpt', 'code', 'codex', 'cursor', 'nod', 'buzz', 'cli', 'andere']
@@ -948,6 +977,7 @@ export function security ({ me }) {
       'Agenten arbeiten immer im Namen einer Person und nur mit ihren Rechten. Du siehst und entziehst ihre Zugriffe unter „Agenten“; jede Änderung durch Agenten steht im Protokoll.',
       'Apps laufen abgeschottet in einer Sandbox ohne Zugriff auf deine Anmeldung.',
       'Der Druckdienst für PDFs ist nicht aus dem Internet erreichbar und sieht nur die eine Einheit, die gerade gedruckt wird.',
+      'Der PDF-Dienst für alle anderen Arten sieht nur das eine Asset, das gerade umgewandelt wird, speichert nichts und kommt nicht ins Internet.',
       'Sicherheits-Updates der verwendeten Bibliotheken werden automatisch eingespielt, getestet und ausgerollt. Zusätzlich prüfen automatische Scans Code, Abhängigkeiten und Container jede Woche.'
     ])}
     <p class="small">Lücke gefunden? Bitte vertraulich melden: <a href="https://github.com/janrenz/collabhub/security/advisories/new" rel="noopener">Sicherheitslücke melden</a>, nicht als öffentliches Issue.</p>

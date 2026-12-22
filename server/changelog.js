@@ -5,7 +5,7 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    version: '0.59.0', datum: '2026-12-22', titel: 'Präsentationen: Bilder bei MUNDO suchen',
+    version: '0.60.0', datum: '2026-12-22', titel: 'Präsentationen: Bilder bei MUNDO suchen',
     medien: [{ hell: 'praesentation-mundo-light.webp', dunkel: 'praesentation-mundo-dark.webp', alt: 'Dialog „Bild einfügen“ mit dem Knopf „Vom Gerät hochladen“, einem Suchfeld für MUNDO und Treffern als Kacheln. Unter jedem Bild stehen Titel, Lizenz und Urheber.' }],
     punkte: [
       ['neu', 'Der Knopf „Bild“ sucht jetzt auch bei MUNDO, der freien Mediathek der Länder. Auch vorhandene Bilder auf der Folie ersetzt du so.'],
@@ -15,13 +15,23 @@ export const CHANGELOG = [
     ]
   },
   {
-    version: '0.58.0', datum: '2026-12-22', titel: 'Präsentationen: Diagramme, Infografiken, Formeln und Icons einfügen',
+    version: '0.59.0', datum: '2026-12-22', titel: 'Präsentationen: Diagramme, Infografiken, Formeln und Icons einfügen',
     medien: [{ hell: 'praesentation-einfuegen-light.webp', dunkel: 'praesentation-einfuegen-dark.webp', alt: 'Dialog „Einfügen“ im Folieneditor mit den Reitern Tabelle, Diagramm, Infografik, Formel und Icon. Offen ist Infografik mit Vorschauen wie Zeitstrahl, Meilensteine und Fahrplan in den Farben der Vorlage.' }],
     punkte: [
       ['neu', 'Der Knopf „Element“ fügt Tabellen, Diagramme, Infografiken, Formeln und Icons auf der Folie ein, gleich in den Farben der Vorlage.'],
       ['neu', 'Über 1500 Icons lassen sich mit deutschen oder englischen Wörtern suchen. Auch vorhandene Icons tauschst du so aus.'],
       ['besser', 'Die Werkzeugleisten und Dialoge für Diagramme, Tabellen, Formen und Bilder sind jetzt deutsch.'],
       ['behoben', 'Formeln erscheinen auch in der Miniatur, beim Präsentieren und im öffentlichen Link.']
+    ]
+  },
+  {
+    version: '0.58.0', datum: '2026-12-22', titel: 'Export: fertige PDFs für alle Arten und ganze Projekte',
+    medien: [{ hell: 'export-projekt.webp', dunkel: 'export-projekt.webp', alt: 'Seiten eines Projekt-PDFs: Deckblatt mit Inhaltsverzeichnis, Text, Tabelle, Folien und Whiteboard' }],
+    punkte: [
+      ['neu', 'Texte, Tabellen, Datenbanken, Folien, Präsentationen, Whiteboards und Skills lassen sich direkt als PDF herunterladen, ohne Druckdialog. Du findest das im „…“-Menü.'],
+      ['neu', 'Ein ganzes Projekt gibt es als ein PDF mit Deckblatt, Inhaltsverzeichnis, Lesezeichen und durchgehenden Seitenzahlen, oder als ZIP mit einzelnen PDFs.'],
+      ['besser', 'Breite Tabellen wählen das passende Papier. Was dann noch nicht passt, wird auf mehrere Seiten verteilt, mit der ersten Spalte vorn. Überschriften wiederholen sich auf jeder Seite.'],
+      ['neu', 'Agenten nennen dir mit „export“ die Download-Links in allen Formaten.']
     ]
   },
   {

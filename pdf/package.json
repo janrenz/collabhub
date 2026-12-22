@@ -1,0 +1,10 @@
+{
+  "name": "collabhub-pdf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PDF-Dienst für CollabHub: druckt eine Leseansicht mit Chromium",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "playwright-core": "^1.66.1" },
+  "license": "Apache-2.0"
+}

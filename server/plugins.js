@@ -46,7 +46,7 @@ export const fuerBrowser = id => { const p = plugin(id); return p.eingebaut ? nu
 export const importe = () => aktive().flatMap(p => (p.importe || []).map(i => ({ ...i, art: p })))
 
 const ID = /^[a-z][a-z0-9]{1,29}$/
-const HAKEN = ['starter', 'suchtext', 'sichern', 'laden', 'lesen', 'oeffentlich', 'fassung', 'vorschau', 'editorCfg', 'werkzeuge', 'nachSchreiben', 'kommentarAnker']
+const HAKEN = ['starter', 'suchtext', 'sichern', 'laden', 'lesen', 'oeffentlich', 'fassung', 'pdfAnsicht', 'pdfBereit', 'vorschau', 'editorCfg', 'werkzeuge', 'nachSchreiben', 'kommentarAnker']
 export function pruefe (p, ordner) {
   if (!p || typeof p !== 'object') throw new Error('plugin.js liefert kein Plugin (export default).')
   if (!ID.test(p.id || '') || p.id === FEHLT) throw new Error('id fehlt oder ist ungültig (Kleinbuchstaben und Ziffern, 2 bis 30 Zeichen).')
