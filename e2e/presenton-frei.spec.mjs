@@ -97,6 +97,7 @@ test('Layout auflösen lässt die Folie gleich aussehen', async ({ person }) => 
       const t = await eng.loadTemplate(tid); eng.bridge.template = tid
       const l = t.layouts.find(x => x.id === id)
       const bild = async ui => punkte((await eng.captureSlide({ layout: ui, template: tid, fonts: t.fonts, external: true, slideId: 'x' + Math.random(), index: 0 }, { pixelRatio: 0.5, type: 'image/png' })).image)
+      await bild(l) // verworfen: die erste Aufnahme weicht in WebKit unter Linux um einige Punkte ab, auch gegen dieselbe Folie
       const [a, b] = [await bild(l), await bild(eng.loeseLayout(l))]
       let n = 0
       for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++
