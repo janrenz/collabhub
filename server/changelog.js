@@ -17,6 +17,7 @@ export const CHANGELOG = [
       ['neu', 'Texte als Word-Datei laden oder als PDF sichern, im Menü „…“.'],
       ['neu', 'Handy: Das Blatt „Format“ zeigt alle Formate, auch Überschriften, Aufgaben und Tabellen.'],
       ['besser', 'Tab rückt Listenpunkte ein und springt in Tabellen zur nächsten Zelle. Die Leiste zeigt, welche Formate gerade gelten, und die Suche ist auf Deutsch.'],
+      ['besser', 'Aus „KI-CollabHub“ wird „CollabHub“, überall in der Oberfläche, in Exporten und in den Anleitungen für Agenten. Verbundene Agenten laufen unverändert weiter.'],
       ['besser', 'Der Browser-Tab sagt genau, wo du bist, zum Beispiel „Elternbrief · Text“ oder „Mitglieder · Projektwoche“. Benennt jemand ein Asset um, ändert sich der Titel bei allen sofort.'],
       ['behoben', 'Fußnoten erscheinen als Fußnoten statt als kaputter Link.'],
       ['behoben', 'Wer eine Liste mit Enter beendet, schreibt danach in einem neuen Absatz weiter. Zitate stehen in der Vorschau in der Textspalte.']
@@ -403,7 +404,7 @@ export const CHANGELOG = [
   {
     version: '0.14.3', datum: '2026-12-20', titel: 'Ansichten in AIS.ChatCraft',
     punkte: [
-      ['behoben', 'AIS.ChatCraft lehnte die Live-Ansicht eines Dokuments mit „unzulässige Netzfreigabe“ ab. Die Ansicht nennt jetzt nur noch die Adresse von KI-CollabHub als Quelle für Schriften und Bilder statt jeder beliebigen https-Adresse. Bilder von fremden Seiten erscheinen in der Ansicht im Chat deshalb nicht mehr; im Browser bleibt alles wie gehabt.']
+      ['behoben', 'AIS.ChatCraft lehnte die Live-Ansicht eines Dokuments mit „unzulässige Netzfreigabe“ ab. Die Ansicht nennt jetzt nur noch die Adresse von CollabHub als Quelle für Schriften und Bilder statt jeder beliebigen https-Adresse. Bilder von fremden Seiten erscheinen in der Ansicht im Chat deshalb nicht mehr; im Browser bleibt alles wie gehabt.']
     ]
   },
   {
@@ -451,7 +452,7 @@ export const CHANGELOG = [
   },
   {
     version: '0.10.0', datum: '2026-12-19', titel: 'Neu: Vom eigenen Agenten einrichten lassen',
-    medien: [{ hell: 'einrichten-light.webp', dunkel: 'einrichten-dark.webp', alt: 'Seite „Dein Agent richtet alles ein“ mit dem Satz „Richte KI-CollabHub für mich ein. Die Anleitung steht hier: …/einrichten.md“ und einem Knopf „Kopieren“.' }],
+    medien: [{ hell: 'einrichten-light.webp', dunkel: 'einrichten-dark.webp', alt: 'Seite „Dein Agent richtet alles ein“ mit dem Satz „Richte CollabHub für mich ein. Die Anleitung steht hier: …/einrichten.md“ und einem Knopf „Kopieren“.' }],
     punkte: [
       ['neu', 'Ein Satz genügt: Auf der Seite „Einrichten“ (verlinkt in Einbinden & Hilfe und im Einstieg) steht ein Satz zum Kopieren. Dein Agent liest damit eine öffentliche Anleitung, trägt die Verbindung selbst ein, macht einen Probelauf und schickt dir den Link. Du meldest dich nur noch an und erlaubst den Zugriff.'],
       ['neu', 'Die Anleitung für Agenten liegt unter /einrichten.md, mit der Adresse dieser Instanz und Schritten für Claude Code, Codex, Cursor, VS Code, Claude, ChatGPT, Buzz und die Kommandozeile. Dazu gibt es /llms.txt als Wegweiser für Agenten.']
@@ -460,7 +461,7 @@ export const CHANGELOG = [
   {
     version: '0.9.0', datum: '2026-12-18', titel: 'Neu: Versionsnummern',
     punkte: [
-      ['neu', 'KI-CollabHub hat jetzt Versionsnummern nach Semantic Versioning, oben in der Kopfzeile und hier bei jedem Eintrag. Die erste Nummer steigt bei Änderungen, die bestehende Agenten-Anbindungen oder Daten brechen, die zweite bei neuen Funktionen, die dritte bei Fehlerbehebungen.'],
+      ['neu', 'CollabHub hat jetzt Versionsnummern nach Semantic Versioning, oben in der Kopfzeile und hier bei jedem Eintrag. Die erste Nummer steigt bei Änderungen, die bestehende Agenten-Anbindungen oder Daten brechen, die zweite bei neuen Funktionen, die dritte bei Fehlerbehebungen.'],
       ['neu', 'Jede Version erscheint auch als Release im öffentlichen Code, mit diesen Änderungen als Beschreibung.']
     ]
   },
@@ -518,7 +519,7 @@ export const CHANGELOG = [
     datum: '2026-12-18', titel: 'Neu: Einstieg mit Assistent',
     medien: [{ hell: 'einstieg-light.webp', dunkel: 'einstieg-dark.webp', alt: 'Schritt 4 des Einstiegs: sechs Karten für Text, Tabelle, Folien, App, Datenbank und Lerneinheit, jede mit einem kurzen Zweck und einem Beispielauftrag zum Kopieren.' }],
     punkte: [
-      ['neu', 'Wer zum ersten Mal kommt, landet im Einstieg: Agent wählen (Claude, Claude Code, ChatGPT, Codex, Cursor/VS Code oder ein anderes MCP-Programm), passende Anleitung zum Verbinden, dann ein Probelauf, der live meldet, sobald dein Agent in KI-CollabHub gearbeitet hat.'],
+      ['neu', 'Wer zum ersten Mal kommt, landet im Einstieg: Agent wählen (Claude, Claude Code, ChatGPT, Codex, Cursor/VS Code oder ein anderes MCP-Programm), passende Anleitung zum Verbinden, dann ein Probelauf, der live meldet, sobald dein Agent in CollabHub gearbeitet hat.'],
       ['neu', 'Rundgang durch die sechs Arten mit Beispielaufträgen: So formulierst du, damit dein Agent die richtige Art wählt.'],
       ['neu', 'Der Einstieg bleibt erreichbar: über deinen Namen oben rechts und unter Einbinden & Hilfe. Überspringen geht jederzeit.'],
       ['besser', 'Neue Anleitungen für ChatGPT, Codex sowie Cursor und VS Code unter Einbinden & Hilfe.']
@@ -850,7 +851,7 @@ export const CHANGELOG = [
     ]
   },
   {
-    datum: '2026-12-18', titel: 'KI-CollabHub',
+    datum: '2026-12-18', titel: 'CollabHub',
     punkte: [
       ['neu', 'Neuer Name und neue Gestaltung mit Dunkelmodus und Papierfalt-Bildern.'],
       ['neu', 'Hilfeseite zum Einbinden in Claude, Claude Code, Nod, Buzz-Agenten und die Kommandozeile; Kommandozeilen-Werkzeug collabhub.'],

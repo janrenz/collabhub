@@ -169,10 +169,10 @@ for (const width of [390, 900]) {
 test('Browser-Tab: Name und Art, Umbenennen kommt bei allen an', async ({ person }) => {
   const a = await person(); const b = await person()
   const url = await createDoc(a, 'text', 'Alter Name')
-  await expect(a).toHaveTitle('Alter Name · Text · KI-CollabHub')
+  await expect(a).toHaveTitle('Alter Name · Text · CollabHub')
   await b.goto(url)
   await expect(b.locator('#status')).toHaveAttribute('data-s', 'connected')
   await a.locator('.title-form input').fill('Neuer Name'); await a.keyboard.press('Enter')
-  for (const p of [a, b]) await expect(p).toHaveTitle('Neuer Name · Text · KI-CollabHub')
+  for (const p of [a, b]) await expect(p).toHaveTitle('Neuer Name · Text · CollabHub')
   await expect(b.locator('.ek-titel .title')).toHaveValue('Neuer Name')
 })

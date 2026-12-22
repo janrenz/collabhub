@@ -60,4 +60,4 @@ jobs:
           if gh release view "v$v" -R "$REPO" > /dev/null 2>&1; then echo "v$v gibt es schon."; exit 0; fi
           node scripts/release-notes.mjs "$v" > notes.md
           pre=""; case "$v" in 0.*|*-*) pre="--prerelease";; esac
-          gh release create "v$v" -R "$REPO" --target "$SHA" --title "KI-CollabHub $v" --notes-file notes.md $pre
+          gh release create "v$v" -R "$REPO" --target "$SHA" --title "CollabHub $v" --notes-file notes.md $pre

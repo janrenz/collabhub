@@ -1,4 +1,4 @@
-# Sicherheitskonzept KI-CollabHub
+# Sicherheitskonzept CollabHub
 
 Kurzfassung für Betreiber und Prüfende. Das Löschkonzept steht in [LOESCHKONZEPT.md](LOESCHKONZEPT.md), Meldewege für Lücken in [../SECURITY.md](../SECURITY.md).
 

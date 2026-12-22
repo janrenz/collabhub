@@ -162,7 +162,7 @@ export async function toDocx (md, title) {
   const children = await bloecke(tokens)
   const h = (size, before) => ({ run: { size, bold: true, color: '1F2328', font: 'Calibri' }, paragraph: { keepNext: true, spacing: { before, after: 120 } } })
   const doc = new Document({
-    title: klar(title), creator: 'KI-CollabHub', lastModifiedBy: 'KI-CollabHub',
+    title: klar(title), creator: 'CollabHub', lastModifiedBy: 'CollabHub',
     styles: {
       default: {
         document: { run: { font: 'Calibri', size: 22, language: { value: 'de-DE' } }, paragraph: { spacing: { after: 140, line: 276 } } },

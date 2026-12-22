@@ -115,7 +115,7 @@ app.use(mcpAuthRouter({
   issuerUrl: new URL(URL_),
   resourceServerUrl: new URL(`${URL_}/mcp`),
   scopesSupported: ['werkzeuge'],
-  resourceName: 'KI-CollabHub'
+  resourceName: 'CollabHub'
 }))
 
 const form = express.urlencoded({ extended: false })
@@ -1399,7 +1399,7 @@ function upgrade (req, socket, head) {
   if (m[1] === 'huddle') return hwss.handleUpgrade(req, socket, head, ws => handleHuddle(ws, meta.id, who))
   wss.handleUpgrade(req, socket, head, ws => docs.handleConnection(ws, meta.id, who, { titel: new URL(req.url, URL_).searchParams.get('titel') === '1' }))
 }
-server.listen(PORT, () => console.log(`KI-CollabHub auf ${URL_} (Port ${PORT})`))
+server.listen(PORT, () => console.log(`CollabHub auf ${URL_} (Port ${PORT})`))
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { docs.persistAll(); flush(); process.exit(0) })
 // Letzte Rettung: bei einem unerwarteten Fehler erst alles speichern, dann neu starten lassen
 process.on('uncaughtException', e => {
