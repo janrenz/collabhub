@@ -25,6 +25,7 @@ import * as warten from './warten.js'
 import * as projectio from './projectio.js'
 import { buildServer } from './mcp.js'
 import * as agentguide from './agentguide.js'
+import * as hilfe from './hilfe.js'
 import * as kv from './kv.js'
 import * as pages from './pages.js'
 import * as audit from './audit.js'
@@ -1022,7 +1023,13 @@ app.post('/import', needLogin, sameOrigin, (req, res, next) => (/\.collabhub$/i.
 
 // Hilfe und Kommandozeile (öffentlich)
 app.get('/neu', (req, res) => res.send(pages.changelog({ me: auth.currentPerson(req), seite: req.query.seite })))
-app.get('/hilfe', (req, res) => res.send(pages.help({ me: auth.currentPerson(req) })))
+app.get('/hilfe', (req, res) => res.send(pages.help({ me: auth.currentPerson(req), module: hilfe.uebersicht() })))
+app.get('/hilfe/:id', (req, res) => {
+  const s = hilfe.findeSeite(req.params.id)
+  if (!s) return res.redirect(302, '/hilfe')
+  if (s.id !== req.params.id) return res.redirect(301, `/hilfe/${s.id}`)
+  res.send(hilfe.seite({ me: auth.currentPerson(req), s }))
+})
 // Einrichten mit dem eigenen Agenten: Seite mit dem Satz zum Kopieren, Anleitung als Markdown, llms.txt
 app.get('/einrichten', (req, res) => res.send(agentguide.page({ me: auth.currentPerson(req) })))
 app.get('/einrichten.md', (req, res) => res.type('text/markdown; charset=utf-8').set('Cache-Control', 'public, max-age=300').send(agentguide.markdown()))

@@ -66,7 +66,7 @@ export const setSideData = fn => { sideData = fn }
 // Konto-Menü in Gruppen: [Adresse, Name, Symbol, Zusatz, nur für Admins]
 const MENU = [
   [['/protokoll', 'Protokoll', 'list', 'Wer hat was gelesen oder geändert'], ['/papierkorb', 'Papierkorb', 'trash'], ['/personen', 'Personen verwalten', 'user', 'Nur für Admins sichtbar', 'admin'], ['/plugins', 'Plugins', 'app', 'Arten ein- und ausschalten', 'nuradmin']],
-  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Einbinden und Hilfe', 'help'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield']]
+  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Hilfe', 'help'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield']]
 ]
 const cur1 = on => on ? ' aria-current="page"' : ''
 const navA = (cur, href, label, ic, cls = '', short = '') => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${cur1(cur === href)}>${icon(ic)}<span class="lang">${esc(label)}</span>${short ? `<span class="kurz" aria-hidden="true">${esc(short)}</span>` : ''}</a>`
@@ -130,7 +130,7 @@ ${kontoMenu(me, cur)}${neuDialog(d, opts)}${FRAME_SCRIPT}`
 // Kopf: angemeldet am Handy Marke, Suche und Konto; ohne Anmeldung die einfache Kopfzeile
 export const top = (me, extra = '', cur = '', opts = {}) => me
   ? `${sideBar(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
-  : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Einbinden &amp; Hilfe</a></header>`
+  : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Hilfe</a></header>`
 
 // Asset, das gerade nicht aufgeht: beschädigte Datei (mit Wiederherstellen für die besitzende Person) oder neueres Format
 export const gesperrt = ({ meta, grund, text, fassung }) => layout('Lässt sich nicht öffnen', `${top(null)}<main class="narrow"><div class="card"><h1>„${esc(meta.title)}“ lässt sich nicht öffnen</h1><p>${esc(text)}</p>
@@ -873,18 +873,25 @@ collabhub tools                 # alle Werkzeuge mit Beschreibung</code></pre>
 }
 export const guideSection = (id, g, tag = 'h2') => `<section id="${id}"><${tag}>${g.title}</${tag}>${g.html}</section>`
 
-export function help ({ me }) {
+// module: HTML der Hilfe-Übersicht (server/hilfe.js)
+export function help ({ me, module = '' }) {
   const mcp = `${PUBLIC_URL}/mcp`
   const step = (n, t) => `<li><span class="nr">${n}</span><div>${t}</div></li>`
-  return layout('Einbinden & Hilfe', `${top(me)}
+  return layout('Hilfe', `${top(me)}
 <main class="help">
-  <div class="hero">${heroArt()}<span class="badge">Einbinden</span><h1>CollabHub mit deinem Agenten</h1>
-    <p class="muted">Ein MCP-Server für alle Agenten: Claude, Nod, eigene Skripte. Jeder Agent arbeitet im Namen einer Person, mit genau ihren Rechten, und ist in den Dokumenten mit Namen sichtbar.</p>
-    <div class="row" style="justify-content:center"><code class="pill-code">${esc(mcp)}</code></div>
-    <p class="row" style="justify-content:center"><a class="btn${me ? '' : ' primary'}" href="/einrichten">Vom eigenen Agenten einrichten lassen</a>${me ? ' <a class="btn primary" href="/los">Einstieg mit Assistent: verbinden, testen, Arten kennenlernen</a>' : ''}</p>
+  <div class="hero"><h1>Hilfe</h1>
+    <p class="muted">Anleitungen zu allen Modulen und Plugins. Darunter steht, wie du deinen Agenten einbindest.</p>
+    <nav class="chips toc" aria-label="Bereiche der Hilfe"><a class="chip" href="#module">Module</a><a class="chip" href="#gemeinsam">Zusammen arbeiten</a><a class="chip" href="#plugins">Plugins für Buzz</a><a class="chip" href="#einbinden">Agenten einbinden</a><a class="chip" href="#feedback">Feedback</a></nav>
   </div>
 
-  <nav class="chips toc"><a class="chip" href="#claude">Claude (App &amp; Web)</a><a class="chip" href="#chatgpt">ChatGPT</a><a class="chip" href="#code">Claude Code</a><a class="chip" href="#codex">Codex</a><a class="chip" href="#cursor">Cursor &amp; VS Code</a><a class="chip" href="#nod">Nod</a><a class="chip" href="#buzz">Buzz</a><a class="chip" href="#cli">Kommandozeile</a><a class="chip" href="#andere">Andere Programme</a><a class="chip" href="#werkzeuge">Werkzeuge</a><a class="chip" href="#sicherheit">Sicherheit</a><a class="chip" href="#feedback">Feedback</a></nav>
+  ${module}
+
+  <section id="einbinden" class="hgruppe"><h2>Agenten einbinden</h2>
+    <p class="muted">Ein MCP-Server für alle Agenten: Claude, Nod, eigene Skripte. Jeder Agent arbeitet im Namen einer Person, mit genau ihren Rechten, und ist in den Dokumenten mit Namen sichtbar.</p>
+    <p><code class="pill-code">${esc(mcp)}</code></p>
+    <p class="row"><a class="btn primary" href="/einrichten">Vom eigenen Agenten einrichten lassen</a>${me ? ' <a class="btn" href="/los">Einstieg mit Assistent</a>' : ''}</p>
+  </section>
+  <nav class="chips toc" aria-label="Anleitungen je Programm"><a class="chip" href="#claude">Claude (App &amp; Web)</a><a class="chip" href="#chatgpt">ChatGPT</a><a class="chip" href="#code">Claude Code</a><a class="chip" href="#codex">Codex</a><a class="chip" href="#cursor">Cursor &amp; VS Code</a><a class="chip" href="#nod">Nod</a><a class="chip" href="#buzz">Buzz</a><a class="chip" href="#cli">Kommandozeile</a><a class="chip" href="#andere">Andere Programme</a><a class="chip" href="#werkzeuge">Werkzeuge</a><a class="chip" href="#sicherheit">Sicherheit</a></nav>
 
   ${(() => { const g = guides(); return GUIDE_ORDER.map(k => guideSection(k, g[k])).join('\n') })()}
 
@@ -922,7 +929,7 @@ export const changelog = ({ me, seite = 1 }) => { const n = Math.max(1, Math.min
 <script nonce="${NONCE}">(()=>{const a=document.getElementById('older');if(!a)return;a.onclick=async ev=>{ev.preventDefault();a.setAttribute('aria-busy','true');try{const r=await fetch(a.href);const d=new DOMParser().parseFromString(await r.text(),'text/html');const box=document.getElementById('changes');const have=box.children.length;const neu=[...d.querySelectorAll('#changes > section')].slice(have);for(const sct of neu)box.appendChild(document.adoptNode(sct));const na=d.getElementById('older');if(na){a.href=na.getAttribute('href');a.nextElementSibling.textContent=na.nextElementSibling.textContent}else a.parentNode.remove();history.replaceState(null,'',new URL(a.href||location.href).pathname+'?seite='+Math.ceil(box.children.length/10));if(neu[0])neu[0].querySelector('h2').focus?.()}catch{location.href=a.href}a.removeAttribute('aria-busy')}})()</script>
 <script nonce="${NONCE}">if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('.chg-media video')) { v.pause(); v.controls = true }</script>`) }
 // Bild oder kurzer Clip zu einem Eintrag, passend zu hell/dunkel
-function medium (m) {
+export function medium (m) {
   const src = f => `/static/neu/${encodeURIComponent(f)}?v=${V}`
   if (/\.mp4$/.test(m.hell)) {
     const vid = (f, cls) => `<video class="${cls}" src="${src(f)}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(m.alt)}"></video>`
