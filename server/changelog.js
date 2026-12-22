@@ -5,9 +5,10 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    version: '0.52.1', datum: '2026-12-22', titel: 'Datenbank: Assets sicher verknüpfen',
+    version: '0.52.1', datum: '2026-12-22', titel: 'Vorschläge und Verknüpfungen zuverlässiger',
     punkte: [
-      ['behoben', 'Beim Verknüpfen von Assets in einem Eintrag geht der Klick auf einen Treffer nicht mehr verloren, wenn gerade neue Suchergebnisse eintreffen.']
+      ['behoben', 'Texte: Ändert jemand genau die Stelle, für die du gerade etwas vorschlägst, bleibt dein Vorschlag mit dem Hinweis „Passt nicht mehr“ stehen. Bisher rutschte die fremde Änderung in deinen Vorschlag.'],
+      ['behoben', 'Datenbank: Beim Verknüpfen von Assets in einem Eintrag geht der Klick auf einen Treffer nicht mehr verloren, wenn gerade neue Suchergebnisse eintreffen.']
     ]
   },
   {
