@@ -62,6 +62,8 @@ export function mediaBlobUrl(src: string): Promise<string> {
   }
   return p;
 }
+/** Hochgeladenes Bild auf demselben CollabHub, erreichbar über die Host-Brücke */
+export const isOwnMedia = (url: string) => !!bridge.fetchBytes && !!bridge.assetBase && url.startsWith(new URL("/media/", bridge.assetBase).href);
 export const isRepoAsset = (url: string) => !!bridge.assetBase && url.startsWith(bridge.assetBase + "/");
 
 export type TemplateInfo = { id: string; name: string };

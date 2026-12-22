@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.63.1', datum: '2026-12-22', titel: 'Präsentationen in Buzz: Bilder auch in Miniaturen und im Export',
+    punkte: [
+      ['behoben', 'Folien mit hochgeladenen Bildern zeigen in Buzz jetzt wieder ihre Miniaturen und lassen sich als PowerPoint und PDF herunterladen.']
+    ]
+  },
+  {
     version: '0.63.0', datum: '2026-12-22', titel: 'Präsentationen: eigene Vorlage aus PowerPoint',
     medien: [{ hell: 'praesentation-pptx-light.webp', dunkel: 'praesentation-pptx-dark.webp', alt: 'Dialog „Eigene Vorlagen“: links vier Folien im neuen Design als Vorschau, rechts Name, Farben, Schriften und Logo aus der PowerPoint-Datei.' }],
     punkte: [

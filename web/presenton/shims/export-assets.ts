@@ -6,7 +6,7 @@ import {
   normalizeStrokeLinecap, normalizeStrokeLinejoin, normalizeSvgColor, normalizeSvgNumberish, transformSvgMarkup,
 } from "@/lib/svg-color";
 import { resolveBackendAssetUrl } from "./api";
-import { assetBlobUrl, getText, isRepoAsset, mediaBlobUrl } from "../assets";
+import { assetBlobUrl, getText, isOwnMedia, isRepoAsset, mediaBlobUrl } from "../assets";
 import { bridge } from "./bridge";
 
 const svgCache = new Map<string, Promise<string | null>>();
@@ -58,6 +58,11 @@ export async function loadKonvaImage(src: string): Promise<HTMLImageElement | nu
   if (media && media !== url) {
     if (/^(blob|data):/.test(media)) return realLoad(media);
     try { return realLoad(await mediaBlobUrl(media)); } catch { return realLoad(media); }
+  }
+  // Ohne eigene Anzeige-Adresse, aber mit Host-Brücke (Buzz-Plugin): Bytes über den Host holen. Direkt geladen wäre das
+  // Bild fremder Herkunft, und die Leinwand ließe sich für Miniaturen, Präsentieren und Export nicht mehr auslesen.
+  if (isOwnMedia(url)) {
+    try { return realLoad(await assetBlobUrl(url)); } catch { return null; }
   }
   return realLoad(url);
 }
