@@ -47,7 +47,11 @@ test('Exporte je Art', async () => {
   const cases = { text: ['md'], sheet: ['xlsx', 'csv'], slides: ['pptx'], db: ['csv'], einheit: ['yaml'], board: ['excalidraw'] }
   for (const [kind, fmts] of Object.entries(cases)) {
     const id = await s.create(kind, `Export ${kind}`)
-    for (const f of fmts) assert.equal((await s.req(`/d/${id}/export.${f}`)).status, 200, `${kind}.${f}`)
+    for (const f of fmts) {
+      const r = await s.req(`/d/${id}/export.${f}`)
+      assert.equal(r.status, 200, `${kind}.${f}`)
+      assert.match(r.headers.get('cache-control') || '', /no-store/, `${kind}.${f} darf kein Proxy speichern`)
+    }
     assert.equal((await s.req(`/d/${id}/export.exe`)).status, 404)
   }
 })
