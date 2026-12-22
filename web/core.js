@@ -247,7 +247,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   function zeigeFassung (v) {
     gezeigt = v.v
     const art = !cfg.embed && LESEANSICHT.includes(cfg.kind)
-    fassung.innerHTML = `<div class="fassung-kopf">${icon('history')}<div><b>Fassung von ${esc(wann(v.at))}</b><span class="small">Nur zum Ansehen. Alle anderen sehen weiter die aktuelle Fassung.</span></div><button type="button" class="btn ghost" data-zurueck>Zur aktuellen</button><button type="button" class="btn primary" data-wieder>${icon('history', 18)} Wiederherstellen</button></div>
+    fassung.innerHTML = `<div class="fassung-kopf">${icon('history')}<div><b>Fassung von ${esc(wann(v.at))}</b><span class="small">Nur zum Ansehen. ${art ? '' : 'Hier siehst du nur den Text, beim Wiederherstellen bleibt die Gestaltung erhalten. '}Alle anderen sehen weiter die aktuelle Fassung.</span></div><button type="button" class="btn ghost" data-zurueck>Zur aktuellen</button><button type="button" class="btn primary" data-wieder>${icon('history', 18)} Wiederherstellen</button></div>
       ${art ? `<iframe src="/d/${esc(cfg.docId)}/fassung/${v.v}" title="Fassung von ${esc(wann(v.at))}"></iframe>` : `<pre class="fassung-text" tabindex="0">${esc(ctx.describe ? ctx.describe(v.text) : v.text)}</pre>`}`
     fassung.hidden = false
     emain.classList.add('zeigt-fassung')
