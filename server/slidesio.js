@@ -4,7 +4,7 @@
 import { Readable } from 'node:stream'
 import { readFileSync } from 'node:fs'
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
-import { checkZip, publicHost } from './guard.js'
+import { checkZip, publicGet } from './guard.js'
 import { deckToPptx } from './vendor/cf-pptx.js'
 import { localMedia } from './media.js'
 import { normalizeTheme, themeFromOoxml, themeDate, FONTS, markeTon } from '../shared/theme.js'
@@ -36,15 +36,10 @@ async function imageData (url) {
   if (own) return /^image\/(png|jpeg)$/.test(own.type) ? `data:${own.type};base64,${own.data.toString('base64')}` : null
   if (!/^https:\/\//i.test(url || '')) return null
   try {
-    // Keine Weiterleitungen und nur öffentliche Hosts (SSRF, Audit #10)
-    if (!await publicHost(new URL(url).hostname)) return null
-    const ctl = AbortSignal.timeout(6000)
-    const r = await fetch(url, { signal: ctl, redirect: 'error' })
-    const type = (r.headers.get('content-type') || '').split(';')[0]
-    if (!r.ok || !/^image\/(png|jpeg)$/.test(type)) return null
-    const buf = Buffer.from(await r.arrayBuffer())
-    if (buf.length > 8_000_000) return null
-    return `data:${type};base64,${buf.toString('base64')}`
+    // Keine Weiterleitungen, nur öffentliche Hosts, Verbindung genau zur geprüften Adresse (SSRF, Audit #10 und #77)
+    const r = await publicGet(url, { timeout: 6000, maxBytes: 8_000_000 })
+    if (!r || r.status < 200 || r.status > 299 || !/^image\/(png|jpeg)$/.test(r.type)) return null
+    return `data:${r.type};base64,${r.body.toString('base64')}`
   } catch { return null }
 }
 
