@@ -2,7 +2,7 @@
 import * as Y from 'yjs'
 import { WebsocketProvider } from 'y-websocket'
 import * as decoding from 'lib0/decoding'
-import { MSG_TITEL, dokTitel, seitenTitel } from '../shared/titel.js'
+import { ARTEN, MSG_TITEL, dokTitel, seitenTitel } from '../shared/titel.js'
 import { kindArt, whoArt } from '../shared/art.js'
 import { icon, kindTile } from '../shared/icons.js'
 import { commentsHtml, mountComments } from './comments.js'
@@ -89,6 +89,7 @@ function menuHtml (cfg) {
       ${cfg.embed ? '' : `<button type="button" id="huddle-menu" hidden>${zeile('phones', 'Huddle starten')}</button>`}
       <hr><button type="button" id="fullscreen">${zeile('frame', 'Vollbild')}</button>
       <button type="button" id="popout">${zeile('copy', cfg.embed ? 'Im Browser öffnen' : 'In neuem Fenster öffnen')}</button>
+      <a href="${cfg.embed ? esc(cfg.base || '') : ''}/hilfe/${esc(cfg.kind || 'text')}" target="_blank" rel="noopener">${zeile('help', ARTEN[cfg.kind || 'text'] ? `Hilfe zu „${ARTEN[cfg.kind || 'text']}“` : 'Hilfe')}</a>
       <hr id="emenu-dl">${(m.downloads || []).map(([f, l]) => f === 'druck' ? `<a href="${cfg.embed ? esc(cfg.base || '') : ''}/d/${id}/druck" target="_blank" rel="noopener">${zeile('download', esc(l))}</a>` : `<a href="${cfg.embed ? esc(cfg.base || '') : ''}/d/${id}/export.${esc(f)}" ${cfg.embed ? 'target="_blank" rel="noopener"' : 'download'}>${zeile('download', `Herunterladen: ${esc(l)}`)}</a>`).join('')}
       ${cfg.embed ? '' : `<form method="post" action="/d/${id}/copy"><button>${zeile('file', 'Duplizieren')}</button></form>${verschieben}
       ${cfg.isOwner ? `<hr><details class="amenu-sub"><summary class="danger-text">${zeile('trash', 'In den Papierkorb …')}</summary><form method="post" action="/d/${id}/settings" class="amenu-form"><input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger">Ja, in den Papierkorb</button></form></details>` : ''}`}
