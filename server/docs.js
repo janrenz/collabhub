@@ -325,6 +325,20 @@ export function addVersion (room, actorIds, note = '') {
 }
 export function snapshot (id, actor, note) { addVersion(getRoom(id), [actor.id], note) }
 
+// Vor dem Ersetzen des ganzen Inhalts: Änderungen seit der letzten Version sichern (die kommt sonst nur alle 5 Minuten)
+export function checkpoint (room, note = '') { addVersion(room, [...room.editors], note) }
+
+// Frühere Version wiederherstellen, ohne den jetzigen Stand zu verlieren
+export function restoreVersion (id, actor, v) {
+  const ver = versions(id).find(x => x.v === v)
+  if (!ver) return null
+  const room = getRoom(id)
+  checkpoint(room, `Vor dem Wiederherstellen von Version ${v}`)
+  restoreContent(room, ver.text, { actor: actor.id })
+  addVersion(room, [actor.id], `Version ${v} wiederhergestellt`)
+  return ver
+}
+
 // ---------- WebSocket (Browser) ----------
 export function handleConnection (ws, docId, actor) {
   const room = getRoom(docId)

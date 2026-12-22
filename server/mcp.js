@@ -353,6 +353,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   }, async ({ id, content: c }) => {
     need(id, ['text', 'app', 'skill'])
     const room = docs.getRoom(id)
+    docs.checkpoint(room, 'Vor dem Ersetzen durch einen Agenten')
     await docs.agentWrite(id, actor, 0, room.text.length, c)
     const hint = docs.kindOf(docs.getMeta(id)) === 'app' ? appStateHint(c) : ''
     return ok(hint ? `Ersetzt. ${hint}` : 'Ersetzt.')
@@ -556,6 +557,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     const room = docs.getRoom(id)
     let r
     try { r = boardOps(room.board.toJSON(), ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
+    if (ops.some(o => o.op === 'clear')) docs.checkpoint(room, 'Vor dem Leeren durch einen Agenten')
     room.doc.transact(() => { for (const [eid, e] of Object.entries(r.changed)) room.board.set(eid, e) }, { actor: actor.id })
     docs.addVersion(room, [actor.id])
     const byId = room.board.toJSON()
@@ -863,10 +865,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
 
   tool('restore', 'Stellt eine frühere Version wieder her (als neue Änderung, nichts geht verloren).', { id: z.string(), v: z.number().int() }, async ({ id, v }) => {
     need(id)
-    const ver = docs.versions(id).find(x => x.v === v)
-    if (!ver) return fail('Version nicht gefunden.')
-    docs.restoreContent(docs.getRoom(id), ver.text, { actor: actor.id })
-    docs.snapshot(id, actor, `Version ${v} wiederhergestellt`)
+    if (!docs.restoreVersion(id, actor, v)) return fail('Version nicht gefunden.')
     return ok(`Version ${v} wiederhergestellt.`)
   })
 

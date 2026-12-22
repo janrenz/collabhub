@@ -5,6 +5,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.36.1', datum: '2026-12-22', titel: 'Wiederherstellen verliert nichts mehr',
+    punkte: [
+      ['behoben', 'Beim Wiederherstellen einer Version gingen Änderungen der letzten Minuten verloren, wenn sie noch in keiner Version standen. Jetzt sichert CollabHub den Stand vorher als eigene Version „Vor dem Wiederherstellen von Version …“.'],
+      ['behoben', 'Dasselbe gilt, wenn ein Agent einen ganzen Text ersetzt oder ein Whiteboard leert: Was du gerade geschrieben hast, bleibt in den Versionen.']
+    ]
+  },
+  {
     version: '0.36.0', datum: '2026-12-21', titel: 'Whiteboard: Texte passen in ihre Formen, Agenten sehen ihr Ergebnis',
     medien: [{ hell: 'whiteboard-text-passt-light.webp', dunkel: 'whiteboard-text-passt-dark.webp', alt: 'Whiteboard mit einem Ablauf, den ein Agent angelegt hat: Rechteck „Unterrichtsstunde planen: Ziele, Material und Zeit“, Raute „Material vorhanden?“, Pfeile „ja“ und „nein“, eine Ellipse und eine gelbe Notiz mit langem Text. Alle Texte sind umgebrochen und stehen innerhalb ihrer Formen.' }],
     punkte: [
