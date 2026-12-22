@@ -143,7 +143,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   let standTimer = 0
   function stand () {
     const an = status.dataset.s === 'connected'
-    const text = status.dataset.s === 'disconnected' && status.title === 'Dokument zu groß' ? 'Nicht gespeichert: zu groß' : !an ? 'Verbindet …' : offen ? 'Speichert …' : 'Gespeichert'
+    const text = status.dataset.s === 'disconnected' && status.title === 'Kein Zugriff mehr' ? 'Kein Zugriff mehr' : status.dataset.s === 'disconnected' && status.title === 'Dokument zu groß' ? 'Nicht gespeichert: zu groß' : !an ? 'Verbindet …' : offen ? 'Speichert …' : 'Gespeichert'
     if (status.dataset.t === text) return
     status.dataset.t = text
     status.innerHTML = `${text === 'Gespeichert' ? icon('check', 16) : ''}${text}`
@@ -153,6 +153,14 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   stand()
   // Server lehnt Änderungen ab, weil das Dokument zu groß ist (Grenze gegen Missbrauch): nicht endlos neu verbinden
   conn.provider.on('connection-close', e => {
+    // Zugriff entzogen oder Konto gesperrt (Server trennt mit 4403): nicht endlos neu verbinden
+    if (e?.code === 4403) {
+      conn.provider.disconnect()
+      status.dataset.s = 'disconnected'; status.title = 'Kein Zugriff mehr'
+      stand()
+      alert('Du hast keinen Zugriff mehr auf dieses Dokument. Änderungen werden nicht mehr gespeichert.')
+      return
+    }
     if (e?.code !== 4413) return
     conn.provider.disconnect()
     status.dataset.s = 'disconnected'; status.title = 'Dokument zu groß'

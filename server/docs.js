@@ -312,8 +312,14 @@ function persist (room) {
 
 export function persistAll () { for (const r of rooms.values()) { clearTimeout(r.saveTimer); persist(r) } }
 
+// Zugriff gilt nicht nur beim Verbinden (#72): Wer inzwischen entfernt oder gesperrt wurde, bekommt nichts mehr
+export const NO_ACCESS = 4403
 function broadcast (room, data) {
-  for (const ws of room.conns.keys()) if (ws.readyState === 1) ws.send(data, { binary: true })
+  for (const [ws, c] of room.conns) {
+    if (ws.readyState !== 1) continue
+    if (c.still && !c.still()) { ws.close(NO_ACCESS, 'Kein Zugriff mehr'); continue }
+    ws.send(data, { binary: true })
+  }
 }
 
 // Neuer Titel: alle, die das Dokument offen haben, sehen ihn sofort (Kopf und Browser-Tab)
@@ -321,7 +327,7 @@ const titelMsg = title => { const e = encoding.createEncoder(); encoding.writeVa
 export function setTitle (meta, title) {
   if (meta.title === title) return
   meta.title = title
-  for (const [ws, c] of rooms.get(meta.id)?.conns || []) if (c.titel && ws.readyState === 1) ws.send(titelMsg(title), { binary: true })
+  for (const [ws, c] of rooms.get(meta.id)?.conns || []) if (c.titel && ws.readyState === 1 && (!c.still || c.still())) ws.send(titelMsg(title), { binary: true })
 }
 
 // ---------- Versionen ----------
@@ -357,13 +363,15 @@ export function restoreVersion (id, actor, v) {
 }
 
 // ---------- WebSocket (Browser) ----------
-export function handleConnection (ws, docId, actor, { titel = false } = {}) {
+// still: prüft, ob die Verbindung noch Zugriff hat (Rechte, Sperre, Einbett-Schlüssel); ohne Angabe gilt sie weiter
+export function handleConnection (ws, docId, actor, { titel = false, still = null } = {}) {
   const room = getRoom(docId)
-  room.conns.set(ws, { id: actor.id, clientIds: new Set(), titel })
+  room.conns.set(ws, { id: actor.id, clientIds: new Set(), titel, still })
   ws.binaryType = 'arraybuffer'
   const rate = { sec: 0, msgs: 0, min: 0, bytes: 0 }
   ws.on('message', data => {
     try {
+      if (still && !still()) { ws.close(NO_ACCESS, 'Kein Zugriff mehr'); return }
       const t = Date.now()
       const sec = Math.floor(t / 1000); const min = Math.floor(t / 60000)
       if (rate.sec !== sec) { rate.sec = sec; rate.msgs = 0 }
