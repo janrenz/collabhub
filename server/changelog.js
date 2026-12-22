@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.55.0', datum: '2026-12-22', titel: 'Neu: Arten sind Plugins',
+    punkte: [
+      ['neu', 'Text, Tabelle, Whiteboard und alle anderen Arten sind jetzt Plugins. Alle bisherigen sind eingeschaltet.'],
+      ['neu', 'Admins schalten Arten unter „Plugins“ im Konto-Menü aus und wieder ein. Vorhandene Assets bleiben erhalten und lassen sich weiter bearbeiten.'],
+      ['neu', 'Eigene Arten lassen sich als Plugin ergänzen, mit Editor, Werkzeugen für Agenten, Import, Export und öffentlicher Ansicht. Anleitung und Beispiel liegen im Repository.']
+    ]
+  },
+  {
     version: '0.54.0', datum: '2026-12-22', titel: 'Hilfe zu allen Modulen und Plugins',
     medien: [{ hell: 'hilfe-light.webp', dunkel: 'hilfe-dark.webp', alt: 'Hilfeseite mit Karten für Text, Tabelle, Präsentation, Whiteboard, Datenbank, Lerneinheit, Folien, App und Skill.' }],
     punkte: [

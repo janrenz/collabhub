@@ -99,7 +99,7 @@ export function mount (ctx) {
   }
   function refChip (id) {
     const c = refCache.get(id)
-    const k = KINDS[c?.kind] || null
+    const k = KINDS[c?.kind] || (c?.art ? { label: c.art, icon: '⧉' } : null)
     const label = c?.title ?? (c ? 'Asset (kein Zugriff oder gelöscht)' : refApi?.resolve ? 'Lade …' : 'Asset öffnen')
     return `<li class="db-ref" data-ref="${esc(id)}"><a href="${esc(refHref(id))}" target="_blank" rel="noopener"${k ? ` title="${esc(k.label)}"` : ''}><span class="db-ref-i" aria-hidden="true">${k ? esc(k.icon) : '⧉'}</span><span class="db-ref-t${c?.title ? '' : ' muted'}">${esc(label)}</span></a><button type="button" class="btn ghost small db-ref-x" data-d="unref" data-ref="${esc(id)}" aria-label="Verknüpfung zu ${esc(c?.title || 'Asset')} entfernen" title="Verknüpfung entfernen">✕</button></li>`
   }
@@ -122,7 +122,7 @@ export function mount (ctx) {
     const have = new Set(refsOf(records.get(openId)?.toJSON()))
     hits = hits.filter(h => !have.has(h.id))
     for (const h of hits) refCache.set(h.id, { title: h.title, kind: h.kind })
-    ul.innerHTML = hits.length ? hits.map(h => `<li><button type="button" class="db-pick-hit" data-d="ref" data-ref="${esc(h.id)}"><span aria-hidden="true">${esc(KINDS[h.kind]?.icon || '⧉')}</span> ${esc(h.title)} <span class="muted small">${esc(KINDS[h.kind]?.label || '')}</span></button></li>`).join('') : `<li class="muted small">${q ? 'Nichts gefunden.' : 'Keine weiteren Assets.'}</li>`
+    ul.innerHTML = hits.length ? hits.map(h => `<li><button type="button" class="db-pick-hit" data-d="ref" data-ref="${esc(h.id)}"><span aria-hidden="true">${esc(KINDS[h.kind]?.icon || '⧉')}</span> ${esc(h.title)} <span class="muted small">${esc(KINDS[h.kind]?.label || h.art || '')}</span></button></li>`).join('') : `<li class="muted small">${q ? 'Nichts gefunden.' : 'Keine weiteren Assets.'}</li>`
   }
 
   // ---------- Werte setzen ----------

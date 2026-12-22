@@ -10,6 +10,7 @@ import { seitenTitel, dokTitel } from '../shared/titel.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 import { icon, kindIcon, kindTile } from '../shared/icons.js'
+import { alle, aktive, gibt, plugin, importe, inUebersicht } from './plugins.js'
 
 // Versionskennung der gebauten Dateien, damit Cloudflare nach einem Deploy keine alten Stände ausliefert.
 // Version im Kopf: Git-Commit des Deploys (Coolify gibt SOURCE_COMMIT mit), sonst Hash der gebauten Dateien
@@ -64,19 +65,19 @@ let sideData = () => null
 export const setSideData = fn => { sideData = fn }
 // Konto-Menü in Gruppen: [Adresse, Name, Symbol, Zusatz, nur für Admins]
 const MENU = [
-  [['/protokoll', 'Protokoll', 'list', 'Wer hat was gelesen oder geändert'], ['/papierkorb', 'Papierkorb', 'trash'], ['/personen', 'Personen verwalten', 'user', 'Nur für Admins sichtbar', 'admin']],
+  [['/protokoll', 'Protokoll', 'list', 'Wer hat was gelesen oder geändert'], ['/papierkorb', 'Papierkorb', 'trash'], ['/personen', 'Personen verwalten', 'user', 'Nur für Admins sichtbar', 'admin'], ['/plugins', 'Plugins', 'app', 'Arten ein- und ausschalten', 'nuradmin']],
   [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Hilfe', 'help'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield']]
 ]
 const cur1 = on => on ? ' aria-current="page"' : ''
 const navA = (cur, href, label, ic, cls = '', short = '') => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${cur1(cur === href)}>${icon(ic)}<span class="lang">${esc(label)}</span>${short ? `<span class="kurz" aria-hidden="true">${esc(short)}</span>` : ''}</a>`
-// Arten in der Reihenfolge des Dialogs „Neu anlegen“
-export const KIND_INFO = [['text', 'Text', 'Briefe, Notizen, Konzepte'], ['sheet', 'Tabelle', 'Listen, Formeln, Diagramme'], ['presenton', 'Präsentation', 'Fertig gestaltete Vorlagen'], ['board', 'Whiteboard', 'Ideen sammeln und skizzieren'], ['db', 'Datenbank', 'Aufgaben und Einträge'], ['einheit', 'Lerneinheit', 'Unterricht mit Aufgaben, als PDF'], ['slides', 'Folien', 'Freie Folien selbst gestalten'], ['app', 'App', 'Kleine Programme vom Agenten']]
-const kindButton = ([k, label, text]) => `<button class="kwahl" name="kind" value="${k}">${kindTile(k, 'gross')}<span><b>${label}</b><span class="muted small">${text}</span></span></button>`
+// Eingeschaltete Arten in der Reihenfolge des Dialogs „Neu anlegen“ (rang im Plugin)
+const neueArten = () => aktive().filter(inUebersicht).map(p => [p.id, p.name, p.kurz])
+const kindButton = ([k, label, text]) => `<button class="kwahl" name="kind" value="${k}">${kindTile(k, 'gross')}<span><b>${esc(label)}</b><span class="muted small">${esc(text)}</span></span></button>`
 
 // Konto-Menü: ein Popover für alle Breiten (Knopf in der Leiste, „Mehr“, Bild oben am Handy)
 const kontoMenu = (me, cur) => {
   const zeile = (href, label, ic, zusatz = '', attr = '') => `<a href="${esc(href)}"${attr}${cur1(cur === href)}>${icon(ic)}<span>${esc(label)}${zusatz ? `<small>${esc(zusatz)}</small>` : ''}</span><span class="konto-pfeil">${icon('chevr', 18)}</span></a>`
-  const gruppen = MENU.map(g => g.filter(n => !n[4] || me.admin || me.orgAdmin).map(([h, l, ic, z]) => zeile(h, l, ic, z)).join(''))
+  const gruppen = MENU.map(g => g.filter(n => !n[4] || me.admin || (n[4] === 'admin' && me.orgAdmin)).map(([h, l, ic, z]) => zeile(h, l, ic, z)).join(''))
   return `<div id="konto" class="konto" popover aria-label="Einstellungen"><div class="konto-wer">${avatar(me)} <b>${esc(me.name)}</b></div>
     <div class="konto-g nicht-breit">${zeile('/assets?von=shared', 'Mit mir geteilt', 'users', '', ' class="nur-handy"')}${zeile('/agenten', 'Agenten', 'sparkle')}${zeile('/skills', 'Skills', 'book')}</div>
     <div class="konto-g">${gruppen[0]}</div>
@@ -85,14 +86,14 @@ const kontoMenu = (me, cur) => {
     <p class="muted small konto-v">CollabHub Beta ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></p></div></div>`
 }
 // Dialoge „Neu anlegen“ und „Neues Projekt“. loose: eigene Assets ohne Projekt (nur auf der Projektseite)
-const IMPORT_ACCEPT = '.xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.yaml,.yml,.excalidraw'
+const importAccept = () => importe().filter(i => inUebersicht(i.art)).flatMap(i => i.endungen.map(e => '.' + e)).join(',')
 const neuDialog = (d, { project = '', ordner = null, loose = [] } = {}) => {
   const targets = d?.targets || []
   return `<dialog id="neu" class="dlg" aria-labelledby="neu-t"><div class="dlg-kopf"><h2 id="neu-t">Neu anlegen</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
-    <form method="post" action="/docs"><div class="kwahlen">${KIND_INFO.map(kindButton).join('')}</div>
+    <form method="post" action="/docs"><div class="kwahlen">${neueArten().map(kindButton).join('')}</div>
       <div class="ablegen"><label for="neu-projekt">Ablegen in</label><select id="neu-projekt" name="projekt"><option value="" data-n="Nur du kannst es öffnen">Ohne Projekt</option>${targets.map(p => `<option value="${esc(p.id)}"${p.id === project ? ' selected' : ''} data-n="${p.team ? 'Alle im Team können mitarbeiten' : p.n > 1 ? `${p.n} Personen können mitarbeiten` : 'Nur du kannst es öffnen'}">${esc(p.title)}${ordner && p.id === project ? ` › ${esc(ordner.title)}` : ''}</option>`).join('')}</select><span class="muted small" id="neu-wer" role="status"></span></div>${ordner ? `<input type="hidden" name="ordner" id="neu-ordner" value="${esc(ordner.id)}">` : ''}</form>
-    <div class="dlg-fuss">${project && loose.length ? `<details class="vorhanden"><summary class="btn">${icon('folder', 18)} Vorhandenes auswählen</summary><form class="inline" method="post" action="/p/${esc(project)}/add">${ordner ? `<input type="hidden" name="ordner" value="${esc(ordner.id)}">` : ''}<select name="doc" aria-label="Vorhandenes Asset">${loose.map(x => `<option value="${esc(x.id)}">${esc(x.title)} (${(HOME_KIND[x.kind] || HOME_KIND.text)[1]})</option>`).join('')}</select><button class="btn">Hinzufügen</button></form><p class="muted small">Zur Auswahl stehen deine Assets, die noch in keinem Projekt liegen.</p></details>` : ''}
-      <button type="button" class="btn" data-import>${icon('import', 18)} Datei importieren</button><input type="file" id="neu-datei" accept="${IMPORT_ACCEPT}" aria-label="Datei importieren" hidden></div>
+    <div class="dlg-fuss">${project && loose.length ? `<details class="vorhanden"><summary class="btn">${icon('folder', 18)} Vorhandenes auswählen</summary><form class="inline" method="post" action="/p/${esc(project)}/add">${ordner ? `<input type="hidden" name="ordner" value="${esc(ordner.id)}">` : ''}<select name="doc" aria-label="Vorhandenes Asset">${loose.map(x => `<option value="${esc(x.id)}">${esc(x.title)} (${artOf(x.kind)[1]})</option>`).join('')}</select><button class="btn">Hinzufügen</button></form><p class="muted small">Zur Auswahl stehen deine Assets, die noch in keinem Projekt liegen.</p></details>` : ''}
+      <button type="button" class="btn" data-import>${icon('import', 18)} Datei importieren</button><input type="file" id="neu-datei" accept="${importAccept()}" aria-label="Datei importieren" hidden></div>
     <p class="muted small" id="neu-status" role="status"></p></dialog>
   <dialog id="neuproj" class="dlg schmal" aria-labelledby="neuproj-t"><div class="dlg-kopf"><h2 id="neuproj-t">Projekt anlegen</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
     <form method="post" action="/projekte" class="pform"><label>Name <input name="title" required maxlength="200" placeholder="z. B. Projektwoche Klima"></label><label>Beschreibung (freiwillig) <textarea name="description" rows="3" maxlength="2000" placeholder="Worum geht es?"></textarea></label><p class="muted small">Zuerst siehst nur du das Projekt. Mitglieder lädst du danach ein.</p><div class="dlg-ende"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button class="btn primary">Anlegen</button></div></form></dialog>`
@@ -173,14 +174,9 @@ export const consent = ({ me, reqId, client }) => layout('Zugriff erlauben', `${
 </form></main>`)
 
 const PAGE = 24
-const HOME_KIND = { text: ['¶', 'Text'], sheet: ['▦', 'Tabelle'], slides: ['▭', 'Folien'], app: ['⧉', 'App'], db: ['☷', 'Datenbank'], einheit: ['✎', 'Lerneinheit'], board: ['✐', 'Whiteboard'], presenton: ['◩', 'Präsentation'], skill: ['✧', 'Skill'] }
-// Downloads je Art (Formate wie GET /d/:id/export.:fmt)
-const DOWNLOADS = {
-  text: [['druck', 'PDF (Drucken)'], ['docx', 'Word (.docx)'], ['md', 'Markdown (.md)']], sheet: [['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV']], slides: [['pptx', 'PowerPoint (.pptx)']],
-  app: [['html', 'HTML-Datei']], db: [['csv', 'CSV']], einheit: [['pdf?fassung=lernende&download=1', 'PDF für Lernende', 'druck'], ['pdf?fassung=lehrkraft&download=1', 'PDF für Lehrkräfte', 'druck'], ['yaml', 'YAML']],
-  board: [['excalidraw', 'Excalidraw-Datei']], presenton: [['json', 'JSON']], skill: [['zip', 'ZIP'], ['md', 'SKILL.md']]
-}
-export const downloadsOf = (kind, druck) => (DOWNLOADS[kind] || []).filter(x => x[2] !== 'druck' || druck).map(([f, label]) => [f, label])
+// Art für die Anzeige: [Zeichen, Name]
+const artOf = kind => { const p = plugin(kind || 'text'); return [p.zeichen, esc(p.name)] }
+export const downloadsOf = (kind, druck) => (plugin(kind).downloads || []).filter(x => x[2] !== 'druck' || druck).map(([f, label]) => [f, label])
 // Rücksprung nach einer Menü-Aktion: nur die Übersicht oder eine Projektseite (kein offener Redirect)
 export const backPath = v => { const s = String(v || ''); return s === '/' || s === '/assets' || /^\/p\/[A-Za-z0-9_-]{1,40}(\/o\/[A-Za-z0-9_-]{1,40})?$/.test(s) ? s : '' }
 // „…“-Menü an jedem Asset (Übersicht, Projektseite). Geht ohne JavaScript (details/summary, echte Links und Formulare);
@@ -216,7 +212,7 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 for(const o of document.querySelectorAll('details.amenu[open]'))if(!o.contains(e.target))o.open=false})
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const o=document.querySelector('details.amenu[open]');if(o){o.open=false;o.querySelector('summary').focus()}})})()</script>`
 
-const tile = (d, ctx) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<div class="tile akachel" data-kind="${esc(d.kind || 'text')}" data-own="${d.owner === ctx.me.id ? 'mine' : 'shared'}">
+const tile = (d, ctx) => { const k = artOf(d.kind); return `<div class="tile akachel" data-kind="${esc(d.kind || 'text')}" data-own="${d.owner === ctx.me.id ? 'mine' : 'shared'}">
       <div class="tile-thumb">${thumb(d)}</div>
       <div class="akachel-text"><div class="tile-title"><a class="tile-link" href="/d/${esc(d.id)}" title="${esc(d.title)}">${esc(d.title)}</a></div>
       <div class="muted small akachel-art">${kindIcon(d.kind || 'text', 16)}<span>${k[1]}, ${time(d.updated)}</span></div></div>
@@ -226,7 +222,7 @@ const tile = (d, ctx) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return
 const LIST_ACCESS = { projekt: ['users', 'Projektmitglieder'], alle: ['globe', 'Alle im Team'], geteilt: ['share', 'Geteilt'], mitdir: ['share', 'Mit mir geteilt'], ich: ['lock', 'Nur ich'] }
 const thumb = d => `<img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async">`
 // Zeile der Asset-Liste (Assets, Suche); note: zweite Zeile statt der Art, z. B. der Textausschnitt eines Treffers
-const listRow = (d, ctx, note = '') => { const k = HOME_KIND[d.kind] || HOME_KIND.text; const a = LIST_ACCESS[d.access] || LIST_ACCESS.ich
+const listRow = (d, ctx, note = '') => { const k = artOf(d.kind); const a = LIST_ACCESS[d.access] || LIST_ACCESS.ich
   return `<li class="arow" data-kind="${esc(d.kind || 'text')}">${kindTile(d.kind || 'text')}
       <div class="arow-name"><a class="arow-link" href="/d/${esc(d.id)}">${ctx.q ? mark(d.title, ctx.q) : esc(d.title)}</a><span class="muted small">${k[1]}${note ? ` · ${note}` : ''}</span></div>
       <div class="arow-proj${d.projectTitle ? '' : ' muted'}">${esc(d.projectTitle || 'Ohne Projekt')}</div>
@@ -238,14 +234,14 @@ const listHtml = rows => `<div class="alist-kopf muted small" aria-hidden="true"
 const mark = (text, q) => { const t = String(text || ''); const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length))}` }
 export function searchHits (hits, q) {
   if (!hits.length) return `<p class="muted small">Nichts gefunden für „${esc(q)}“.</p>`
-  return hits.map(h => { const k = HOME_KIND[h.art] || HOME_KIND.text; return `<a class="hit" href="/d/${esc(h.id)}"><span class="tile-art" title="${k[1]}">${kindArt(h.art || 'text', 24)}</span><span class="hit-main"><span class="hit-title">${mark(h.titel, q)}</span>${h.ausschnitt ? `<span class="muted small hit-snip">${mark(h.ausschnitt, q)}</span>` : ''}</span><span class="muted small hit-when">${h.meta ? when(h.meta.updated) : ''}</span></a>` }).join('')
+  return hits.map(h => { const k = artOf(h.art); return `<a class="hit" href="/d/${esc(h.id)}"><span class="tile-art" title="${k[1]}">${kindArt(h.art || 'text', 24)}</span><span class="hit-main"><span class="hit-title">${mark(h.titel, q)}</span>${h.ausschnitt ? `<span class="muted small hit-snip">${mark(h.ausschnitt, q)}</span>` : ''}</span><span class="muted small hit-when">${h.meta ? when(h.meta.updated) : ''}</span></a>` }).join('')
 }
 
 // Seitenleiste unter den Kacheln: echte Links (gehen auch ohne JavaScript), das Skript lädt sie nach.
 const homeHref = (seite, own, kind, sort, projekt = '') => { const q = new URLSearchParams(); if (seite > 1) q.set('seite', seite); if (own) q.set('von', own); if (kind) q.set('art', kind); if (projekt) q.set('projekt', projekt); if (sort) q.set('sortierung', sort); const s = q.toString(); return s ? `/assets?${s}` : '/assets' }
 // Sortierung der Übersicht (#7): '' = zuletzt geändert
 export const SORTS = { '': 'Zuletzt geändert', erstellt: 'Zuletzt erstellt', titel: 'Titel A–Z', art: 'Art' }
-const kindLabel = d => (HOME_KIND[d.kind] || HOME_KIND.text)[1]
+const kindLabel = d => artOf(d.kind)[1]
 const byTitle = (a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'de', { numeric: true, sensitivity: 'base' })
 const SORT_FN = {
   '': order,
@@ -271,7 +267,7 @@ export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, curs
   const draw = ansicht === 'liste' ? listRow : tile
   const ctx = { me, back: '/assets', projects, druck }
   if (own !== 'mine' && own !== 'shared') own = ''
-  if (!HOME_KIND[kind]) kind = ''
+  if (!gibt(kind)) kind = ''
   if (!SORT_FN[sort]) sort = ''
   const list = docs.filter(d => (!own || (own === 'mine') === (d.owner === me.id)) && (!kind || (d.kind || 'text') === kind) && (!projekt || (projekt === 'ohne' ? !d.projectId : d.projectId === projekt)))
   if (cursor) {
@@ -310,7 +306,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
   const hier = items.filter(d => (d.folder || '') === (ordner?.id || ''))
   const pfad = `${url}${ordner ? `/o/${esc(ordner.id)}` : ''}`
   const anzahl = n => `${n} ${n === 1 ? 'Asset' : 'Assets'}`
-  const row = (d, i) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<li class="pitem" data-id="${esc(d.id)}">
+  const row = (d, i) => { const k = artOf(d.kind); return `<li class="pitem" data-id="${esc(d.id)}">
       <span class="pgriff" aria-hidden="true" title="Ziehen zum Sortieren">${icon('drag', 18)}</span>
       <a class="pitem-main" href="/d/${esc(d.id)}"><span class="pitem-thumb">${thumb(d)}</span>${kindTile(d.kind || 'text', 'nur-handy')}
         <span class="pitem-text"><span class="tile-title">${esc(d.title)}</span><span class="muted small">${k[1]} · ${esc(d.ownerName)} · ${time(d.updated)}</span></span></a>
@@ -335,7 +331,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
     <details class="pneuziel"><summary>${icon('folderplus', 20)}<span>Neuer Ordner</span></summary><form method="post" action="${url}/ablegen" class="inline"><input type="hidden" name="doc"><input type="hidden" name="von" value="${esc(ordner?.id || '')}"><input type="hidden" name="ordner" value="neu"><input name="title" aria-label="Name des neuen Ordners" placeholder="Name" required maxlength="80"><button class="btn primary">Anlegen und verschieben</button></form></details></dialog>
   <dialog id="pordnerweg" class="dlg schmal" aria-labelledby="pordnerweg-t" aria-describedby="pordnerweg-d"><h2 id="pordnerweg-t">Ordner löschen?</h2><p id="pordnerweg-d"></p><form method="post" data-o="${url}/o/"><input type="hidden" name="delete" value="1"><div class="dlg-ende"><button type="button" class="btn" data-zu autofocus>Abbrechen</button><button class="btn danger">${icon('trash', 18)} Ordner löschen</button></div></form></dialog>
   ${ordner ? `<dialog id="pauswahl" class="dlg schmal blatt" aria-labelledby="pauswahl-t"><div class="dlg-kopf"><h2 id="pauswahl-t">Assets auswählen</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
-    <form method="post" action="${url}/ablegen"><input type="hidden" name="ordner" value="${esc(ordner.id)}"><input type="hidden" name="von" value="${esc(ordner.id)}"><fieldset class="pwahl"><legend class="muted small">Sie ziehen in den Ordner „${esc(ordner.title)}“ um.</legend>${items.filter(d => d.folder !== ordner.id).map(d => { const f = alle.find(x => x.id === d.folder); return `<label><input type="checkbox" name="doc" value="${esc(d.id)}">${kindTile(d.kind || 'text')}<span>${esc(d.title)}<small>${(HOME_KIND[d.kind] || HOME_KIND.text)[1]}${f ? `, aus „${esc(f.title)}“` : ''}</small></span></label>` }).join('')}</fieldset><div class="dlg-ende"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button class="btn primary">Verschieben</button></div></form></dialog>` : ''}`
+    <form method="post" action="${url}/ablegen"><input type="hidden" name="ordner" value="${esc(ordner.id)}"><input type="hidden" name="von" value="${esc(ordner.id)}"><fieldset class="pwahl"><legend class="muted small">Sie ziehen in den Ordner „${esc(ordner.title)}“ um.</legend>${items.filter(d => d.folder !== ordner.id).map(d => { const f = alle.find(x => x.id === d.folder); return `<label><input type="checkbox" name="doc" value="${esc(d.id)}">${kindTile(d.kind || 'text')}<span>${esc(d.title)}<small>${artOf(d.kind)[1]}${f ? `, aus „${esc(f.title)}“` : ''}</small></span></label>` }).join('')}</fieldset><div class="dlg-ende"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button class="btn primary">Verschieben</button></div></form></dialog>` : ''}`
   const tabs = [['assets', '', 'Assets', items.length], ['skills', '/skills', 'Skills', skills.length], ['mitglieder', '/mitglieder', 'Mitglieder', people.length, waiting.length], ...(isOwner ? [['einstellungen', '/einstellungen', 'Einstellungen']] : [])]
   const settings = `${url}/settings`
   const body = {
@@ -438,7 +434,7 @@ export function dashboard ({ me, recent = [], pinned = [], projects = [], assetC
     return layout('Start', `${top(me, '', '/')}
 <main class="dash dash-first">
   <div><h1>${hi}</h1><p class="muted">Hier arbeiten du, dein Team und eure Agenten an denselben Dokumenten.</p></div>
-  <section aria-labelledby="los-h"><h2 id="los-h">Womit möchtest du anfangen?</h2><form method="post" action="/docs" class="kwahlen">${KIND_INFO.slice(0, 4).map(kindButton).join('')}</form></section>
+  <section aria-labelledby="los-h"><h2 id="los-h">Womit möchtest du anfangen?</h2><form method="post" action="/docs" class="kwahlen">${neueArten().slice(0, 4).map(kindButton).join('')}</form></section>
   <div class="agentbox"><span class="ktile agent gross">${icon('sparkle', 22)}</span><div><b>Verbinde deinen Agenten</b><p class="small">Er kann dann Texte schreiben, Tabellen füllen und Kommentare beantworten. Er sieht nur, was du siehst.</p></div><a class="btn" href="/los">Agent verbinden</a></div>
 </main>`)
   }
@@ -475,10 +471,10 @@ export function moveConfirm ({ me, title, from, to, diff, action, fields = {}, c
 }
 
 // Auswahlfelder über der Liste (Assets und Suche). Ein normales GET-Formular; das Skript schickt es beim Ändern ab.
-const KIND_PLURAL = [['text', 'Texte'], ['sheet', 'Tabellen'], ['presenton', 'Präsentationen'], ['board', 'Whiteboards'], ['db', 'Datenbanken'], ['einheit', 'Lerneinheiten'], ['slides', 'Folien'], ['app', 'Apps']]
+const artFilter = () => alle().filter(inUebersicht).map(p => [p.id, p.plural])
 const pick = (name, label, opts, val) => `<label class="wahl"><span class="muted">${label}:</span> <select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
 const listFilters = ({ action, art, von, projekt, projects, rest = '', hidden = '' }) => `<form class="lfilter" id="lfilter" action="${action}">${hidden}
-    ${pick('art', 'Art', [['', 'Alle'], ...KIND_PLURAL], art)}${pick('von', 'Von', [['', 'Allen'], ['mine', 'Mir'], ['shared', 'Anderen']], von)}${pick('projekt', 'Projekt', [['', 'Alle'], ['ohne', 'Ohne Projekt'], ...projects.map(p => [p.id, p.title])], projekt)}
+    ${pick('art', 'Art', [['', 'Alle'], ...artFilter()], art)}${pick('von', 'Von', [['', 'Allen'], ['mine', 'Mir'], ['shared', 'Anderen']], von)}${pick('projekt', 'Projekt', [['', 'Alle'], ['ohne', 'Ohne Projekt'], ...projects.map(p => [p.id, p.title])], projekt)}
     <span class="spacer"></span>${rest}<noscript><button class="btn">Anwenden</button></noscript></form>
   <script nonce="${NONCE}">document.getElementById('lfilter').addEventListener('change',e=>{const f=e.currentTarget;for(const s of f.querySelectorAll('select'))if(!s.value&&s.name!=='sortierung')s.disabled=true;f.submit()});addEventListener('pageshow',()=>{for(const s of document.querySelectorAll('#lfilter select'))s.disabled=false})</script>`
 
@@ -633,7 +629,7 @@ export function trashPage ({ me, docs, projects = [], days, neu = '', wieder = n
     <div class="tile-title">${esc(p.title)}</div>
     <p class="muted small">Die Assets darin bleiben erhalten, nur die Projektrechte sind weg.</p>
     ${clock(p)}${actions(`/papierkorb/projekt/${esc(p.id)}`, p.title, 'Nur das Projekt verschwindet, die Assets bleiben.')}</li>`
-  const dcard = d => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<li class="tcard">
+  const dcard = d => { const k = artOf(d.kind); return `<li class="tcard">
     <div class="tcard-thumb" aria-hidden="true"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}-t" alt="" loading="lazy" decoding="async"></div>
     <div class="tcard-head"><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 24)}</span><span class="badge">${k[1]}</span></div>
     <div class="tile-title">${esc(d.title)}</div>
@@ -674,6 +670,22 @@ export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
 </main>${COPY_SCRIPT}`)
 }
 
+// Plugins (nur Admins): Arten von Assets ein- und ausschalten
+export function pluginsPage ({ me, plugins, fehlend = 0, fehler = [] }) {
+  const zeile = p => `<li class="card plugin" id="plugin-${esc(p.id)}" data-an="${p.an ? '1' : '0'}">${kindTile(p.id, 'gross')}
+      <div class="plugin-text"><h2>${esc(p.name)}</h2><p class="muted small">${esc(p.kurz)}</p>
+      <p class="muted small">${p.eingebaut ? 'Eingebaut' : `Eigenes Plugin${p.version ? ` ${esc(p.version)}` : ''}`}, ${p.zahl} ${p.zahl === 1 ? 'Asset' : 'Assets'}, <b>${p.an ? 'eingeschaltet' : 'ausgeschaltet'}</b></p></div>
+      ${p.fest ? '<span class="muted small">Immer an</span>' : `<form method="post" action="/plugins"><input type="hidden" name="id" value="${esc(p.id)}"><input type="hidden" name="an" value="${p.an ? '0' : '1'}"><button class="btn${p.an ? '' : ' primary'}" aria-label="${esc(p.name)} ${p.an ? 'ausschalten' : 'einschalten'}">${p.an ? 'Ausschalten' : 'Einschalten'}</button></form>`}</li>`
+  return layout('Plugins', `${top(me, '', '/plugins')}
+<main class="narrow">
+  <h1>Plugins</h1>
+  <p class="muted">Jede Art von Asset ist ein Plugin. Schaltest du eine Art aus, kann niemand mehr Neues davon anlegen, und Agenten können sie nur noch lesen. Vorhandene Assets bleiben erhalten und lassen sich weiter öffnen und bearbeiten.</p>
+  ${fehler.length ? `<div class="warn"><b>Nicht geladen</b><ul>${fehler.map(f => `<li>${esc(f.id)}: ${esc(f.fehler)}</li>`).join('')}</ul></div>` : ''}
+  ${fehlend ? `<p class="warn">${fehlend} ${fehlend === 1 ? 'Asset braucht' : 'Assets brauchen'} ein Plugin, das nicht installiert ist. Die Inhalte bleiben erhalten.</p>` : ''}
+  <ul class="plugins">${plugins.map(zeile).join('')}</ul>
+</main>`)
+}
+
 // Wert zum Kopieren: Feld plus Knopf „Kopieren“ (Login-Links, Agenten-Schlüssel)
 export function copyRow (value) {
   return `<div class="copy-row"><pre><code>${esc(value)}</code></pre><button type="button" class="btn small copy-btn" data-copy="${esc(value)}">Kopieren</button></div>`
@@ -697,15 +709,15 @@ export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode 
   <label class="stack">Passcode <input type="password" name="passcode" required autocomplete="off" autofocus ${locked ? 'disabled' : ''}></label>
   <button class="btn primary" ${locked ? 'disabled' : ''}>Öffnen</button>
 </form></main>`)
-export const publicView = ({ title, kind, data, expires }) => layout(`${dokTitel(title, kind)} (nur lesen)`, `${pubTop(title, kind === 'slides' ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
+export const publicView = ({ title, kind, web, data, expires }) => layout(`${dokTitel(title, kind)} (nur lesen)`, `${pubTop(title, kind === 'slides' ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
 <p class="pub-note muted small">Öffentlich geteilt, nur zum Lesen${expires ? `, gültig bis ${esc(when(expires))}` : ''}. Neu laden zeigt den aktuellen Stand.</p>
 <main class="pub pub-${esc(kind)}" id="pub"><noscript><p>Bitte JavaScript einschalten.</p></noscript></main>
-<script type="application/json" id="pub-data">${json({ kind, data })}</script>
+<script type="application/json" id="pub-data">${json({ kind, web, data })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body' })
 
 // Frühere Fassung im Editor ansehen: dieselbe Leseansicht wie der öffentliche Link, im Rahmen und nur für Berechtigte
-export const versionView = ({ title, kind, data, at }) => layout(dokTitel(title, kind, at ? `Fassung vom ${new Date(at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}` : ''), `<main class="pub pub-${esc(kind)}" id="pub"></main>
-<script type="application/json" id="pub-data">${json({ kind, data, alles: true })}</script>
+export const versionView = ({ title, kind, web, data, at }) => layout(dokTitel(title, kind, at ? `Fassung vom ${new Date(at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}` : ''), `<main class="pub pub-${esc(kind)}" id="pub"></main>
+<script type="application/json" id="pub-data">${json({ kind, web, data, alles: true })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body fassung-seite full' })
 
 // Druckansicht eines Textes, immer hell; web/share.js öffnet nach dem Laden den Druckdialog

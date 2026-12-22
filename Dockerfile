@@ -18,6 +18,7 @@ COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY server ./server
 COPY shared ./shared
+COPY plugins ./plugins
 COPY presenton ./presenton
 RUN mkdir -p /data && chown node:node /data
 USER node

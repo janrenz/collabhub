@@ -81,7 +81,7 @@ test('Nach Ablauf der Frist löscht das Aufräumen endgültig, jüngere bleiben'
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'collabhub-trash-'))
   try {
     const code = `
-      const store = await import('./server/store.js'); const docs = await import('./server/docs.js'); const l = await import('./server/loeschen.js')
+      await (await import('./server/plugins.js')).lade(); const store = await import('./server/store.js'); const docs = await import('./server/docs.js'); const l = await import('./server/loeschen.js')
       const s = store.db(); s.people.p1 = { id: 'p1', kind: 'human', name: 'P' }
       const a = docs.createDoc(s.people.p1, 'Alt', '# Alt', 'text'); const b = docs.createDoc(s.people.p1, 'Neu', '# Neu', 'text')
       docs.trashDoc(a.id, s.people.p1); docs.trashDoc(b.id, s.people.p1)

@@ -23,7 +23,12 @@ MCP-Gateway mit Anmeldung für Menschen und Agenten und einem gemeinsamen Markdo
 | `IMPRESSUM_URL`, `DATENSCHUTZ_URL` | optional: Links auf Impressum und Datenschutzerklärung der Instanz (im Fuß jeder Seite). Rechtliches liegt bewusst nicht im Code. |
 | `TRASH_DAYS` | optional: Tage im Papierkorb bis zum endgültigen Löschen (Standard 30). |
 | `AUDIT_TAGE` | optional: Aufbewahrung des Protokolls in Tagen (Standard 365, mindestens 30). |
+| `PLUGINS_DIR` | optional: Ordner mit eigenen Plugins (je Plugin ein Unterordner). Ihr Code läuft im Server, also nur Vertrauenswürdiges einbinden und den Ordner nur lesbar einhängen. |
 | `ALLOWED_EMAIL_DOMAINS` | optional: Domains, deren Microsoft-Konten automatisch angelegt werden (kommagetrennt) |
+
+## Plugins
+
+Jede Art von Asset ist ein Plugin (`plugins/<id>/plugin.js`). Admins schalten Arten unter `/plugins` aus und ein; die eingebauten sind an. Eigene Arten kommen aus `PLUGINS_DIR`. Anleitung: [docs/PLUGINS.md](docs/PLUGINS.md), Beispiel: [beispiele/plugins/checkliste](beispiele/plugins/checkliste).
 
 ## Lokal
 

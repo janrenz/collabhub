@@ -127,9 +127,15 @@ async function board () {
   root.replaceChildren(wrap)
 }
 
+// Eigenes Plugin: seine Oberfläche bringt lesen(root, data, { alles }) mit
+const ausPlugin = async () => {
+  const mod = await import(new URL(payload.web, location.origin).href)
+  return mod.lesen(root, data, { alles, esc })
+}
+
 let fertig = null // Formeln und Diagramme gezeichnet
 try {
-  const r = fertig = ({ text, sheet, slides, db, einheit, board }[kind] || text)()
+  const r = fertig = (payload.web ? ausPlugin : { text, sheet, slides, db, einheit, board }[kind] || text)()
   if (r?.catch) r.catch(e => { root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
 } catch (e) {
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
