@@ -30,7 +30,7 @@ test('Vorschlagen: Text bleibt, Karten, annehmen, ablehnen, alle, rückgängig',
   await ed(p).focus(); await p.keyboard.press('ControlOrMeta+End'); await p.keyboard.press('Enter'); await p.keyboard.type('Jacke')
   await zahl(p, 3); expect(await inhalt(p, url)).toBe(TEXT)
   // Rückgängig nimmt nur den eigenen Entwurf zurück
-  await p.keyboard.press('ControlOrMeta+z'); await zahl(p, 2); await p.keyboard.press('ControlOrMeta+Shift+z'); await zahl(p, 3)
+  await p.keyboard.press('ControlOrMeta+z'); await zahl(p, 2); await p.keyboard.press('ControlOrMeta+Shift+Z'); await zahl(p, 3)
   await modus(p, 'Bearbeiten')
   await expect(ed(p).locator('del')).toHaveText(['8:15', 'Bitte unbedingt beachten!']); await expect(ed(p).locator('ins').first()).toHaveText('8:30')
   await ed(p).locator('ins', { hasText: '8:30' }).click()
