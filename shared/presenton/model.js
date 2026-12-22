@@ -44,7 +44,7 @@ export function cleanDeck (d) {
   return { ...mehrVon(d, ['template', 'slides']), template: TEMPLATE_ID.test(d?.template ?? '') ? d.template : DEFAULT_TEMPLATE, slides }
 }
 /** Neue Folie aus einem Vorlagen-Layout. */
-export const slideFromLayout = layout => cleanSlide({ layout: layout?.id, ui: layout })
+export const slideFromLayout = layout => { const { name, ...ui } = layout || {}; return cleanSlide({ layout: layout?.id, ui }) } // name ist nur die Beschriftung der Auswahl
 
 // Alle Texte einer Folie (für Suche, Versionen, Vorschau): Texte der Elemente in Reihenfolge
 export function slideTexts (ui) {

@@ -36,7 +36,7 @@ Fehlt `format`, gilt 1. Der Arbeitsstand einer Präsentation enthält weiter die
     "engine": { "presenton": { "layout": "…", "ui": {} } } }] }
 ```
 
-- `rolle`: titel, kapitel, inhalt, abschluss, leer.
+- `rolle`: titel, verzeichnis, kapitel, inhalt, abschluss, leer.
 - `bloecke[].art`: text, liste, karten, spalten, zahl, zitat, name, bild, icon, diagramm, tabelle, beiwerk (Fußzeile, Nummern, Texte in Ziergrafik).
 - `frei`: selbst platzierte Elemente, Lage als Anteil der Folie (0 bis 1).
 - `engine`: Gestaltung einer Engine. Sie gilt nur, solange der neutrale Inhalt dazu passt. Fehlt sie oder wurde der Inhalt geändert, baut die Engine die Folie neu. Andere Engines ignorieren sie.

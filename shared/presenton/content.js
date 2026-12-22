@@ -187,7 +187,7 @@ function applyLeaf(e, v) {
     if (e.is_icon && typeof v.icon === "string" && ICON_NAME.test(v.icon)) {
       const weight = ICON_PATH.exec(typeof e.data === "string" ? e.data : "")?.[1] ?? "bold";
       out.data = `/static/icons/${weight}/${v.icon}${weight === "regular" ? "" : "-" + weight}.svg`;
-    } else if (!e.is_icon && typeof v.url === "string" && /^(https:\/\/|\/?static\/)/.test(v.url)) out.data = v.url;
+    } else if (!e.is_icon && typeof v.url === "string" && /^(https:\/\/|\/?static\/|http:\/\/localhost(:\d+)?\/media\/)/.test(v.url)) out.data = v.url;
     return out;
   }
   if (e.type === "text-list") {

@@ -15,7 +15,7 @@ import { klasseOf } from './klassifizierung.js'
 
 export const FORMAT = 'foliensatz'
 export const VERSION = 1
-export const ROLLEN = ['titel', 'kapitel', 'inhalt', 'abschluss', 'leer']
+export const ROLLEN = ['titel', 'verzeichnis', 'kapitel', 'inhalt', 'abschluss', 'leer']
 export const istFoliensatz = d => !!d && typeof d === 'object' && d.format === FORMAT && Array.isArray(d.folien)
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -61,7 +61,7 @@ function freiesElement (c, e) {
   return null
 }
 
-const ROLLE = [['titel', /(^|_)(titel_|title_slide|title_intro|centered_title|cover)|^titel$/], ['kapitel', /kapitel|section_|chapter/], ['abschluss', /abschluss|thank|closing|danke/]]
+const ROLLE = [['verzeichnis', /inhaltsverzeichnis|table_of_contents/], ['titel', /(^|_)(titel_|title_slide|title_intro|centered_title|cover)|^titel$/], ['kapitel', /kapitel|section_|chapter/], ['abschluss', /abschluss|thank|closing|danke/]]
 const rolleVon = layout => ROLLE.find(([, re]) => re.test(String(layout || '')))?.[0] || 'inhalt'
 
 export function folieAusPresenton (s) {
@@ -149,7 +149,7 @@ function reste (ui, beispiel, eigene) {
   return { n, ui: applyContent(ui, leer) }
 }
 
-const zaehle = (ui, typ) => { let n = 0; elemente(ui?.components, e => { if (e.type === typ && !(typ === 'image' && (e.is_icon || e.decorative !== false || /logo/i.test(e.name || '')))) n++ }); return n }
+const zaehle = (ui, typ) => { let n = 0; elemente(ui?.components, e => { if (e.type === typ && !(typ === 'image' && (e.is_icon || /\/blank\.png$/.test(e.data || '') || e.decorative !== false || /logo/i.test(e.name || '')))) n++ }); return n }
 
 // Tabelle in das erste Tabellenelement des Layouts setzen; Schrift, Farben und Linien kommen von dessen Zellen
 function fuelleTabelle (e, zeilen) {
@@ -240,6 +240,8 @@ function setzeAuf (f, vorlage, layout) {
   // Aufbau erhalten: Karten sollen Karten bleiben und Listen Listen, nicht ein einziger Absatz
   const vor = aufbau(f); const nach = aufbau(folieAusPresenton(r.slide))
   punkte += Math.abs(vor.karten - nach.karten) * 10 + Math.abs(vor.punkte - nach.punkte) * 4 + Math.abs(vor.texte - nach.texte) * 5 + (vor.titel && !nach.titel ? 30 : 0)
+  // Kacheln: ein Bild deckt den Text ab, beides zusammen geht dort nicht
+  if (layout.id === 'galerie' && arr(f.bloecke).some(b => arr(b.eintraege).some(e => e.bild && (e.text || arr(e.punkte).length)))) punkte += 200
   // Diagrammform und Tabellen, die relayout nicht kennt
   const d = [...diagramme]; const t = [...tabellen]; let nd = 0; let nt = 0
   elemente(r.slide.ui.components, e => {
@@ -260,12 +262,15 @@ function setzeAuf (f, vorlage, layout) {
 
 const FELD_NUMMER = /foliennummer|seitenzahl|slide_number|page_number/i
 // Foliennummer und Kapitel im Rahmen der Vorlage stimmen nach dem Umwandeln
-function rahmen (ui, { nr, kapitel }) {
+function rahmen (ui, { nr, kapitel, vorlage }) {
+  if (vorlage === 'fwu') return ui // zählt selbst (shared/presenton/automatik.js)
   const c = readContent(ui)
   const geh = o => { for (const [k, v] of Object.entries(o)) { if (isObj(v)) geh(v); else if (FELD_NUMMER.test(k)) o[k] = /^0\d$/.test(v) ? String(nr).padStart(2, '0') : String(nr); else if (/kapitel_nummer/.test(k)) o[k] = kapitel ? String(kapitel.nr).padStart(2, '0') : ''; else if (/kapitel_text/.test(k)) o[k] = kapitel?.titel || '' } }
   geh(c)
   return applyContent(ui, c)
 }
+// Inhaltsverzeichnis, das sich selbst füllt (Vorlage FWU): kein eigener Text, nur Platzhalter
+const selbstgefuellt = f => arr(f.bloecke).every(b => b.art === 'beiwerk' || [b.text, b.wert, ...arr(b.punkte), ...arr(b.eintraege).flatMap(e => [e.titel, e.text, e.zahl, ...arr(e.punkte)])].every(t => t == null || t === '' || /^(Kapitel \d|\d{1,2})$/.test(t)))
 
 // Bildplätze ohne Bild entfernen: sonst zeigt die Folie beim Präsentieren das Platzhalterbild der Vorlage
 const PLATZHALTER = /replaceable_template_image|placeholder\.(svg|png|jpg)/
@@ -299,7 +304,13 @@ export function folieZuPresenton (f, vorlage, umfeld) {
     if (inhalt(folieAusPresenton(s)) === inhalt(f)) return { slide: fertig(s), verloren: [] }
   }
   if (!arr(vorlage?.layouts).length) throw new Error('Zum Neuaufbau der Folien fehlt die Vorlage.')
-  let layouts = vorlage.layouts.filter(l => !/table_of_contents/.test(l.id))
+  // Verzeichnis: hat die Vorlage eins, das sich selbst füllt, nimmt sie es; sonst entsteht eine Liste der Kapitel
+  if (f.rolle === 'verzeichnis' && selbstgefuellt(f)) {
+    const l = vorlage.layouts.find(x => x.id === 'inhaltsverzeichnis')
+    if (l) { const s = slideFromLayout(l); return { slide: fertig(f.titel ? { ...s, ui: applyContent(s.ui, { verzeichnis: { titel: f.titel } }) } : s), verloren: [] } }
+    f = { ...f, rolle: 'inhalt', bloecke: arr(umfeld.alleKapitel).length ? [{ art: 'liste', punkte: umfeld.alleKapitel }] : [] }
+  }
+  let layouts = vorlage.layouts.filter(l => rolleVon(l.id) !== 'verzeichnis')
   const passend = layouts.filter(l => rolleVon(l.id) === f.rolle)
   // Vorlagen ohne eigene Kapitel- oder Abschlussfolie nehmen ihre Titelfolie
   if (['kapitel', 'abschluss'].includes(f.rolle) && !passend.length) layouts = layouts.slice(0, 1)
@@ -317,7 +328,7 @@ export function folieZuPresenton (f, vorlage, umfeld) {
   if (!best) throw new Error(`Folie „${f.titel || id}“ ließ sich nicht aufbauen.`)
   const s = best.slide
   ohnePlatzhalter(s.ui); ohneLeereFlaechen(s.ui)
-  s.ui = stripLayout(rahmen(s.ui, umfeld))
+  s.ui = stripLayout(rahmen(s.ui, { ...umfeld, vorlage: vorlage.id }))
   for (const e of arr(f.frei)) s.ui.components.push(...freiZuPresenton(e, vorlage))
   const out = fertig(s)
   if (best.verloren.length) out.notes = [out.notes, 'Hatte auf der Folie keinen Platz:\n' + best.verloren.map(t => '- ' + t.replace(/\n+/g, ' / ')).join('\n')].filter(Boolean).join('\n\n').slice(0, 8000)
@@ -331,10 +342,11 @@ export function zuPresenton (satz, ladeVorlage) {
   const id = TEMPLATE_ID.test(satz.design?.vorlage || '') ? satz.design.vorlage : DEFAULT_TEMPLATE
   let vorlage; const hole = () => (vorlage ??= ladeVorlage?.(id) || ladeVorlage?.(DEFAULT_TEMPLATE) || null)
   const hinweise = []; let kapitel = null; let knr = 0
+  const alleKapitel = satz.folien.filter(f => f.rolle === 'kapitel' && !f.ausgeblendet && f.titel).map(f => f.titel)
   const slides = satz.folien.slice(0, MAX_SLIDES).map((f, i) => {
     if (f.rolle === 'kapitel') kapitel = { nr: ++knr, titel: f.titel || '' }
     // Vorlage erst laden, wenn eine Folie wirklich neu gebaut wird
-    const r = folieZuPresenton(f, { get id () { return hole()?.id }, get layouts () { return hole()?.layouts }, get theme () { return hole()?.theme }, get fonts () { return hole()?.fonts } }, { nr: i + 1, kapitel })
+    const r = folieZuPresenton(f, { get id () { return hole()?.id }, get layouts () { return hole()?.layouts }, get theme () { return hole()?.theme }, get fonts () { return hole()?.fonts } }, { nr: i + 1, kapitel, alleKapitel })
     if (r.verloren.length) hinweise.push(`Folie ${i + 1}: ${r.verloren.length} ${r.verloren.length === 1 ? 'Text steht' : 'Texte stehen'} jetzt in den Notizen.`)
     return r.slide
   })

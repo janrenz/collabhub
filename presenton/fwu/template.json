@@ -5,6 +5,7 @@
  "layouts": [
   {
    "id": "titel_orange",
+   "name": "Titel orange",
    "description": "Deckblatt vollflächig orange: Absender, FWU-Logo, 75 Jahre FWU, Überzeile, Titel, Datum (weglassen: zeigt immer den heutigen Tag).",
    "components": [
     {
@@ -306,6 +307,7 @@
   },
   {
    "id": "titel_nude",
+   "name": "Titel hell",
    "description": "Deckblatt oder Trenner in Peach mit orangem Titel, z. B. für Unterthemen oder Produkte. Datum weglassen: zeigt immer den heutigen Tag.",
    "components": [
     {
@@ -606,6 +608,1205 @@
    ]
   },
   {
+   "id": "inhaltsverzeichnis",
+   "description": "Inhaltsverzeichnis, bis sechs Zeilen: füllt sich von selbst aus den Kapitelfolien (Nummer, Titel, Foliennummer). Felder nur ausfüllen, wenn etwas anderes dort stehen soll.",
+   "components": [
+    {
+     "id": "fwu_rahmen",
+     "description": "FWU-Raster mit gepunkteten Linien und FWU-Marke oben rechts.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FFFFFF"
+       },
+       "points": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 720
+        },
+        {
+         "x": 0,
+         "y": 720
+        }
+       ],
+       "closed": true
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 158,
+         "y": 0
+        },
+        {
+         "x": 158,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 0,
+         "y": 652
+        },
+        {
+         "x": 1280,
+         "y": 652
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 1210,
+         "y": 652
+        },
+        {
+         "x": 1210,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 1191,
+        "y": 28
+       },
+       "size": {
+        "width": 54,
+        "height": 54
+       },
+       "rotation": 0,
+       "data": "/static/fwu-logo-orange.svg",
+       "fit": "contain",
+       "decorative": true,
+       "is_icon": false,
+       "name": "fwu_marke"
+      }
+     ]
+    },
+    {
+     "id": "kopf_und_fuss",
+     "description": "Kapitelnummer und Kapiteltext links oben, Fußzeile und Foliennummer unten.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 18,
+        "y": 18
+       },
+       "size": {
+        "width": 120,
+        "height": 70
+       },
+       "font": {
+        "size": 56,
+        "family": "JetBrains Mono",
+        "color": "#FE7235",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "01",
+         "font": {
+          "size": 56,
+          "family": "JetBrains Mono",
+          "color": "#FE7235",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_nummer",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 22,
+        "y": 96
+       },
+       "size": {
+        "width": 120,
+        "height": 60
+       },
+       "font": {
+        "size": 11,
+        "family": "Rethink Sans Medium",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kapitel",
+         "font": {
+          "size": 11,
+          "family": "Rethink Sans Medium",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_text",
+       "max_length": 40
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 674
+       },
+       "size": {
+        "width": 700,
+        "height": 22
+       },
+       "font": {
+        "size": 11,
+        "family": "Rethink Sans Medium",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "FWU · Das Medieninstitut der Länder",
+         "font": {
+          "size": 11,
+          "family": "Rethink Sans Medium",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "fusszeile",
+       "max_length": 80
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1220,
+        "y": 674
+       },
+       "size": {
+        "width": 48,
+        "height": 22
+       },
+       "font": {
+        "size": 11,
+        "family": "JetBrains Mono",
+        "color": "#FE7235",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "1",
+         "font": {
+          "size": 11,
+          "family": "JetBrains Mono",
+          "color": "#FE7235",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "foliennummer",
+       "max_length": 3
+      }
+     ]
+    },
+    {
+     "id": "verzeichnis",
+     "description": "Zeilen mit Nummer, Titel und Foliennummer.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 64
+       },
+       "size": {
+        "width": 940,
+        "height": 64
+       },
+       "font": {
+        "size": 44,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Inhaltsverzeichnis",
+         "font": {
+          "size": 44,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "titel",
+       "max_length": 60,
+       "min_length": 4
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 150
+       },
+       "size": {
+        "width": 150,
+        "height": 56
+       },
+       "font": {
+        "size": 50,
+        "family": "JetBrains Mono",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "01",
+         "font": {
+          "size": 50,
+          "family": "JetBrains Mono",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_nummer_1",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 400,
+        "y": 150
+       },
+       "size": {
+        "width": 600,
+        "height": 56
+       },
+       "font": {
+        "size": 25,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "Kapitel 1",
+         "font": {
+          "size": 25,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_titel_1",
+       "max_length": 60
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1000,
+        "y": 150
+       },
+       "size": {
+        "width": 74,
+        "height": 56
+       },
+       "font": {
+        "size": 16,
+        "family": "Rethink Sans",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "0",
+         "font": {
+          "size": 16,
+          "family": "Rethink Sans",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_seite_1",
+       "max_length": 3
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 215,
+         "y": 217
+        },
+        {
+         "x": 1074,
+         "y": 217
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#000000",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       },
+       "name": "verzeichnis_linie_1"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 232
+       },
+       "size": {
+        "width": 150,
+        "height": 56
+       },
+       "font": {
+        "size": 50,
+        "family": "JetBrains Mono",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "02",
+         "font": {
+          "size": 50,
+          "family": "JetBrains Mono",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_nummer_2",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 400,
+        "y": 232
+       },
+       "size": {
+        "width": 600,
+        "height": 56
+       },
+       "font": {
+        "size": 25,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "Kapitel 2",
+         "font": {
+          "size": 25,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_titel_2",
+       "max_length": 60
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1000,
+        "y": 232
+       },
+       "size": {
+        "width": 74,
+        "height": 56
+       },
+       "font": {
+        "size": 16,
+        "family": "Rethink Sans",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "0",
+         "font": {
+          "size": 16,
+          "family": "Rethink Sans",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_seite_2",
+       "max_length": 3
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 215,
+         "y": 299
+        },
+        {
+         "x": 1074,
+         "y": 299
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#000000",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       },
+       "name": "verzeichnis_linie_2"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 314
+       },
+       "size": {
+        "width": 150,
+        "height": 56
+       },
+       "font": {
+        "size": 50,
+        "family": "JetBrains Mono",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "03",
+         "font": {
+          "size": 50,
+          "family": "JetBrains Mono",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_nummer_3",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 400,
+        "y": 314
+       },
+       "size": {
+        "width": 600,
+        "height": 56
+       },
+       "font": {
+        "size": 25,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "Kapitel 3",
+         "font": {
+          "size": 25,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_titel_3",
+       "max_length": 60
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1000,
+        "y": 314
+       },
+       "size": {
+        "width": 74,
+        "height": 56
+       },
+       "font": {
+        "size": 16,
+        "family": "Rethink Sans",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "0",
+         "font": {
+          "size": 16,
+          "family": "Rethink Sans",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_seite_3",
+       "max_length": 3
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 215,
+         "y": 381
+        },
+        {
+         "x": 1074,
+         "y": 381
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#000000",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       },
+       "name": "verzeichnis_linie_3"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 396
+       },
+       "size": {
+        "width": 150,
+        "height": 56
+       },
+       "font": {
+        "size": 50,
+        "family": "JetBrains Mono",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "04",
+         "font": {
+          "size": 50,
+          "family": "JetBrains Mono",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_nummer_4",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 400,
+        "y": 396
+       },
+       "size": {
+        "width": 600,
+        "height": 56
+       },
+       "font": {
+        "size": 25,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "Kapitel 4",
+         "font": {
+          "size": 25,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_titel_4",
+       "max_length": 60
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1000,
+        "y": 396
+       },
+       "size": {
+        "width": 74,
+        "height": 56
+       },
+       "font": {
+        "size": 16,
+        "family": "Rethink Sans",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "0",
+         "font": {
+          "size": 16,
+          "family": "Rethink Sans",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_seite_4",
+       "max_length": 3
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 215,
+         "y": 463
+        },
+        {
+         "x": 1074,
+         "y": 463
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#000000",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       },
+       "name": "verzeichnis_linie_4"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 478
+       },
+       "size": {
+        "width": 150,
+        "height": 56
+       },
+       "font": {
+        "size": 50,
+        "family": "JetBrains Mono",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "05",
+         "font": {
+          "size": 50,
+          "family": "JetBrains Mono",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_nummer_5",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 400,
+        "y": 478
+       },
+       "size": {
+        "width": 600,
+        "height": 56
+       },
+       "font": {
+        "size": 25,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "Kapitel 5",
+         "font": {
+          "size": 25,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_titel_5",
+       "max_length": 60
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1000,
+        "y": 478
+       },
+       "size": {
+        "width": 74,
+        "height": 56
+       },
+       "font": {
+        "size": 16,
+        "family": "Rethink Sans",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "0",
+         "font": {
+          "size": 16,
+          "family": "Rethink Sans",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_seite_5",
+       "max_length": 3
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 215,
+         "y": 545
+        },
+        {
+         "x": 1074,
+         "y": 545
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#000000",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       },
+       "name": "verzeichnis_linie_5"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 560
+       },
+       "size": {
+        "width": 150,
+        "height": 56
+       },
+       "font": {
+        "size": 50,
+        "family": "JetBrains Mono",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "06",
+         "font": {
+          "size": 50,
+          "family": "JetBrains Mono",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_nummer_6",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 400,
+        "y": 560
+       },
+       "size": {
+        "width": 600,
+        "height": 56
+       },
+       "font": {
+        "size": 25,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "Kapitel 6",
+         "font": {
+          "size": 25,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_titel_6",
+       "max_length": 60
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1000,
+        "y": 560
+       },
+       "size": {
+        "width": 74,
+        "height": 56
+       },
+       "font": {
+        "size": 16,
+        "family": "Rethink Sans",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "middle"
+       },
+       "runs": [
+        {
+         "text": "0",
+         "font": {
+          "size": 16,
+          "family": "Rethink Sans",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "verzeichnis_seite_6",
+       "max_length": 3
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 215,
+         "y": 627
+        },
+        {
+         "x": 1074,
+         "y": 627
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#000000",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       },
+       "name": "verzeichnis_linie_6"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "kapitel",
    "description": "Kapiteltrenner vollflächig orange mit großer Kapitelnummer, Kapiteltitel und Beschreibung.",
    "components": [
@@ -734,7 +1935,7 @@
         "color": "#FEF3E9",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -749,7 +1950,7 @@
           "color": "#FEF3E9",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -825,6 +2026,510 @@
           "size": 20,
           "family": "Rethink Sans Medium",
           "color": "#FEF3E9",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.35
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "beschreibung",
+       "max_length": 200
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kapitel_bild",
+   "name": "Kapitel mit Bild",
+   "description": "Kapiteltrenner orange mit Bild. Die Kapitelnummer zählt von selbst.",
+   "components": [
+    {
+     "id": "hintergrund",
+     "description": "Farbfläche mit Raster und FWU-Logo.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FE7235"
+       },
+       "points": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 720
+        },
+        {
+         "x": 0,
+         "y": 720
+        }
+       ],
+       "closed": true
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 390,
+         "y": 0
+        },
+        {
+         "x": 390,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FEF3E9",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 0,
+         "y": 244
+        },
+        {
+         "x": 1280,
+         "y": 244
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FEF3E9",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 1125,
+        "y": 37
+       },
+       "size": {
+        "width": 113,
+        "height": 113
+       },
+       "rotation": 0,
+       "data": "/static/fwu-logo-hell.svg",
+       "fit": "contain",
+       "decorative": true,
+       "is_icon": false,
+       "name": "fwu_logo"
+      }
+     ]
+    },
+    {
+     "id": "kapitel",
+     "description": "Kapitelnummer oben links, Bild in der Mitte, Titel links unten, Beschreibung unter dem Bild.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 73,
+        "y": 58
+       },
+       "size": {
+        "width": 290,
+        "height": 143
+       },
+       "font": {
+        "size": 128,
+        "family": "JetBrains Mono",
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "01",
+         "font": {
+          "size": 128,
+          "family": "JetBrains Mono",
+          "color": "#FFFFFF",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_nummer",
+       "max_length": 3
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 475,
+        "y": 155
+       },
+       "size": {
+        "width": 531,
+        "height": 351
+       },
+       "rotation": 0,
+       "data": "/static/images/replaceable_template_image.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "bild"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 73,
+        "y": 442
+       },
+       "size": {
+        "width": 303,
+        "height": 200
+       },
+       "font": {
+        "size": 43,
+        "family": "Rethink Sans",
+        "color": "#FEF3E9",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kapiteltitel",
+         "font": {
+          "size": 43,
+          "family": "Rethink Sans",
+          "color": "#FEF3E9",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_titel",
+       "max_length": 50
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 476,
+        "y": 524
+       },
+       "size": {
+        "width": 530,
+        "height": 120
+       },
+       "font": {
+        "size": 18,
+        "family": "Rethink Sans Medium",
+        "color": "#FEF3E9",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.35
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Worum es in diesem Kapitel geht, in zwei, drei Sätzen.",
+         "font": {
+          "size": 18,
+          "family": "Rethink Sans Medium",
+          "color": "#FEF3E9",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.35
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "beschreibung",
+       "max_length": 200
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kapitel_bild_hell",
+   "name": "Kapitel mit Bild, hell",
+   "description": "Kapiteltrenner in Peach mit Bild und schwarzer Schrift. Die Kapitelnummer zählt von selbst.",
+   "components": [
+    {
+     "id": "hintergrund",
+     "description": "Farbfläche mit Raster und FWU-Logo.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FEF3E9"
+       },
+       "points": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 720
+        },
+        {
+         "x": 0,
+         "y": 720
+        }
+       ],
+       "closed": true
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 390,
+         "y": 0
+        },
+        {
+         "x": 390,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FE7235",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 0,
+         "y": 244
+        },
+        {
+         "x": 1280,
+         "y": 244
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FE7235",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 1125,
+        "y": 37
+       },
+       "size": {
+        "width": 113,
+        "height": 113
+       },
+       "rotation": 0,
+       "data": "/static/fwu-logo-orange.svg",
+       "fit": "contain",
+       "decorative": true,
+       "is_icon": false,
+       "name": "fwu_logo"
+      }
+     ]
+    },
+    {
+     "id": "kapitel",
+     "description": "Kapitelnummer oben links, Bild in der Mitte, Titel links unten, Beschreibung unter dem Bild.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 73,
+        "y": 58
+       },
+       "size": {
+        "width": 290,
+        "height": 143
+       },
+       "font": {
+        "size": 128,
+        "family": "JetBrains Mono",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "01",
+         "font": {
+          "size": 128,
+          "family": "JetBrains Mono",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_nummer",
+       "max_length": 3
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 475,
+        "y": 155
+       },
+       "size": {
+        "width": 531,
+        "height": 351
+       },
+       "rotation": 0,
+       "data": "/static/images/replaceable_template_image.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "bild"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 73,
+        "y": 442
+       },
+       "size": {
+        "width": 303,
+        "height": 200
+       },
+       "font": {
+        "size": 43,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kapiteltitel",
+         "font": {
+          "size": 43,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_titel",
+       "max_length": 50
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 476,
+        "y": 524
+       },
+       "size": {
+        "width": 530,
+        "height": 120
+       },
+       "font": {
+        "size": 18,
+        "family": "Rethink Sans Medium",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.35
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Worum es in diesem Kapitel geht, in zwei, drei Sätzen.",
+         "font": {
+          "size": 18,
+          "family": "Rethink Sans Medium",
+          "color": "#000000",
           "bold": false,
           "italic": false,
           "line_height": 1.35
@@ -992,7 +2697,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -1007,7 +2712,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -1269,6 +2974,7 @@
   },
   {
    "id": "text_und_bild",
+   "name": "Text und Bild",
    "description": "Titel, Text links und großes Bild rechts.",
    "components": [
     {
@@ -1420,7 +3126,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -1435,7 +3141,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -1677,6 +3383,1727 @@
    ]
   },
   {
+   "id": "bild_und_text",
+   "name": "Bild und Text",
+   "description": "Großes Bild links, Überschrift und Text rechts.",
+   "components": [
+    {
+     "id": "fwu_rahmen",
+     "description": "FWU-Raster mit gepunkteten Linien und FWU-Marke oben rechts.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FFFFFF"
+       },
+       "points": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 720
+        },
+        {
+         "x": 0,
+         "y": 720
+        }
+       ],
+       "closed": true
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 158,
+         "y": 0
+        },
+        {
+         "x": 158,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 0,
+         "y": 652
+        },
+        {
+         "x": 1280,
+         "y": 652
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 1210,
+         "y": 652
+        },
+        {
+         "x": 1210,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 1191,
+        "y": 28
+       },
+       "size": {
+        "width": 54,
+        "height": 54
+       },
+       "rotation": 0,
+       "data": "/static/fwu-logo-orange.svg",
+       "fit": "contain",
+       "decorative": true,
+       "is_icon": false,
+       "name": "fwu_marke"
+      }
+     ]
+    },
+    {
+     "id": "kopf_und_fuss",
+     "description": "Kapitelnummer und Kapiteltext links oben, Fußzeile und Foliennummer unten.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 18,
+        "y": 18
+       },
+       "size": {
+        "width": 120,
+        "height": 70
+       },
+       "font": {
+        "size": 56,
+        "family": "JetBrains Mono",
+        "color": "#FE7235",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "01",
+         "font": {
+          "size": 56,
+          "family": "JetBrains Mono",
+          "color": "#FE7235",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_nummer",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 22,
+        "y": 96
+       },
+       "size": {
+        "width": 120,
+        "height": 60
+       },
+       "font": {
+        "size": 11,
+        "family": "Rethink Sans Medium",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kapitel",
+         "font": {
+          "size": 11,
+          "family": "Rethink Sans Medium",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_text",
+       "max_length": 40
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 674
+       },
+       "size": {
+        "width": 700,
+        "height": 22
+       },
+       "font": {
+        "size": 11,
+        "family": "Rethink Sans Medium",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "FWU · Das Medieninstitut der Länder",
+         "font": {
+          "size": 11,
+          "family": "Rethink Sans Medium",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "fusszeile",
+       "max_length": 80
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1220,
+        "y": 674
+       },
+       "size": {
+        "width": 48,
+        "height": 22
+       },
+       "font": {
+        "size": 11,
+        "family": "JetBrains Mono",
+        "color": "#FE7235",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "1",
+         "font": {
+          "size": 11,
+          "family": "JetBrains Mono",
+          "color": "#FE7235",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "foliennummer",
+       "max_length": 3
+      }
+     ]
+    },
+    {
+     "id": "inhalt",
+     "description": "Bild, Überschrift und Text.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "image",
+       "position": {
+        "x": 215,
+        "y": 109
+       },
+       "size": {
+        "width": 499,
+        "height": 467
+       },
+       "rotation": 0,
+       "data": "/static/images/replaceable_template_image.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "bild"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 772,
+        "y": 109
+       },
+       "size": {
+        "width": 380,
+        "height": 100
+       },
+       "font": {
+        "size": 32,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.15
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Folientitel",
+         "font": {
+          "size": 32,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.15
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "titel",
+       "max_length": 50,
+       "min_length": 4
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 772,
+        "y": 222
+       },
+       "size": {
+        "width": 380,
+        "height": 354
+       },
+       "font": {
+        "size": 18,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.35
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Ein kurzer Absatz, der das Bild erklärt oder einordnet.",
+         "font": {
+          "size": 18,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.35
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "text",
+       "max_length": 420
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bild_mit_textbox",
+   "name": "Bild mit Textbox",
+   "description": "Bild über die ganze Folie, rechts ein weißer Kasten mit Überschrift und Text. Ohne Raster und Fußzeile.",
+   "components": [
+    {
+     "id": "bildflaeche",
+     "description": "Bild über die ganze Folie.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "image",
+       "position": {
+        "x": 0,
+        "y": 0
+       },
+       "size": {
+        "width": 1280,
+        "height": 720
+       },
+       "rotation": 0,
+       "data": "/static/images/replaceable_template_image.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "bild"
+      }
+     ]
+    },
+    {
+     "id": "kasten",
+     "description": "Weißer Kasten mit Marke, Überschrift und Text.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FFFFFF"
+       },
+       "points": [
+        {
+         "x": 762,
+         "y": 107
+        },
+        {
+         "x": 1170,
+         "y": 107
+        },
+        {
+         "x": 1170,
+         "y": 574
+        },
+        {
+         "x": 762,
+         "y": 574
+        }
+       ],
+       "closed": true,
+       "corner_radii": [
+        14,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 1191,
+        "y": 28
+       },
+       "size": {
+        "width": 54,
+        "height": 54
+       },
+       "rotation": 0,
+       "data": "/static/fwu-logo-orange.svg",
+       "fit": "contain",
+       "decorative": true,
+       "is_icon": false,
+       "name": "fwu_marke"
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 798,
+        "y": 132
+       },
+       "size": {
+        "width": 336,
+        "height": 120
+       },
+       "font": {
+        "size": 37,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Folientitel",
+         "font": {
+          "size": 37,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "titel",
+       "max_length": 40,
+       "min_length": 4
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 798,
+        "y": 262
+       },
+       "size": {
+        "width": 336,
+        "height": 290
+       },
+       "font": {
+        "size": 19,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.35
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Ein kurzer Text zum Bild, zwei bis vier Sätze.",
+         "font": {
+          "size": 19,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.35
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "text",
+       "max_length": 300
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "galerie",
+   "description": "Titel und bis zu sechs Kacheln mit Titel und Text oder Bild. Ein Bild deckt den Text seiner Kachel ab, der Titel bleibt sichtbar. Für unbenutzte Kacheln leere Texte angeben.",
+   "components": [
+    {
+     "id": "fwu_rahmen",
+     "description": "FWU-Raster mit gepunkteten Linien und FWU-Marke oben rechts.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FFFFFF"
+       },
+       "points": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 720
+        },
+        {
+         "x": 0,
+         "y": 720
+        }
+       ],
+       "closed": true
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 158,
+         "y": 0
+        },
+        {
+         "x": 158,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 0,
+         "y": 652
+        },
+        {
+         "x": 1280,
+         "y": 652
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 1210,
+         "y": 652
+        },
+        {
+         "x": 1210,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 1191,
+        "y": 28
+       },
+       "size": {
+        "width": 54,
+        "height": 54
+       },
+       "rotation": 0,
+       "data": "/static/fwu-logo-orange.svg",
+       "fit": "contain",
+       "decorative": true,
+       "is_icon": false,
+       "name": "fwu_marke"
+      }
+     ]
+    },
+    {
+     "id": "kopf_und_fuss",
+     "description": "Kapitelnummer und Kapiteltext links oben, Fußzeile und Foliennummer unten.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 18,
+        "y": 18
+       },
+       "size": {
+        "width": 120,
+        "height": 70
+       },
+       "font": {
+        "size": 56,
+        "family": "JetBrains Mono",
+        "color": "#FE7235",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "01",
+         "font": {
+          "size": 56,
+          "family": "JetBrains Mono",
+          "color": "#FE7235",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_nummer",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 22,
+        "y": 96
+       },
+       "size": {
+        "width": 120,
+        "height": 60
+       },
+       "font": {
+        "size": 11,
+        "family": "Rethink Sans Medium",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kapitel",
+         "font": {
+          "size": 11,
+          "family": "Rethink Sans Medium",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_text",
+       "max_length": 40
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 674
+       },
+       "size": {
+        "width": 700,
+        "height": 22
+       },
+       "font": {
+        "size": 11,
+        "family": "Rethink Sans Medium",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "FWU · Das Medieninstitut der Länder",
+         "font": {
+          "size": 11,
+          "family": "Rethink Sans Medium",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "fusszeile",
+       "max_length": 80
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1220,
+        "y": 674
+       },
+       "size": {
+        "width": 48,
+        "height": 22
+       },
+       "font": {
+        "size": 11,
+        "family": "JetBrains Mono",
+        "color": "#FE7235",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "1",
+         "font": {
+          "size": 11,
+          "family": "JetBrains Mono",
+          "color": "#FE7235",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "foliennummer",
+       "max_length": 3
+      }
+     ]
+    },
+    {
+     "id": "inhalt",
+     "description": "Titel und sechs Kacheln.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 64
+       },
+       "size": {
+        "width": 940,
+        "height": 64
+       },
+       "font": {
+        "size": 44,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Titel der Galerie",
+         "font": {
+          "size": 44,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "titel",
+       "max_length": 60,
+       "min_length": 4
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FEF3E9"
+       },
+       "points": [
+        {
+         "x": 216,
+         "y": 193
+        },
+        {
+         "x": 462,
+         "y": 193
+        },
+        {
+         "x": 462,
+         "y": 363
+        },
+        {
+         "x": 216,
+         "y": 363
+        }
+       ],
+       "closed": true,
+       "corner_radii": [
+        10,
+        10,
+        10,
+        10
+       ]
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 228,
+        "y": 203
+       },
+       "size": {
+        "width": 222,
+        "height": 30
+       },
+       "font": {
+        "size": 21,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kachel 1",
+         "font": {
+          "size": 21,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_1_titel",
+       "max_length": 20
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 228,
+        "y": 237
+       },
+       "size": {
+        "width": 222,
+        "height": 118
+       },
+       "font": {
+        "size": 17,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kurzer Text oder ein Bild.",
+         "font": {
+          "size": 17,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_1_text",
+       "max_length": 90
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 216,
+        "y": 237
+       },
+       "size": {
+        "width": 246,
+        "height": 126
+       },
+       "rotation": 0,
+       "data": "/static/blank.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "kachel_1_bild",
+       "border_radius": {
+        "tl": 10,
+        "tr": 10,
+        "bl": 10,
+        "br": 10
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FEF3E9"
+       },
+       "points": [
+        {
+         "x": 512,
+         "y": 193
+        },
+        {
+         "x": 758,
+         "y": 193
+        },
+        {
+         "x": 758,
+         "y": 363
+        },
+        {
+         "x": 512,
+         "y": 363
+        }
+       ],
+       "closed": true,
+       "corner_radii": [
+        10,
+        10,
+        10,
+        10
+       ]
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 524,
+        "y": 203
+       },
+       "size": {
+        "width": 222,
+        "height": 30
+       },
+       "font": {
+        "size": 21,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kachel 2",
+         "font": {
+          "size": 21,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_2_titel",
+       "max_length": 20
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 524,
+        "y": 237
+       },
+       "size": {
+        "width": 222,
+        "height": 118
+       },
+       "font": {
+        "size": 17,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kurzer Text oder ein Bild.",
+         "font": {
+          "size": 17,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_2_text",
+       "max_length": 90
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 512,
+        "y": 237
+       },
+       "size": {
+        "width": 246,
+        "height": 126
+       },
+       "rotation": 0,
+       "data": "/static/blank.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "kachel_2_bild",
+       "border_radius": {
+        "tl": 10,
+        "tr": 10,
+        "bl": 10,
+        "br": 10
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FEF3E9"
+       },
+       "points": [
+        {
+         "x": 808,
+         "y": 193
+        },
+        {
+         "x": 1054,
+         "y": 193
+        },
+        {
+         "x": 1054,
+         "y": 363
+        },
+        {
+         "x": 808,
+         "y": 363
+        }
+       ],
+       "closed": true,
+       "corner_radii": [
+        10,
+        10,
+        10,
+        10
+       ]
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 820,
+        "y": 203
+       },
+       "size": {
+        "width": 222,
+        "height": 30
+       },
+       "font": {
+        "size": 21,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kachel 3",
+         "font": {
+          "size": 21,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_3_titel",
+       "max_length": 20
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 820,
+        "y": 237
+       },
+       "size": {
+        "width": 222,
+        "height": 118
+       },
+       "font": {
+        "size": 17,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kurzer Text oder ein Bild.",
+         "font": {
+          "size": 17,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_3_text",
+       "max_length": 90
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 808,
+        "y": 237
+       },
+       "size": {
+        "width": 246,
+        "height": 126
+       },
+       "rotation": 0,
+       "data": "/static/blank.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "kachel_3_bild",
+       "border_radius": {
+        "tl": 10,
+        "tr": 10,
+        "bl": 10,
+        "br": 10
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FEF3E9"
+       },
+       "points": [
+        {
+         "x": 216,
+         "y": 410
+        },
+        {
+         "x": 462,
+         "y": 410
+        },
+        {
+         "x": 462,
+         "y": 580
+        },
+        {
+         "x": 216,
+         "y": 580
+        }
+       ],
+       "closed": true,
+       "corner_radii": [
+        10,
+        10,
+        10,
+        10
+       ]
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 228,
+        "y": 420
+       },
+       "size": {
+        "width": 222,
+        "height": 30
+       },
+       "font": {
+        "size": 21,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kachel 4",
+         "font": {
+          "size": 21,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_4_titel",
+       "max_length": 20
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 228,
+        "y": 454
+       },
+       "size": {
+        "width": 222,
+        "height": 118
+       },
+       "font": {
+        "size": 17,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kurzer Text oder ein Bild.",
+         "font": {
+          "size": 17,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_4_text",
+       "max_length": 90
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 216,
+        "y": 454
+       },
+       "size": {
+        "width": 246,
+        "height": 126
+       },
+       "rotation": 0,
+       "data": "/static/blank.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "kachel_4_bild",
+       "border_radius": {
+        "tl": 10,
+        "tr": 10,
+        "bl": 10,
+        "br": 10
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FEF3E9"
+       },
+       "points": [
+        {
+         "x": 512,
+         "y": 410
+        },
+        {
+         "x": 758,
+         "y": 410
+        },
+        {
+         "x": 758,
+         "y": 580
+        },
+        {
+         "x": 512,
+         "y": 580
+        }
+       ],
+       "closed": true,
+       "corner_radii": [
+        10,
+        10,
+        10,
+        10
+       ]
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 524,
+        "y": 420
+       },
+       "size": {
+        "width": 222,
+        "height": 30
+       },
+       "font": {
+        "size": 21,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kachel 5",
+         "font": {
+          "size": 21,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_5_titel",
+       "max_length": 20
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 524,
+        "y": 454
+       },
+       "size": {
+        "width": 222,
+        "height": 118
+       },
+       "font": {
+        "size": 17,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kurzer Text oder ein Bild.",
+         "font": {
+          "size": 17,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_5_text",
+       "max_length": 90
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 512,
+        "y": 454
+       },
+       "size": {
+        "width": 246,
+        "height": 126
+       },
+       "rotation": 0,
+       "data": "/static/blank.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "kachel_5_bild",
+       "border_radius": {
+        "tl": 10,
+        "tr": 10,
+        "bl": 10,
+        "br": 10
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FEF3E9"
+       },
+       "points": [
+        {
+         "x": 808,
+         "y": 410
+        },
+        {
+         "x": 1054,
+         "y": 410
+        },
+        {
+         "x": 1054,
+         "y": 580
+        },
+        {
+         "x": 808,
+         "y": 580
+        }
+       ],
+       "closed": true,
+       "corner_radii": [
+        10,
+        10,
+        10,
+        10
+       ]
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 820,
+        "y": 420
+       },
+       "size": {
+        "width": 222,
+        "height": 30
+       },
+       "font": {
+        "size": 21,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kachel 6",
+         "font": {
+          "size": 21,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_6_titel",
+       "max_length": 20
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 820,
+        "y": 454
+       },
+       "size": {
+        "width": 222,
+        "height": 118
+       },
+       "font": {
+        "size": 17,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kurzer Text oder ein Bild.",
+         "font": {
+          "size": 17,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kachel_6_text",
+       "max_length": 90
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 808,
+        "y": 454
+       },
+       "size": {
+        "width": 246,
+        "height": 126
+       },
+       "rotation": 0,
+       "data": "/static/blank.png",
+       "fit": "cover",
+       "decorative": false,
+       "is_icon": false,
+       "name": "kachel_6_bild",
+       "border_radius": {
+        "tl": 10,
+        "tr": 10,
+        "bl": 10,
+        "br": 10
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "zweispaltig",
    "description": "Titel und zwei Textspalten mit Zwischenüberschrift.",
    "components": [
@@ -1829,7 +5256,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -1844,7 +5271,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -2390,7 +5817,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -2405,7 +5832,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -2689,6 +6116,448 @@
    ]
   },
   {
+   "id": "quellen",
+   "name": "Text mit Quellen",
+   "description": "Titel, Fließtext und rechts eine nummerierte Liste mit bis zu vier Quellen in kleiner Schrift.",
+   "components": [
+    {
+     "id": "fwu_rahmen",
+     "description": "FWU-Raster mit gepunkteten Linien und FWU-Marke oben rechts.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "fill": {
+        "color": "#FFFFFF"
+       },
+       "points": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 0
+        },
+        {
+         "x": 1280,
+         "y": 720
+        },
+        {
+         "x": 0,
+         "y": 720
+        }
+       ],
+       "closed": true
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 158,
+         "y": 0
+        },
+        {
+         "x": 158,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 0,
+         "y": 652
+        },
+        {
+         "x": 1280,
+         "y": 652
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "vector",
+       "shape": "polygon",
+       "points": [
+        {
+         "x": 1210,
+         "y": 652
+        },
+        {
+         "x": 1210,
+         "y": 720
+        }
+       ],
+       "closed": false,
+       "stroke": {
+        "color": "#FFDCBD",
+        "width": 1.5,
+        "dash": [
+         2,
+         4
+        ],
+        "line_cap": "round"
+       }
+      },
+      {
+       "type": "image",
+       "position": {
+        "x": 1191,
+        "y": 28
+       },
+       "size": {
+        "width": 54,
+        "height": 54
+       },
+       "rotation": 0,
+       "data": "/static/fwu-logo-orange.svg",
+       "fit": "contain",
+       "decorative": true,
+       "is_icon": false,
+       "name": "fwu_marke"
+      }
+     ]
+    },
+    {
+     "id": "kopf_und_fuss",
+     "description": "Kapitelnummer und Kapiteltext links oben, Fußzeile und Foliennummer unten.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 18,
+        "y": 18
+       },
+       "size": {
+        "width": 120,
+        "height": 70
+       },
+       "font": {
+        "size": 56,
+        "family": "JetBrains Mono",
+        "color": "#FE7235",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.0
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "01",
+         "font": {
+          "size": 56,
+          "family": "JetBrains Mono",
+          "color": "#FE7235",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.0
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_nummer",
+       "max_length": 3
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 22,
+        "y": 96
+       },
+       "size": {
+        "width": 120,
+        "height": 60
+       },
+       "font": {
+        "size": 11,
+        "family": "Rethink Sans Medium",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.3
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Kapitel",
+         "font": {
+          "size": 11,
+          "family": "Rethink Sans Medium",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.3
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "kapitel_text",
+       "max_length": 40
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 674
+       },
+       "size": {
+        "width": 700,
+        "height": 22
+       },
+       "font": {
+        "size": 11,
+        "family": "Rethink Sans Medium",
+        "color": "#FE7235",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "FWU · Das Medieninstitut der Länder",
+         "font": {
+          "size": 11,
+          "family": "Rethink Sans Medium",
+          "color": "#FE7235",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "fusszeile",
+       "max_length": 80
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 1220,
+        "y": 674
+       },
+       "size": {
+        "width": 48,
+        "height": 22
+       },
+       "font": {
+        "size": 11,
+        "family": "JetBrains Mono",
+        "color": "#FE7235",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.2
+       },
+       "alignment": {
+        "horizontal": "right",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "1",
+         "font": {
+          "size": 11,
+          "family": "JetBrains Mono",
+          "color": "#FE7235",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.2
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "foliennummer",
+       "max_length": 3
+      }
+     ]
+    },
+    {
+     "id": "inhalt",
+     "description": "Titel, Text und Quellen.",
+     "position": {
+      "x": 0,
+      "y": 0
+     },
+     "elements": [
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 64
+       },
+       "size": {
+        "width": 940,
+        "height": 64
+       },
+       "font": {
+        "size": 44,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": true,
+        "italic": false,
+        "line_height": 1.1
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Folientitel",
+         "font": {
+          "size": 44,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": true,
+          "italic": false,
+          "line_height": 1.1
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "titel",
+       "max_length": 60,
+       "min_length": 4
+      },
+      {
+       "type": "text",
+       "position": {
+        "x": 215,
+        "y": 183
+       },
+       "size": {
+        "width": 600,
+        "height": 440
+       },
+       "font": {
+        "size": 20,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.35
+       },
+       "alignment": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "runs": [
+        {
+         "text": "Text mit Belegen. Auf die Quellen rechts mit ihrer Nummer verweisen.",
+         "font": {
+          "size": 20,
+          "family": "Rethink Sans",
+          "color": "#000000",
+          "bold": false,
+          "italic": false,
+          "line_height": 1.35
+         }
+        }
+       ],
+       "decorative": false,
+       "name": "text",
+       "max_length": 700
+      },
+      {
+       "type": "text-list",
+       "position": {
+        "x": 960,
+        "y": 297
+       },
+       "size": {
+        "width": 230,
+        "height": 330
+       },
+       "font": {
+        "size": 12,
+        "family": "Rethink Sans",
+        "color": "#000000",
+        "bold": false,
+        "italic": false,
+        "line_height": 1.25
+       },
+       "marker": "number",
+       "gap": 18,
+       "marker_gap": 6,
+       "items": [
+        [
+         {
+          "text": "Erste Quelle",
+          "font": {
+           "size": 12,
+           "family": "Rethink Sans",
+           "color": "#000000",
+           "bold": false,
+           "italic": false,
+           "line_height": 1.25
+          }
+         }
+        ],
+        [
+         {
+          "text": "Zweite Quelle",
+          "font": {
+           "size": 12,
+           "family": "Rethink Sans",
+           "color": "#000000",
+           "bold": false,
+           "italic": false,
+           "line_height": 1.25
+          }
+         }
+        ]
+       ],
+       "max_items": 4,
+       "min_items": 1,
+       "max_item_length": 160,
+       "decorative": false,
+       "name": "quellen"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "karten",
    "description": "Lagebild: eine breite Peach-Karte oben, zwei Karten darunter (z. B. Status, Risiken, Maßnahmen).",
    "components": [
@@ -2841,7 +6710,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -2856,7 +6725,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -3547,7 +7416,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -3562,7 +7431,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -3785,7 +7654,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -3800,7 +7669,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -3895,7 +7764,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -3910,7 +7779,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -4005,7 +7874,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -4020,7 +7889,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -4115,7 +7984,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -4130,7 +7999,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -4222,6 +8091,7 @@
   },
   {
    "id": "drei_punkte",
+   "name": "Drei Punkte",
    "description": "Drei Spalten mit Icon im orangen Kreis, Überschrift und kurzem Text.",
    "components": [
     {
@@ -4373,7 +8243,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -4388,7 +8258,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -4571,20 +8441,20 @@
        },
        "points": [
         {
-         "x": 251,
+         "x": 251.0,
          "y": 190
         },
         {
          "x": 287,
-         "y": 226
+         "y": 226.0
         },
         {
-         "x": 251,
+         "x": 251.0,
          "y": 262
         },
         {
          "x": 215,
-         "y": 226
+         "y": 226.0
         }
        ],
        "closed": true
@@ -4693,20 +8563,20 @@
        },
        "points": [
         {
-         "x": 571,
+         "x": 571.0,
          "y": 190
         },
         {
          "x": 607,
-         "y": 226
+         "y": 226.0
         },
         {
-         "x": 571,
+         "x": 571.0,
          "y": 262
         },
         {
          "x": 535,
-         "y": 226
+         "y": 226.0
         }
        ],
        "closed": true
@@ -4815,20 +8685,20 @@
        },
        "points": [
         {
-         "x": 891,
+         "x": 891.0,
          "y": 190
         },
         {
          "x": 927,
-         "y": 226
+         "y": 226.0
         },
         {
-         "x": 891,
+         "x": 891.0,
          "y": 262
         },
         {
          "x": 855,
-         "y": 226
+         "y": 226.0
         }
        ],
        "closed": true
@@ -5086,7 +8956,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -5101,7 +8971,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -5572,7 +9442,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -5587,7 +9457,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -6716,7 +10586,7 @@
         "color": "#FE7235",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -6731,7 +10601,7 @@
           "color": "#FE7235",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],
@@ -7142,7 +11012,7 @@
         "color": "#FEF3E9",
         "bold": true,
         "italic": false,
-        "line_height": 1
+        "line_height": 1.0
        },
        "alignment": {
         "horizontal": "left",
@@ -7157,7 +11027,7 @@
           "color": "#FEF3E9",
           "bold": true,
           "italic": false,
-          "line_height": 1
+          "line_height": 1.0
          }
         }
        ],

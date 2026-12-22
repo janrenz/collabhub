@@ -15,7 +15,8 @@ Vorlagen: `general`, `modern`, `executive`, `fwu`, `petrol`.
 
 `fwu/template.json` wird mit `python3 scripts/fwu.py` erzeugt (FWU-Corporate-Design nach dem Master aus
 [FWU-DE/claude-skills](https://github.com/FWU-DE/claude-skills), `fwu-design`): Rethink Sans, Nummern in JetBrains Mono, Orange #FE7235, Peach,
-gepunktetes Raster, 14 Layouts. Logo und 75-Jahre-Zeichen in `fwu/static/` sind Marken des FWU.
+gepunktetes Raster, 21 Layouts. Das Skript liegt in diesem Repository. Kapitelnummer, Kapiteltext, Foliennummer und Inhaltsverzeichnis
+füllt `shared/presenton/automatik.js` beim Anzeigen; Platzhalter dort und im Skript müssen gleich bleiben (Test). Logo und 75-Jahre-Zeichen in `fwu/static/` sind Marken des FWU.
 
 `petrol/template.json` wird mit `python3 scripts/petrol.py` erzeugt: ruhiges Hochschul-Design mit Source Sans 3, Dunkelpetrol,
 Teal und Mint, Überzeile in Versalien, 14 Layouts. Die Vorlage enthält kein Logo: Das Bildfeld `logo` oben rechts
