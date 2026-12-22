@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import crypto from 'node:crypto'
 import express from 'express'
 import cookieParser from 'cookie-parser'
+import { rateLimit } from 'express-rate-limit'
 import { WebSocketServer } from 'ws'
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
@@ -141,16 +142,6 @@ const safeNext = n => {
   if (typeof n !== 'string' || !n.startsWith('/') || n.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(n)) return '/'
   try { return new URL(n, ORIGIN).origin === ORIGIN ? n : '/' } catch { return '/' }
 }
-// Zähler je Schlüssel (z. B. Adresse) im Speicher: hit zählt, over meldet, ob das Limit im Zeitfenster erreicht ist
-const counter = (max, windowMs) => {
-  const hits = new Map()
-  const cur = (key, t) => { const h = hits.get(key); return h && t - h.t < windowMs ? h : null }
-  return {
-    over: key => { const h = cur(key, Date.now()); return !!h && h.n >= max },
-    hit: key => { const t = Date.now(); if (hits.size > 20000) for (const [k, v] of hits) if (t - v.t >= windowMs) hits.delete(k); const h = cur(key, t); if (h) h.n++; else hits.set(key, { n: 1, t }) }
-  }
-}
-const ipOf = req => String(req.ip || req.socket?.remoteAddress || '')
 const tooMany = (res, text) => res.status(429).set('Retry-After', '60').json({ error: text })
 
 // Einfacher Schutz gegen fremde Formular-Posts
@@ -196,8 +187,7 @@ app.get('/login/microsoft/callback', async (req, res) => {
 })
 // ---------- Nostr-Anmeldung für Buzz-Plugins (siehe auth.js) ----------
 // Ohne Anmeldung erreichbar (#75): je Adresse begrenzt, dazu eine Obergrenze für offene Einträge (auth.js)
-const nostrUse = counter(Number(process.env.NOSTR_PER_MIN) || 120, 60 * 1000)
-const nostrLimit = (req, res, next) => { if (nostrUse.over(ipOf(req))) return tooMany(res, 'Zu viele Anmeldeversuche. Bitte gleich noch einmal.'); nostrUse.hit(ipOf(req)); next() }
+const nostrLimit = rateLimit({ windowMs: 60 * 1000, limit: Number(process.env.NOSTR_PER_MIN) || 120, standardHeaders: true, legacyHeaders: false, message: { error: 'Zu viele Anmeldeversuche. Bitte gleich noch einmal.' } })
 app.get('/api/nostr/challenge', nostrLimit, (req, res) => {
   let c
   try { c = auth.nostrChallenge() } catch (e) { return tooMany(res, e.message) }
@@ -245,14 +235,12 @@ app.post('/setup', form, sameOrigin, (req, res) => {
 
 // Notzugang: neuer Login-Link für die Admin-Person, nur mit SETUP_TOKEN (wenn ein Link verbraucht oder abgelaufen ist)
 // Fehlversuche je Adresse begrenzt (10 in 15 Minuten), jeder Erfolg steht im Protokoll (#76)
-const setupFails = counter(10, 15 * 60 * 1000)
+// skipSuccessfulRequests: gezählt werden nur abgelehnte Aufrufe; während der Sperre geht auch der richtige Schlüssel nicht
+const setupLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { error: 'Zu viele Fehlversuche. Bitte später noch einmal.' } })
 if (process.env.SETUP_TOKEN && process.env.SETUP_TOKEN.length < 16) console.warn('Warnung: SETUP_TOKEN ist kürzer als 16 Zeichen. Er öffnet dauerhaft den Notzugang zum Admin-Konto (/admin/login-link); bitte einen langen Zufallswert setzen.')
-app.post('/admin/login-link', (req, res) => {
-  const ip = ipOf(req)
-  if (setupFails.over(ip)) return tooMany(res, 'Zu viele Fehlversuche. Bitte später noch einmal.')
+app.post('/admin/login-link', setupLimit, (req, res) => {
   const tok = req.get('authorization')?.replace(/^Bearer /, '')
   if (!setupTokenOk(tok)) {
-    setupFails.hit(ip)
     console.warn('Notzugang: falscher SETUP_TOKEN')
     return res.status(403).json({ error: 'Nicht erlaubt' })
   }
