@@ -1,5 +1,5 @@
 // Öffentlicher Link: zeigt einen Stand nur zum Lesen. Keine Live-Verbindung, keine Schnittstellen.
-import { marked } from 'marked'
+import { mdToHtml } from '../shared/markdown.js'
 import DOMPurify from 'dompurify'
 import { clean } from './purify.js'
 import { renderSlide, chapters } from './kinds/slides.js'
@@ -11,15 +11,15 @@ import { chartData, chartSvg, pivotTable, pivotHtml, scaleLegend } from '../shar
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 // Links öffnen in neuem Tab, ohne Verweis zurück
-DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer') } })
+DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { if (/^#/.test(n.getAttribute('href') || '')) return; n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer') } })
 
 const root = document.getElementById('pub')
 let payload = {}
 try { payload = JSON.parse(document.getElementById('pub-data')?.textContent || '{}') } catch {}
-const { kind, data = {}, alles = false } = payload // alles: frühere Fassung im Editor, auch ausgeblendete Folien
+const { kind, data = {}, alles = false, druck = false } = payload // alles: frühere Fassung im Editor, auch ausgeblendete Folien
 
 function text () {
-  root.innerHTML = `<article class="md pub-md">${clean(marked.parse(String(data.md || '')))}</article>`
+  root.innerHTML = `<article class="md pub-md">${clean(mdToHtml(data.md || ''))}</article>`
 }
 
 // Werte aus Auswahl-Spalten als farbige Marke
@@ -126,4 +126,11 @@ try {
   if (r?.catch) r.catch(e => { root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
 } catch (e) {
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
+}
+
+// Druckansicht: erst drucken, wenn Bilder und Schriften da sind (höchstens 8 Sekunden warten)
+if (druck) {
+  document.getElementById('drucken').onclick = () => window.print()
+  const bilder = [...root.querySelectorAll('img')].map(i => i.decode().catch(() => {}))
+  Promise.race([Promise.all([...bilder, document.fonts?.ready]), new Promise(resolve => setTimeout(resolve, 8000))]).then(() => { root.dataset.bereit = '1'; window.print() })
 }

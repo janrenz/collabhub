@@ -5,6 +5,7 @@ import { PUBLIC_URL, SELF_LINK_MINUTES } from './auth.js'
 import qrcode from 'qrcode-generator'
 import { CHANGELOG } from './changelog.js'
 import { APP_VERSION, COMMIT } from './version.js'
+import { seitenTitel, dokTitel } from '../shared/titel.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 import { icon, kindIcon, kindTile } from '../shared/icons.js'
@@ -48,10 +49,10 @@ export const FEEDBACK_URL = 'https://github.com/janrenz/collabhub/issues/new'
 const httpUrl = v => { try { const u = new URL(String(v || '')); return /^https?:$/.test(u.protocol) ? u.href : '' } catch { return '' } }
 export const LEGAL = [['Impressum', httpUrl(process.env.IMPRESSUM_URL)], ['Datenschutz', httpUrl(process.env.DATENSCHUTZ_URL)]].filter(([, u]) => u)
 const legalLinks = () => LEGAL.map(([t, u]) => `<a class="small" href="${esc(u)}" rel="noopener">${t}</a>`).join('')
-const footer = () => `<footer class="foot"><span class="muted small">KI-CollabHub · Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
+const footer = () => `<footer class="foot"><span class="muted small">CollabHub · Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
 export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · KI-CollabHub</title><link rel="stylesheet" href="/static/app.css?v=${V}">
+<title>${esc(seitenTitel(title))}</title><link rel="stylesheet" href="/static/app.css?v=${V}">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#7ddcbc"/><path d="M9 11h14M9 16h14M9 21h9" stroke="#191919" stroke-width="2.5" stroke-linecap="round"/></svg>')}">
 </head><body class="${bodyClass}">${body}${bodyClass.includes('full') || body.includes('<aside class="sbar"') ? '' : footer()}${script}</body></html>`
 
@@ -80,7 +81,7 @@ const kontoMenu = (me, cur) => {
     <div class="konto-g">${gruppen[0]}</div>
     <div class="konto-g">${gruppen[1]}${zeile(FEEDBACK_URL, 'Fehler oder Idee melden', 'melden', '', ' target="_blank" rel="noopener"')}${LEGAL.map(([t, u]) => zeile(u, t, 'file', '', ' rel="noopener"')).join('')}</div>
     <div class="konto-ende"><form method="post" action="/logout"><button>${icon('logout')}<span>Abmelden</span></button></form>
-    <p class="muted small konto-v">KI-CollabHub Beta ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></p></div></div>`
+    <p class="muted small konto-v">CollabHub Beta ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></p></div></div>`
 }
 // Dialoge „Neu anlegen“ und „Neues Projekt“. loose: eigene Assets ohne Projekt (nur auf der Projektseite)
 const IMPORT_ACCEPT = '.xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.yaml,.yml,.excalidraw'
@@ -112,7 +113,7 @@ export const sideBar = (me, cur = '', opts = {}) => {
   const inProj = cur === '/projekte' || cur.startsWith('/p/')
   const proj = ic => p => `<li><a href="/p/${esc(p.id)}"${cur1(cur === '/p/' + p.id)} title="${esc(p.title)}">${icon(ic)}<span>${esc(p.title)}</span></a></li>`
   return `<aside class="sbar" aria-label="Seitenleiste">
-  <a class="brand" href="/"><span class="logo">K</span><span class="lang">KI-CollabHub</span> <span class="beta lang" title="Version ${VERSION}, Stand ${BUILD}">Beta</span></a>
+  <a class="brand" href="/"><span class="logo">K</span><span class="lang">CollabHub</span> <span class="beta lang" title="Version ${VERSION}, Stand ${BUILD}">Beta</span></a>
   <button type="button" class="btn primary sbar-neu" data-neu aria-label="Neu">${icon('plus')}<span class="lang">Neu</span></button>
   <form class="sbar-suche" role="search" action="/suche">${icon('search', 18)}<input type="search" name="q" data-suche placeholder="Suchen" aria-label="Suchen" autocomplete="off" value="${esc(opts.q || '')}"><kbd aria-hidden="true">/</kbd></form>
   <nav class="sbar-nav" aria-label="Hauptnavigation">${navA(cur, '/suche', 'Suchen', 'search', 'nur-rail')}${navA(cur, '/', 'Start', 'home')}${navA(cur, '/assets', 'Assets', 'file')}<a href="/projekte" class="nur-rail"${cur1(inProj)}>${icon('folder')}<span>Projekte</span></a>${navA(cur, '/assets?von=shared', 'Mit mir geteilt', 'users', '', 'Geteilt')}<button type="button" class="nur-rail" popovertarget="konto">${icon('list')}<span>Mehr</span></button></nav>
@@ -126,8 +127,8 @@ ${kontoMenu(me, cur)}${neuDialog(d, opts)}${FRAME_SCRIPT}`
 }
 // Kopf: angemeldet am Handy Marke, Suche und Konto; ohne Anmeldung die einfache Kopfzeile
 export const top = (me, extra = '', cur = '', opts = {}) => me
-  ? `${sideBar(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> KI-CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
-  : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Einbinden &amp; Hilfe</a></header>`
+  ? `${sideBar(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
+  : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Einbinden &amp; Hilfe</a></header>`
 
 export const message = (title, text) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`)
 
@@ -174,7 +175,7 @@ const PAGE = 24
 const HOME_KIND = { text: ['¶', 'Text'], sheet: ['▦', 'Tabelle'], slides: ['▭', 'Folien'], app: ['⧉', 'App'], db: ['☷', 'Datenbank'], einheit: ['✎', 'Lerneinheit'], board: ['✐', 'Whiteboard'], presenton: ['◩', 'Präsentation'], skill: ['✧', 'Skill'] }
 // Downloads je Art (Formate wie GET /d/:id/export.:fmt)
 const DOWNLOADS = {
-  text: [['md', 'Markdown (.md)']], sheet: [['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV']], slides: [['pptx', 'PowerPoint (.pptx)']],
+  text: [['druck', 'PDF (Drucken)'], ['docx', 'Word (.docx)'], ['md', 'Markdown (.md)']], sheet: [['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV']], slides: [['pptx', 'PowerPoint (.pptx)']],
   app: [['html', 'HTML-Datei']], db: [['csv', 'CSV']], einheit: [['pdf?fassung=lernende&download=1', 'PDF für Lernende', 'druck'], ['pdf?fassung=lehrkraft&download=1', 'PDF für Lehrkräfte', 'druck'], ['yaml', 'YAML']],
   board: [['excalidraw', 'Excalidraw-Datei']], presenton: [['json', 'JSON']], skill: [['zip', 'ZIP'], ['md', 'SKILL.md']]
 }
@@ -198,7 +199,7 @@ export function assetMenu (d, ctx) {
         <a href="/d/${id}" target="_blank" rel="noopener">In neuem Tab öffnen</a>
         <a href="/d/${id}?panel=share">Teilen …</a>
         <button type="button" class="amenu-copy" data-href="/d/${id}" hidden>Link kopieren</button>
-        ${dls.length ? '<hr>' + dls.map(([f, label]) => `<a href="/d/${id}/export.${esc(f)}" download>Herunterladen: ${esc(label)}</a>`).join('') : ''}
+        ${dls.length ? '<hr>' + dls.map(([f, label]) => f === 'druck' ? `<a href="/d/${id}/druck" target="_blank" rel="noopener">${esc(label)}</a>` : `<a href="/d/${id}/export.${esc(f)}" download>Herunterladen: ${esc(label)}</a>`).join('') : ''}
         ${proj ? `<hr>${proj}` : ''}
         ${ctx.sort ? ['up', 'down'].filter(x => ctx.sort[x]).map(x => `<form method="post" action="/p/${esc(ctx.project.id)}/move"><input type="hidden" name="doc" value="${id}"><input type="hidden" name="dir" value="${x}"><button>${x === 'up' ? 'Nach oben' : 'Nach unten'}</button></form>`).join('') : ''}
         <hr><form method="post" action="/d/${id}/copy"><button>Duplizieren</button></form>
@@ -340,7 +341,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', pinned = fals
       <details class="email-edit"><summary class="btn danger">${icon('trash', 18)} In den Papierkorb</summary><form method="post" action="${settings}" class="row"><input type="hidden" name="delete" value="1"><button class="btn small danger-text">Ja, Projekt „${esc(pr.title)}“ in den Papierkorb</button></form></details></div>`
   }
   const now = body[reiter] ? reiter : 'assets'
-  return layout(pr.title, `${top(me, '', '/p/' + pr.id, { project: pr.id, loose })}
+  return layout(now === 'assets' ? `${pr.title} · Projekt` : `${tabs.find(t => t[0] === now)[2]} · ${pr.title}`, `${top(me, '', '/p/' + pr.id, { project: pr.id, loose })}
 <main class="projekt">
   <p class="small nur-handy"><a href="/projekte">← Projekte</a></p>
   <div class="phead">
@@ -428,7 +429,7 @@ export function home ({ me, docs, projects = [], druck = false, seite = 1, von =
   const pg = tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projekt, ansicht, projects: plist, druck })
   const view = (v, label, ic) => `<button name="ansicht" value="${v}" class="ibtn${v === ansicht ? ' on' : ''}" aria-pressed="${v === ansicht}" aria-label="${label}" title="${label}">${icon(ic)}</button>`
   const shared = von === 'shared' && !art && !projekt
-  return layout('Assets', `${top(me, '', von === 'shared' ? '/assets?von=shared' : '/assets')}
+  return layout(shared ? 'Mit mir geteilt' : 'Assets', `${top(me, '', von === 'shared' ? '/assets?von=shared' : '/assets')}
 <main>
   <section aria-labelledby="assets-h">
     <div class="section-head"><h1 id="assets-h">${shared ? 'Mit mir geteilt' : 'Assets'}</h1><button type="button" class="btn" data-import>${icon('import', 18)} Importieren</button></div>
@@ -447,7 +448,7 @@ export function searchPage ({ me, q = '', hits = [], more = false, projects = []
   const none = q.length < 2
     ? '<p class="muted">Gib mindestens zwei Zeichen ein. Gesucht wird in Titeln und Inhalten.</p>'
     : `<div class="empty such-leer">${icon('search', 36)}<h2>Nichts zu „${esc(q)}“ gefunden</h2><p class="muted">Prüfe die Schreibweise oder suche nach einem Wort aus dem Text.</p><p><a class="btn" href="/suche">Suche zurücksetzen</a></p></div>`
-  return layout('Suche', `${top(me, '', '/suche', { q })}
+  return layout(q ? `„${q.slice(0, 80)}“ · Suche` : 'Suche', `${top(me, '', '/suche', { q })}
 <main>
   <section aria-labelledby="suche-h">
     <h1 id="suche-h">Suche</h1>
@@ -457,7 +458,7 @@ export function searchPage ({ me, q = '', hits = [], more = false, projects = []
   </section>
   ${MENU_SCRIPT}
   <script>(()=>{const ins=[...document.querySelectorAll('input[data-suche]')],hid=document.querySelector('#lfilter [name=q]');let t=0,n=0
-const go=async v=>{const u=new URL(location.href);v?u.searchParams.set('q',v):u.searchParams.delete('q');const my=++n;try{const r=await fetch(u);if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');if(my!==n)return;document.getElementById('treffer').innerHTML=d.getElementById('treffer').innerHTML;history.replaceState(null,'',u)}catch{if(my===n)document.getElementById('treffer').textContent='Die Suche hat nicht geklappt. Bitte versuche es noch einmal.'}}
+const go=async v=>{const u=new URL(location.href);v?u.searchParams.set('q',v):u.searchParams.delete('q');const my=++n;try{const r=await fetch(u);if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');if(my!==n)return;document.getElementById('treffer').innerHTML=d.getElementById('treffer').innerHTML;document.title=d.title;history.replaceState(null,'',u)}catch{if(my===n)document.getElementById('treffer').textContent='Die Suche hat nicht geklappt. Bitte versuche es noch einmal.'}}
 for(const i of ins)i.addEventListener('input',()=>{for(const o of ins)if(o!==i)o.value=i.value;hid.value=i.value.trim();clearTimeout(t);t=setTimeout(go,250,i.value.trim())})
 const f=ins.find(i=>i.offsetParent);if(f&&!matchMedia('(pointer:coarse)').matches){f.focus();f.setSelectionRange(f.value.length,f.value.length)}})()</script>
 </main>`)
@@ -622,14 +623,14 @@ export const IMPORT_SCRIPT = `<script>document.getElementById('importfile').onch
 export const COPY_SCRIPT = `<script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
 
 export function editor ({ title, cfg }) {
-  return layout(title, '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script>window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
+  return layout(dokTitel(title, cfg.kind), '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script>window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
 }
 
 // ---------- Öffentliche Links (nur lesen, ohne Konto) ----------
 // Kein Inline-Skript (strenge CSP), die Daten liegen als JSON im Dokument und werden von /static/share.js gezeigt.
-const pubTop = (title, extra = '') => `<header class="top pub-top"><span class="brand"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span></span>
-  <h1 class="pub-title">${esc(title)}</h1><div class="spacer"></div>${extra}<span class="badge" title="Öffentlicher Link: nur lesen">Nur lesen</span></header>`
-export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode', `${pubTop('Geschützter Link')}
+const pubTop = (title, extra = '') => `<header class="top pub-top"><span class="brand"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span></span>
+  ${title ? `<h1 class="pub-title">${esc(title)}</h1>` : ''}<div class="spacer"></div>${extra}<span class="badge" title="Öffentlicher Link: nur lesen">Nur lesen</span></header>`
+export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode eingeben', `${pubTop('')}
 <main class="narrow"><form class="card" method="post" action="/s/${esc(token)}">
   <h1>Passcode eingeben</h1>
   <p class="muted">Dieser Link ist mit einem Passcode geschützt. Du bekommst ihn von der Person, die ihn geteilt hat.</p>
@@ -637,16 +638,22 @@ export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode'
   <label class="stack">Passcode <input type="password" name="passcode" required autocomplete="off" autofocus ${locked ? 'disabled' : ''}></label>
   <button class="btn primary" ${locked ? 'disabled' : ''}>Öffnen</button>
 </form></main>`)
-export const publicView = ({ title, kind, data, expires }) => layout(title, `${pubTop(title, kind === 'slides' ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
+export const publicView = ({ title, kind, data, expires }) => layout(`${dokTitel(title, kind)} (nur lesen)`, `${pubTop(title, kind === 'slides' ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
 <p class="pub-note muted small">Öffentlich geteilt, nur zum Lesen${expires ? `, gültig bis ${esc(when(expires))}` : ''}. Neu laden zeigt den aktuellen Stand.</p>
 <main class="pub pub-${esc(kind)}" id="pub"><noscript><p>Bitte JavaScript einschalten.</p></noscript></main>
 <script type="application/json" id="pub-data">${json({ kind, data })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body' })
 
 // Frühere Fassung im Editor ansehen: dieselbe Leseansicht wie der öffentliche Link, im Rahmen und nur für Berechtigte
-export const versionView = ({ title, kind, data }) => layout(title, `<main class="pub pub-${esc(kind)}" id="pub"></main>
+export const versionView = ({ title, kind, data, at }) => layout(dokTitel(title, kind, at ? `Fassung vom ${new Date(at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}` : ''), `<main class="pub pub-${esc(kind)}" id="pub"></main>
 <script type="application/json" id="pub-data">${json({ kind, data, alles: true })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body fassung-seite full' })
+
+// Druckansicht eines Textes, immer hell; web/share.js öffnet nach dem Laden den Druckdialog
+export const printView = ({ title, data }) => layout(title, `<div class="druck-leiste"><button class="btn primary" id="drucken" type="button">Drucken oder als PDF sichern</button><span class="muted small">Im Druckdialog „Als PDF sichern“ wählen.</span></div>
+<main class="pub pub-text" id="pub"></main>
+<script type="application/json" id="pub-data">${json({ kind: 'text', data, druck: true })}</script>
+<script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body druck-seite full' })
 
 // ---------- Hilfe: Einbinden in Claude, Nod, Kommandozeile ----------
 // Skill-Katalog: alle Skills, auf die man Zugriff hat, mit Prüfstatus und Einrichtung für Agenten
@@ -720,15 +727,15 @@ export function guides () {
   return {
     claude: { title: 'Claude Desktop und claude.ai', html: `<div class="card"><ol class="steps">
     ${step(1, 'In Claude <b>Einstellungen → Konnektoren</b> öffnen und <b>Benutzerdefinierten Konnektor hinzufügen</b> wählen. In Team- und Enterprise-Organisationen macht das eine Person mit Admin-Rechten einmal für alle (<b>Organisationseinstellungen → Konnektoren</b>).')}
-    ${step(2, `Name <b>KI-CollabHub</b>, URL <code>${esc(mcp)}</code>. Client-ID und Secret leer lassen.`)}
+    ${step(2, `Name <b>CollabHub</b>, URL <code>${esc(mcp)}</code>. Client-ID und Secret leer lassen.`)}
     ${step(3, '<b>Verbinden</b> klicken. Es öffnet sich dieses Fenster: anmelden, Agentennamen prüfen, <b>Erlauben</b>.')}
-    ${step(4, 'Im Chat über das Werkzeug-Symbol „KI-CollabHub“ einschalten. Probier: <i>„Leg im CollabHub eine Tabelle mit unserem Budget an und öffne sie.“</i> Claude zeigt das Werkzeug dann direkt im Chat (MCP App), du kannst mittippen.')}
+    ${step(4, 'Im Chat über das Werkzeug-Symbol „CollabHub“ einschalten. Probier: <i>„Leg im CollabHub eine Tabelle mit unserem Budget an und öffne sie.“</i> Claude zeigt das Werkzeug dann direkt im Chat (MCP App), du kannst mittippen.')}
   </ol><p class="muted small">Lesende Werkzeuge sind als „nur lesen“ markiert. Du kannst sie in Claude auf „Immer erlauben“ stellen und Änderungen weiter einzeln bestätigen.</p></div>` },
     chatgpt: { title: 'ChatGPT', html: `<div class="card"><ol class="steps">
     ${step(1, 'In ChatGPT <b>Einstellungen → Apps &amp; Konnektoren → Erweitert</b> öffnen und den <b>Entwicklermodus</b> einschalten. In Business- und Enterprise-Arbeitsbereichen macht das eine Person mit Admin-Rechten.')}
-    ${step(2, `Unter <b>Apps &amp; Konnektoren</b> auf <b>Erstellen</b> klicken: Name <b>KI-CollabHub</b>, MCP-Server-URL <code>${esc(mcp)}</code>, Authentifizierung <b>OAuth</b>.`)}
+    ${step(2, `Unter <b>Apps &amp; Konnektoren</b> auf <b>Erstellen</b> klicken: Name <b>CollabHub</b>, MCP-Server-URL <code>${esc(mcp)}</code>, Authentifizierung <b>OAuth</b>.`)}
     ${step(3, 'Speichern. Es öffnet sich dieses Fenster: anmelden, Agentennamen prüfen, <b>Erlauben</b>.')}
-    ${step(4, 'Im Chat über <b>+ → Mehr → Entwicklermodus</b> den Konnektor KI-CollabHub auswählen und loslegen.')}
+    ${step(4, 'Im Chat über <b>+ → Mehr → Entwicklermodus</b> den Konnektor CollabHub auswählen und loslegen.')}
   </ol><p class="muted small">Die Menüs heißen je nach Version etwas anders. Gesucht ist immer: eigener MCP-Konnektor mit der Adresse oben.</p></div>` },
     code: { title: 'Claude Code', html: `<div class="card">
     <pre><code>claude mcp add --transport http collabhub ${esc(mcp)}</code></pre>
@@ -755,7 +762,7 @@ bearer_token_env_var = "COLLABHUB_KEY"</code></pre>
   </div>` },
     nod: { title: 'Nod (n8n)', html: `<div class="card"><ol class="steps">
     ${step(1, 'In Nod <b>Apps</b> öffnen und <b>Connect MCP</b> wählen.')}
-    ${step(2, `Name z. B. <b>KI-CollabHub</b>, Server-URL <code>${esc(mcp)}</code>.`)}
+    ${step(2, `Name z. B. <b>CollabHub</b>, Server-URL <code>${esc(mcp)}</code>.`)}
     ${step(3, '<b>Browser sign-in</b> wählen (Client-ID leer lassen, Nod registriert sich selbst) und hier erlauben. Alternativ <b>Access token</b> mit einem Agenten-Schlüssel von der Seite Agenten.')}
     ${step(4, 'Jede ändernde Aktion geht in Nod zusätzlich durch dessen Trust-Check, hier landet sie im Protokoll.')}
   </ol></div>` },
@@ -792,7 +799,7 @@ export function help ({ me }) {
   const step = (n, t) => `<li><span class="nr">${n}</span><div>${t}</div></li>`
   return layout('Einbinden & Hilfe', `${top(me)}
 <main class="help">
-  <div class="hero">${heroArt()}<span class="badge">Einbinden</span><h1>KI-CollabHub mit deinem Agenten</h1>
+  <div class="hero">${heroArt()}<span class="badge">Einbinden</span><h1>CollabHub mit deinem Agenten</h1>
     <p class="muted">Ein MCP-Server für alle Agenten: Claude, Nod, eigene Skripte. Jeder Agent arbeitet im Namen einer Person, mit genau ihren Rechten, und ist in den Dokumenten mit Namen sichtbar.</p>
     <div class="row" style="justify-content:center"><code class="pill-code">${esc(mcp)}</code></div>
     <p class="row" style="justify-content:center"><a class="btn${me ? '' : ' primary'}" href="/einrichten">Vom eigenen Agenten einrichten lassen</a>${me ? ' <a class="btn primary" href="/los">Einstieg mit Assistent: verbinden, testen, Arten kennenlernen</a>' : ''}</p>
@@ -825,7 +832,7 @@ const NEU_PAGE = 10
 // Seitenweise: ?seite=N zeigt die neuesten N×10 Einträge (geht ohne Skript); mit Skript werden ältere angehängt.
 export const changelog = ({ me, seite = 1 }) => { const n = Math.max(1, Math.min(Math.ceil(CHANGELOG.length / NEU_PAGE) || 1, parseInt(seite, 10) || 1)); const shown = CHANGELOG.slice(0, n * NEU_PAGE); const more = CHANGELOG.length > shown.length; return layout('Was ist neu', `${top(me)}
 <main class="help">
-  <div class="hero"><span class="badge">Änderungen</span><h1>Was ist neu</h1><p class="muted">Was sich am KI-CollabHub geändert hat, neueste zuerst.</p></div>
+  <div class="hero"><span class="badge">Änderungen</span><h1>Was ist neu</h1><p class="muted">Was sich am CollabHub geändert hat, neueste zuerst.</p></div>
   <div id="changes">${shown.map((e, i) => `<section class="card changes" id="e${i + 1}">
     <h2>${esc(e.titel)} ${e.version ? `<span class="badge">${esc(e.version)}</span> ` : ''}<span class="muted small">${esc(new Date(e.datum + 'T12:00:00Z').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }))}</span></h2>
     <ul>${e.punkte.map(([a, t]) => `<li><span class="badge chg-${esc(a)}">${ART[a] || esc(a)}</span> ${esc(t)}</li>`).join('')}</ul>
@@ -882,7 +889,7 @@ export function security ({ me }) {
 export const nostrConnect = ({ me, r, pubkey, linked }) => layout('Nostr-Schlüssel verbinden', `${top(me)}
 <main class="narrow"><div class="card">
   <h1>Nostr-Schlüssel verbinden</h1>
-  <p>Ein Buzz-Plugin möchte sich mit diesem Schlüssel bei KI-CollabHub anmelden:</p>
+  <p>Ein Buzz-Plugin möchte sich mit diesem Schlüssel bei CollabHub anmelden:</p>
   <pre><code>${esc(pubkey)}</code></pre>
   ${linked ? '<p class="notice small">Dieser Schlüssel ist schon mit einem Konto verbunden. Bestätigst du, gehört er danach zu dir.</p>' : ''}
   <p class="small">Bestätige nur, wenn du die Anmeldung gerade selbst in Buzz gestartet hast. Danach kann, wer diesen Schlüssel hat, in deinem Namen bzw. als dein Agent in CollabHub arbeiten. Trennen kannst du ihn jederzeit unter <a href="/agenten#nostr">Agenten und Geräte</a>.</p>

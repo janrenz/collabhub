@@ -28,7 +28,7 @@ function modelContext (info, e) {
   const doc = { id: info.docId || e.id, kind: info.kind || e.kind, title: info.title || '', link: `${e.base}/d/${info.docId || e.id}` }
   const art = KINDS[doc.kind]?.label || doc.kind
   return {
-    content: [{ type: 'text', text: `Neben dem Chat ist in KI-CollabHub ${art} „${doc.title}“ offen (id ${doc.id}). Bezieht sich die Person auf „das Dokument“, ist dieses gemeint: mit den CollabHub-Werkzeugen und dieser id bearbeiten, nicht neu anlegen.` }],
+    content: [{ type: 'text', text: `Neben dem Chat ist in CollabHub ${art} „${doc.title}“ offen (id ${doc.id}). Bezieht sich die Person auf „das Dokument“, ist dieses gemeint: mit den CollabHub-Werkzeugen und dieser id bearbeiten, nicht neu anlegen.` }],
     structuredContent: { collabhub: doc }
   }
 }

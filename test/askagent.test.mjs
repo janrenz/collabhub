@@ -17,7 +17,7 @@ test('enthält Auftrag, Titel, Art, Link und Werkzeug-Hinweis', () => {
 
 test('ohne Auftrag nur der Bezug (Auftrag schreibt die Person beim Agenten), unbekannte Art wird Text', () => {
   const t = agentPrompt({ ...base, kind: 'quatsch', title: '' })
-  assert.ok(t.startsWith('Artefakt in KI-CollabHub: „Ohne Titel“ (Text)\nhttps://hub.example/d/abc123\n'))
+  assert.ok(t.startsWith('Artefakt in CollabHub: „Ohne Titel“ (Text)\nhttps://hub.example/d/abc123\n'))
   assert.doesNotMatch(t, /^\s/)
 })
 

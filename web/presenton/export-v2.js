@@ -54,7 +54,7 @@ export async function deckToPptxV2(title, deck, onProgress = () => {}) {
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
   pptx.title = title || "Folien";
-  pptx.company = "KI-CollabHub";
+  pptx.company = "CollabHub";
   const slides = deck.slides ?? [];
   for (let k = 0; k < slides.length; k++) {
     const s = slides[k];
@@ -99,7 +99,7 @@ export function pdfFromJpegs(pages, title = "") {
   const pageId = (i) => 4 + i * 3;
   obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
   obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => `${pageId(i)} 0 R`).join(" ")}] >>`));
-  obj(3, () => push(`<< /Title ${pdfString(title)} /Producer ${pdfString("KI-CollabHub")} >>`));
+  obj(3, () => push(`<< /Title ${pdfString(title)} /Producer ${pdfString("CollabHub")} >>`));
   pages.forEach((p, i) => {
     const id = pageId(i);
     obj(id, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`));

@@ -69,7 +69,7 @@ export const APP_BASE = (title = 'Titel') => `<!doctype html>
 </html>
 `
 
-export const APP_GUIDE = `# Apps bauen im KI-CollabHub
+export const APP_GUIDE = `# Apps bauen im CollabHub
 
 Eine App ist eine einzige HTML-Datei. Sie läuft abgeschottet (sandbox-iframe), für alle, die sie öffnen, live gemeinsam.
 

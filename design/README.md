@@ -1,6 +1,6 @@
 # Entwürfe
 
-Oberflächen-Entwürfe für KI-CollabHub, je Fassung ein Ordner. Alle Inhalte und Namen darin sind erfunden.
+Oberflächen-Entwürfe für CollabHub, je Fassung ein Ordner. Alle Inhalte und Namen darin sind erfunden.
 
 - `*.figcraft`: die bearbeitbare Datei (FigCraft)
 - `UEBERGABE.md`: was sich ändert und warum

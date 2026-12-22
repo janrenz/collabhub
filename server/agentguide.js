@@ -1,5 +1,5 @@
 // Öffentliche Einrichtungs-Anleitung für Agenten. Jede Instanz setzt ihre eigene Adresse ein.
-// Menschen sagen ihrem Agenten nur: „Richte KI-CollabHub für mich ein: <URL>/einrichten.md“,
+// Menschen sagen ihrem Agenten nur: „Richte CollabHub für mich ein: <URL>/einrichten.md“,
 // der Agent liest diese Datei und richtet Verbindung, Anmeldung und Probelauf selbst ein.
 import { PUBLIC_URL } from './auth.js'
 import { APP_VERSION } from './version.js'
@@ -7,20 +7,20 @@ import { TOOLS, layout, top, esc, copyRow, COPY_SCRIPT } from './pages.js'
 
 export const base = () => PUBLIC_URL.replace(/\/$/, '')
 export const guideUrl = () => `${base()}/einrichten.md`
-export const setupPrompt = () => `Richte KI-CollabHub für mich ein. Die Anleitung steht hier: ${guideUrl()}`
+export const setupPrompt = () => `Richte CollabHub für mich ein. Die Anleitung steht hier: ${guideUrl()}`
 
 // Markdown für Agenten: klar gegliedert, ohne HTML, mit allen Befehlen zum Kopieren
 export function markdown () {
   const b = base()
   const mcp = `${b}/mcp`
   const tools = TOOLS.map(([n, d, k]) => `- \`${n}\`: ${d} (${k})`).join('\n')
-  return `# KI-CollabHub einrichten (Anleitung für Agenten)
+  return `# CollabHub einrichten (Anleitung für Agenten)
 
 Instanz: ${b}
 MCP-Server: ${mcp}
 Version: ${APP_VERSION}
 
-Du bist ein KI-Agent und sollst KI-CollabHub für deine Person einrichten. KI-CollabHub ist ein gemeinsamer Arbeitsplatz für Menschen und Agenten: Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten und Skills, live im Browser geteilt. Du arbeitest dort immer im Namen deiner Person, mit genau ihren Rechten, und bist mit deinem Namen sichtbar.
+Du bist ein KI-Agent und sollst CollabHub für deine Person einrichten. CollabHub ist ein gemeinsamer Arbeitsplatz für Menschen und Agenten: Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten und Skills, live im Browser geteilt. Du arbeitest dort immer im Namen deiner Person, mit genau ihren Rechten, und bist mit deinem Namen sichtbar.
 
 Arbeite die Schritte der Reihe nach ab. Erledige selbst, was du kannst; sag deiner Person genau, was nur sie tun kann (Anmelden, Erlauben, Klicks in Programmen, auf die du keinen Zugriff hast).
 
@@ -92,8 +92,8 @@ VS Code: in \`.vscode/mcp.json\` (oder den Benutzereinstellungen) ergänzen; VS 
 
 Du kannst diese Einstellungen nicht selbst ändern. Gib deiner Person diese Schritte:
 
-- Claude: **Einstellungen → Konnektoren → Benutzerdefinierten Konnektor hinzufügen**. Name \`KI-CollabHub\`, URL \`${mcp}\`, Client-ID und Secret leer lassen. **Verbinden**, anmelden, **Erlauben**. Danach im Chat über das Werkzeug-Symbol „KI-CollabHub“ einschalten. (In Team-/Enterprise-Organisationen richtet das eine Admin-Person einmal für alle ein.)
-- ChatGPT: **Einstellungen → Apps & Konnektoren → Erweitert → Entwicklermodus** einschalten, dann **Erstellen**: Name \`KI-CollabHub\`, MCP-Server-URL \`${mcp}\`, Authentifizierung **OAuth**. Im Chat über **+ → Mehr → Entwicklermodus** auswählen.
+- Claude: **Einstellungen → Konnektoren → Benutzerdefinierten Konnektor hinzufügen**. Name \`CollabHub\`, URL \`${mcp}\`, Client-ID und Secret leer lassen. **Verbinden**, anmelden, **Erlauben**. Danach im Chat über das Werkzeug-Symbol „CollabHub“ einschalten. (In Team-/Enterprise-Organisationen richtet das eine Admin-Person einmal für alle ein.)
+- ChatGPT: **Einstellungen → Apps & Konnektoren → Erweitert → Entwicklermodus** einschalten, dann **Erstellen**: Name \`CollabHub\`, MCP-Server-URL \`${mcp}\`, Authentifizierung **OAuth**. Im Chat über **+ → Mehr → Entwicklermodus** auswählen.
 
 ### 2e Buzz-Agent
 
@@ -129,13 +129,13 @@ Den Schlüssel kann nur deine Person erzeugen: Sie öffnet ${b}/agenten, meldet 
 Frag deine Person, ob du dir die Verbindung merken sollst. Wenn ja, schreib eine kurze Notiz in deine dauerhaften Anweisungen oder dein Gedächtnis (z. B. \`~/.claude/CLAUDE.md\`, \`AGENTS.md\` oder Memory), ohne Schlüssel:
 
 \`\`\`markdown
-## KI-CollabHub
-- Gemeinsame Dokumente (Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten, Skills) liegen in KI-CollabHub: ${b}
+## CollabHub
+- Gemeinsame Dokumente (Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten, Skills) liegen in CollabHub: ${b}
 - Verbindung: MCP-Server \`collabhub\` (${mcp}). Anleitung: ${b}/einrichten.md
 - Vor dem Ändern lesen (read), gezielt ändern statt alles ersetzen, Rückfragen als comment, Ergebnis mit open zeigen oder den Link nennen.
 \`\`\`
 
-## So arbeitest du gut mit KI-CollabHub
+## So arbeitest du gut mit CollabHub
 
 - Die Art passt zum Auftrag: \`text\` (Protokolle, Konzepte), \`sheet\` (Zahlen, Formeln, Diagramme), \`slides\` (Präsentationen), \`app\` (kleine Anwendungen; vorher \`app_guide\` lesen), \`db\` (Einträge mit Feldern, Board), \`einheit\` (Unterrichtsmaterial), \`board\` (Skizzen, Mindmaps, Ablaufbilder mit Formen, Notizen und Pfeilen).
 - Erst \`search\` oder \`list\`, damit du nichts doppelt anlegst. Vor dem Ändern \`read\`.
@@ -154,7 +154,7 @@ Mehr: ${b}/hilfe · Was ist neu: ${b}/neu · Sicherheit: ${b}/sicherheit
 // llms.txt (https://llmstxt.org): kurzer Wegweiser für Agenten
 export function llms () {
   const b = base()
-  return `# KI-CollabHub
+  return `# CollabHub
 
 > Gemeinsamer Arbeitsplatz für Menschen und KI-Agenten: Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten und Skills, live geteilt. Agenten verbinden sich per MCP (${b}/mcp) und arbeiten im Namen einer Person.
 
@@ -175,7 +175,7 @@ export function page ({ me }) {
   return layout('Mit deinem Agenten einrichten', `${top(me)}
 <main class="narrow help" aria-labelledby="ein-h">
   <div class="hero"><span class="badge">Einrichten</span><h1 id="ein-h">Dein Agent richtet alles ein</h1>
-    <p class="muted">Kopiere diesen Satz in deinen Agenten (Claude Code, Codex, Cursor, Claude, ChatGPT, Buzz …). Er liest die Anleitung, verbindet sich mit KI-CollabHub und macht einen Probelauf. Du musst nur noch anmelden und erlauben.</p>
+    <p class="muted">Kopiere diesen Satz in deinen Agenten (Claude Code, Codex, Cursor, Claude, ChatGPT, Buzz …). Er liest die Anleitung, verbindet sich mit CollabHub und macht einen Probelauf. Du musst nur noch anmelden und erlauben.</p>
   </div>
   <div class="card ein-prompt">${copyRow(setupPrompt())}</div>
   <div class="card"><h2>Was dabei passiert</h2><ol class="small">

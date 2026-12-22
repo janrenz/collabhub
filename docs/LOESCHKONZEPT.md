@@ -1,6 +1,6 @@
-# Löschkonzept KI-CollabHub
+# Löschkonzept CollabHub
 
-Dieses Dokument beschreibt, welche Daten KI-CollabHub speichert, wie lange sie bleiben und wie sie gelöscht werden. Es gilt für den Code in diesem Repository; jede Instanz ergänzt ihre Betriebsangaben (Backups, Protokolle des Hosters) selbst.
+Dieses Dokument beschreibt, welche Daten CollabHub speichert, wie lange sie bleiben und wie sie gelöscht werden. Es gilt für den Code in diesem Repository; jede Instanz ergänzt ihre Betriebsangaben (Backups, Protokolle des Hosters) selbst.
 
 ## Datenarten und Fristen
 

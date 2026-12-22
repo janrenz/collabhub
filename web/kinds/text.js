@@ -1,17 +1,26 @@
 import { EditorView, basicSetup } from 'codemirror'
-import { markdown } from '@codemirror/lang-markdown'
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { EditorState, Prec } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
 import { icon } from '../../shared/icons.js'
 import * as Y from 'yjs'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import { toggleInline, toggleLines, toggleCode, setHeading, insertLink, insertBlock, headingAt } from './mdformat.js'
-import { marked } from 'marked'
+import { taskMarks, indentList, endList, tableTab } from './mdlisten.js'
+import { mdToHtml } from '../../shared/markdown.js'
+import { htmlToDoc, istFormatiert } from '../../shared/htmldoc.js'
+import { api } from '../core.js'
 import { clean } from '../purify.js'
 
-export const editorTheme = EditorView.theme({
+// Suche und Meldungen von CodeMirror auf Deutsch
+const deutsch = EditorState.phrases.of({
+  Find: 'Suchen', Replace: 'Ersetzen durch', next: 'Weiter', previous: 'Zurück', all: 'Alle markieren', 'match case': 'Groß/klein', regexp: 'Regulärer Ausdruck', 'by word': 'Ganze Wörter',
+  replace: 'Ersetzen', 'replace all': 'Alle ersetzen', close: 'Suche schließen', 'current match': 'Aktueller Treffer', 'on line': 'in Zeile', 'replaced match on line $': 'Treffer in Zeile $ ersetzt', 'replaced $ matches': '$ Treffer ersetzt',
+  'Go to line': 'Gehe zu Zeile', go: 'Los', 'Selection deleted': 'Auswahl gelöscht', 'Folded lines': 'Eingeklappte Zeilen', 'Unfolded lines': 'Ausgeklappte Zeilen', to: 'bis', 'folded code': 'eingeklappt', unfold: 'ausklappen', 'Fold line': 'Einklappen', 'Unfold line': 'Ausklappen', 'Control character': 'Steuerzeichen'
+})
+export const editorTheme = [deutsch, EditorView.theme({
   '&': { height: '100%', fontSize: '15px', backgroundColor: 'transparent', color: 'var(--text)' },
   '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', lineHeight: '1.6' },
   '.cm-content': { padding: '24px 0', caretColor: 'var(--text)', maxWidth: '820px', margin: '0 auto' },
@@ -20,8 +29,20 @@ export const editorTheme = EditorView.theme({
   '&.cm-focused': { outline: 'none' },
   // Auswahl in hell und dunkel lesbar (Standard von CodeMirror ist hellblau, im Dunkeln weiß auf hell)
   '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--main) 38%, transparent)' },
+  '.cm-panels': { backgroundColor: 'var(--panel)', color: 'var(--text)', zIndex: '3' },
+  '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' }, '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--border)' },
+  '.cm-panel.cm-search': { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '10px 48px 10px 16px', fontFamily: 'var(--sans)', fontSize: '14px' },
+  '.cm-panel.cm-search br': { display: 'none' }, '.cm-panel.cm-search::after': { content: '""', flexBasis: '100%', order: '1' }, '.cm-panel.cm-search :is([name=replace], [name=replaceAll])': { order: '2' },
+  '.cm-panel.cm-search .cm-textfield': { flex: '1 1 180px', maxWidth: '320px', height: '36px', margin: '0', padding: '0 10px', font: 'inherit', fontSize: '14px', color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border-strong)', borderRadius: '8px', boxSizing: 'border-box' },
+  '.cm-panel.cm-search .cm-button': { height: '36px', margin: '0', padding: '0 12px', font: 'inherit', fontSize: '14px', color: 'var(--text)', background: 'var(--gray)', backgroundImage: 'none', border: '1px solid transparent', borderRadius: '8px', cursor: 'pointer' },
+  '.cm-panel.cm-search .cm-button:hover': { background: 'var(--gray-hover)' },
+  '.cm-panel.cm-search label': { display: 'inline-flex', flexDirection: 'row', alignItems: 'center', gap: '6px', margin: '0', fontSize: '14px', whiteSpace: 'nowrap' },
+  '.cm-panel.cm-search label input': { margin: '0', width: '16px', height: '16px' },
+  '.cm-panel.cm-search [name=close]': { position: 'absolute', top: '10px', right: '10px', width: '36px', height: '36px', padding: '0', margin: '0', font: 'inherit', fontSize: '20px', color: 'var(--text)', background: 'none', border: '0', borderRadius: '8px', cursor: 'pointer' },
+  '.cm-panel.cm-search :is(button, input):focus-visible': { outline: '2px solid var(--accent-text)', outlineOffset: '1px' },
+  '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, #f0b429 32%, transparent)' }, '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: 'color-mix(in srgb, #f0b429 62%, transparent)' },
   '.cm-ySelectionInfo': { fontFamily: 'system-ui, sans-serif', fontSize: '11px', opacity: '1', padding: '1px 4px', borderRadius: '4px', top: '-1.3em' }
-})
+})]
 
 // Text schreiben (Redesign v1): Geist, Überschriften in echter Größe, Markdown-Zeichen zurückgenommen
 const schreibTheme = EditorView.theme({
@@ -43,8 +64,8 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 const K = mac ? '⌘' : 'Strg+'
 const SH = mac ? '⇧' : 'Umschalt+'
 const ALT = mac ? '⌥' : 'Alt+'
-const fb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${/[a-z0-9]/i.test(icon) ? `${icon} ${label}` : label}">${icon}</button>`
-const IC = { bold: 'bold', italic: 'ital', link: 'link', bullet: 'list', table: 'sheet', undo: 'undo', redo: 'redo' }
+const fb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${label}"><span aria-hidden="true">${icon}</span></button>`
+const IC = { bold: 'bold', italic: 'ital', strike: 'strike', code: 'code', link: 'link', bullet: 'list', number: 'olist', task: 'task', quote: 'quote', hr: 'minus', table: 'sheet', image: 'image', undo: 'undo', redo: 'redo' }
 const FMTBAR = `<div class="fmtbar" role="toolbar" aria-label="Formatieren">
   <select class="fmt-h" aria-label="Absatzformat" title="Absatzformat (${K}${ALT}0–3)"><option value="0">Text</option><option value="1">Überschrift 1</option><option value="2">Überschrift 2</option><option value="3">Überschrift 3</option></select>
   <span class="fmt-sep"></span>
@@ -52,10 +73,13 @@ const FMTBAR = `<div class="fmtbar" role="toolbar" aria-label="Formatieren">
   <span class="fmt-sep"></span>
   ${fb('bullet', 'Aufzählung', '•≡', `${K}${SH}8`)}${fb('number', 'Nummerierte Liste', '1.', `${K}${SH}7`)}${fb('task', 'Checkliste', '☑', `${K}${SH}9`)}${fb('quote', 'Zitat', '❝', '')}
   <span class="fmt-sep"></span>
-  ${fb('table', 'Tabelle einfügen', '▦', '')}${fb('hr', 'Trennlinie', '―', '')}
+  ${fb('image', 'Bild einfügen', '▣', '')}${fb('table', 'Tabelle einfügen', '▦', '')}${fb('hr', 'Trennlinie', '―', '')}
   <span class="fmt-sep"></span>
   ${fb('undo', 'Rückgängig', '↶', `${K}Z`)}${fb('redo', 'Wiederholen', '↷', mac ? '⌘⇧Z' : 'Strg+Y')}
 </div>`
+
+// Knoten im Syntaxbaum → Knopf in der Leiste
+const AKTIV = { StrongEmphasis: 'bold', Emphasis: 'italic', Strikethrough: 'strike', InlineCode: 'code', FencedCode: 'code', Link: 'link', Blockquote: 'quote', ListItem: 'li' }
 
 export const defaultView = () => 'edit'
 export const VIEWS = [['edit', 'Schreiben'], ['split', 'Beides'], ['preview', 'Vorschau']]
@@ -64,15 +88,20 @@ export function mount (ctx) {
   const { conn, work } = ctx
   const ytext = conn.ydoc.getText('md')
   work.classList.add('split-work')
-  work.innerHTML = `<div class="pane editor-pane">${FMTBAR}</div><div class="pane preview-pane md"></div>`
-  const [edEl, preview] = work.children
+  work.innerHTML = `<div class="pane editor-pane">${FMTBAR}</div><div class="pane preview-pane md"></div><div class="sl-toast" id="txtoast" role="status" hidden></div><input type="file" id="txbild" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>`
+  const [edEl, preview, toastEl, dateiEl] = work.children
   const bar = edEl.querySelector('.fmtbar')
   // Neuer Kopf: Formatieren steht in der Werkzeugzeile, mit den Linien-Symbolen; schmal liegt sie unten
   if (ctx.zeile) {
     ctx.tools.append(bar)
-    for (const b of bar.querySelectorAll('[data-fmt]')) if (IC[b.dataset.fmt]) { b.innerHTML = icon(IC[b.dataset.fmt], 20); b.setAttribute('aria-label', b.title.replace(/ \([^)]*\)$/, '')) }
+    for (const b of bar.querySelectorAll('[data-fmt]')) if (IC[b.dataset.fmt]) { b.innerHTML = icon(IC[b.dataset.fmt], 20) }
+    const mehr = document.createElement('button')
+    mehr.type = 'button'; mehr.className = 'fmt fmt-mehr'; mehr.innerHTML = icon('text', 22)
+    mehr.setAttribute('aria-label', 'Formate'); mehr.setAttribute('aria-haspopup', 'dialog')
+    mehr.onclick = () => formatBlatt()
+    bar.prepend(mehr)
     const auge = document.createElement('button')
-    auge.type = 'button'; auge.className = 'fmt fmt-auge'; auge.innerHTML = icon('eye', 22)
+    auge.type = 'button'; auge.className = 'fmt fmt-auge'; auge.innerHTML = `<span class="auge-zu">${icon('eye', 22)}</span><span class="auge-text">${icon('pen', 20)} Weiterschreiben</span>`
     auge.setAttribute('aria-label', 'Vorschau')
     auge.onclick = () => ctx.setView(work.dataset.view === 'preview' ? 'edit' : 'preview')
     ctx.zeile.append(auge)
@@ -93,11 +122,17 @@ export function mount (ctx) {
     quote: run((t, a, b) => toggleLines(t, a, b, 'quote')),
     table: run((t, a, b) => insertBlock(t, a, b, 'table')),
     hr: run((t, a, b) => insertBlock(t, a, b, 'hr')),
+    image: () => { dateiEl.click(); return true },
     undo: () => { undoManager.undo(); return true },
     redo: () => { undoManager.redo(); return true }
   }
   const heading = level => run((t, a, b) => setHeading(t, a, b, level))
-  const fmtKeys = Prec.high(keymap.of([
+  const still = fn => v => { const s = v.state.selection.main; const r = v.state.selection.ranges.length === 1 && fn(v.state.doc.toString(), s.from, s.to); if (!r) return false; v.dispatch({ ...(r.insert || r.from !== r.to ? { changes: { from: r.from, to: r.to, insert: r.insert } } : {}), selection: { anchor: r.anchor, head: r.head }, scrollIntoView: true, userEvent: 'input' }); return true }
+  const imCode = v => { for (let n = syntaxTree(v.state).resolveInner(v.state.selection.main.head, -1); n; n = n.parent) if (/Code/.test(n.name)) return true; return false }
+  const tab = dir => v => !imCode(v) && (still((t, a, b) => indentList(t, a, b, dir))(v) || still((t, a, b) => tableTab(t, a, b, dir))(v))
+  const fmtKeys = Prec.highest(keymap.of([
+    { key: 'Tab', run: tab(1), shift: tab(-1) },
+    { key: 'Enter', run: v => !imCode(v) && still(endList)(v) },
     ...yUndoManagerKeymap,
     { key: 'Mod-b', run: ACTIONS.bold }, { key: 'Mod-i', run: ACTIONS.italic }, { key: 'Mod-k', run: ACTIONS.link },
     { key: 'Mod-Shift-x', run: ACTIONS.strike }, { key: 'Mod-e', run: ACTIONS.code },
@@ -109,11 +144,125 @@ export function mount (ctx) {
     if (!u.selectionSet && !u.docChanged) return
     const lvl = String(headingAt(u.state.doc.toString(), u.state.selection.main.head))
     if (hsel.value !== lvl) hsel.value = lvl
+    // Welche Formate gelten an der Auswahl?
+    const an = new Set()
+    const { from, to } = u.state.selection.main
+    const baum = syntaxTree(u.state)
+    for (const seite of [1, -1]) {
+      for (let n = baum.resolveInner(seite > 0 ? from : to, seite); n; n = n.parent) {
+        if (n.from > from || n.to < to) continue
+        const f = AKTIV[n.name]
+        if (f === 'li') an.add(n.getChild('Task') ? 'task' : n.parent?.name === 'OrderedList' ? 'number' : 'bullet'); else if (f) an.add(f)
+      }
+    }
+    if (an.has('task')) an.delete('bullet')
+    for (const b of bar.querySelectorAll('[aria-pressed]')) { const v = String(an.has(b.dataset.fmt)); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v) }
+  })
+  for (const f of new Set([...Object.values(AKTIV), 'task', 'number', 'bullet'])) bar.querySelector(`[data-fmt="${f}"]`)?.setAttribute('aria-pressed', 'false')
+
+  // ---------- Bilder und formatierter Text ----------
+  let toastT = 0
+  const toast = (text, ms = 5000) => { toastEl.textContent = text; toastEl.hidden = !text; clearTimeout(toastT); if (ms) toastT = setTimeout(() => { toastEl.hidden = true }, ms) }
+  const BILD = /^image\/(png|jpeg|gif|webp)$/
+  async function hochladen (f) {
+    if (!BILD.test(f.type)) throw new Error('Bitte ein Bild als PNG, JPEG, GIF oder WebP wählen.')
+    if (f.size > 8_000_000) throw new Error('Das Bild ist zu groß (höchstens 8 MB).')
+    if (ctx.cfg.uploadImage) return ctx.cfg.uploadImage(f) // Einbettung ohne direkten Netzzugang (Buzz-Plugin)
+    const r = await api(ctx.cfg, `/d/${encodeURIComponent(ctx.cfg.docId)}/media`, { method: 'POST', headers: { 'content-type': f.type }, body: f })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok || !j.url) throw new Error(j.error || 'Bitte noch einmal versuchen.')
+    return j.url
+  }
+  // Die Stelle wandert mit, wenn andere währenddessen schreiben
+  async function bilderEinfuegen (files, pos) {
+    const rel = Y.createRelativePositionFromTypeIndex(ytext, pos)
+    toast(files.length > 1 ? `${files.length} Bilder werden hochgeladen …` : 'Bild wird hochgeladen …', 0)
+    const teile = []; let fehler = ''
+    for (const f of files) {
+      const alt = /^(image|img|bild|grafik|unnamed)?[\s_-]*\d*$/i.test(f.name.replace(/\.[^.]*$/, '')) ? 'Bild' : f.name.replace(/\.[^.]*$/, '').replace(/[[\]\\\n]/g, ' ').trim()
+      try { teile.push(`![${alt}](${await hochladen(f)})`) } catch (e) { fehler = e.message }
+    }
+    if (teile.length) {
+      const i = Math.min(Y.createAbsolutePositionFromRelativePosition(rel, conn.ydoc)?.index ?? view.state.doc.length, view.state.doc.length)
+      const z = view.state.doc.lineAt(i)
+      const vor = view.state.sliceDoc(z.from, i).trim(); const nach = view.state.sliceDoc(i, z.to).trim()
+      const insert = `${vor ? '\n\n' : ''}${teile.join('\n\n')}${nach ? '\n\n' : ''}`
+      view.dispatch({ changes: { from: i, insert }, selection: { anchor: i + insert.length }, scrollIntoView: true, userEvent: 'input.paste' })
+    }
+    toast(fehler ? `Hochladen nicht möglich: ${fehler}` : teile.length > 1 ? 'Bilder eingefügt' : 'Bild eingefügt', fehler ? 8000 : 2500)
+    view.focus()
+  }
+  const bilderAus = dt => [...(dt?.files || [])].filter(f => /^image\//.test(f.type))
+  dateiEl.addEventListener('change', () => { const f = [...dateiEl.files]; dateiEl.value = ''; if (f.length) bilderEinfuegen(f, view.state.selection.main.to) })
+  const einfuegen = EditorView.domEventHandlers({
+    paste (e, v) {
+      const dt = e.clipboardData
+      if (!dt) return false
+      const html = dt.getData('text/html')
+      const files = bilderAus(dt)
+      const typen = [...dt.types]
+      if (html && !typen.includes('vscode-editor-data') && !imCode(v) && istFormatiert(html)) {
+        const body = new DOMParser().parseFromString(html, 'text/html').body
+        // „Bild kopieren“ im Browser liefert Datei und <img>: dann das Bild hochladen
+        if (!(files.length && !body.textContent.trim())) {
+          const md = htmlToDoc(body)
+          if (md) {
+            e.preventDefault()
+            const s = v.state.selection.main
+            const z = v.state.doc.lineAt(s.from)
+            const block = md.includes('\n') || /^(#{1,6} |[-*+] |\d+\. |> |\||```)/.test(md)
+            const vor = block && v.state.sliceDoc(z.from, s.from).trim() ? '\n\n' : ''
+            const nach = block && v.state.sliceDoc(s.to, v.state.doc.lineAt(s.to).to).trim() ? '\n\n' : ''
+            const roh = dt.getData('text/plain')
+            const insert = vor + md + nach
+            v.dispatch({ changes: { from: s.from, to: s.to, insert }, selection: { anchor: s.from + insert.length }, scrollIntoView: true, userEvent: 'input.paste' })
+            if (block && roh) toast(`Formatierung übernommen. Ohne Formatierung: ${mac ? '⌘⇧V' : 'Strg+Umschalt+V'}`)
+            return true
+          }
+        }
+      }
+      if (files.length) { e.preventDefault(); bilderEinfuegen(files, v.state.selection.main.to); return true }
+      return false
+    },
+    dragover (e) { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; return true } return false },
+    drop (e, v) {
+      if (![...(e.dataTransfer?.types || [])].includes('Files')) return false
+      e.preventDefault()
+      const files = bilderAus(e.dataTransfer)
+      if (files.length) bilderEinfuegen(files, v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.doc.length); else toast('Hier lassen sich nur Bilder ablegen (PNG, JPEG, GIF oder WebP).')
+      return true
+    }
   })
   const view = new EditorView({
     parent: edEl,
-    state: EditorState.create({ doc: ytext.toString(), extensions: [fmtKeys, basicSetup, markdown(), EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'Text (Markdown)' }), editorTheme, ...(ctx.zeile ? [Prec.highest(schreibTheme), schreibStil] : []), yCollab(ytext, conn.awareness, { undoManager }), syncBar] })
+    state: EditorState.create({ doc: ytext.toString(), extensions: [fmtKeys, einfuegen, basicSetup, markdown({ base: markdownLanguage }), EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'Text (Markdown)' }), editorTheme, ...(ctx.zeile ? [Prec.highest(schreibTheme), schreibStil] : []), yCollab(ytext, conn.awareness, { undoManager }), syncBar] })
   })
+  // Handy: alle Formate als Blatt von unten (design/text-ordner-v3, Bild 404)
+  function formatBlatt () {
+    const lvl = headingAt(view.state.doc.toString(), view.state.selection.main.head)
+    const an = f => f[0] === 'h' && f.length === 2 && f !== 'hr' ? (Number(f[1]) === lvl && (lvl > 0 || !bar.querySelector('[data-fmt="quote"][aria-pressed="true"]'))) : bar.querySelector(`[data-fmt="${f}"]`)?.getAttribute('aria-pressed') === 'true'
+    const kachel = ([f, ic, t]) => `<button type="button" data-f="${f}"${/^(table|image|hr)$/.test(f) ? '' : ` aria-pressed="${an(f)}"`}>${icon(ic, 24)}<span>${t}</span></button>`
+    const gruppe = (t, l) => `<h3>${t}</h3><div role="group" aria-label="${t}">${l.map(kachel).join('')}</div>`
+    const dlg = document.createElement('dialog')
+    dlg.className = 'format-blatt'
+    dlg.setAttribute('aria-labelledby', 'format-t')
+    dlg.innerHTML = `<div class="fb-kopf"><h2 id="format-t">Format</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x', 22)}</button></div>
+      ${gruppe('Absatz', [['h0', 'text', 'Text'], ['h1', 'h1', 'Überschrift 1'], ['h2', 'h2', 'Überschrift 2'], ['quote', 'quote', 'Zitat']])}
+      ${gruppe('Liste', [['bullet', 'list', 'Punkte'], ['number', 'olist', 'Nummern'], ['task', 'task', 'Aufgaben']])}
+      ${gruppe('Schrift', [['bold', 'bold', 'Fett'], ['italic', 'ital', 'Kursiv'], ['strike', 'strike', 'Gestrichen'], ['code', 'code', 'Code']])}
+      ${gruppe('Einfügen', [['table', 'sheet', 'Tabelle'], ['image', 'image', 'Bild'], ['link', 'link', 'Link'], ['hr', 'minus', 'Trennlinie']])}`
+    dlg.onclick = e => {
+      const f = e.target.closest('[data-f]')?.dataset.f
+      if (!f && e.target !== dlg && !e.target.closest('[data-zu]')) return
+      dlg.close()
+      if (f) (/^h\d$/.test(f) ? heading(Number(f[1])) : ACTIONS[f])(view)
+      view.focus()
+    }
+    dlg.addEventListener('close', () => dlg.remove())
+    const root = work.getRootNode()
+    ;(root instanceof ShadowRoot ? root : document.body).append(dlg)
+    dlg.showModal()
+  }
   // Klick auf die Leiste nimmt dem Editor nicht den Fokus (Auswahl bleibt erhalten)
   bar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() })
   bar.addEventListener('click', e => {
@@ -124,9 +273,39 @@ export function mount (ctx) {
   })
   hsel.addEventListener('change', () => { heading(Number(hsel.value))(view); view.focus() })
   let raf = 0
-  const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (work.dataset.view !== 'edit') preview.innerHTML = clean(marked.parse(ytext.toString())) }) }
+  let haken = []
+  function zeichne () {
+    if (work.dataset.view === 'edit') return
+    const md = ytext.toString()
+    const fokus = [...preview.querySelectorAll('.md-task')].indexOf(document.activeElement)
+    preview.innerHTML = clean(mdToHtml(md))
+    // Aufgaben abhaken: nur, wenn jedes Kästchen sicher zu einer Stelle im Text gehört
+    haken = [...preview.querySelectorAll('.md-task')]
+    const stellen = haken.length ? taskMarks(md) : []
+    if (stellen.length !== haken.length || haken.some((h, i) => h.checked !== (md[stellen[i]] !== ' '))) { haken = []; return }
+    haken.forEach((h, i) => {
+      h.disabled = false
+      h.setAttribute('aria-label', (h.closest('li')?.innerText || '').trim().split('\n')[0].slice(0, 200) || `Aufgabe ${i + 1}`)
+      h.onchange = () => {
+        const text = view.state.doc.toString()
+        const p = taskMarks(text)[i]
+        if (p === undefined || text !== md) { render(); return } // Text hat sich gerade geändert
+        view.dispatch({ changes: { from: p, to: p + 1, insert: h.checked ? 'x' : ' ' }, userEvent: 'input.task' })
+      }
+    })
+    if (fokus >= 0) haken[fokus]?.focus({ preventScroll: true })
+  }
+  const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(zeichne) }
+  // Links: Fußnoten springen in der Vorschau, alles andere öffnet neben dem Editor
+  preview.addEventListener('click', e => {
+    const a = e.target.closest('a[href]')
+    if (!a) return
+    const href = a.getAttribute('href')
+    e.preventDefault()
+    if (href.startsWith('#')) { const z = [...preview.querySelectorAll('[id]')].find(x => x.id === href.slice(1)); z?.scrollIntoView({ block: 'center' }); if (z) { z.tabIndex = -1; z.focus({ preventScroll: true }) } } else if (/^(https?|mailto):/i.test(a.href)) window.open(a.href, '_blank', 'noopener')
+  })
   ytext.observe(render)
-  ctx.onView = v => { ctx.zeile?.querySelector('.fmt-auge').setAttribute('aria-pressed', String(v === 'preview')); render() }
+  ctx.onView = v => { ctx.zeile?.querySelector('.fmt-auge').setAttribute('aria-pressed', String(v === 'preview')); render(); if (v !== 'preview') view.requestMeasure() }
 
   const pickQuote = () => { const s = view.state.selection.main; ctx.setQuote(s.empty ? '' : view.state.sliceDoc(s.from, s.to).slice(0, 500)) }
   view.dom.addEventListener('mouseup', pickQuote)

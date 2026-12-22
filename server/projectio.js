@@ -67,7 +67,7 @@ export async function projectZip (actor, pr, { base, boardFiles } = {}) {
   const readme = [
     `# ${pr.title}`, '',
     pr.description ? pr.description + '\n' : '',
-    `Projekt aus KI-CollabHub${base ? ` (${base}/p/${pr.id})` : ''}, exportiert am ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}.`,
+    `Projekt aus CollabHub${base ? ` (${base}/p/${pr.id})` : ''}, exportiert am ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}.`,
     `Besitzt: ${owner}${members.length ? ` · Mitglieder: ${members.join(', ')}` : ''}`, '',
     `## Assets (${items.length})`, '',
     ...lines, ''
