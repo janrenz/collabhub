@@ -10,7 +10,7 @@ import * as projectio from './projectio.js'
 import * as audit from './audit.js'
 import { paginate, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 import { headings, findSection } from './mdteile.js'
-import { alle, aktive, an, plugin, ausHinweis } from './plugins.js'
+import { alle, aktive, an, plugin, ausHinweis, neuErlaubt, FEHLT } from './plugins.js'
 import { APP_VERSION } from './version.js'
 import * as skills from './skills.js'
 import { skillInfo } from '../shared/skillmodel.js'
@@ -47,7 +47,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   })
   const principal = principalOf(actor)
   const aktiv = aktive()
-  const KIND = z.enum(aktiv.map(p => p.id))
+  const KIND = z.enum(aktiv.filter(p => neuErlaubt(p.id)).map(p => p.id))
   const ART = z.enum(alle().map(p => p.id)) // Filter: auch Arten, die ausgeschaltet sind
   // kinds: nur diese Arten (Werkzeuge, die ändern); ausgeschaltete sind für Agenten nur lesbar
   const need = (id, kinds) => {
@@ -56,6 +56,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     const p = plugin(docs.kindOf(meta))
     if (kinds && !kinds.includes(p.id)) throw new Error(`Dieses Werkzeug passt nicht zu „${p.name}“. ${p.hilfe}`)
     if (kinds && !an(p.id)) throw new Error(`${ausHinweis(p.id)} Mit read kannst du es lesen.`)
+    const zu = docs.gesperrt(id)
+    if (zu && docs.kindOf(meta) !== FEHLT) throw new Error(`„${meta.title}“: ${zu.message}`)
     return meta
   }
   // handlers: dieselben Werkzeuge für Apps (/api/tool), mit Prüfung der Eingaben
@@ -135,9 +137,9 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   })
 
   const pluginKontext = { z, actor, principal, via, tool, ok, fail, need, needProject, opened, withUi, link, raum: (id, kinds) => { need(id, kinds); return docs.getRoom(id) }, aendern: (room, fn) => { const r = room.doc.transact(fn, { actor: actor.id }); docs.addVersion(room, [actor.id]); return r } }
-  tool('create', `Legt ein Werkzeug an und zeigt es an. Arten: ${aktiv.map(p => p.mcpKurz || `${p.id} (${p.kurz || p.name})`).join(', ')}. Besitzer ist die Person, für die du arbeitest.`, {
+  tool('create', `Legt ein Werkzeug an und zeigt es an. Arten: ${aktiv.filter(p => neuErlaubt(p.id)).map(p => p.mcpKurz || `${p.id} (${p.kurz || p.name})`).join(', ')}. Besitzer ist die Person, für die du arbeitest.`, {
     // Felder der Arten; bei gleichem Namen gilt das zuerst geladene (eingebaute vor eigenen)
-    ...aktiv.toReversed().sort((a, b) => a.eingebaut - b.eingebaut).reduce((f, p) => ({ ...f, ...p.anlegen?.felder }), {}),
+    ...aktiv.filter(p => neuErlaubt(p.id)).toReversed().sort((a, b) => a.eingebaut - b.eingebaut).reduce((f, p) => ({ ...f, ...p.anlegen?.felder }), {}),
     kind: KIND,
     title: z.string(),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)'),

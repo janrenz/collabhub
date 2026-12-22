@@ -26,7 +26,7 @@ export function role(key, type, sample) {
   if (/(^|_)(nummer|number|num|nr|no|index|step|schritt|count)(_?\d*)$/.test(k) && (!v || ENUM_VALUE.test(v))) return "enum";
   if (v && ENUM_VALUE.test(v) && /num|nr|index|step|schritt|order/.test(k)) return "enum";
   if (/(^|_)(name|author|autor|presenter|referent|speaker|person|role|rolle|position|caption)/.test(k)) return "byline";
-  if (/zahl|wert|value|kpi|metric|stat|percent|prozent|amount|figure|number/.test(k) || (v && v.length <= 8 && NUMBER_VALUE.test(v))) return "number";
+  if (/zahl|wert|value|kpi|metric|stat|percent|prozent|amount|figure|number/.test(k) || (v && v.length <= 8 && NUMBER_VALUE.test(v) && !/^(ueberschrift|heading)$/.test(k))) return "number";
   if (/ueberzeile|kicker|eyebrow|tagline|overline|subtitle|sub_title|untertitel|subheading|sub_heading|unterzeile|tag$|badge|label/.test(k)) return "kicker";
   if (/_titel_\d|titel_\d|karte\d*_titel|ueberschrift|heading|header|bezeichnung|card_title|item_title|column_title/.test(k)) return "heading";
   if (/titel|title|headline|dank|thanks/.test(k)) return "title";
@@ -124,7 +124,7 @@ function itemLines(it) {
 }
 
 /** Bedeutungsmodell des bisherigen Inhalts. */
-function analyse(content, defaults) {
+export function analyse(content, defaults) {
   const all = leaves(content, defaults, [], []);
   const model = { title: [], kicker: [], heading: [], body: [], bullets: [], items: [], number: [], byline: [], meta: [], image: [], icon: [], chart: [], fields: all };
   const grouped = new Set();
@@ -186,12 +186,13 @@ function fitText(slot, text) {
  * slide: bisherige Folie; from: bisheriges Vorlagen-Layout (für Beispieltexte, darf fehlen); to: neues Layout.
  * Ergebnis: { slide, carried, dropped } – dropped sind Texte, die keinen Platz fanden (stehen auch in den Notizen).
  */
-export function relayout(slide, from, to, { notes = true } = {}) {
+/* content: Inhalt direkt angeben statt aus slide.ui lesen (shared/foliensatz.js). */
+export function relayout(slide, from, to, { notes = true, content: given } = {}) {
   const next = slideFromLayout(to);
   if (slide?.id) next.id = slide.id;
   if (slide?.notes) next.notes = slide.notes;
   const own = (Array.isArray(slide?.ui?.components) ? slide.ui.components : []).filter((c) => String(c?.id ?? "").startsWith("user_"));
-  const prev = readContent(slide?.ui ? { ...slide.ui, components: slide.ui.components?.filter((c) => !own.includes(c)) } : slide?.ui);
+  const prev = given ?? readContent(slide?.ui ? { ...slide.ui, components: slide.ui.components?.filter((c) => !own.includes(c)) } : slide?.ui);
   const defaults = from ? readContent(slideFromLayout(from).ui) : {};
   const schema = contentSchema(next.ui);
   const example = readContent(next.ui);

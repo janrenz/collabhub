@@ -1456,6 +1456,6 @@ export function mount (ctx) {
   ctx.revealAnchor = a => { const id = String(a).replace(/^slide:/, ''); if (find(id)) select(id) }
   ctx.onComments = () => renderRail()
   ctx.onCommented = () => { const m = cur(); if (m) ctx.setQuote(m.get('title') || '', `slide:${current}`) }
-  ctx.describe = data => { try { return JSON.parse(data).map((s, i) => `${i + 1}. ${s.title}\n${s.body || ''}${(s.els || []).filter(e => e.text).map(e => `\n${e.text}`).join('')}`).join('\n\n') } catch { return data } }
+  ctx.describe = data => { try { const d = JSON.parse(data); return (Array.isArray(d) ? d : d.folien).map((s, i) => `${i + 1}. ${s.title}\n${s.body || ''}${(s.els || []).filter(e => e.text).map(e => `\n${e.text}`).join('')}`).join('\n\n') } catch { return data } }
   all()
 }

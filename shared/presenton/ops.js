@@ -42,6 +42,7 @@ export function build (t, spec, base) {
   const to = switching ? layoutOf(t, spec.layout) : null
   const moved = switching && base ? relayout(base, t.layouts.find(x => x?.id === base.layout), to, { notes: false }) : null
   const slide = moved ? moved.slide : switching ? slideFromLayout(to) : cleanSlide(base)
+  if (base && switching) { const { id, layout, ui, notes, hidden, ...mehr } = cleanSlide(base); Object.assign(slide, mehr) }
   if (base?.id) slide.id = base.id
   if (base?.notes && switching) slide.notes = base.notes
   if (base?.hidden) slide.hidden = true
@@ -110,7 +111,8 @@ export function switchTemplate (from, to, input) {
     }
     if (best.dropped.length) warnings.push(`Folie ${i + 1}: ${best.dropped.length} Texte in die Notizen verschoben`)
     if (s.hidden) best.slide.hidden = true
-    return best.slide
+    const { id, layout, ui, notes, hidden, ...mehr } = cleanSlide(s)
+    return { ...mehr, ...best.slide }
   })
   return { slides, warnings }
 }

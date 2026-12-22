@@ -46,8 +46,9 @@ const rb = (attrs, label, inner, key = '') => `<button type="button" class="rb" 
 export function describe (text) {
   try {
     const d = JSON.parse(text || '{}')
-    const slides = Array.isArray(d) ? d : (d.slides || [])
-    return `Vorlage: ${d.template || DEFAULT_TEMPLATE}\n\n` + slides.map((s, i) => `${i + 1}. ${slideTexts(s.ui).join(' – ') || s.layout || ''}${s.notes ? `\n   Notizen: ${s.notes}` : ''}`).join('\n')
+    // Fassungen: neutraler Foliensatz, die Gestaltung steht je Folie unter engine.presenton
+    const slides = d.folien ? d.folien.map(f => ({ ui: f.engine?.presenton?.ui, layout: f.titel, notes: f.notizen })) : Array.isArray(d) ? d : (d.slides || [])
+    return `Vorlage: ${d.design?.vorlage || d.template || DEFAULT_TEMPLATE}\n\n` + slides.map((s, i) => `${i + 1}. ${slideTexts(s.ui).join(' – ') || s.layout || ''}${s.notes ? `\n   Notizen: ${s.notes}` : ''}`).join('\n')
   } catch { return text }
 }
 

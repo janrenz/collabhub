@@ -5,6 +5,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.57.0', datum: '2026-12-22', titel: 'Formate: austauschbar und ohne Datenverlust',
+    punkte: [
+      ['neu', '„Präsentation“ löst „Folien“ ab. Neues entsteht als Präsentation, vorhandene Folien lassen sich weiter öffnen und bearbeiten. Admins können neue Folien unter „Plugins“ wieder erlauben.'],
+      ['neu', 'Folien im „…“-Menü in eine Präsentation umwandeln. Das Original bleibt unverändert daneben.'],
+      ['neu', 'PowerPoint-Dateien lassen sich als Präsentation importieren. Tabellen und Diagramme bleiben dabei Tabellen und Diagramme.'],
+      ['neu', 'CollabHub-Datei: jedes Asset vollständig herunterladen und auf diesem oder einem anderen CollabHub wieder importieren, mit Bildern und dem gemeinsamen Speicher von Apps. Nicht dabei sind Kommentare, frühere Fassungen und Freigaben.'],
+      ['besser', 'Präsentationen speichern ihren Inhalt neutral, getrennt von der Gestaltung. Der Editor lässt sich damit austauschen, ohne dass Inhalte verloren gehen.'],
+      ['behoben', 'Eine beschädigte Datei wird nicht mehr als leeres Dokument geöffnet und überschrieben. Die besitzende Person kann die letzte Fassung wiederherstellen.'],
+      ['behoben', 'Frühere Fassungen von Folien enthalten jetzt auch das Design.']
+    ]
+  },
+  {
     version: '0.54.0', datum: '2026-12-22', titel: 'Neu: Arten sind Plugins',
     punkte: [
       ['neu', 'Text, Tabelle, Whiteboard und alle anderen Arten sind jetzt Plugins. Alle bisherigen sind eingeschaltet.'],

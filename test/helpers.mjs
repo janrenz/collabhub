@@ -10,10 +10,12 @@ export const SETUP_TOKEN = 'test-setup-token-123'
 
 export const freePort = () => new Promise((resolve, reject) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)) }); s.on('error', reject) })
 
-export async function startServer (env = {}) {
+// Tests der Art „Folien“ legen sie noch neu an: wie ein Admin, der Neues wieder erlaubt. frisch: Auslieferungszustand
+export async function startServer ({ frisch = false, ...env } = {}) {
   const port = await freePort()
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'collabhub-test-'))
   const base = `http://localhost:${port}`
+  if (!frisch) fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ plugins: { slides: true } }))
   const proc = spawn(process.execPath, ['server/index.js'], { cwd: ROOT, env: { ...process.env, PORT: String(port), PUBLIC_URL: base, DATA_DIR: dir, SETUP_TOKEN, NODE_ENV: 'test', ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
   let log = ''
   proc.stdout.on('data', d => { log += d }); proc.stderr.on('data', d => { log += d })

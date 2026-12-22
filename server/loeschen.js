@@ -119,13 +119,26 @@ export function pruneTrash (days = TRASH_DAYS) {
   return n
 }
 
+// Sicherungen vor einer Formatumstellung und beiseitegelegte beschädigte Dateien nach 30 Tagen löschen, Reste abgebrochener Schreibvorgänge nach einem Tag
+export function pruneBackups (days = 30) {
+  let n = 0
+  for (const f of safeList(DOCS)) {
+    const m = /\.(?:defekt|vor-format)-[\d-]*?(\d{13})\.bin$/.exec(f)
+    try {
+      if (m ? Number(m[1]) < Date.now() - days * DAY : f.endsWith('.tmp') && fs.statSync(path.join(DOCS, f)).mtimeMs < Date.now() - DAY) { fs.rmSync(path.join(DOCS, f)); n++ }
+    } catch {}
+  }
+  return n
+}
+
 export function housekeeping () {
+  const backups = pruneBackups()
   const trash = pruneTrash()
   const links = pruneLinks()
   const media = pruneMedia()
   const log = audit.prune()
   if (media || log || links || trash) console.log(`Aufräumen: ${trash} Dokumente aus dem Papierkorb, ${media} Bilder, ${log} Protokolleinträge, ${links} abgelaufene Links entfernt`)
-  return { trash, media, log, links }
+  return { trash, media, log, links, backups }
 }
 // Einmal kurz nach dem Start, danach täglich
 setTimeout(housekeeping, 60_000).unref()

@@ -408,10 +408,39 @@ function shapes (xml) {
 }
 const asMd = (paras, bullets) => paras.map(p => (bullets && !p.noBullet) || p.marked ? `${'  '.repeat(p.lvl)}- ${p.text}` : p.text).join('\n')
 
+// Tabellen (a:tbl) als Markdown-Tabelle
+const mdZelle = t => String(t).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|').trim()
+const mdTabelle = zeilen => { const n = Math.max(...zeilen.map(z => z.length)); const voll = z => `| ${Array.from({ length: n }, (_, i) => mdZelle(z[i] ?? '') || ' ').join(' | ')} |`; return [voll(zeilen[0]), `| ${Array(n).fill('---').join(' | ')} |`, ...zeilen.slice(1).map(voll)].join('\n') }
+function tabellenAus (xml) {
+  return (xml.match(/<a:tbl>[\s\S]*?<\/a:tbl>/g) || []).map(t => (t.match(/<a:tr\b[\s\S]*?<\/a:tr>/g) || []).map(r => (r.match(/<a:tc\b(?:[^>]*\/>|[\s\S]*?<\/a:tc>)/g) || []).map(c => paragraphs(c).map(p => p.text).join(' ')))).filter(z => z.length && z.some(r => r.length)).map(mdTabelle)
+}
+// Diagramme (c:chart) mit ihren gespeicherten Werten als Markdown-Tabelle: erste Spalte Beschriftung, je Reihe eine Spalte
+function diagrammeAus (xml, relXml, read) {
+  const out = []
+  for (const m of xml.matchAll(/<c:chart\b[^>]*r:id="([^"]+)"/g)) {
+    const rel = (relXml.match(/<Relationship\b[^>]*>/g) || []).find(r => r.includes(`Id="${m[1]}"`))
+    const ziel = /Target="([^"]+)"/.exec(rel || '')?.[1]
+    const c = ziel ? read('ppt/charts/' + ziel.replace(/^.*\//, '')) : ''
+    const art = /<c:(barChart|lineChart|areaChart|pieChart|doughnutChart|scatterChart)>/.exec(c)?.[1]
+    if (!art) continue
+    const punkte = teil => { const o = []; for (const p of (teil || '').matchAll(/<c:pt idx="(\d+)"[^>]*>\s*<c:v>([\s\S]*?)<\/c:v>/g)) o[+p[1]] = unxml(p[2]); return o }
+    const teil = (s, ...tags) => tags.map(t => new RegExp(`<c:${t}>[\\s\\S]*?<\\/c:${t}>`).exec(s)?.[0]).find(Boolean)
+    const reihen = (c.match(/<c:ser>[\s\S]*?<\/c:ser>/g) || []).map((s, i) => ({ name: punkte(teil(s, 'tx'))[0] || /<c:tx>\s*<c:v>([\s\S]*?)<\/c:v>/.exec(s)?.[1] || `Reihe ${i + 1}`, x: punkte(teil(s, 'cat', 'xVal')), y: punkte(teil(s, 'val', 'yVal')) }))
+    const n = Math.max(0, ...reihen.map(r => r.y.length)); if (!n) continue
+    // Zahlen mit deutschem Komma: „1.234“ läse der Folien-Editor sonst als Tausender
+    const zahl = v => v === undefined || !Number.isFinite(Number(v)) ? '' : String(Number(v)).replace('.', ',')
+    const kopf = ['Bezeichnung', ...reihen.map(r => r.name)]
+    const zeilen = Array.from({ length: n }, (_, i) => [reihen[0].x[i] ?? String(i + 1), ...reihen.map(r => zahl(r.y[i]))])
+    const chart = art === 'barChart' ? (/<c:grouping val="(?:stacked|percentStacked)"/.test(c) ? 'stacked' : 'bar') : { lineChart: 'line', areaChart: 'area', pieChart: 'pie', doughnutChart: 'doughnut', scatterChart: 'scatter' }[art]
+    out.push({ layout: 'chart', chart, body: mdTabelle([kopf, ...zeilen]) })
+  }
+  return out
+}
+
 // saveImage(bytes, ext) -> URL (optional): übernimmt das erste Bild einer Folie als Folie „Bild“.
 export function fromPptx (buf, { saveImage } = {}) {
   checkZip(buf)
-  const files = unzipSync(new Uint8Array(buf), { filter: f => /^ppt\/(theme\/theme1\.xml|presentation\.xml|_rels\/presentation\.xml\.rels|slides\/slide\d+\.xml|slides\/_rels\/slide\d+\.xml\.rels|notesSlides\/notesSlide\d+\.xml)$/.test(f.name) || (!!saveImage && /^ppt\/media\/[^/]+\.(png|jpe?g|gif)$/i.test(f.name) && f.originalSize < 8_000_000) })
+  const files = unzipSync(new Uint8Array(buf), { filter: f => /^ppt\/(theme\/theme1\.xml|presentation\.xml|_rels\/presentation\.xml\.rels|slides\/slide\d+\.xml|slides\/_rels\/slide\d+\.xml\.rels|notesSlides\/notesSlide\d+\.xml|charts\/chart[^/]*\.xml)$/.test(f.name) || (!!saveImage && /^ppt\/media\/[^/]+\.(png|jpe?g|gif)$/i.test(f.name) && f.originalSize < 8_000_000) })
   const read = n => files[n] ? strFromU8(files[n]) : ''
   const rels = Object.fromEntries([...read('ppt/_rels/presentation.xml.rels').matchAll(/<Relationship\b[^>]*\bId="([^"]+)"[^>]*\bTarget="([^"]+)"/g)].map(m => [m[1], m[2]]))
   const order = [...read('ppt/presentation.xml').matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map(m => 'ppt/' + rels[m[1]].replace(/^\/?ppt\//, '').replace(/^\.\.\//, ''))
@@ -442,6 +471,12 @@ export function fromPptx (buf, { saveImage } = {}) {
     const bodies = sh.filter(s => s !== titleSh && s !== sub && s.type !== 'sldNum' && s.type !== 'dt' && s.type !== 'ftr').sort((a, b) => a.x - b.x || a.y - b.y)
     const title = titleSh ? titleSh.paras.map(p => p.text).join(' ') : ''
     const base = { title, notes: noteText }
+    // Echte Tabellen und Diagramme bleiben Daten; der übrige Text der Folie steht in body2
+    const daten = tabellenAus(xml).map(md => ({ layout: 'table', body: md })).concat(diagrammeAus(xml, relXml, read))
+    if (daten.length) {
+      const rest = [sub, ...bodies].filter(Boolean).map(b => asMd(b.paras, b.paras.length > 1 && !!b.type)).join('\n\n')
+      return daten.map((d, i) => ({ ...base, ...d, ...(i ? { notes: '' } : rest ? { body2: rest } : {}) }))
+    }
     // Folie mit Bild und wenig Text -> Layout „Bild“, Text wird Bildunterschrift
     if (picUrl && titleSh?.type !== 'ctrTitle') {
       const caption = [sub, ...bodies].filter(Boolean).flatMap(b => b.paras.map(p => p.text)).join(' ')
@@ -455,7 +490,7 @@ export function fromPptx (buf, { saveImage } = {}) {
     if (!bodies.length) return { ...base, layout: 'section', body: '' }
     const all = bodies.flatMap(b => b.paras)
     return { ...base, layout: 'text', body: asMd(all, all.length > 1 && bodies.some(b => b.type)) }
-  })
+  }).flat()
   if (taken) notes.push(`${taken} Bild(er) als Folie „Bild“ übernommen.`)
   if (images > taken) notes.push(`${images - taken} Bild(er) wurden nicht übernommen (nur ein Bild je Folie, und nur auf Folien mit wenig Text).`)
   // Design aus dem Master übernehmen (Farben, Schriftart)

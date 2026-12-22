@@ -12,6 +12,7 @@ Dieses Dokument beschreibt, welche Daten CollabHub speichert, wie lange sie blei
 | OAuth-Zugriffe von Agenten | `tokens`, `codes`, `pending`, nur Hash | Access 7 Tage, Refresh 90 Tage, Codes 5 Min.; jederzeit unter „Agenten“ entziehbar |
 | Agenten-Schlüssel | `tokens`, nur Hash | 365 Tage; jederzeit entziehbar |
 | Dokumente (Inhalt) | `docs/<id>.bin` | bis Löschen durch die Besitzerin (erst Papierkorb, dort `TRASH_DAYS` Tage, Standard 30) oder Kontolöschung |
+| Sicherungen vor einer Formatumstellung, beschädigte Dateien | `docs/<id>.vor-format-*.bin`, `docs/<id>.defekt-*.bin` | 30 Tage; mit dem Dokument gelöscht |
 | Versionen | `docs/<id>.versions.json` | höchstens 100 je Dokument, ältere fallen heraus; mit dem Dokument gelöscht |
 | App-Daten je Person | `appdata/<id>.json` | mit dem Dokument oder dem Konto gelöscht |
 | App-Vorschaubilder | `appshots/<id>.json` | mit dem Dokument gelöscht |

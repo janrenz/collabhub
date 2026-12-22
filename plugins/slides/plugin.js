@@ -9,12 +9,18 @@ import { KLASSE } from '../../server/mcpfelder.js'
 import { slideThumb } from '../../server/thumbs.js'
 import { CHART_TYPES } from '../../shared/analysis.js'
 import { outlineToSlides } from '../../shared/outline.js'
+import { neuErlaubt } from '../../server/plugins.js'
 import { normalizeEls, normalizeFmt, EL_TYPES, MAX_ELS } from '../../shared/slideels.js'
 import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS, TRANSITIONS, DATE_MODES } from '../../shared/theme.js'
 
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline', 'end', 'blank']
 const hilfe = `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen), hidden (ausgeblendet), fmt (Textgröße/-farbe/Ausrichtung je Feld), els (freie Elemente: Textfelder, Bilder, Formen, Linien, Pfeile in 1200×675). blank = leere Folie nur mit Elementen. Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`
 const pptx = (room, meta) => slidesio.toPptx(room.slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))
+
+// Gespeicherter Stand: { design?, folien }; eine bloße Liste (neu angelegt, Import) sind nur Folien
+const stand = text => { const d = JSON.parse(text || '[]'); return Array.isArray(d) ? { folien: d } : { ...d, folien: Array.isArray(d.folien) ? d.folien : [] } }
+// Text neben Tabelle oder Diagramm zeigt diese Art nicht: dann in die Notizen
+const sichtbar = s => { if (!['table', 'chart'].includes(s.layout) || !s.body2) return s; const { body2, ...r } = s; return { ...r, notes: [s.notes, body2].filter(Boolean).join('\n\n') } }
 
 export default {
   id: 'slides', rang: 70, name: 'Folien', plural: 'Folien', zeichen: '▭', symbol: 'deck', kurz: 'Freie Folien selbst gestalten',
@@ -24,19 +30,24 @@ export default {
   hilfe,
   starter: t => JSON.stringify([{ layout: 'title', title: t, body: '' }]),
   suchtext: room => room.slides.toArray().map((sl, i) => `Folie ${i + 1}: ${[sl.get('title'), sl.get('body'), sl.get('body2'), sl.get('notes')].filter(Boolean).join(' – ')}`).join(' · '),
-  sichern: room => JSON.stringify(room.slides.toArray().map(m => m.toJSON())),
+  abgeloest: 'presenton',
+  // Format 2: mit Design. Format 1 war nur die Liste der Folien; beim Zurückholen bleibt dann das jetzige Design.
+  format: 2,
+  umstellen: { 2: { text: t => JSON.stringify({ folien: JSON.parse(t || '[]') }) } },
+  sichern: room => JSON.stringify({ ...(room.theme.size ? { design: room.theme.toJSON() } : {}), folien: room.slides.toArray().map(m => m.toJSON()) }),
   laden (room, data) {
+    const d = stand(data)
+    if (d.design) { for (const k of [...room.theme.keys()]) if (!(k in d.design)) room.theme.delete(k); for (const [k, v] of Object.entries(d.design)) if (room.theme.get(k) !== v) room.theme.set(k, v) }
     room.slides.delete(0, room.slides.length)
-    room.slides.push(JSON.parse(data || '[]').map(docs.slideMap))
+    room.slides.push(d.folien.map(docs.slideMap))
   },
   // Kopie: neue Folien-IDs, dasselbe Design
   kopieren: {
-    inhalt: data => JSON.stringify(JSON.parse(data).map(({ id: _, ...s }) => s)),
-    danach (room, meta, actor) { if (room.theme.size) docs.setTheme(meta.id, actor, room.theme.toJSON()) }
+    inhalt: data => { const d = stand(data); return JSON.stringify({ ...d, folien: d.folien.map(({ id: _, ...s }) => s) }) }
   },
   lesen: room => ({ design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }),
   oeffentlich: c => ({ slides: c.slides.filter(s => !s.hidden).map(({ notes, ...s }) => s), theme: c.theme }), // ausgeblendete Folien bleiben privat
-  fassung (text, meta) { const d = JSON.parse(text || '[]'); return { slides: Array.isArray(d) ? d : [], theme: docs.peek(meta.id).theme } },
+  fassung (text, meta) { const d = stand(text); return { slides: d.folien, theme: d.design || docs.peek(meta.id).theme } },
   // Kommentare hängen an der Folien-ID (per id, Nummer ab 1 oder exaktem Titel)
   kommentarAnker (room, { slide, quote }) {
     const list = room.slides.toArray()
@@ -55,7 +66,7 @@ export default {
       let d
       try { d = slidesio.fromPptx(buf, { saveImage: saveMedia }) } catch { throw new Error('Die PowerPoint-Datei ließ sich nicht lesen.') }
       if (!d.slides.length) throw new Error('Keine Folien gefunden.')
-      return { titel: name || 'Import', inhalt: JSON.stringify(d.slides), hinweise: d.notes, danach: m => { if (d.theme) docs.setTheme(m.id, person, d.theme) } }
+      return { titel: name || 'Import', inhalt: JSON.stringify(d.slides.map(sichtbar)), hinweise: d.notes, danach: m => { if (d.theme) docs.setTheme(m.id, person, d.theme) } }
     }
   }],
   anlegen: {
@@ -75,12 +86,13 @@ export default {
       return ok({ titel: meta.title, pptx: `${PUBLIC_URL}/d/${id}/export.pptx`, hinweis: 'Mit Design (Farben, Schrift, Logo, Fußzeile) und Sprechernotizen.' })
     })
 
-    tool('import_slides', 'Folien aus einer PowerPoint-Datei (pptx, Base64) anlegen: Titel, Texte, Stichpunkte, Sprechernotizen und Bilder (eins je Folie, als Folie „Bild“) werden übernommen.', {
+    // Neues entsteht in der Präsentation (presenton_import), solange „Folien“ abgelöst ist
+    if (neuErlaubt('slides')) tool('import_slides', 'Folien aus einer PowerPoint-Datei (pptx, Base64) anlegen: Titel, Texte, Stichpunkte, Sprechernotizen und Bilder (eins je Folie, als Folie „Bild“) werden übernommen.', {
       title: z.string(), base64: z.string().max(40_000_000)
     }, async ({ title, base64 }) => {
       const d = slidesio.fromPptx(Buffer.from(base64, 'base64'), { saveImage: saveMedia })
       if (!d.slides.length) return fail('Keine Folien gefunden.')
-      const meta = docs.createDoc(actor, title, JSON.stringify(d.slides), 'slides')
+      const meta = docs.createDoc(actor, title, JSON.stringify(d.slides.map(sichtbar)), 'slides')
       if (d.theme) docs.setTheme(meta.id, actor, d.theme)
       return opened(meta, JSON.stringify({ id: meta.id, art: 'slides', link: link(meta.id), folien: d.slides.length, hinweise: d.notes }, null, 2))
     }, withUi)

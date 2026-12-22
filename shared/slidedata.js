@@ -29,12 +29,12 @@ const cellsOf = line => {
 const isSep = line => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line)
 
 // Markdown-Tabelle -> Zeilen (erste Zeile = Kopf); null, wenn keine Tabelle drin ist
-export function parseTable (md) {
+export function parseTable (md, { rows: maxRows = MAX_ROWS, cols: maxCols = MAX_COLS } = {}) {
   const lines = String(md || '').replace(/\r/g, '').split('\n').filter(l => l.trim())
   const rows = lines.filter(l => l.includes('|') && !isSep(l)).map(cellsOf)
   if (!rows.length || !lines.some(isSep)) return null
-  const cols = Math.min(MAX_COLS, Math.max(...rows.map(r => r.length)))
-  return rows.slice(0, MAX_ROWS + 1).map(r => Array.from({ length: cols }, (_, i) => r[i] ?? ''))
+  const cols = Math.min(maxCols, Math.max(...rows.map(r => r.length)))
+  return rows.slice(0, maxRows + 1).map(r => Array.from({ length: cols }, (_, i) => r[i] ?? ''))
 }
 
 // Zahl aus Text, auch deutsch geschrieben: „1.234,5“, „12,5 %“, „3 Mio.“ bleibt 3
@@ -56,17 +56,18 @@ const stripMd = s => String(s || '').replace(/\*\*(.+?)\*\*|__(.+?)__/g, '$1$2')
 const listLines = md => String(md || '').replace(/\r/g, '').split('\n').map(l => l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)
 
 // Diagrammdaten im Format von chartData (shared/analysis.js): { labels, series: [{ name, values }] }
-export function parseSeries (md) {
-  const t = parseTable(md)
+// max: { zeilen, reihen, rows, cols } hebt die Grenzen der Folienansicht auf (Umwandeln verliert dann nichts)
+export function parseSeries (md, max = {}) {
+  const t = parseTable(md, max)
   if (t && t.length > 1 && t[0].length > 1) {
     const head = t[0]
     const rows = t.slice(1)
     const series = head.slice(1).map((name, i) => ({ name: stripMd(name) || `Reihe ${i + 1}`, values: rows.map(r => { const n = parseNum(r[i + 1]); return Number.isFinite(n) ? n : null }) }))
       .filter(s => s.values.some(v => v != null))
-    if (series.length) return { labels: rows.map(r => stripMd(r[0])), series: series.slice(0, 8) }
+    if (series.length) return { labels: rows.map(r => stripMd(r[0])), series: series.slice(0, max.reihen || 8) }
   }
   const labels = []; const values = []
-  for (const l of listLines(md).slice(0, 24)) {
+  for (const l of listLines(md).slice(0, max.zeilen || 24)) {
     const m = /^(.*?)\s*(?::|=|–|—|\s-\s|\t)\s*([-−–]?[\d.,\s]+[\d](?:[.,]\d+)?\s*%?\s*\S{0,6})$/.exec(l)
     if (!m) continue
     const n = parseNum(m[2])

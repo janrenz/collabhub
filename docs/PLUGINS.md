@@ -34,6 +34,8 @@ Lokal mit dem Beispiel: `PLUGINS_DIR=beispiele/plugins npm run dev`
 | `id` | ja | Kleinbuchstaben und Ziffern, wie der Ordner. Steht in jedem Asset, also nie ändern |
 | `name` | ja | Name der Art |
 | `sichern(room)`, `laden(room, text)` | ja* | Inhalt als Zeichenkette und zurück: Versionen, Kopieren, Wiederherstellen |
+| `format`, `umstellen` | | Format des gespeicherten Inhalts (Standard 1) und die Schritte dorthin, siehe [FORMATE.md](FORMATE.md) |
+| `zusatz(room)`, `zusatzLaden(room, daten)` | | Weitere Daten für die CollabHub-Datei, die `sichern` nicht enthält |
 | `textInhalt` | * | `'markdown'` oder `'code'`: Inhalt ist `room.text`. Dann sind `sichern`/`laden` nicht nötig, und `write`, `edit` usw. funktionieren |
 | `plural`, `kurz`, `symbol`, `zeichen`, `rang`, `version` | | Anzeige; `symbol` ist ein Name aus `shared/icons.js`, `rang` die Reihenfolge |
 | `starter(titel)` | | Anfangsinhalt im Format von `sichern` |
