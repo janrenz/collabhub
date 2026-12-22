@@ -103,7 +103,8 @@ test('Präsentation: Raster, Vorlage wechseln, Präsentieren und PowerPoint-Expo
 
   // Bild einfügen: landet unter /media, auf der Folie nur die Adresse
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP4z8DwHwyBNIMDhAEA4+8H+dWgngAAAABJRU5ErkJggg==', 'base64')
-  await p.locator('#pres-img').setInputFiles({ name: 'punkt.png', mimeType: 'image/png', buffer: png })
+  await p.getByRole('button', { name: 'Bild einfügen' }).click()
+  await p.locator('.pres-einf [data-datei]').setInputFiles({ name: 'punkt.png', mimeType: 'image/png', buffer: png })
   await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toMatch(/\/media\/[0-9a-f]{40}\.png/)
 
   // PowerPoint im Browser erzeugt
@@ -380,4 +381,56 @@ test('Präsentation: Dialog „Einfügen“ mit Tastatur, auf dem Handy und ohne
   expect(funde.map(v => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
   await p.keyboard.press('Escape')
   await expect(dlg).toHaveCount(0)
+})
+
+test('Präsentation: Bild bei MUNDO suchen, einfügen, ersetzen, Nachweis kommt und geht', async ({ person }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, 'Bilder'))
+  const id = (await mcp('create', { kind: 'presenton', title: `Bilder ${Date.now()}`, vorlage: 'fwu', folien: [{ layout: 'text_und_bild', content: { inhalt: { titel: 'Vulkane' } } }] })).json.id
+  await p.goto(`/d/${id}`)
+  await ready(p)
+  const teile = async () => (await deck(p, `/d/${id}`)).slides[0].ui.components
+  const nachweise = async () => (await teile()).filter(c => c.id.startsWith('nachweis_')).map(c => c.elements[1].runs[0].text)
+  const suche = async wort => { await p.getByLabel('Bilder bei MUNDO suchen').fill(wort); await p.getByRole('button', { name: 'Suchen', exact: true }).click() }
+  const dlg = p.getByRole('dialog')
+
+  // Suche: nichts gefunden, Fehler, Treffer mit Vorschau und „Mehr Bilder“
+  await p.getByRole('button', { name: 'Bild einfügen' }).click()
+  await expect(p.getByLabel('Bilder bei MUNDO suchen')).toBeFocused()
+  await suche('xyz'); await expect(dlg.getByRole('status')).toContainText('Nichts gefunden')
+  await suche('kaputt'); await expect(dlg.getByRole('status')).toContainText('MUNDO antwortet gerade nicht')
+  await suche('Vulkan')
+  await expect(p.locator('.pres-bilder button')).toHaveCount(3)
+  await expect(p.locator('.pres-bilder button').first()).toContainText('CC BY-SA 3.0 · Kim Muster')
+  expect(await p.locator('.pres-bilder img').first().evaluate(i => i.decode().then(() => i.naturalWidth))).toBe(64)
+  await p.setViewportSize({ width: 390, height: 800 })
+  expect(await dlg.evaluate(d => d.scrollWidth <= d.clientWidth + 1)).toBe(true)
+  const { default: AxeBuilder } = await import('@axe-core/playwright')
+  expect((await new AxeBuilder({ page: p }).include('.pres-einf').analyze()).violations.map(v => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
+  await p.setViewportSize({ width: 1280, height: 860 })
+  await dlg.getByRole('button', { name: 'Mehr Bilder' }).click()
+  await expect(p.locator('.pres-bilder button')).toHaveCount(4)
+  await p.keyboard.press('Escape')
+  await expect(dlg).toHaveCount(0)
+
+  // Bildfeld der Vorlage ersetzen: Doppelklick wählt das Bild
+  await expect(async () => {
+    const b = await p.locator('.pres-stage').boundingBox()
+    await p.mouse.dblclick(b.x + b.width * 0.74, b.y + b.height * 0.5)
+    await expect(p.getByRole('button', { name: 'Bild ersetzen' })).toBeVisible({ timeout: 1500 })
+  }).toPass({ timeout: 20_000 })
+  await p.getByRole('button', { name: 'Bild ersetzen' }).click()
+  await suche('Vulkan')
+  await p.locator('.pres-bilder button').first().click()
+  await expect.poll(nachweise, { timeout: 15_000 }).toEqual(['„Vulkan 1“ von Kim Muster, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), über mundo.schule'])
+  expect(JSON.stringify(await teile())).toMatch(/\/media\/[0-9a-f]{40}\.png/)
+
+  // Rückgängig nimmt Bild und Nachweis zurück
+  await p.locator('.pres-ri .pres-thumb').first().focus()
+  await expect(async () => {
+    await p.getByRole('button', { name: 'Rückgängig' }).click()
+    expect(await nachweise()).toEqual([])
+  }).toPass({ timeout: 10_000 })
+  expect(JSON.stringify(await teile())).not.toContain('/media/')
 })

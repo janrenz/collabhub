@@ -15,6 +15,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { cleanRefs } from '../shared/dbmodel.js'
 import * as loeschen from './loeschen.js'
 import { APP_VERSION, COMMIT } from './version.js'
+import * as mundo from './mundo.js'
 import * as einheit from './einheit.js'
 import * as pdf from './pdf.js'
 import { db, save, person, principalOf, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
@@ -1232,21 +1233,52 @@ const mediaBody = req => {
   if (!/^application\/json\b/i.test(req.get('content-type') || '')) return req.body
   try { const d = JSON.parse(req.body.toString('utf8'))?.data; return typeof d === 'string' ? Buffer.from(d, 'base64') : null } catch { return null }
 }
+// Tageskontingent je Person für Bilder (Audit #12); false, wenn es aufgebraucht ist
+const mediaPlatz = (who, bytes) => {
+  const day = `${who.id}:${new Date().toISOString().slice(0, 10)}`
+  const usedMb = (mediaUse.get(day) || 0) + bytes / 1048576
+  if (usedMb > Number(process.env.MEDIA_MB_PER_DAY || 300)) return false
+  mediaUse.set(day, usedMb)
+  if (mediaUse.size > 5000) mediaUse.clear()
+  return true
+}
 app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '12mb' }), (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   req.body = mediaBody(req)
   const ext = imageExt(req.body)
   if (!ext) return res.status(400).json({ error: 'Bitte ein Bild als PNG, JPEG, GIF oder WebP wählen.' })
-  // Audit #12: Tageskontingent je Person für Bild-Uploads
-  const day = `${a.who.id}:${new Date().toISOString().slice(0, 10)}`
-  const usedMb = (mediaUse.get(day) || 0) + req.body.length / 1048576
-  if (usedMb > Number(process.env.MEDIA_MB_PER_DAY || 300)) return res.status(429).json({ error: 'Heute wurden schon sehr viele Bilder hochgeladen. Bitte morgen weitermachen.' })
-  mediaUse.set(day, usedMb)
-  if (mediaUse.size > 5000) mediaUse.clear()
+  if (!mediaPlatz(a.who, req.body.length)) return res.status(429).json({ error: 'Heute wurden schon sehr viele Bilder hochgeladen. Bitte morgen weitermachen.' })
   const url = saveMedia(req.body, ext)
   if (!url) return res.status(400).json({ error: 'Das Bild ist zu groß (höchstens 8 MB).' })
   audit.log(a.who, { tool: 'bild_hochladen', doc: a.meta.id, via: req.query.t ? 'embed' : 'web', who: req.query.t ? 'both' : 'human' })
   res.json({ url })
+})
+
+// Bildsuche bei MUNDO (server/mundo.js). Vorschauen laufen über den Server, damit MUNDO keine IP-Adressen sieht.
+const mundoLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'Das waren viele Suchen auf einmal. Bitte gleich noch einmal.' } })
+const vorschauLimit = rateLimit({ windowMs: 60 * 1000, limit: 600, standardHeaders: true, legacyHeaders: false, message: { error: 'Zu viele Anfragen. Bitte gleich noch einmal.' } })
+const mundoDa = (_req, res, next) => mundo.mundoAn() ? next() : res.status(404).json({ error: 'Die Bildsuche ist hier ausgeschaltet.' })
+app.get('/d/:id/mundo', mundoLimit, cors, mundoDa, async (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  try { res.set('Cache-Control', 'no-store').json(await mundo.suche(req.query.q, req.query.seite)) } catch (e) { res.status(502).json({ error: e.message }) }
+})
+app.get('/d/:id/mundo/:bild', vorschauLimit, cors, mundoDa, async (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  const b = await mundo.vorschau(req.params.bild).catch(() => null)
+  if (!b) return res.status(404).json({ error: 'Vorschau nicht gefunden.' })
+  // Buzz-Plugins können nur Text empfangen: dann JSON { data: <Base64> }
+  if (req.query.als === 'json') return res.json({ ext: b.ext, data: b.bytes.toString('base64') })
+  res.set({ 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" }).type(b.ext).send(b.bytes)
+})
+app.post('/d/:id/mundo/:bild', mundoLimit, cors, mundoDa, async (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  const b = await mundo.hole(req.params.bild).catch(() => null)
+  if (!b) return res.status(502).json({ error: 'Dieses Bild ließ sich nicht von MUNDO laden. Bitte ein anderes wählen.' })
+  if (!mediaPlatz(a.who, b.bytes.length)) return res.status(429).json({ error: 'Heute wurden schon sehr viele Bilder hochgeladen. Bitte morgen weitermachen.' })
+  const url = saveMedia(b.bytes, b.ext)
+  if (!url) return res.status(502).json({ error: 'Das Bild ist zu groß.' })
+  audit.log(a.who, { tool: 'bild_mundo', doc: a.meta.id, via: req.query.t ? 'embed' : 'web', who: req.query.t ? 'both' : 'human' })
+  res.json({ url, titel: b.bild.titel, nachweis: b.nachweis })
 })
 
 // Einbettung (MCP App): wer bin ich, was ist das

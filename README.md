@@ -19,6 +19,7 @@ MCP-Gateway mit Anmeldung für Menschen und Agenten und einem gemeinsamen Markdo
 | `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_TENANT_ID` | optional: Entra-App für die Microsoft-Anmeldung, Redirect-URI `<PUBLIC_URL>/login/microsoft/callback` |
 | `MS_ALLOWED_TENANTS` | optional: erlaubte Entra-Tenant-IDs (kommagetrennt). Ohne Angabe gilt nur `MS_TENANT_ID`, wenn das eine Tenant-ID ist; sonst ist die Microsoft-Anmeldung gesperrt. Konten werden an die feste Microsoft-ID gebunden, nicht an die E-Mail. |
 | `ANTHROPIC_API_KEY`, `LLM_MODEL`, `LLM_PER_HOUR` | optional: KI-Aufrufe aus Apps über das Gateway |
+| `MUNDO` | optional: `aus` schaltet die Bildsuche bei MUNDO (mundo.schule) in Präsentationen ab |
 | `DRUCK_URL`, `DRUCK_SECRET` | optional: PDF für Lerneinheiten. `DRUCK_URL` zeigt auf eine eigene Instanz des Lehrwerk-Druckdiensts; der holt die Einheit unter `<collabhub>/druck-werk/<DRUCK_SECRET>` ab (Dienst-Variable `WERK_URL`). `DRUCK_SECRET` mindestens 24 Zeichen. `DRUCK_HERAUSGEBER` setzt den Namen im Fuß. |
 | `PDF_URL`, `PDF_SECRET` | optional: PDF für alle Arten und ganze Projekte über den eigenen Dienst in [pdf/](pdf/README.md). `PDF_SECRET` mindestens 24 Zeichen, auf beiden Seiten gleich. Ohne Angabe bleibt nur der Druckdialog. |
 | `IMPRESSUM_URL`, `DATENSCHUTZ_URL` | optional: Links auf Impressum und Datenschutzerklärung der Instanz (im Fuß jeder Seite). Rechtliches liegt bewusst nicht im Code. |

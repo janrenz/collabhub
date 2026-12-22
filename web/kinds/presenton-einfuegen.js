@@ -11,7 +11,7 @@ let icons = null // Name -> Stichwörter
 async function iconListe (eng) { return (icons ||= (await eng.getJson(`${eng.bridge.assetBase}/_shared/icons/index.json`)).icons || {}) }
 const iconName = n => n.replace(/-/g, ' ')
 
-function dialog (host, titel, inhalt) {
+export function dialog (host, titel, inhalt) {
   const dlg = document.createElement('dialog')
   dlg.className = 'outline-dlg pres-dlg pres-einf'
   dlg.setAttribute('aria-label', titel)

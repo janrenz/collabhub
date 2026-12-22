@@ -1,7 +1,12 @@
 // Art „presenton“: Präsentation mit fertig gestalteten Presenton-Vorlagen (presenton/, shared/presenton/).
 import { z } from 'zod'
 import * as docs from '../../server/docs.js'
+import * as mundo from '../../server/mundo.js'
+import { saveMedia } from '../../server/media.js'
 import * as presenton from '../../server/presenton.js'
+import { nachweisSetzen } from '../../shared/bildnachweis.js'
+import { farbenFuer } from '../../shared/presenton/einfuegen.js'
+import { themeOf } from '../../shared/presenton/insert.js'
 import { KLASSE } from '../../server/mcpfelder.js'
 import { presentonThumb } from '../../server/thumbs.js'
 import { klasseOf } from '../../shared/klassifizierung.js'
@@ -13,7 +18,7 @@ import { templateInfo, layoutInfo, slideOut, buildSlides, applyOps as presentonO
 const jubiOut = d => (d.template === 'fwu' ? { jubilaeum: d.jubilaeum !== false } : {})
 // Angaben zum ganzen Deck für die Leseansicht
 const deckKopf = (m = {}) => ({ template: TEMPLATE_ID.test(m.template || '') ? m.template : DEFAULT_TEMPLATE, klasse: klasseOf(m.klasse) || '', jubilaeum: jubilaeumAn(m.jubilaeum) })
-const hilfe = 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext; Ausnahme: das Feld datum der Vorlage fwu weglassen, „Datum“ zeigt dort immer den heutigen Tag), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.'
+const hilfe = 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext; Ausnahme: das Feld datum der Vorlage fwu weglassen, „Datum“ zeigt dort immer den heutigen Tag), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse; freie Bilder finden: mundo_suche, dann mundo_bild. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.'
 
 export default {
   id: 'presenton', rang: 30, name: 'Präsentation', plural: 'Präsentationen', zeichen: '◩', symbol: 'slides', kurz: 'Fertig gestaltete Vorlagen',
@@ -67,7 +72,7 @@ export default {
       return { inhalt: JSON.stringify({ template: t.id, slides: r.slides }), ...(r.warnings.length ? { antwort: { warnungen: r.warnings } } : {}) }
     }
   },
-  nurLesend: ['presenton_templates'],
+  nurLesend: ['presenton_templates', 'mundo_suche'],
   werkzeuge ({ tool, need, ok, fail, actor }) {
     tool('presenton_templates', 'Präsentation: Vorlagen (Designs) auflisten. Mit vorlage: ihre Layouts mit Feldern. Mit vorlage + layout: volles Inhalts-Schema und Beispielinhalt.', {
       vorlage: z.string().max(40).optional(), layout: z.string().max(80).optional()
@@ -102,6 +107,32 @@ export default {
       const out = await docs.agentPresenton(id, actor, { slides: r.slides, klasse, jubilaeum })
       return ok({ vorlage: out.template, klassifizierung: out.klasse || '', ...jubiOut(out), folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
     })
+
+    if (mundo.mundoAn()) {
+      tool('mundo_suche', 'Freie Bilder bei MUNDO suchen, der Mediathek der Länder (nur Lizenzen, die Zuschneiden erlauben). Deutsche Suchwörter, 24 Treffer je Seite. Ein Bild übernehmen: mundo_bild.', {
+        q: z.string().min(1).max(120), seite: z.number().int().min(0).max(200).optional().describe('ab 0')
+      }, async ({ q, seite }) => { try { return ok(await mundo.suche(q, seite)) } catch (e) { return fail(e.message) } })
+
+      tool('mundo_bild', 'Ein Bild aus mundo_suche in CollabHub ablegen. Gibt url für ein Bildfeld in presenton_edit zurück. Mit nr kommt der Bildnachweis auf diese Folie: dafür zuerst das Bild ohne nr holen, mit presenton_edit einsetzen, dann mundo_bild mit derselben Kennung und nr aufrufen. Der Nachweis ist Pflicht (Lizenz).', {
+        id: z.string().describe('Präsentation'), bild: z.string().max(80).describe('id aus mundo_suche'), nr: z.number().int().min(1).optional().describe('Folie, auf der das Bild schon steht')
+      }, async ({ id, bild, nr }) => {
+        need(id, ['presenton'])
+        let b
+        try { b = await mundo.hole(bild) } catch (e) { return fail(e.message) }
+        if (!b) return fail('Dieses Bild gibt es bei MUNDO nicht oder es lässt sich nicht laden. Bitte ein anderes wählen.')
+        const url = saveMedia(b.bytes, b.ext)
+        if (!url) return fail('Das Bild ist zu groß.')
+        const aus = { url, titel: b.bild.titel, nachweis: b.nachweis }
+        if (!nr) return ok({ ...aus, hinweis: 'Nach dem Einsetzen mundo_bild noch einmal mit nr aufrufen, dann steht der Bildnachweis auf der Folie.' })
+        const d = docs.deckOf(docs.getRoom(id)); const s = d.slides[nr - 1]
+        if (!s) return fail(`Folie ${nr} gibt es nicht.`)
+        const c = presenton.loadTemplate(d.template)?.theme?.colors || {}
+        const ui = nachweisSetzen(s.ui, url, b.nachweis, () => { const f = farbenFuer({ theme: { colors: c } }, c.background); return { font: themeOf(presenton.loadTemplate(d.template)).font, text: f.background_text, grund: f.background } })
+        if (!ui) return fail(`Auf Folie ${nr} steht dieses Bild nicht. Zuerst mit presenton_edit einsetzen.`)
+        if (ui !== s.ui) await docs.agentPresenton(id, actor, { slides: d.slides.map((x, i) => i === nr - 1 ? { ...x, ui } : x) })
+        return ok({ ...aus, folie: nr, hinweis: 'Der Bildnachweis steht auf der Folie.' })
+      })
+    }
 
     tool('presenton_template', 'Präsentation: Vorlage (Design) wechseln. Jede Folie zieht auf das gleichnamige Layout der neuen Vorlage, sonst auf das passendste; was nicht passt, landet in den Notizen.', {
       id: z.string(), vorlage: z.string().max(40)
