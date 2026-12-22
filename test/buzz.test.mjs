@@ -75,6 +75,7 @@ test('Agent (wk_) legt für seine Person an; ohne Schlüssel 401; Eingaben werde
   assert.match(bot.token, /^wk_/)
   const me = await (await bot.api('/api/buzz/me')).json()
   assert.equal(me.kind, 'agent')
+  assert.ok(me.id && /^#[0-9a-f]{6}$/i.test(me.color)) // Anwesenheit im Plugin: Person erkennen, eigene Farbe
   const r = await bot.api('/api/buzz/docs', { method: 'POST', body: JSON.stringify({ relay: RELAY, channel: CH, kind: 'text', title: 'Notizen' }) })
   assert.equal(r.status, 201)
   assert.equal((await r.json()).owner, 'Cara')

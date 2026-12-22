@@ -1151,6 +1151,13 @@ dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
 .pres-gi.drop::before { left: -6px; right: auto; top: 0; bottom: 0; width: 3px; height: auto; }
 .pres-cbadge { position: absolute; right: 4px; top: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--main); color: var(--on-main); font: 600 11px/18px var(--sans); text-align: center; padding: 0 5px; }
 .pres-empty { padding: 8px; }
+.pres-faces { position: absolute; right: 4px; bottom: 4px; display: flex; pointer-events: none; }
+.pres-face .av { width: 22px; height: 22px; font-size: 10px; margin-left: -5px; }
+.pres-face.edit .av { box-shadow: 0 0 0 2px var(--main); }
+.pres-more { align-self: center; margin-left: 2px; padding: 0 5px; border-radius: 9px; background: var(--panel); color: var(--text); font: 600 10px/18px var(--sans); }
+.pres-lock { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 14px; }
+.pres-lock[hidden] { display: none; }
+.pres-locktext { flex: 1 1 260px; }
 .pres-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pres-ribbon .pres-tpl { flex-direction: row; align-items: center; gap: 6px; color: var(--muted); }
 .pres-ribbon .pres-tpl select { padding: 4px 8px; font-size: 13px; }
