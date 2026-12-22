@@ -104,23 +104,72 @@ export function unlinkSkill (pr, id) {
 export const MAX_SKILLS = 50
 export const diffEmpty = d => !d.gain.length && !d.lose.length
 
-export function move (meta, pr) {
+// Ordner im Projekt (eine Ebene): pr.folders = [{ id, title, created }], am Dokument steht nur meta.folder.
+// Rechte ändern sich dadurch nie; jedes Mitglied darf Ordner anlegen, umbenennen, sortieren und auflösen.
+export const MAX_FOLDERS = 100
+export const folders = pr => pr?.folders || []
+export const folder = (pr, fid) => folders(pr).find(f => f.id === fid) || null
+export const folderOf = (pr, meta) => (pr && meta.project === pr.id && meta.folder ? folder(pr, meta.folder) : null)
+const folderTitle = (pr, title, self = '') => {
+  const t = clean(title, 80)
+  if (!t) throw new Error('Bitte gib dem Ordner einen Namen.')
+  if (folders(pr).some(f => f.id !== self && f.title.toLowerCase() === t.toLowerCase())) throw new Error(`Einen Ordner „${t}“ gibt es hier schon.`)
+  return t
+}
+export function addFolder (pr, title) {
+  const t = folderTitle(pr, title)
+  if (folders(pr).length >= MAX_FOLDERS) throw new Error(`Höchstens ${MAX_FOLDERS} Ordner je Projekt.`)
+  const f = { id: newId(), title: t, created: now() }
+  pr.folders = [...folders(pr), f]; pr.updated = now(); save()
+  return f
+}
+export function renameFolder (pr, f, title) { f.title = folderTitle(pr, title, f.id); pr.updated = now(); save(); return f }
+// Ordner auflösen: Die Dokumente bleiben und liegen danach direkt im Projekt (auch die im Papierkorb)
+export function removeFolder (pr, f) {
+  let n = 0
+  for (const m of Object.values(db().docs)) if (m.project === pr.id && m.folder === f.id) { delete m.folder; if (!m.trashed) n++ }
+  pr.folders = folders(pr).filter(x => x !== f); pr.updated = now(); save()
+  return n
+}
+// before leer = ans Ende
+export function placeFolder (pr, f, before) {
+  if (before === f.id || (before && !folder(pr, before))) return false
+  const rest = folders(pr).filter(x => x !== f)
+  rest.splice(before ? rest.findIndex(x => x.id === before) : rest.length, 0, f)
+  pr.folders = rest; save()
+  return true
+}
+// Dokumente des Projekts in einen Ordner legen (f = null: direkt ins Projekt), jeweils ans Ende
+export function setFolder (pr, metas, f) {
+  const ids = metas.filter(m => m.project === pr.id && (folderOf(pr, m)?.id || '') !== (f?.id || '')).map(m => { if (f) m.folder = f.id; else delete m.folder; return m.id })
+  if (!ids.length) return 0
+  pr.items = [...(pr.items || []).filter(id => !ids.includes(id)), ...ids]
+  pr.updated = now(); save()
+  return ids.length
+}
+
+export function move (meta, pr, f = null) {
+  delete meta.folder
   const old = get(meta.project)
   if (old) { old.items = (old.items || []).filter(id => id !== meta.id); old.updated = now() }
   if (pr) {
     meta.project = pr.id
+    if (f) meta.folder = f.id
     pr.items = [...(pr.items || []).filter(id => id !== meta.id), meta.id]
     pr.updated = now()
   } else delete meta.project
   save()
 }
 
-// Reihenfolge: Dokument um delta Plätze verschieben (unter den sichtbaren Dokumenten)
+// Reihenfolge: Dokument um delta Plätze verschieben (unter den sichtbaren Dokumenten desselben Ordners)
 export function reorder (actor, pr, docId, delta) {
-  const ids = items(actor, pr).map(m => m.id)
+  const all = items(actor, pr)
+  const ids = all.map(m => m.id)
   const i = ids.indexOf(docId)
-  const j = i + delta
-  if (i < 0 || j < 0 || j >= ids.length) return false
+  if (i < 0) return false
+  const hier = all.filter(m => folderOf(pr, m) === folderOf(pr, all[i])).map(m => m.id)
+  const j = ids.indexOf(hier[hier.indexOf(docId) + delta])
+  if (j < 0) return false
   ;[ids[i], ids[j]] = [ids[j], ids[i]]
   // Unsichtbare Einträge (fremde, nicht geteilte) behalten ihre Plätze am Ende
   pr.items = [...ids, ...(pr.items || []).filter(id => !ids.includes(id))]
@@ -155,7 +204,7 @@ export function restore (pr) {
 }
 // Endgültig: nur der Projekteintrag verschwindet; die Dokumente bleiben als lose Dokumente ihrer Besitzer:innen
 export function remove (pr) {
-  for (const m of Object.values(db().docs)) if (m.project === pr.id) delete m.project
+  for (const m of Object.values(db().docs)) if (m.project === pr.id) { delete m.project; delete m.folder }
   delete all()[pr.id]
   save()
 }

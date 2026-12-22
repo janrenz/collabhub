@@ -102,3 +102,12 @@ export async function boardPng (byId, area = null) {
   const png = new Resvg(r.svg, { font: { fontBuffers: fonts, defaultFontFamily: 'Excalifont', loadSystemFonts: false }, fitTo: { mode: 'original' } }).render().asPng()
   return { png: Buffer.from(png), width: r.width, height: r.height, scale: r.scale, area: r.area }
 }
+
+// Bild in PNG umwandeln (Word kennt kein WebP), höchstens 1600 px breit
+export async function alsPng (data, type, w, h) {
+  await init()
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><image width="${w}" height="${h}" xlink:href="data:${type};base64,${Buffer.from(data).toString('base64')}"/></svg>`
+  const r = new Resvg(svg, { fitTo: { mode: 'width', value: Math.min(1600, w) } })
+  const img = r.render()
+  try { return Buffer.from(img.asPng()) } finally { img.free(); r.free() }
+}

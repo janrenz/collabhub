@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// KI-CollabHub auf der Kommandozeile. Ohne Abhängigkeiten, braucht Node 18+.
+// CollabHub auf der Kommandozeile. Ohne Abhängigkeiten, braucht Node 18+.
 // Schlüssel: Umgebungsvariable COLLABHUB_KEY oder Datei ~/.config/collabhub/key (auf der Startseite unter „Agenten verbinden“ erzeugen).
 import fs from 'node:fs'
 import os from 'node:os'
@@ -9,7 +9,7 @@ const BASE = (process.env.COLLABHUB_URL || '__PUBLIC_URL__').replace(/\/$/, '')
 const KEYFILE = path.join(os.homedir(), '.config', 'collabhub', 'key')
 const key = () => process.env.COLLABHUB_KEY || (fs.existsSync(KEYFILE) ? fs.readFileSync(KEYFILE, 'utf8').trim() : '')
 
-const HELP = `KI-CollabHub (${BASE})
+const HELP = `CollabHub (${BASE})
 
   collabhub login <schlüssel>      Schlüssel speichern (~/.config/collabhub/key, nur für dich lesbar)
   collabhub whoami                 als wer du arbeitest

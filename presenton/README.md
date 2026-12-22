@@ -14,7 +14,7 @@ im Browser, das Buzz-Plugin „Folien“ und die MCP-Werkzeuge `presenton_*` nut
 Vorlagen: `general`, `modern`, `executive`, `fwu`, `petrol`.
 
 `fwu/template.json` wird mit `python3 scripts/fwu.py` erzeugt (FWU-Corporate-Design nach dem Master aus
-[FWU-DE/claude-skills](https://github.com/FWU-DE/claude-skills), `fwu-design`): Rethink Sans, Orange #FE7235, Peach,
+[FWU-DE/claude-skills](https://github.com/FWU-DE/claude-skills), `fwu-design`): Rethink Sans, Nummern in JetBrains Mono, Orange #FE7235, Peach,
 gepunktetes Raster, 14 Layouts. Logo und 75-Jahre-Zeichen in `fwu/static/` sind Marken des FWU.
 
 `petrol/template.json` wird mit `python3 scripts/petrol.py` erzeugt: ruhiges Hochschul-Design mit Source Sans 3, Dunkelpetrol,
@@ -24,5 +24,5 @@ bekommt je Foliensatz die Adresse des eigenen Logos (sonst bleibt es leer).
 ## Herkunft und Lizenz
 
 Vorlagen, Icons und Platzhalter stammen aus [Presenton](https://github.com/presenton/presenton) (Apache 2.0,
-siehe `LICENSE-presenton` und `NOTICE-presenton`), Commit d4b7a80. Die Schriften (auch Rethink Sans) stehen unter der SIL Open Font
+siehe `LICENSE-presenton` und `NOTICE-presenton`), Commit d4b7a80. Die Schriften (auch Rethink Sans und JetBrains Mono) stehen unter der SIL Open Font
 License ihrer Autor:innen.

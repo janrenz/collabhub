@@ -154,6 +154,55 @@ test('Präsentation FWU: Datum auf der Titelfolie ist der heutige Tag, gespeiche
   expect(xml).toMatch(/<a:fld [^>]*type="datetime1">[\s\S]*?<a:t>\d\d\.\d\d\.\d{4}<\/a:t><\/a:fld>/)
 })
 
+test('Präsentation FWU: „75 Jahre FWU“ ausblenden, offener Text bleibt, Logo bleibt gespeichert und kommt zurück', async ({ person, colorScheme }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, `Jubiläum ${colorScheme} ${Date.now()}`))
+  const c = await mcp('create', { kind: 'presenton', title: `Jubiläum ${Date.now()}`, vorlage: 'fwu', folien: [{ layout: 'titel_orange', content: { titelblock: { praesentationstitel: 'Statusbericht', ueberzeile: 'AIS' } } }] })
+  const url = `${BASE()}/d/${c.json.id}`
+  await p.goto(url)
+  await ready(p)
+  // Helle Bildpunkte unten links, wo das Logo steht (52,600 bis 162,682 auf der Folie)
+  const hell = () => p.locator('.pres-stage').evaluate(st => {
+    let n = 0
+    for (const cv of st.querySelectorAll('canvas')) {
+      const k = cv.width / 1280; if (!k || cv.height < 10) continue
+      const d = cv.getContext('2d').getImageData(52 * k, 600 * k, 110 * k, 82 * k).data
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 2] > 180 && d[i + 2] < 248) n++ // Nude #fef3e9, nicht reines Weiß
+    }
+    return n
+  })
+  await expect.poll(hell, { timeout: 20_000 }).toBeGreaterThan(50)
+  // Schalten, während Text offen ist: der Text wird übernommen
+  const box = await p.locator('.pres-stage').boundingBox()
+  await p.mouse.dblclick(box.x + box.width * 0.3, box.y + box.height * 0.5)
+  await expect(p.locator('.pres-stage .ProseMirror-focused, .pres-engine .ProseMirror-focused').first()).toBeVisible()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.type('Neuer Titel')
+  await p.getByLabel('Weitere Aktionen').click()
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-75-menue-${colorScheme}.png` })
+  await p.getByRole('button', { name: '75-Jahre-Logo ausblenden' }).click()
+  await expect.poll(async () => (await deck(p, url)).jubilaeum).toBe(false)
+  await expect.poll(hell).toBe(0)
+  await expect.poll(async () => JSON.stringify(await deck(p, url))).toContain('Neuer Titel')
+  // Ohne Logo weiterbearbeiten: gespeichert bleibt es
+  await p.mouse.dblclick(box.x + box.width * 0.3, box.y + box.height * 0.5)
+  await expect(p.locator('.pres-stage .ProseMirror-focused, .pres-engine .ProseMirror-focused').first()).toBeVisible()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.type('Zweiter Titel')
+  await p.mouse.click(box.x + 10, box.y + box.height - 10)
+  await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toContain('Zweiter Titel')
+  expect(JSON.stringify(await deck(p, url)).match(/75-jahre-hell/g)).toHaveLength(1)
+  await expect.poll(hell).toBe(0)
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-75-aus-${colorScheme}.png` })
+  await p.getByLabel('Weitere Aktionen').click()
+  await p.getByRole('button', { name: '75-Jahre-Logo einblenden' }).click()
+  await expect.poll(hell, { timeout: 20_000 }).toBeGreaterThan(50)
+  // Andere Vorlage: kein Eintrag im Menü
+  await p.locator('#pres-tpl').selectOption('general')
+  await expect(p.locator('#pres-jubi')).toHaveAttribute('hidden', '')
+})
+
 test('Präsentation: Klassifizierung wählen, steht auf der Folie, bei der zweiten Person und als Text in PowerPoint', async ({ person, colorScheme }) => {
   test.slow()
   const p = await person()

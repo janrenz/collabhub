@@ -11,6 +11,7 @@ import { icon } from '../../shared/icons.js'
 import { praesentierKnopf, klasseChip } from '../kopf.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
 import { klasseOf, klasseText, markeHtml, platzPresenton, MARKE } from '../../shared/klassifizierung.js'
+import { jubilaeumAn } from '../../shared/presenton/jubilaeum.js'
 import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
 import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shared/presenton/presence.js'
@@ -126,19 +127,37 @@ export function mount (ctx) {
     ctx.haupt.innerHTML = praesentierKnopf({ start: 'pres-present', anfang: 'pres-fromstart', referent: cfg.embed ? '' : 'pres-presenter' })
     ctx.haupt.querySelector('[data-start]').onclick = () => ctx.haupt.querySelector('#pres-present').click()
     const eintrag = (attr, ic, text, cls = '') => `<button type="button" ${attr}${cls ? ` class="${cls}"` : ''}>${icon(ic, 18)}<span>${text}</span></button>`
-    ctx.menue(eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF') +
+    ctx.menue((readonly ? '' : eintrag('id="pres-jubi" hidden', 'image', '75-Jahre-Logo ausblenden')) + eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF') +
       (readonly ? '' : eintrag('data-folie="dup"', 'copy', 'Folie duplizieren', 'nur-schmal') + eintrag('data-folie="hide"', 'eyeoff', 'Folie aus-/einblenden', 'nur-schmal') + eintrag('data-folie="del"', 'trash', 'Folie löschen', 'nur-schmal')))
     ctx.app.querySelector('#emenu').addEventListener('click', e => { const b = e.target.closest('[data-folie]'); if (b) ribbon.querySelector(`[data-act="${b.dataset.folie}"]`).click() })
   } else {
     ctx.tools.innerHTML =
       `<button class="btn small" id="pres-gridbtn" aria-pressed="false" title="Rasteransicht">${I.grid}<span class="sr-only">Rasteransicht</span></button>` +
-      '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button></div></details>' +
+      '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button>' + (readonly ? '' : '<button class="btn ghost small" id="pres-jubi" hidden>75-Jahre-Logo ausblenden</button>') + '</div></details>' +
       '<button class="btn small primary" id="pres-present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>' +
       '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-fromstart">Von Anfang an</button>' +
       `${cfg.embed ? '' : '<button class="btn ghost small" id="pres-presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button>'}</div></details>`
   }
 
   const stufe = klasseChip(ctx, { hole: () => ymeta.get('klasse'), nurLesen: readonly, setze: v => { ydoc.transact(() => ymeta.set('klasse', v), LOCAL); renderAll() } })
+
+  // „75 Jahre FWU“ auf den Titelfolien ein- und ausblenden, nur bei der Vorlage FWU
+  const jubiBtn = readonly ? null : T('#pres-jubi')
+  function zeigeJubi () {
+    if (!jubiBtn) return
+    jubiBtn.hidden = template() !== 'fwu'
+    ;(jubiBtn.querySelector('span') || jubiBtn).textContent = jubilaeum() ? '75-Jahre-Logo ausblenden' : '75-Jahre-Logo einblenden'
+  }
+  if (jubiBtn) {
+    jubiBtn.onclick = () => {
+      jubiBtn.closest('details[open]')?.removeAttribute('open')
+      window.dispatchEvent(new Event('presenton:commit-template-v2-inline-text')) // offenen Text erst übernehmen
+      const an = !jubilaeum()
+      ydoc.transact(() => ymeta.set('jubilaeum', an), LOCAL)
+      renderAll()
+      toast(an ? 'Titelfolien zeigen „75 Jahre FWU“.' : 'Titelfolien zeigen „75 Jahre FWU“ nicht mehr, auch nicht in PowerPoint und PDF.')
+    }
+  }
 
   function toast (text) {
     toastEl.textContent = text; toastEl.hidden = !text
@@ -148,6 +167,7 @@ export function mount (ctx) {
 
   // ---------- Modell ----------
   const klasse = () => klasseOf(ymeta.get('klasse'))
+  const jubilaeum = () => jubilaeumAn(ymeta.get('jubilaeum')) // „75 Jahre FWU“ (Vorlage FWU)
   const template = () => (TEMPLATE_ID.test(ymeta.get('template') || '') ? ymeta.get('template') : DEFAULT_TEMPLATE)
   const toPlain = m => ({ id: m.get('id'), layout: m.get('layout'), ui: m.get('ui'), ...(m.get('notes') ? { notes: m.get('notes') } : {}), ...(m.get('hidden') ? { hidden: true } : {}) })
   const list = () => yslides.toArray().map(toPlain)
@@ -307,11 +327,11 @@ export function mount (ctx) {
   const shots = new Map() // Schlüssel -> data:-URL
   const queue = []
   let busy = false
-  const sig = (s, tid) => `${tid}|${klasse()}|${s.id}|${JSON.stringify(s.ui)}`
+  const sig = (s, tid) => `${tid}|${klasse()}|${jubilaeum()}|${s.id}|${JSON.stringify(s.ui)}`
   function shot (s, tid, ratio = 0.3) {
     const key = `${ratio}|${sig(s, tid)}`
     if (shots.has(key)) return Promise.resolve(shots.get(key))
-    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve, klasse: klasse() }); pump() })
+    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve, klasse: klasse(), jubilaeum: jubilaeum() }); pump() })
   }
   async function pump () {
     if (busy || !eng) return
@@ -323,7 +343,7 @@ export function mount (ctx) {
         try {
           const t = await tplOf(job.tid)
           eng.bridge.template = job.tid
-          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, klasse: job.klasse, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
+          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, klasse: job.klasse, jubilaeum: job.jubilaeum, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
           if (shots.size > 600) shots.clear()
           shots.set(job.key, cap.image)
           job.resolve(cap.image)
@@ -452,9 +472,9 @@ export function mount (ctx) {
     scale = fit()
     stage.style.width = `${SW * scale}px`; stage.style.height = `${SH * scale}px`
     const edit = !readonly && !isLocked(s.id)
-    const key = `${s.id}|${tid}|${edit}`
+    const key = `${s.id}|${tid}|${edit}|${jubilaeum()}`
     const props = () => ({
-      layout: find(current)?.ui ?? s.ui, template: tid, fonts: t.fonts, external: true, edit, scale, slideId: s.id, index: idx(s.id),
+      layout: find(current)?.ui ?? s.ui, template: tid, fonts: t.fonts, external: true, jubilaeum: jubilaeum(), edit, scale, slideId: s.id, index: idx(s.id),
       onChange: !edit ? undefined : l => { shown = l; const id = s.id; setField(id, 'ui', l, 'edit') }
     })
     eng.bridge.template = tid
@@ -495,6 +515,7 @@ export function mount (ctx) {
     const s = find(current)
     if (s && document.activeElement !== notes) notes.value = s.notes || ''
     if (tplSel && eng) tplSel.value = template()
+    zeigeJubi()
   }
 
   // ---------- Layout-Galerie (neue Folie / Layout wechseln) ----------
@@ -644,7 +665,7 @@ export function mount (ctx) {
   document.addEventListener('keydown', onKey)
 
   // ---------- Export ----------
-  const deck = () => ({ template: template(), klasse: klasse(), slides: list().filter(s => !s.hidden) })
+  const deck = () => ({ template: template(), klasse: klasse(), jubilaeum: jubilaeum(), slides: list().filter(s => !s.hidden) })
   async function exportAs (kind, btn) {
     T('.dropdown[open]')?.removeAttribute('open')
     if (!eng) return

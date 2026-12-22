@@ -1,9 +1,11 @@
 import { cspFor, SANDBOX_FLAGS, LOADER_HTML } from '../shared/sandbox.js'
+import { withNonce, formTarget } from './csp.js'
 import http from 'node:http'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import express from 'express'
 import cookieParser from 'cookie-parser'
+import { rateLimit } from 'express-rate-limit'
 import { WebSocketServer } from 'ws'
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
@@ -19,6 +21,7 @@ import * as auth from './auth.js'
 import * as docs from './docs.js'
 import * as projects from './projects.js'
 import * as merken from './merken.js'
+import * as warten from './warten.js'
 import * as projectio from './projectio.js'
 import { buildServer } from './mcp.js'
 import * as agentguide from './agentguide.js'
@@ -27,6 +30,7 @@ import * as pages from './pages.js'
 import * as audit from './audit.js'
 import * as onboarding from './onboarding.js'
 import * as sheetio from './sheetio.js'
+import { toDocx } from './textdocx.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as slidesio from './slidesio.js'
 import { thumbSvg, saveAppShot } from './thumbs.js'
@@ -35,7 +39,7 @@ import * as skills from './skills.js'
 import { starterSkill, checkSkill, skillInfo } from '../shared/skillmodel.js'
 import { handleHuddle } from './huddle.js'
 import { APP_BASE } from '../shared/app-guide.js'
-import { policyOf, toolBlocked, DEFAULT_POLICY } from '../shared/policy.js'
+import { policyOf, toolBlocked, DEFAULT_POLICY, EMBED_TOOLS, foreignRef } from '../shared/policy.js'
 import * as presenton from './presenton.js'
 
 const PORT = Number(process.env.PORT || 3000)
@@ -46,7 +50,7 @@ app.disable('x-powered-by')
 app.use(cookieParser())
 app.use('/static/fonts', (req, res, next) => { res.set('Access-Control-Allow-Origin', '*'); next() })
 // Whiteboard-Bündel lädt auch in MCP Apps (fremder Ursprung): Module und Schriften brauchen CORS
-app.use('/static/board', (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() })
+app.use(['/static/board', '/static/md'], (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() })
 // Presenton-Vorlagen (Art „presenton“): Layouts, Schriften, Icons; auch für das Buzz-Plugin (fremder Ursprung)
 app.use('/static/presenton', (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() }, express.static(new URL('../presenton', import.meta.url).pathname, { maxAge: '1h', dotfiles: 'ignore', index: false, fallthrough: false }))
 app.use('/static', express.static(new URL('../dist', import.meta.url).pathname, { maxAge: '1h' }))
@@ -70,8 +74,8 @@ app.get('/sandbox', (req, res) => {
 // Seiten-CSP (Sicherheits-Audit #11): Skripte nur von hier oder mit Nonce (eigene Inline-Skripte der Seiten),
 // keine Inline-Handler, keine Plugins, keine fremde <base>. Bilder dürfen von https kommen (Markdown).
 // Einzelne Routen (Sandbox, öffentliche Links, Medien, Exporte) setzen danach ihre eigene, strengere CSP.
-const pageCsp = nonce => [
-  "default-src 'self'", `script-src 'self' 'nonce-${nonce}'`, "style-src 'self' 'unsafe-inline'",
+const pageCsp = (nonce, formAction = '') => [
+  "default-src 'self'", `script-src 'self' 'nonce-${nonce}'`, "style-src 'self' 'unsafe-inline'", `form-action 'self'${formAction ? ' ' + formAction : ''}`,
   "img-src 'self' data: blob: https:", "media-src 'self' blob: https:", "font-src 'self' data:",
   "connect-src 'self' ws: wss:", "frame-src 'self'", "worker-src 'self' blob:", "object-src 'none'",
   "base-uri 'none'", "frame-ancestors 'self'"
@@ -80,8 +84,8 @@ app.use((req, res, next) => {
   if (req.path.startsWith('/media/')) return next()
   const nonce = res.locals.nonce = crypto.randomBytes(16).toString('base64')
   const send = res.send.bind(res)
-  // Allen <script>-Tags, die der Server selbst ausliefert, das Nonce geben
-  res.send = body => send(typeof body === 'string' && /^\s*<!doctype html/i.test(body) ? body.replace(/<script(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`) : body)
+  // Nur eigene Skripte bekommen das Nonce: Die Vorlagen kennzeichnen sie mit einer Marke je Prozess (csp.js, #78)
+  res.send = body => send(withNonce(body, nonce))
   next()
 })
 app.use((req, res, next) => {
@@ -114,7 +118,7 @@ app.use(mcpAuthRouter({
   issuerUrl: new URL(URL_),
   resourceServerUrl: new URL(`${URL_}/mcp`),
   scopesSupported: ['werkzeuge'],
-  resourceName: 'KI-CollabHub'
+  resourceName: 'CollabHub'
 }))
 
 const form = express.urlencoded({ extended: false })
@@ -134,7 +138,13 @@ const setupTokenOk = t => {
   const b = crypto.createHash('sha256').update(want).digest()
   return crypto.timingSafeEqual(a, b)
 }
-const safeNext = n => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/')
+// Nur Pfade auf diesem Server (#74): kein „//“, kein Backslash (Browser lesen „/\\x“ wie „//x“), keine Steuerzeichen
+const ORIGIN = new URL(URL_).origin
+const safeNext = n => {
+  if (typeof n !== 'string' || !n.startsWith('/') || n.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(n)) return '/'
+  try { return new URL(n, ORIGIN).origin === ORIGIN ? n : '/' } catch { return '/' }
+}
+const tooMany = (res, text) => res.status(429).set('Retry-After', '60').json({ error: text })
 
 // Einfacher Schutz gegen fremde Formular-Posts
 const sameOrigin = (req, res, next) => {
@@ -178,11 +188,18 @@ app.get('/login/microsoft/callback', async (req, res) => {
   }
 })
 // ---------- Nostr-Anmeldung für Buzz-Plugins (siehe auth.js) ----------
-app.get('/api/nostr/challenge', (req, res) => res.set('Cache-Control', 'no-store').json({ ...auth.nostrChallenge(), kind: auth.NOSTR_KIND, kinds: auth.NOSTR_KINDS, d: auth.NOSTR_D, origin: new URL(URL_).origin }))
-app.post('/api/nostr/login', json, (req, res) => {
+// Ohne Anmeldung erreichbar (#75): je Adresse begrenzt, dazu eine Obergrenze für offene Einträge (auth.js)
+const nostrLimit = rateLimit({ windowMs: 60 * 1000, limit: Number(process.env.NOSTR_PER_MIN) || 120, standardHeaders: true, legacyHeaders: false, message: { error: 'Zu viele Anmeldeversuche. Bitte gleich noch einmal.' } })
+app.get('/api/nostr/challenge', nostrLimit, (req, res) => {
+  let c
+  try { c = auth.nostrChallenge() } catch (e) { return tooMany(res, e.message) }
+  res.set('Cache-Control', 'no-store').json({ ...c, kind: auth.NOSTR_KIND, kinds: auth.NOSTR_KINDS, d: auth.NOSTR_D, origin: new URL(URL_).origin })
+})
+app.post('/api/nostr/login', nostrLimit, json, (req, res) => {
   let pubkey
   try { pubkey = auth.verifyNostrLogin(req.body?.event, req.body?.secret) } catch (e) { return res.status(401).json({ error: e.message }) }
-  const r = auth.nostrLogin(pubkey)
+  let r
+  try { r = auth.nostrLogin(pubkey) } catch (e) { return tooMany(res, e.message) }
   if (r.needsLink) return res.status(403).json({ error: 'Dieser Nostr-Schlüssel ist noch mit keinem Konto verbunden.', link: r.link })
   audit.log({ id: auth.nostrLinkOf(pubkey).personId, kind: r.person.kind }, { tool: 'nostr_login', via: 'buzz' })
   res.set('Cache-Control', 'no-store').json(r)
@@ -219,11 +236,19 @@ app.post('/setup', form, sameOrigin, (req, res) => {
 })
 
 // Notzugang: neuer Login-Link für die Admin-Person, nur mit SETUP_TOKEN (wenn ein Link verbraucht oder abgelaufen ist)
-app.post('/admin/login-link', (req, res) => {
+// Fehlversuche je Adresse begrenzt (10 in 15 Minuten), jeder Erfolg steht im Protokoll (#76)
+// skipSuccessfulRequests: gezählt werden nur abgelehnte Aufrufe; während der Sperre geht auch der richtige Schlüssel nicht
+const setupLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { error: 'Zu viele Fehlversuche. Bitte später noch einmal.' } })
+if (process.env.SETUP_TOKEN && process.env.SETUP_TOKEN.length < 16) console.warn('Warnung: SETUP_TOKEN ist kürzer als 16 Zeichen. Er öffnet dauerhaft den Notzugang zum Admin-Konto (/admin/login-link); bitte einen langen Zufallswert setzen.')
+app.post('/admin/login-link', setupLimit, (req, res) => {
   const tok = req.get('authorization')?.replace(/^Bearer /, '')
-  if (!setupTokenOk(tok)) return res.status(403).json({ error: 'Nicht erlaubt' })
+  if (!setupTokenOk(tok)) {
+    console.warn('Notzugang: falscher SETUP_TOKEN')
+    return res.status(403).json({ error: 'Nicht erlaubt' })
+  }
   const p = humans().find(h => h.admin)
   if (!p) return res.status(404).json({ error: 'Keine Admin-Person' })
+  audit.log(p, { tool: 'notzugang_login_link', via: 'setup-token' })
   res.json({ link: auth.createLoginLink(p.id), name: p.name })
 })
 
@@ -231,6 +256,8 @@ app.post('/admin/login-link', (req, res) => {
 app.get('/oauth/consent', needLogin, (req, res) => {
   const info = auth.pendingInfo(String(req.query.req))
   if (!info) return res.status(400).send(pages.message('Anfrage abgelaufen', 'Bitte im Programm noch einmal verbinden.'))
+  // Das Formular leitet nach der Entscheidung zum Client weiter: nur dieses eine Ziel zusätzlich erlauben
+  res.set('Content-Security-Policy', pageCsp(res.locals.nonce, formTarget(info.redirectUri)))
   res.send(pages.consent({ me: req.person, reqId: req.query.req, client: info.client }))
 })
 app.post('/oauth/consent', needLogin, form, sameOrigin, (req, res) => {
@@ -393,7 +420,7 @@ app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
   const pr = req.body.projekt ? projects.get(String(req.body.projekt)) : null
   if (req.body.projekt && !(pr && projects.canSee(req.person, pr))) return res.status(404).send(pages.message('Nicht gefunden', 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.'))
   const m = docs.createDoc(req.person, t, !given && (kind === 'text' || kind === 'sheet') ? '' : starterFor(kind, t), kind)
-  if (pr) projects.move(m, pr)
+  if (pr) projects.move(m, pr, projects.folder(pr, req.body.ordner))
   res.redirect(`/d/${m.id}${given ? '' : '?neu=1'}`)
 })
 
@@ -414,10 +441,11 @@ const ownChannelDocs = (me, pr) => pr.buzz ? Object.values(db().docs).filter(m =
 function renderProject (req, res, pr, extra = {}) {
   const me = req.person
   const isOwner = projects.isOwner(me, pr)
-  const items = projects.items(me, pr).map(m => ({ ...m, kind: docs.kindOf(m), ownerName: person(m.owner)?.name, here: docs.presence(m.id), canRemove: projects.canMove(me, m, null) }))
+  const items = projects.items(me, pr).map(m => ({ ...m, folder: projects.folderOf(pr, m)?.id || '', kind: docs.kindOf(m), ownerName: person(m.owner)?.name, here: docs.presence(m.id), canRemove: projects.canMove(me, m, null) }))
   const loose = docs.listDocs(me).filter(m => !m.project && docs.isOwner(me, m) && docs.kindOf(m) !== 'skill').map(m => ({ ...m, kind: docs.kindOf(m) }))
   res.set('Cache-Control', 'no-store').send(pages.projectPage({
     me, project: pr, pinned: merken.isPinned(me.id, pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner,
+    waiting: isOwner ? warten.view(pr).filter(w => !(pr.members || []).includes(w.id) && w.id !== pr.owner) : [],
     candidates: isOwner ? projects.candidates(pr).map(p => ({ id: p.id, name: p.name, domain: sameDomain(me, p) ? '' : domainOf(p) })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : [],
     channelDocs: isOwner ? ownChannelDocs(me, pr).length : 0,
     skills: skills.ofProject(pr).map(m => { const a = skills.access(me, m); const d = a ? skills.delivery(m) : null; return { id: m.id, title: m.title, name: d ? skillInfo(d.md).name : '', description: d ? skillInfo(d.md).description : '', status: d?.status || 'ungeprueft', access: a, owner: person(m.owner)?.name || '' } }),
@@ -426,7 +454,62 @@ function renderProject (req, res, pr, extra = {}) {
     ...extra
   }))
 }
-app.get('/p/:id', needLogin, (req, res) => { const pr = projectFor(req, res); if (!pr) return; merken.visit(req.person.id, 'p', pr.id); renderProject(req, res, pr, { error: String(req.query.fehler || '').slice(0, 200) }) })
+// Nach dem Verschieben: Meldung, was jetzt wo liegt (?verschoben=ID)
+const verschoben = (req, pr) => { const m = req.query.verschoben && docs.getMeta(String(req.query.verschoben)); return m && !m.trashed && m.project === pr.id && docs.canAccess(req.person, m) ? { title: m.title, ordner: projects.folderOf(pr, m) } : null }
+app.get('/p/:id', needLogin, (req, res) => { const pr = projectFor(req, res); if (!pr) return; merken.visit(req.person.id, 'p', pr.id); renderProject(req, res, pr, { error: String(req.query.fehler || '').slice(0, 200), verschoben: verschoben(req, pr) }) })
+// Ordner im Projekt: eigene Adresse; jedes Mitglied darf anlegen, umbenennen, sortieren, auflösen (Rechte ändern sich nie)
+const ordnerPfad = (pr, f) => `/p/${pr.id}${f ? `/o/${f.id}` : ''}`
+const mitFehler = (pfad, e) => `${pfad}?fehler=${encodeURIComponent(e.message)}`
+app.get('/p/:id/o/:fid', needLogin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const f = projects.folder(pr, req.params.fid)
+  if (!f) return res.redirect(302, `/p/${pr.id}?fehler=${encodeURIComponent('Diesen Ordner gibt es nicht mehr. Seine Assets liegen direkt im Projekt.')}`)
+  merken.visit(req.person.id, 'p', pr.id)
+  renderProject(req, res, pr, { ordner: f, error: String(req.query.fehler || '').slice(0, 200), verschoben: verschoben(req, pr) })
+})
+app.post('/p/:id/ordner', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  let f
+  try { f = projects.addFolder(pr, req.body.title) } catch (e) { return res.redirect(303, mitFehler(`/p/${pr.id}`, e)) }
+  audit.log(req.person, { tool: 'project_folder', via: 'web', note: `${pr.title}: Ordner ${f.title} angelegt` })
+  res.redirect(303, `/p/${pr.id}#ordner-${f.id}`)
+})
+app.post('/p/:id/o/:fid', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const f = projects.folder(pr, req.params.fid); const b = req.body
+  if (typeof b.vor === 'string') return res.sendStatus(f && projects.placeFolder(pr, f, b.vor) ? 204 : 409)
+  if (!f) return res.redirect(303, `/p/${pr.id}`)
+  if (b.delete === '1') {
+    projects.removeFolder(pr, f)
+    audit.log(req.person, { tool: 'project_folder', via: 'web', note: `${pr.title}: Ordner ${f.title} gelöscht` })
+    return res.redirect(303, `/p/${pr.id}`)
+  }
+  if (b.dir === 'up' || b.dir === 'down') {
+    const all = projects.folders(pr); const i = all.indexOf(f)
+    if (b.dir === 'up' ? i > 0 : i < all.length - 1) projects.placeFolder(pr, f, b.dir === 'up' ? all[i - 1].id : all[i + 2]?.id || '')
+    return res.redirect(303, `/p/${pr.id}`)
+  }
+  const back = b.back === 'projekt' ? `/p/${pr.id}` : ordnerPfad(pr, f)
+  try { projects.renameFolder(pr, f, b.title) } catch (e) { return res.redirect(303, mitFehler(back, e)) }
+  audit.log(req.person, { tool: 'project_folder', via: 'web', note: `${pr.title}: Ordner heißt jetzt ${f.title}` })
+  res.redirect(303, back)
+})
+// Assets des Projekts in einen Ordner legen: ordner = ID, 'neu' (mit title) oder leer (direkt ins Projekt)
+app.post('/p/:id/ablegen', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const ids = [].concat(req.body.doc || []).map(String).slice(0, 500)
+  const metas = projects.items(req.person, pr).filter(m => ids.includes(m.id))
+  const von = projects.folder(pr, String(req.body.von || '')); const back = ordnerPfad(pr, von)
+  const want = String(req.body.ordner || '')
+  let f = null
+  try {
+    if (!metas.length) throw new Error('Bitte wähle mindestens ein Asset aus.')
+    f = want === 'neu' ? projects.addFolder(pr, req.body.title) : projects.folder(pr, want)
+    if (want && !f) throw new Error('Diesen Ordner gibt es nicht mehr.')
+  } catch (e) { return res.redirect(303, mitFehler(back, e)) }
+  if (projects.setFolder(pr, metas, f)) audit.log(req.person, { tool: 'project_folder', doc: metas.length === 1 ? metas[0].id : undefined, via: 'web', note: `${pr.title}: ${metas.length} ${metas.length === 1 ? 'Asset' : 'Assets'} nach ${f?.title || 'oberste Ebene'}` })
+  res.redirect(303, `${back}${metas.length === 1 && f !== von ? `?verschoben=${metas[0].id}` : ''}`)
+})
 for (const reiter of ['skills', 'mitglieder', 'einstellungen']) {
   app.get(`/p/:id/${reiter}`, needLogin, (req, res) => {
     const pr = projectFor(req, res); if (!pr) return
@@ -459,7 +542,7 @@ app.post('/p/:id/docs', needLogin, form, sameOrigin, (req, res) => {
   const t = String(req.body.title || '').trim().slice(0, 200) || 'Ohne Titel'
   const kind = docs.KINDS[req.body.kind] && req.body.kind !== 'skill' ? req.body.kind : 'text'
   const m = docs.createDoc(req.person, t, starterFor(kind, t), kind)
-  projects.move(m, pr)
+  projects.move(m, pr, projects.folder(pr, req.body.ordner))
   res.redirect(303, `/d/${m.id}`)
 })
 // Rechte-Vorschau: ändert sich, wer Zugriff hat, erst eine Bestätigungsseite zeigen (dasselbe Formular mit bestaetigt=1)
@@ -473,12 +556,12 @@ function needsConfirm (req, res, meta, pr, action, fields, cancel) {
 }
 app.post('/p/:id/add', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
-  const meta = docs.getMeta(String(req.body.doc || ''))
+  const meta = docs.getMeta(String(req.body.doc || '')); const f = projects.folder(pr, req.body.ordner)
   if (!meta || meta.project || !projects.canMove(req.person, meta, pr)) return res.redirect(303, `/p/${pr.id}?fehler=${encodeURIComponent('Nur eigene Artefakte, die noch in keinem Projekt liegen, lassen sich hinzufügen.')}`)
-  if (needsConfirm(req, res, meta, pr, `/p/${pr.id}/add`, { doc: meta.id }, `/p/${pr.id}`)) return
-  projects.move(meta, pr)
+  if (needsConfirm(req, res, meta, pr, `/p/${pr.id}/add`, { doc: meta.id, ...(f ? { ordner: f.id } : {}) }, ordnerPfad(pr, f))) return
+  projects.move(meta, pr, f)
   audit.log(req.person, { tool: 'project_add', doc: meta.id, via: 'web', note: pr.title })
-  res.redirect(303, `/p/${pr.id}`)
+  res.redirect(303, ordnerPfad(pr, f))
 })
 app.post('/p/:id/remove', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
@@ -510,13 +593,13 @@ app.post('/p/:id/move', needLogin, form, sameOrigin, (req, res) => {
   // Ziehen: vor = ID des Assets, vor dem es stehen soll (leer = ans Ende); Menü: dir = up | down
   if (typeof req.body.vor === 'string') return res.sendStatus(projects.place(req.person, pr, String(req.body.doc || ''), req.body.vor) ? 204 : 409)
   projects.reorder(req.person, pr, String(req.body.doc || ''), req.body.dir === 'up' ? -1 : 1)
-  res.redirect(303, `/p/${pr.id}`)
+  res.redirect(303, ordnerPfad(pr, projects.folder(pr, req.body.ordner)))
 })
 app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
   if (!projects.isOwner(req.person, pr)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das Projekt ändern.'))
   const b = req.body
-  const tab = b.add || b.remove || b.team !== undefined ? '/mitglieder' : b.adopt === '1' ? '' : '/einstellungen'
+  const tab = b.add || b.remove || b.bestaetigen || b.ablehnen || b.team !== undefined ? '/mitglieder' : b.adopt === '1' ? '' : '/einstellungen'
   const back = err => res.redirect(303, `/p/${pr.id}${tab}${err ? `?fehler=${encodeURIComponent(err)}` : ''}`)
   if (b.delete === '1') {
     projects.trash(req.person, pr)
@@ -525,7 +608,10 @@ app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   }
   if (b.title !== undefined || b.description !== undefined) projects.update(pr, { title: b.title, description: b.description })
   if (b.team === '1' || b.team === '0') projects.update(pr, { team: b.team === '1' })
-  if (b.add) { const p = person(String(b.add)); if (!p || p.kind !== 'human') return back('Diese Person gibt es nicht.'); projects.addMember(pr, p.id) }
+  if (b.add) { const p = person(String(b.add)); if (!p || p.kind !== 'human') return back('Diese Person gibt es nicht.'); projects.addMember(pr, p.id); warten.take(pr, p.id) }
+  // Wartende aus dem Buzz-Abgleich (#79)
+  if (typeof b.bestaetigen === 'string') { const w = warten.take(pr, b.bestaetigen); if (w) { projects.addMember(pr, w.id); audit.log(req.person, { tool: 'zugriff_bestaetigt', via: 'web', note: `Projekt ${pr.title}` }) } }
+  if (typeof b.ablehnen === 'string' && warten.decline(pr, b.ablehnen)) audit.log(req.person, { tool: 'zugriff_abgelehnt', via: 'web', note: `Projekt ${pr.title}` })
   if (b.remove) projects.removeMember(pr, String(b.remove))
   if (b.unlink === '1') { delete pr.buzz; save() }
   if (b.relay || b.channel) {
@@ -543,7 +629,8 @@ app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
 
 // ---------- Buzz-Kanäle (Buzz-Plugins, Bearer nt_ für Menschen oder wk_ für Agenten) ----------
 // Ein Dokument gehört zu höchstens einem Kanal (meta.buzz). Zugriff bleibt CollabHub-Zugriff:
-// Das Plugin eines Mitglieds mit Zugriff gleicht die Kanalmitglieder als editors ab (/api/buzz/members).
+// Das Plugin eines Mitglieds mit Zugriff meldet die Kanalmitglieder (/api/buzz/members): Die Liste der Besitzer:in gilt,
+// was andere melden, wartet auf ihre Bestätigung (warten.js).
 const buzzActor = req => {
   const p = auth.bearerPerson(req)
   if (p) return p
@@ -659,17 +746,31 @@ app.post('/api/buzz/members', needBuzz, json, (req, res) => {
     const p = principalOf(person(auth.nostrLinkOf(k)?.personId))
     p ? people.add(p.id) : unlinked.push(k)
   }
-  let changed = 0
+  let changed = 0; let waiting = 0; let touched = false
+  const by = principalOf(req.actor)?.id
+  const pr = projects.byChannel(c)
   for (const m of Object.values(db().docs)) {
     if (!sameChannel(m, c) || !docs.canAccess(req.actor, m)) continue
-    const next = [...people].filter(id => id !== m.owner).sort()
-    if (JSON.stringify(next) !== JSON.stringify([...(m.editors || [])].sort())) { m.editors = next; changed++ }
+    // Der Server kann die gemeldete Liste nicht prüfen (#79). Besitzer:in: ihre Liste gilt genau.
+    // Alle anderen: Neue warten, bis die Besitzer:in bestätigt (warten.js); entfernt wird dabei niemand.
+    if (docs.isOwner(req.actor, m)) {
+      const next = [...people].filter(id => id !== m.owner).sort()
+      if (JSON.stringify(next) !== JSON.stringify([...(m.editors || [])].sort())) { m.editors = next; changed++ }
+      if (warten.clear(m)) touched = true
+    } else if (!(pr && m.project === pr.id)) {
+      // Liegt das Dokument im Projekt des Kanals, entscheidet die Bestätigung am Projekt
+      waiting += warten.propose(m, [...people].filter(id => !docs.canAccess(person(id), m)), by)
+    }
   }
-  // Projekt des Kanals: Kanalmitglieder = Projektmitglieder (wie bei den Dokumenten: wer Zugriff hat, gleicht ab)
-  const pr = projects.byChannel(c)
-  const project = !!pr && projects.canSee(req.actor, pr) && projects.setMembers(pr, [...people])
-  if (changed || project) { save(); audit.log(req.actor, { tool: 'buzz_members', via: 'buzz', note: `${changed} Dokumente${project ? ', Projekt ' + pr.title : ''}, ${people.size} Personen` }) }
-  res.json({ changed, project: !!project, linked: people.size, unlinked })
+  // Projekt des Kanals: Kanalmitglieder = Projektmitglieder, nach derselben Regel
+  let project = false
+  if (pr && projects.canSee(req.actor, pr)) {
+    if (projects.isOwner(req.actor, pr)) { project = projects.setMembers(pr, [...people]); if (warten.clear(pr)) touched = true } else if (!pr.team) waiting += warten.propose(pr, [...people].filter(id => id !== pr.owner && !(pr.members || []).includes(id)), by)
+  }
+  if (changed || project || waiting || touched) save()
+  if (changed || project || waiting) audit.log(req.actor, { tool: 'buzz_members', via: 'buzz', note: `${changed} Dokumente${project ? ', Projekt ' + pr.title : ''}, ${people.size} Personen${waiting ? `, ${waiting} warten auf Bestätigung` : ''}` })
+  // waiting: so viele warten neu auf die Bestätigung durch die Besitzer:in
+  res.json({ changed, project: !!project, linked: people.size, unlinked, waiting })
 })
 const STARTER_APP = t => APP_BASE(t)
 
@@ -816,7 +917,7 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'], presenton: ['json'], skill: ['zip', 'md'] }[kind] || []
+  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md', 'docx'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'], presenton: ['json'], skill: ['zip', 'md'] }[kind] || []
   if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
   const fmt = req.params.fmt
@@ -848,11 +949,21 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   }
   // App-Code nur als Download, nie hier ausführen (sie läuft nur abgeschottet im Editor)
   if (fmt === 'html') return res.type('text/html; charset=utf-8').set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox' }).send(docs.getRoom(meta.id).text.toString())
+  if (fmt === 'docx') {
+    try { return res.type('application/vnd.openxmlformats-officedocument.wordprocessingml.document').send(await toDocx(docs.getRoom(meta.id).text.toString(), meta.title)) } catch (e) { console.error('Word-Export', e); return res.status(500).set('Content-Disposition', 'inline').send(pages.message('Export nicht möglich', 'Der Text ließ sich nicht in Word umwandeln.')) }
+  }
   if (fmt === 'md') return res.type('text/markdown; charset=utf-8').send(docs.getRoom(meta.id).text.toString())
   if (kind === 'db') { const room = docs.getRoom(meta.id); return res.type('text/csv; charset=utf-8').send(toCsv(room.fields.toArray(), room.records.toJSON(), docs.personNames())) }
   const cells = docs.getRoom(meta.id).cells.toJSON()
   if (fmt === 'csv') return res.type('text/csv; charset=utf-8').send(sheetio.toCsv(cells))
-  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray(), docs.getRoom(meta.id).selects.toJSON()))
+  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray(), docs.getRoom(meta.id).selects.toJSON(), docs.getRoom(meta.id).formats.toJSON()))
+})
+// Text drucken oder als PDF sichern: Leseansicht, die gleich den Druckdialog des Browsers öffnet
+app.get('/d/:id/druck', needLogin, (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || !docs.canAccess(req.person, meta) || docs.kindOf(meta) !== 'text') return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
+  audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: 'pdf' })
+  res.set('Cache-Control', 'no-store').send(pages.printView({ title: meta.title, data: { md: docs.getRoom(meta.id).text.toString() } }))
 })
 // Tabellen, die man sehen darf (für „Aus einer Tabelle übernehmen“ in Folien)
 app.get('/api/sheets', needLogin, (req, res) => {
@@ -873,7 +984,7 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
   const ziel = String(req.get('x-projekt') || '').slice(0, 40)
   const zielPr = ziel ? projects.get(ziel) : null
   if (ziel && !(zielPr && projects.canSee(req.person, zielPr))) return res.status(404).json({ error: 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.' })
-  const ablegen = m => { if (zielPr) projects.move(m, zielPr); return m }
+  const ablegen = m => { if (zielPr) projects.move(m, zielPr, projects.folder(zielPr, String(req.get('x-ordner') || ''))); return m }
   // Skill aus einem ZIP mit SKILL.md
   if (/\.(zip|skill)$/i.test(filename)) {
     let r
@@ -978,7 +1089,7 @@ app.get('/d/:id', needLogin, (req, res) => {
       policy: policyOf(meta),
       buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)
       // Projekt (nur wenn man es sieht): Zurück-Pfeil und Brotkrume führen dorthin
-      ...(() => { const pr = projects.get(meta.project); return pr && projects.canSee(req.person, pr) ? { project: { id: pr.id, title: pr.title } } : {} })(),
+      ...(() => { const pr = projects.get(meta.project); return pr && projects.canSee(req.person, pr) ? { project: { id: pr.id, title: pr.title, ...(projects.folderOf(pr, meta) ? { ordner: { id: meta.folder, title: projects.folderOf(pr, meta).title } } : {}) } } : {} })(),
       // Datenbank: wen man im Feld Person auswählen kann (wer Zugriff hat)
       ...(docs.kindOf(meta) === 'einheit' ? { druck: einheit.druckBereit() } : {}),
       ...(docs.kindOf(meta) === 'skill' ? { skill: skillState(req.person, meta) } : {}),
@@ -990,6 +1101,8 @@ app.get('/d/:id', needLogin, (req, res) => {
         // Zugriff über das Projekt (zusätzlich zu den direkt Geteilten); nur wenn man das Projekt sieht
         via: (() => { const pr = projects.get(meta.project); if (!pr || pr.trashed || !projects.canSee(req.person, pr)) return null; const ppl = [pr.owner, ...(pr.members || [])].map(person).filter(Boolean); return { id: pr.id, title: pr.title, team: !!pr.team, people: ppl.map(p => ({ id: p.id, name: p.name, color: p.color, kind: p.kind })) } })(),
         editors: editors.map(e => ({ id: e.id, name: e.name, color: e.color, kind: e.kind })),
+        // Aus dem Buzz-Abgleich gemeldet, noch ohne Zugriff: sieht und entscheidet nur die besitzende Person
+        waiting: docs.isOwner(req.person, meta) ? warten.view(meta).filter(w => !docs.canAccess(person(w.id), meta)) : [],
         // Vorschläge zuerst aus der eigenen E-Mail-Domain (#2); andere Domains nur auf Wunsch
         candidates: humans().filter(p => p.id !== owner?.id && !editors.some(e => e.id === p.id))
           .map(p => ({ id: p.id, name: p.name, own: sameDomain(req.person, p), domain: domainOf(p) || '' }))
@@ -1005,11 +1118,21 @@ app.get('/d/:id', needLogin, (req, res) => {
 app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.isOwner(req.person, meta)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das ändern.'))
-  if (req.body.title) meta.title = String(req.body.title).slice(0, 200)
-  audit.log(req.person, { tool: req.body.delete ? 'papierkorb' : req.body.title ? 'rename' : 'share', doc: meta.id, via: 'web' })
+  if (req.body.title) docs.setTitle(meta, String(req.body.title).slice(0, 200))
+  audit.log(req.person, { tool: req.body.delete ? 'papierkorb' : req.body.title ? 'rename' : req.body.bestaetigen ? 'zugriff_bestaetigt' : req.body.ablehnen ? 'zugriff_abgelehnt' : 'share', doc: meta.id, via: 'web' })
   if (req.body.team) meta.team = req.body.team === '1'
-  if (req.body.add) meta.editors = [...new Set([...(meta.editors || []), req.body.add])]
-  if (req.body.remove) meta.editors = (meta.editors || []).filter(e => e !== req.body.remove)
+  // Wartende aus dem Buzz-Abgleich (#79): bestätigen gibt Zugriff, ablehnen merkt sich die Entscheidung
+  if (typeof req.body.bestaetigen === 'string') { const w = warten.take(meta, req.body.bestaetigen); if (w && w.id !== meta.owner) meta.editors = [...new Set([...(meta.editors || []), w.id])] }
+  if (typeof req.body.ablehnen === 'string') warten.decline(meta, req.body.ablehnen)
+  // Nur Menschen, die es gibt (#80): keine beliebigen Werte in der Zugriffsliste
+  if (req.body.add) {
+    const p = typeof req.body.add === 'string' && Object.hasOwn(db().people, req.body.add) ? person(req.body.add) : null
+    if (!p || p.kind !== 'human') return res.status(400).send(pages.message('Nicht möglich', 'Diese Person gibt es nicht.'))
+    if (p.id !== meta.owner) meta.editors = [...new Set([...(meta.editors || []), p.id])]
+    warten.take(meta, p.id)
+  }
+  if (req.body.remove) { meta.editors = (meta.editors || []).filter(e => e !== req.body.remove); dropStale() }
+  if (req.body.team === '0') dropStale()
   const back = pages.backPath(req.body.back) // Aktion aus dem „…“-Menü: zurück zur Liste
   if (req.body.delete === '1') { docs.trashDoc(meta.id, req.person); return res.redirect(303, back || '/papierkorb?neu=' + encodeURIComponent(meta.id)) }
   save()
@@ -1074,7 +1197,7 @@ app.get('/s/:token', (req, res) => {
   // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen
   const data = kind === 'slides'
     ? { slides: d.slides.filter(s => !s.hidden).map(({ notes, ...s }) => s), theme: d.theme } // ausgeblendete Folien bleiben privat
-    : kind === 'sheet' ? { cells: d.cells, views: d.views, selects: d.selects }
+    : kind === 'sheet' ? { cells: d.cells, views: d.views, selects: d.selects, formats: d.formats }
       : kind === 'db' ? pubDb(d)
         : kind === 'board' ? { elements: orderedElements(d.board), files: boardFiles(d.bfiles) }
         : kind === 'einheit' ? { title: meta.title, meta: d.lmeta, items: (d.litems || []).filter(b => b.typ !== 'lehrkraft-hinweis' && b.fuer !== 'lehrkraft').map(({ herkunft, ...b }) => b) } : { md: d.text }
@@ -1095,6 +1218,12 @@ app.post('/s/:token', form, sameOrNull, (req, res) => {
   res.redirect(303, `/s/${meta.pub.token}`)
 })
 app.options(/^\/(d|api)\//, cors)
+// Jetzigen Stand als Version sichern (z. B. bevor alle Vorschläge angenommen werden)
+app.post('/d/:id/sichern', cors, (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  docs.checkpoint(docs.getRoom(a.meta.id), 'Vor dem Annehmen der Vorschläge')
+  res.json({ ok: true })
+})
 app.get('/d/:id/versions', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   const jetzt = docs.serialize(docs.getRoom(a.meta.id))
@@ -1113,14 +1242,14 @@ app.get('/d/:id/fassung/:v', needLogin, (req, res) => {
   const kind = docs.kindOf(a.meta)
   if (!ver || !publink.KINDS.includes(kind)) return res.status(404).send(pages.message('Nicht gefunden', 'Diese Fassung gibt es nicht mehr.'))
   let d = {}; if (kind !== 'text') try { d = JSON.parse(ver.text || '{}') } catch {}
-  const { __views, __selects, ...cells } = d
+  const { __views, __selects, __formats, ...cells } = d
   const data = kind === 'text' ? { md: ver.text }
     : kind === 'slides' ? { slides: Array.isArray(d) ? d : [], theme: docs.peek(a.meta.id).theme }
-      : kind === 'sheet' ? { cells, views: __views || [], selects: __selects || {} }
+      : kind === 'sheet' ? { cells, views: __views || [], selects: __selects || {}, formats: __formats || {} }
         : kind === 'db' ? fassungDb(d)
           : kind === 'board' ? { elements: orderedElements(d.elements || {}), files: boardFiles(d.files) }
             : { title: a.meta.title, meta: d.meta || {}, items: d.items || [] }
-  res.set('Cache-Control', 'no-store').send(pages.versionView({ title: a.meta.title, kind, data }))
+  res.set('Cache-Control', 'no-store').send(pages.versionView({ title: a.meta.title, kind, data, at: ver.at }))
 })
 app.get('/d/:id/activity', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
@@ -1243,7 +1372,11 @@ app.post('/api/tool', cors, textJson, async (req, res) => {
   const t = buildServer(a.who, { via: req.query.t ? 'embed' : 'app' }).handlers[String(b.name)]
   if (!t || ['share', 'open', 'whoami'].includes(b.name)) return res.status(404).json({ error: `Unbekanntes Tool ${b.name}` })
   // Einbett-Schlüssel gelten für genau ein Dokument: Werkzeuge nur für dieses, nichts Kontoweites (list, search, create …)
-  if (req.query.t && String(b.args?.id || '') !== a.meta.id) return res.status(403).json({ error: 'In der Einbettung gehen Werkzeuge nur für dieses Dokument.' })
+  // Erlaubt-Liste statt nur „id passt“: ein überflüssiges id in den Argumenten öffnete sonst list, search, create … (#71)
+  if (req.query.t && (!EMBED_TOOLS.includes(String(b.name)) || typeof b.args?.id !== 'string' || b.args.id !== a.meta.id || foreignRef(b.args, a.meta.id))) {
+    audit.log(a.who, { tool: String(b.name).slice(0, 60), doc: a.meta.id, via: 'embed', ok: false, note: 'außerhalb der Einbettung' })
+    return res.status(403).json({ error: 'In der Einbettung gehen Werkzeuge nur für dieses Dokument.' })
+  }
   const blocked = toolBlocked(policyOf(a.meta), String(b.name), b.args)
   if (blocked) { audit.log(a.who, { tool: String(b.name), doc: a.meta.id, via: req.query.t ? 'embed' : 'app', ok: false, note: blocked }); return res.status(403).json({ error: blocked }) }
   const r = await t(b.args || {})
@@ -1298,7 +1431,7 @@ app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
   if (!canManage(me, p)) return res.status(403).send(pages.message('Nicht erlaubt', 'Diese Person verwaltest du nicht.'))
   if (b.block === '1' || b.block === '0') {
     p.blocked = b.block === '1'
-    if (p.blocked) auth.endAllSessions(p.id)
+    if (p.blocked) { auth.endAllSessions(p.id); dropStale() }
     audit.log(me, { tool: p.blocked ? 'person_sperren' : 'person_entsperren', via: 'web', note: p.name })
   } else if (b.orgadmin === '1' || b.orgadmin === '0') {
     if (!me.admin) return res.status(403).send(pages.message('Nicht erlaubt', 'Org-Admins ernennen nur Admins.'))
@@ -1385,10 +1518,17 @@ function upgrade (req, socket, head) {
   const bearer = !token && !origin ? auth.bearerPerson({ get: h => req.headers[h.toLowerCase()] }) : null
   const who = bearer || (token ? (meta && auth.embedPerson(token, meta.id)) : (origin && origin !== new URL(URL_).origin ? null : auth.sessionPerson(cookies.wk_session)))
   if (!who || !meta || !docs.canAccess(who, meta)) return reject(socket)
-  if (m[1] === 'huddle') return hwss.handleUpgrade(req, socket, head, ws => handleHuddle(ws, meta.id, who))
-  wss.handleUpgrade(req, socket, head, ws => docs.handleConnection(ws, meta.id, who))
+  // Zugriff gilt nicht nur beim Verbinden (#72): Rechte, Sperre und Einbett-Schlüssel laufend neu prüfen
+  const still = () => { const now = docs.getMeta(meta.id); return !!now && docs.canAccess(person(who.id), now) && (!token || !!auth.embedPerson(token, meta.id)) }
+  const watch = ws => { live.set(ws, still); ws.on('close', () => live.delete(ws)) }
+  if (m[1] === 'huddle') return hwss.handleUpgrade(req, socket, head, ws => { watch(ws); handleHuddle(ws, meta.id, who) })
+  wss.handleUpgrade(req, socket, head, ws => { watch(ws); docs.handleConnection(ws, meta.id, who, { titel: new URL(req.url, URL_).searchParams.get('titel') === '1', still }) })
 }
-server.listen(PORT, () => console.log(`KI-CollabHub auf ${URL_} (Port ${PORT})`))
+// Offene Live-Verbindungen (Dokument und Huddle) mit ihrer Zugriffsprüfung; trennt, wer keinen Zugriff mehr hat
+const live = new Map()
+const dropStale = () => { for (const [ws, ok] of live) if (!ok()) ws.close(docs.NO_ACCESS, 'Kein Zugriff mehr') }
+setInterval(dropStale, Number(process.env.LIVE_CHECK_MS) || 5000).unref()
+server.listen(PORT, () => console.log(`CollabHub auf ${URL_} (Port ${PORT})`))
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { docs.persistAll(); flush(); process.exit(0) })
 // Letzte Rettung: bei einem unerwarteten Fehler erst alles speichern, dann neu starten lassen
 process.on('uncaughtException', e => {

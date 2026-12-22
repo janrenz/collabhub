@@ -13,6 +13,7 @@ import { shiftCells, shiftRangeText, sortRange } from '../shared/sheetops.js'
 import { parseRange as parseBox } from '../shared/analysis.js'
 import * as sheetio from './sheetio.js'
 import { cleanSelect, byColumn, fitCells, misfits, renameCells, shiftSelects, selectsView } from '../shared/sheetselect.js'
+import { cleanFormat, formatList, formatsView, shiftFormats, nextOrder, areaText, FORMAT_OPS, FORMAT_COLORS, MAX_FORMATS } from '../shared/sheetformat.js'
 import * as slidesio from './slidesio.js'
 import { saveMedia } from './media.js'
 import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells } from '../shared/analysis.js'
@@ -51,6 +52,8 @@ const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
 const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board', 'presenton', 'skill'])
+// 75-Jahre-Logo nur bei der Vorlage nennen, die es hat
+const jubiOut = d => (d.template === 'fwu' ? { jubilaeum: d.jubilaeum !== false } : {})
 const KLASSE = z.enum(['', ...Object.keys(KLASSEN)]).optional().describe(`Klassifizierung des ganzen Satzes, steht auf jeder Folie: ${Object.entries(KLASSEN).map(([k, l]) => `${k} = ${l}`).join(', ')}, "" = keine. Nur setzen, wenn ein Mensch die Stufe nennt.`)
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline', 'end', 'blank']
 
@@ -61,8 +64,8 @@ const HOW = {
   board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster). Texte in Formen werden umgebrochen, und die Form wächst, bis der Text passt (fontSize ändert die Schriftgröße). Jede Änderung liefert ein Vorschaubild und eine Prüfung (Text zu groß, Überdeckungen); board_preview zeigt das Whiteboard oder einen Ausschnitt.`,
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown) und auf andere Assets verweisen (_assets, Liste von Dokument-IDs). Ändern mit db_edit; Werte über Feldnamen.',
-  text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
-  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Spalten mit festen Werten zum Auswählen (Status, Priorität …) mit sheet_select; Export/Import mit export_table/import_table.',
+  text: 'Markdown (GFM) mit Fußnoten [^1], Formeln in LaTeX ($x^2$ im Satz, $$…$$ als Block), Diagrammen als Mermaid-Codeblock, Hinweisen (> [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]), Bildgrößen (![Beschreibung](adresse#klein) oder #mittel) und Inhaltsverzeichnis ([TOC] allein in einer Zeile). Ändern mit replace_section, edit, insert oder write; nur vorschlagen mit suggest.',
+  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Spalten mit festen Werten zum Auswählen (Status, Priorität …) mit sheet_select; Zellen oder Zeilen je nach Wert einfärben (bedingte Formatierung) mit sheet_format; Export/Import mit export_table/import_table.',
   slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen), hidden (ausgeblendet), fmt (Textgröße/-farbe/Ausrichtung je Feld), els (freie Elemente: Textfelder, Bilder, Formen, Linien, Pfeile in 1200×675). blank = leere Folie nur mit Elementen. Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
@@ -111,7 +114,7 @@ export function parseRange (range) {
 }
 // "C" -> 2; ungültig -> NaN
 const selectCol = c => (/^[A-Za-z]{1,2}$/.test(String(c ?? '').trim()) && parseRef(`${String(c).trim()}1`) || [NaN])[0]
-export function sheetView (cells, views = [], { range, selects } = {}) {
+export function sheetView (cells, views = [], { range, selects, formats } = {}) {
   const vals = computeAll(cells)
   let maxC = -1; let maxR = -1
   for (const k of [...Object.keys(cells), ...Object.keys(vals)]) { const r = parseRef(k); if (r) { maxC = Math.max(maxC, r[0]); maxR = Math.max(maxR, r[1]) } }
@@ -137,15 +140,16 @@ export function sheetView (cells, views = [], { range, selects } = {}) {
   if (maxR >= 0) out.groesse = `${colName(Math.max(maxC, 0))}${maxR + 1}`
   if (rest) out.weitere_zeilen = `${rest} weitere Zeilen nicht gezeigt. Mit read und range (z. B. "A${r1 + 2}:${colName(Math.max(maxC, 0))}${Math.min(maxR + 1, r1 + 1 + MAX_ROWS)}") weiterlesen.`
   if (selects && Object.keys(selects).length) out.auswahl_spalten = selectsView(selects, cells)
+  if (formats && Object.keys(formats).length) out.bedingte_formatierung = formatsView(formats, vals)
   if (views.length) out.auswertungen = viewsView(cells, views, vals)
   return out
 }
 function content (room, opts = {}) {
-  if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), { ...opts, selects: room.selects.toJSON() })
+  if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), { ...opts, selects: room.selects.toJSON(), formats: room.formats.toJSON() })
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
-  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, klassifizierung: d.klasse || '', folien: d.slides.map(slideOut) } }
+  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, klassifizierung: d.klasse || '', ...jubiOut(d), folien: d.slides.map(slideOut) } }
   if (room.kind === 'board') { const els = boardSummary(room.board.toJSON()); return { elemente: els, anzahl: els.length, bilder: room.bfiles.size } }
   if (room.kind === 'skill') {
     const c = skills.contentOf(room); const st = skills.statusOf(docs.getMeta(room.id), room)
@@ -180,8 +184,8 @@ const READ = new Set(['project_list', 'project_get', 'project_export', 'presento
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
-  const server = new McpServer({ name: 'collabhub', title: 'KI-CollabHub', version: APP_VERSION }, {
-    instructions: 'KI-CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken, Lerneinheiten und Skills. ' +
+  const server = new McpServer({ name: 'collabhub', title: 'CollabHub', version: APP_VERSION }, {
+    instructions: 'CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken, Lerneinheiten und Skills. ' +
       'Mehrere Artefakte können zu einem Projekt gehören (project_list, project_get liefert alle auf einmal). ' +
       'Alles ist live geteilt: Menschen sehen im Browser deinen Namen und was du gerade änderst. Lies vor dem Ändern (read), ändere gezielt ' +
       'statt alles zu ersetzen, und nutze comment für Rückfragen. Mit open zeigst du ein Werkzeug direkt im Chat an (wo der Client das kann); ' +
@@ -222,7 +226,14 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   })
   const withUi = { _meta: { ui: { resourceUri: UI }, 'ui/resourceUri': UI } }
   // Projekt eines Dokuments, nur wenn actor es sieht
-  const projectRef = m => { const pr = projects.get(m.project); return pr && projects.canSee(actor, pr) ? { id: pr.id, titel: pr.title } : null }
+  const ordnerOut = f => ({ id: f.id, name: f.title })
+  // Ordner per ID oder Name; wirft, wenn es ihn nicht gibt
+  const needFolder = (pr, want) => {
+    const f = projects.folder(pr, want) || projects.folders(pr).find(x => x.title.toLowerCase() === String(want).trim().toLowerCase())
+    if (!f) throw new Error(`Ordner „${want}“ gibt es in „${pr.title}“ nicht. ${projects.folders(pr).length ? `Vorhanden: ${projects.folders(pr).map(x => x.title).join(', ')}.` : 'Das Projekt hat noch keine Ordner.'} Anlegen mit project_folder.`)
+    return f
+  }
+  const projectRef = m => { const pr = projects.get(m.project); return pr && projects.canSee(actor, pr) ? { id: pr.id, titel: pr.title, ...(projects.folderOf(pr, m) ? { ordner: ordnerOut(projects.folderOf(pr, m)) } : {}) } : null }
   const needProject = id => {
     const pr = projects.get(id)
     if (!pr || !projects.canSee(actor, pr)) throw new Error(`Projekt ${id} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
@@ -277,10 +288,13 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     vorlage: z.string().max(40).optional().describe('presenton: Vorlage (Design), siehe presenton_templates; Standard general'),
     folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, notes}], content in der Form des Layouts (presenton_templates)'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)'),
-    projekt: z.string().max(40).optional().describe('Direkt in diesem Projekt anlegen (ID aus project_list); alle Mitglieder können dann mitarbeiten')
-  }, async ({ kind, title, markdown, cells, auswahl, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle, projekt }) => {
+    projekt: z.string().max(40).optional().describe('Direkt in diesem Projekt anlegen (ID aus project_list); alle Mitglieder können dann mitarbeiten'),
+    ordner: z.string().max(80).optional().describe('Mit projekt: in diesen Ordner des Projekts legen (ID oder Name)')
+  }, async ({ kind, title, markdown, cells, auswahl, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle, projekt, ordner }) => {
     const pr = projekt ? projects.get(projekt) : null
     if (projekt && (!pr || !projects.canSee(actor, pr))) return fail(`Projekt ${projekt} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
+    if (ordner && !pr) return fail('ordner geht nur zusammen mit projekt.')
+    const zielOrdner = ordner ? needFolder(pr, ordner) : null
     if (kind === 'slides' && !slides?.length && gliederung) slides = outlineToSlides(gliederung)
     let initial = ''
     if (kind === 'einheit') {
@@ -334,7 +348,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     const meta = docs.createDoc(actor, title, initial, kind)
     if (fuer_alle) { meta.team = true; save() }
-    if (pr) projects.move(meta, pr)
+    if (pr) projects.move(meta, pr, zielOrdner)
     if (kind === 'db') {
       const room = docs.getRoom(meta.id); const names = docs.personNames(); const d = JSON.parse(initial)
       for (const f of d.fields.filter(f => f.type === 'person')) for (const r of Object.values(d.records)) if (r[f.id] && names[r[f.id]]) room.dbpeople.set(r[f.id], names[r[f.id]])
@@ -360,7 +374,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     const room = docs.getRoom(id)
     return ok({
       id, art: docs.kindOf(meta), titel: meta.title, link: link(id), ...(projectRef(meta) ? { projekt: projectRef(meta) } : {}), so_aendern: HOW[docs.kindOf(meta)],
-      gerade_da: docs.presence(id), offene_kommentare: docs.comments(id).filter(c => !c.resolved),
+      gerade_da: docs.presence(id), offene_kommentare: docs.comments(id).filter(c => !c.resolved), ...(docs.kindOf(meta) === 'text' && docs.suggestions(id).length ? { offene_vorschlaege: docs.suggestions(id) } : {}),
       ...content(room, { range })
     })
   })
@@ -387,6 +401,15 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (md.indexOf(find, i + 1) >= 0) return fail('Stelle kommt mehrfach vor. Mehr Kontext angeben.')
     await docs.agentWrite(id, actor, i, i + find.length, replace)
     return ok('Geändert.')
+  })
+
+  tool('suggest', 'Text: schlägt Änderungen vor, statt sie gleich zu machen. Menschen sehen sie im Text (neu unterstrichen, gelöscht durchgestrichen) und nehmen sie an oder lehnen ab. Gut, wenn du um Korrektur oder Feedback gebeten wirst oder der Text jemand anderem gehört. Lieber mehrere kleine Vorschläge als ein großer.', {
+    id: z.string(),
+    vorschlaege: z.array(z.object({ find: z.string().min(1).describe('Stelle, die genau einmal vorkommt'), replace: z.string().max(100000).describe('neuer Text; leer = löschen; zum Ergänzen die Stelle wiederholen und anfügen'), grund: z.string().max(500).optional().describe('ein kurzer Satz, warum') })).max(50).optional(),
+    zurueckziehen: z.array(z.string()).max(200).optional().describe('IDs eigener Vorschläge, die wegfallen sollen')
+  }, async ({ id, vorschlaege, zurueckziehen }) => {
+    need(id, ['text'])
+    try { return ok({ vorschlaege: docs.suggest(id, actor, vorschlaege, zurueckziehen), link: link(id) }) } catch (e) { return fail(e.message) }
   })
 
   tool('replace_section', 'Text: ersetzt den Inhalt unter einer Überschrift (bis zur nächsten gleicher oder höherer Ebene). Die Überschrift bleibt.', {
@@ -533,9 +556,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       layout: z.string().max(80).optional(), content: z.record(z.string(), z.any()).optional(),
       notes: z.string().max(8000).optional(), hidden: z.boolean().optional()
     })).max(200).default([]),
-    klasse: KLASSE
-  }, async ({ id, ops, klasse }) => {
-    if (!ops.length && klasse === undefined) return fail('ops oder klasse angeben.')
+    klasse: KLASSE,
+    jubilaeum: z.boolean().optional().describe('Nur Vorlage fwu: Logo „75 Jahre FWU“ auf den Titelfolien zeigen, Standard true')
+  }, async ({ id, ops, klasse, jubilaeum }) => {
+    if (!ops.length && klasse === undefined && jubilaeum === undefined) return fail('ops, klasse oder jubilaeum angeben.')
     need(id, ['presenton'])
     const room = docs.getRoom(id)
     const d = docs.deckOf(room)
@@ -545,8 +569,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     try { r = presentonOps(t, d.slides, ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
     const missing = presenton.missingIcons(r.slides)
     if (missing.length) return fail(`Diese Icons gibt es nicht: ${missing.join(', ')}. Phosphor-Namen verwenden, z. B. rocket, users, chart-line. Nichts wurde geändert.`)
-    const out = await docs.agentPresenton(id, actor, { slides: r.slides, klasse })
-    return ok({ vorlage: out.template, klassifizierung: out.klasse || '', folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
+    const out = await docs.agentPresenton(id, actor, { slides: r.slides, klasse, jubilaeum })
+    return ok({ vorlage: out.template, klassifizierung: out.klasse || '', ...jubiOut(out), folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
   })
 
   tool('presenton_template', 'Präsentation: Vorlage (Design) wechseln. Jede Folie zieht auf das gleichnamige Layout der neuen Vorlage, sonst auf das passendste; was nicht passt, landet in den Notizen.', {
@@ -624,7 +648,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
             const m = cleanMeta({ ...room.lmeta.toJSON(), ...(o.werte || {}) }, false)
             for (const k of [...room.lmeta.keys()]) if (!(k in m)) room.lmeta.delete(k)
             for (const [k, v] of Object.entries(m)) room.lmeta.set(k, v)
-            if (o.werte?.titel) meta.title = String(o.werte.titel).slice(0, 200)
+            if (o.werte?.titel) docs.setTitle(meta, String(o.werte.titel).slice(0, 200))
             done.push('Kopf geändert')
           } else if (o.op === 'add_section') {
             const sid = newSectionId()
@@ -654,7 +678,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
           } else if (o.op === 'replace_all') {
             const u = typeof o.einheit === 'string' ? parseUnit(o.einheit) : fromUnit({ titel: meta.title, ...(o.einheit || {}) })
             docs.restoreContent(room, JSON.stringify({ meta: u.meta, items: u.items }), { actor: actor.id })
-            if (u.title) meta.title = u.title.slice(0, 200)
+            if (u.title) docs.setTitle(meta, u.title.slice(0, 200))
             done.push('Ganze Einheit ersetzt')
           }
         }
@@ -710,8 +734,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (!Number.isInteger(pos) || pos < 0) return fail(rows ? 'at: Zeilennummer ab 1' : 'at: Spalte wie "C"')
       const n = op.startsWith('insert') ? count : -count
       d = shiftCells(raw, rows ? 'row' : 'col', pos, n)
-      const s = shiftSelects(room.selects.toJSON(), rows ? 'row' : 'col', pos, n)
-      room.doc.transact(() => { for (const k of s.del) room.selects.delete(k); for (const [k, v] of Object.entries(s.set)) room.selects.set(k, v) }, { actor: actor.id })
+      for (const [map, move] of [[room.selects, shiftSelects], [room.formats, shiftFormats]]) {
+        const s = move(map.toJSON(), rows ? 'row' : 'col', pos, n)
+        room.doc.transact(() => { for (const k of s.del) map.delete(k); for (const [k, v] of Object.entries(s.set)) map.set(k, v) }, { actor: actor.id })
+      }
       room.doc.transact(() => room.views.toArray().forEach((v, i) => {
         const r = shiftRangeText(v.range, rows ? 'row' : 'col', pos, n)
         if (r && r !== v.range) { room.views.delete(i, 1); room.views.insert(i, [{ ...v, range: r }]) }
@@ -798,6 +824,51 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok({ auswahl_spalten: view(), ...(bad ? { hinweis: `${bad} vorhandene Werte in Spalte ${column.toUpperCase()} stehen nicht in der Liste. Sie bleiben stehen und sind in der Tabelle markiert.` } : {}) })
   })
 
+  tool('sheet_format', 'Tabelle: bedingte Formatierung. Färbt Zellen je nach Wert ein (z. B. Noten ab 5 rot, überfällige Termine, Status „Erledigt“ grün) oder mit whole_row_by die ganze Zeile. Rechnet live mit. Es gilt die erste passende Regel der Reihe nach. Ohne range, rule_id und remove: zeigt die Regeln mit Trefferzahl. Für Farbverläufe nach Größe: sheet_view kind scale.', {
+    id: z.string(),
+    rule_id: z.string().optional().describe('ändern/entfernen: ID einer bestehenden Regel'),
+    remove: z.boolean().optional(),
+    range: z.string().optional().describe('ohne Kopfzeile, z. B. "B2:B20"; "B2:B" gilt bis zum Ende und wächst mit; "A2:D" mit whole_row_by'),
+    condition: z.enum(Object.keys(FORMAT_OPS)).optional().describe(Object.entries(FORMAT_OPS).map(([k, [l]]) => `${k} (${l})`).join(', ')),
+    value: z.union([z.string(), z.number()]).optional().describe('Vergleichswert: Zahl, Text, Datum (31.01.2027, heute, heute+7) oder Formel wie "=$D$1". Bei formula: Formel für die linke obere Zelle des Bereichs, z. B. "=B2>C2" (Bezüge rücken je Zelle mit, $ hält sie fest)'),
+    value2: z.union([z.string(), z.number()]).optional().describe('between: zweiter Wert'),
+    whole_row_by: z.string().optional().describe('Spalte wie "C": ihr Wert entscheidet, eingefärbt wird die ganze Zeile von range. "" hebt das auf'),
+    color: z.enum(FORMAT_COLORS.map(c => c.toLowerCase())).optional().describe('Standard rot'),
+    bold: z.boolean().optional().describe('zusätzlich fett'),
+    position: z.number().int().min(1).optional().describe('Platz in der Reihenfolge, 1 = zuerst; Standard: ans Ende')
+  }, async ({ id, rule_id, remove, range, condition, value, value2, whole_row_by, color, bold, position }) => {
+    need(id, ['sheet'])
+    const room = docs.getRoom(id)
+    const view = () => formatsView(room.formats.toJSON(), computeAll(room.cells.toJSON()))
+    const list = formatList(room.formats.toJSON())
+    const old = rule_id ? list.find(r => r.id === rule_id) : null
+    if (rule_id && !old) return fail(`Keine Regel ${rule_id}. Vorhanden: ${list.map(r => r.id).join(', ') || 'keine'}`)
+    if (!rule_id && !remove && range === undefined && condition === undefined) return ok(view())
+    const origin = { actor: actor.id }
+    if (remove) {
+      if (!old) return fail('remove braucht rule_id')
+      room.doc.transact(() => room.formats.delete(old.id), origin)
+    } else {
+      if (!old && list.length >= MAX_FORMATS) return fail(`Höchstens ${MAX_FORMATS} Regeln je Tabelle`)
+      let by = old?.by ?? null
+      if (whole_row_by !== undefined) { by = whole_row_by === '' ? null : selectCol(whole_row_by); if (Number.isNaN(by)) return fail('whole_row_by: Spalte wie "C"') }
+      const str = v => typeof v === 'number' ? String(v) : v
+      const r = cleanFormat({
+        id: old?.id, o: old?.o ?? nextOrder(room.formats.toJSON()), range: range ?? (old ? areaText(old) : ''), op: condition ?? old?.op,
+        a: str(value) ?? old?.a, b: str(value2) ?? old?.b, by, c: color ? FORMAT_COLORS.findIndex(c => c.toLowerCase() === color) : old?.c ?? 7, bold: bold ?? old?.bold
+      })
+      if (r.error) return fail(r.error)
+      room.doc.transact(() => {
+        room.formats.set(r.rule.id, r.rule)
+        if (position === undefined) return
+        const next = list.filter(x => x.id !== r.rule.id); next.splice(position - 1, 0, r.rule)
+        next.forEach((x, o) => { if (x.o !== o || x === r.rule) room.formats.set(x.id, { ...x, o }) })
+      }, origin)
+    }
+    docs.addVersion(room, [actor.id])
+    return ok(view())
+  })
+
   tool('export_table', 'Tabelle exportieren: gibt CSV (berechnete Werte) zurück und Download-Links für xlsx (mit Formeln) und csv, die Menschen öffnen können.', {
     id: z.string()
   }, async ({ id }) => {
@@ -875,6 +946,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     numbers: z.boolean().optional().describe('Foliennummern zeigen (beim Master immer an)'),
     logoInv: z.string().max(500).optional().describe('Master: helles Logo für Titel-, Kapitel- und Abschlussfolie (sonst logo)'),
     logo2: z.string().max(500).optional().describe('Master: zweites Logo (Titelfolie unten links), https-URL oder ""'),
+    showLogo2: z.boolean().optional().describe('Master: „75 Jahre FWU“ (oder das eigene zweite Logo) auf der Titelfolie zeigen, Standard true'),
     claim: z.string().max(60).optional().describe('Master: Zeile oben links auf der Titelfolie'),
     date: z.string().max(30).optional().describe('Master: fester Text statt des automatischen Datums unten rechts auf der Titelfolie; besser weglassen'),
     dateMode: z.enum(Object.keys(DATE_MODES)).optional().describe('Master: Datum der Titelfolie. auto = immer der heutige Tag (Standard, in PowerPoint ein Datumsfeld), fest = Text aus date, aus = keins'),
@@ -963,7 +1035,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
 
   tool('rename', 'Benennt ein Werkzeug um (Titel in Übersicht und Kopfzeile).', { id: z.string(), title: z.string().min(1).max(200) }, async ({ id, title }) => {
     const meta = need(id)
-    meta.title = title.trim()
+    docs.setTitle(meta, title.trim())
     save()
     return ok(`Heißt jetzt „${meta.title}“.`)
   })
@@ -1026,17 +1098,17 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   tool('project_list', 'Listet Projekte, in denen die Person, für die du arbeitest, Mitglied ist. Ein Projekt hält mehrere Artefakte (Assets) zusammen; alle Mitglieder dürfen an alle Assets.', {}, async () =>
     ok({ projekte: projects.list(actor).map(projectOut) }))
 
-  tool('project_get', 'Liest ein Projekt mit allen Assets in ihrer Reihenfolge: je Asset ID, Art, Titel, Link und Kurzinhalt (die ersten Zeichen als Text). Gut, um mit einem Aufruf den ganzen Kontext zu bekommen; Einzelheiten dann mit read.', {
+  tool('project_get', 'Liest ein Projekt mit seinen Ordnern und allen Assets in ihrer Reihenfolge: je Asset ID, Ordner, Art, Titel, Link und Kurzinhalt (die ersten Zeichen als Text). Gut, um mit einem Aufruf den ganzen Kontext zu bekommen; Einzelheiten dann mit read.', {
     id: z.string().max(40), kurz: z.number().int().min(0).max(4000).optional().describe('Zeichen Kurzinhalt je Asset (Standard 400, 0 = keiner)')
   }, async ({ id, kurz = 400 }) => {
     const pr = needProject(id)
     const assets = projects.items(actor, pr).map(m => {
       let text = ''
       if (kurz) { try { text = docs.docText(docs.getRoom(m.id)).replace(/\s+/g, ' ').trim() } catch {} }
-      return { id: m.id, art: docs.kindOf(m), titel: m.title, besitzer: person(m.owner)?.name, geaendert: new Date(m.updated).toISOString(), link: link(m.id), ...(kurz ? { kurz: text.length > kurz ? text.slice(0, kurz) + ' …' : text } : {}) }
+      return { id: m.id, art: docs.kindOf(m), titel: m.title, ...(projects.folderOf(pr, m) ? { ordner: ordnerOut(projects.folderOf(pr, m)) } : {}), besitzer: person(m.owner)?.name, geaendert: new Date(m.updated).toISOString(), link: link(m.id), ...(kurz ? { kurz: text.length > kurz ? text.slice(0, kurz) + ' …' : text } : {}) }
     })
     const sk = skills.ofProject(pr).map(m => { const a = skills.access(actor, m); const d = a ? skills.delivery(m) : null; const info = d ? skillInfo(d.md) : {}; return { id: m.id, name: info.name || m.title, description: info.description || '', status: d?.status || 'ungeprueft', nutzbar: !!a } })
-    return ok({ ...projectOut(pr), assets, skills: sk })
+    return ok({ ...projectOut(pr), ordner: projects.folders(pr).map(f => ({ ...ordnerOut(f), assets: assets.filter(a => a.ordner?.id === f.id).length })), assets, skills: sk })
   })
 
   tool('project_skill', 'Verknüpft einen Skill mit einem Projekt oder löst ihn (nur die Besitzer:in des Projekts). Verknüpfbar sind eigene Skills und solche, die für alle im Team geteilt sind. Mitglieder bekommen verknüpfte Skills nur lesend und nur in der geprüften Fassung (skill_list, skill_get).', {
@@ -1076,16 +1148,40 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok(projectOut(pr))
   })
 
-  tool('project_add', 'Legt ein Artefakt in ein Projekt (projekt = ID) oder nimmt es heraus (projekt weglassen). Hineinlegen: nur eigene Artefakte der Person, für die du arbeitest, und nur in Projekte, in denen sie Mitglied ist; ein Artefakt liegt in höchstens einem Projekt. Herausnehmen löscht nichts.', {
-    id: z.string().max(40), projekt: z.string().max(40).optional()
-  }, async ({ id, projekt }) => {
+  tool('project_add', 'Legt ein Artefakt in ein Projekt (projekt = ID) oder nimmt es heraus (projekt weglassen). Hineinlegen: nur eigene Artefakte der Person, für die du arbeitest, und nur in Projekte, in denen sie Mitglied ist; ein Artefakt liegt in höchstens einem Projekt. Herausnehmen löscht nichts. In einen Ordner desselben Projekts: project_folder.', {
+    id: z.string().max(40), projekt: z.string().max(40).optional(), ordner: z.string().max(80).optional().describe('Mit projekt: Ordner darin (ID oder Name)')
+  }, async ({ id, projekt, ordner }) => {
     const meta = need(id)
     const pr = projekt ? needProject(projekt) : null
+    if (ordner && !pr) return fail('ordner geht nur zusammen mit projekt.')
+    const f = ordner ? needFolder(pr, ordner) : null
+    if (f && meta.project === pr.id) projects.setFolder(pr, [meta], f)
     if (pr && meta.project === pr.id) return ok({ id, projekt: projectRef(meta) })
     if (pr && meta.project) return fail(`„${meta.title}“ liegt schon in einem anderen Projekt. Erst herausnehmen (project_add ohne projekt).`)
     if (!projects.canMove(actor, meta, pr)) return fail(pr ? 'Nur eigene Artefakte lassen sich in ein Projekt legen.' : 'Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')
-    projects.move(meta, pr)
+    projects.move(meta, pr, f)
     return ok({ id, titel: meta.title, projekt: projectRef(meta) })
+  })
+
+  tool('project_folder', 'Ordner in einem Projekt (eine Ebene, keine Ordner in Ordnern). anlegen (name, optional gleich assets hineinlegen), umbenennen (ordner, name), hineinlegen (ordner, assets), herausnehmen (assets liegen danach direkt im Projekt), loeschen (nur der Ordner, seine Assets bleiben im Projekt). Rechte ändern sich dadurch nie.', {
+    id: z.string().max(40).describe('Projekt-ID'), aktion: z.enum(['anlegen', 'umbenennen', 'hineinlegen', 'herausnehmen', 'loeschen']),
+    ordner: z.string().max(80).optional().describe('ID oder Name des Ordners'), name: z.string().max(80).optional().describe('Neuer Name'),
+    assets: z.array(z.string().max(40)).max(200).optional().describe('IDs von Assets dieses Projekts')
+  }, async ({ id, aktion, ordner, name, assets = [] }) => {
+    const pr = needProject(id)
+    const drin = projects.items(actor, pr)
+    const fehlt = assets.filter(a => !drin.some(m => m.id === a))
+    if (fehlt.length) return fail(`Nicht in diesem Projekt: ${fehlt.join(', ')}. Erst mit project_add hineinlegen. Nichts wurde geändert.`)
+    if (['hineinlegen', 'herausnehmen'].includes(aktion) && !assets.length) return fail('assets fehlt (IDs der Assets).')
+    if (['umbenennen', 'hineinlegen', 'loeschen'].includes(aktion) && !ordner) return fail('ordner fehlt (ID oder Name).')
+    const metas = drin.filter(m => assets.includes(m.id))
+    let f = null
+    if (aktion === 'anlegen') f = projects.addFolder(pr, name)
+    else if (aktion !== 'herausnehmen') f = needFolder(pr, ordner)
+    if (aktion === 'umbenennen') projects.renameFolder(pr, f, name)
+    if (aktion === 'loeschen') { const n = projects.removeFolder(pr, f); return ok({ geloescht: f.title, assets_jetzt_direkt_im_projekt: n }) }
+    if (metas.length) projects.setFolder(pr, metas, f)
+    return ok({ projekt: pr.id, ordner: projects.folders(pr).map(x => ({ ...ordnerOut(x), assets: drin.filter(m => projects.folderOf(pr, m) === x).length })), ...(f ? { link: `${plink(pr.id)}/o/${f.id}` } : {}) })
   })
 
   tool('project_copy', 'Kopiert ein Projekt als Vorlage (Blaupause): neues Projekt mit Kopien aller Assets, die du siehst, in derselben Reihenfolge. Besitzer ist die Person, für die du arbeitest; Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.', {

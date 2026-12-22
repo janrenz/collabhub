@@ -5,6 +5,105 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.53.0', datum: '2026-12-22', titel: 'Buzz: Neue im Kanal bestätigt die Besitzer:in',
+    punkte: [
+      ['neu', 'Meldet das Buzz-Plugin eines Mitglieds neue Personen im Kanal, bekommen sie nicht mehr sofort Zugriff. Sie stehen unter „Teilen“ bzw. bei den Mitgliedern des Projekts als „Warten auf deine Bestätigung“, und du bestätigst sie oder lehnst ab.'],
+      ['neu', 'Am Knopf „Teilen“ und am Reiter „Mitglieder“ siehst du, wie viele warten.'],
+      ['besser', 'Gleicht dein eigenes Plugin ab, gilt wie bisher deine Liste sofort. Andere Mitglieder können niemanden mehr hinzufügen oder entfernen.']
+    ]
+  },
+  {
+    version: '0.52.0', datum: '2026-12-22', titel: 'Texte: Vorschläge statt sofort ändern',
+    medien: [{ hell: 'text-vorschlaege-light.webp', dunkel: 'text-vorschlaege-dark.webp', alt: 'Elternbrief mit drei Vorschlägen: Neues ist grün unterstrichen, Gelöschtes rot durchgestrichen. Rechts Karten mit Grund und den Knöpfen Annehmen und Ablehnen.' }],
+    punkte: [
+      ['neu', 'Im Modus „Vorschlagen“ änderst du einen Text, ohne ihn gleich zu ändern. Andere sehen, was neu ist und was wegfällt, und nehmen es an oder lehnen es ab.'],
+      ['neu', 'Vorschläge stehen bei den Kommentaren, einzeln oder alle auf einmal. Am Handy gehst du sie unten nacheinander durch.'],
+      ['neu', 'Agenten können Änderungen mit einem Grund vorschlagen. Annehmen können nur Menschen.'],
+      ['neu', 'Jede Entscheidung lässt sich rückgängig machen. Vor „Alle annehmen“ wird der Stand als Version gesichert.']
+    ]
+  },
+  {
+    version: '0.51.0', datum: '2026-12-22', titel: 'Texte: direkt im fertigen Text schreiben',
+    medien: [{ hell: 'text-direkt-light.webp', dunkel: 'text-direkt-dark.webp', alt: 'Elternbrief im Editor: Überschriften, abgehakte Aufgaben und eine Tabelle, in der gerade eine Zelle bearbeitet wird. Darüber die Leiste mit Zeile, Spalte und Ausrichten.' }],
+    punkte: [
+      ['neu', 'Du schreibst jetzt direkt im fertigen Text, ohne Sternchen und Rauten. Gespeichert wird weiter Markdown.'],
+      ['neu', 'Tabellen bearbeitest du in der Zelle: Tab springt weiter, über der Tabelle fügst du Zeilen und Spalten ein.'],
+      ['neu', 'Bilder kannst du anklicken, verkleinern, beschreiben und ersetzen. Beim Hochladen siehst du den Fortschritt.'],
+      ['neu', '„/“ am Zeilenanfang öffnet ein Menü mit Überschriften, Listen, Tabelle, Bild und mehr.'],
+      ['neu', 'Oben rechts wählst du den Modus: Bearbeiten, Nur lesen oder Markdown-Quelltext.']
+    ]
+  },
+  {
+    version: '0.50.0', datum: '2026-12-22', titel: 'Tabellen: bedingte Formatierung',
+    medien: [{ hell: 'tabelle-bedingt-light.webp', dunkel: 'tabelle-bedingt-dark.webp', alt: 'Tabelle „Aufgaben 8b“: erledigte Zeilen sind grün, ein überfälliges Datum ist rot und fett, Punkte unter 10 sind gelb. Rechts stehen die drei Regeln mit Bereich, Bedingung und Zahl der Zellen.' }],
+    punkte: [
+      ['neu', 'Zellen färben sich nach ihrem Wert: größer, kleiner, zwischen, gleich, enthält, Datum vor oder nach heute, leer, doppelt oder eine eigene Formel. Du findest es unter „Einfügen“ oder per Rechtsklick.'],
+      ['neu', 'Auf Wunsch färbt eine Regel die ganze Zeile, zum Beispiel grün, sobald der Status „Erledigt“ ist. Was sie trifft, siehst du schon beim Einstellen.'],
+      ['neu', 'Regeln wachsen mit neuen Zeilen mit und rücken beim Einfügen oder Löschen nach. Passen mehrere, gilt die oberste; die Reihenfolge änderst du mit dem Pfeil.'],
+      ['neu', 'Excel: Regeln kommen beim Import mit und stehen im Export als echte bedingte Formatierung.'],
+      ['neu', 'Agenten legen Regeln mit sheet_format an.']
+    ]
+  },
+  {
+    version: '0.49.0', datum: '2026-12-22', titel: '„75 Jahre FWU“ ist abschaltbar',
+    medien: [
+      { hell: 'fwu-75-light.webp', dunkel: 'fwu-75-dark.webp', alt: 'Titelfolie im FWU-Master ohne Jubiläumslogo unten links. Rechts im Bereich Design ist „75 Jahre FWU“ auf der Titelfolie nicht angehakt.' }
+    ],
+    punkte: [
+      ['neu', 'Folien im FWU-Master: Unter „Design“ blendest du „75 Jahre FWU“ auf der Titelfolie aus.'],
+      ['neu', 'Präsentation mit der Vorlage FWU: Im Menü „…“ blendest du das 75-Jahre-Logo auf allen Titelfolien aus und wieder ein.'],
+      ['neu', 'Das gilt auch beim Präsentieren, in PowerPoint und PDF. Agenten schalten es mit slides_theme (showLogo2) oder presenton_edit (jubilaeum).']
+    ]
+  },
+  {
+    version: '0.48.0', datum: '2026-12-22', titel: 'Texte: Formeln, Diagramme und Hinweise',
+    medien: [{ hell: 'text-inhalte-light.webp', dunkel: 'text-inhalte-dark.webp', alt: 'Vorschau eines Textes mit Inhaltsverzeichnis, Formel, zwei farbigen Hinweisen und einem Ablaufdiagramm.' }],
+    punkte: [
+      ['neu', 'Im Text gibt es ein Menü „Einfügen“: Formel, Diagramm, Hinweis, Fußnote, Inhaltsverzeichnis und mehr. Am Handy steht alles unter „Formate“.'],
+      ['neu', 'Formeln schreibst du in LaTeX, Diagramme in Mermaid. Beides erscheint in der Vorschau, in geteilten Links und beim Drucken.'],
+      ['neu', 'Im Word-Export sind Formeln echte Word-Formeln. Diagramme stehen dort vorerst als Quelltext.']
+    ]
+  },
+  {
+    version: '0.47.0', datum: '2026-12-22', titel: 'Neu: Ordner in Projekten',
+    medien: [{ hell: 'ordner-light.webp', dunkel: 'ordner-dark.webp', alt: 'Projektseite mit den Ordnern „Stationen“ und „Für die Eltern“ über den Assets, darunter „Asset hinzufügen“ und „Ordner anlegen“.' }],
+    punkte: [
+      ['neu', 'Projekte haben jetzt Ordner. Assets ziehst du hinein oder verschiebst sie über „… › Verschieben nach“, auch am Handy.'],
+      ['neu', 'Löschst du einen Ordner, bleiben seine Assets erhalten und liegen danach direkt im Projekt.'],
+      ['neu', 'Agenten legen Ordner an und sortieren Assets ein. Im ZIP-Export und in Kopien bleiben die Ordner erhalten.']
+    ]
+  },
+  {
+    version: '0.46.0', datum: '2026-12-22', titel: 'Texte: Bilder, Aufgaben, Word und PDF',
+    medien: [
+      { hell: 'text-alltag-light.webp', dunkel: 'text-alltag-dark.webp', alt: 'Text-Editor mit Schreiben und Vorschau nebeneinander: Aufgaben zum Abhaken, eine Tabelle und Fußnoten.' },
+      { hell: 'text-formate-light.webp', dunkel: 'text-formate-dark.webp', alt: 'Text-Editor am Handy: Blatt „Format“ mit Absatz, Liste, Schrift und Einfügen.' }
+    ],
+    punkte: [
+      ['neu', 'Bilder in Texte einfügen: aus der Zwischenablage, hineinziehen oder über das Bild-Symbol wählen.'],
+      ['neu', 'Kopierst du formatierten Text aus Word, Google Docs oder dem Web, bleiben Überschriften, Listen, Tabellen und Links erhalten.'],
+      ['neu', 'Aufgaben lassen sich in der Vorschau abhaken.'],
+      ['neu', 'Texte als Word-Datei laden oder als PDF sichern, im Menü „…“.'],
+      ['neu', 'Handy: Das Blatt „Format“ zeigt alle Formate, auch Überschriften, Aufgaben und Tabellen.'],
+      ['besser', 'Tab rückt Listenpunkte ein und springt in Tabellen zur nächsten Zelle. Die Leiste zeigt, welche Formate gerade gelten, und die Suche ist auf Deutsch.'],
+      ['besser', 'Aus „KI-CollabHub“ wird „CollabHub“, überall in der Oberfläche, in Exporten und in den Anleitungen für Agenten. Verbundene Agenten laufen unverändert weiter.'],
+      ['besser', 'Der Browser-Tab sagt genau, wo du bist, zum Beispiel „Elternbrief · Text“ oder „Mitglieder · Projektwoche“. Benennt jemand ein Asset um, ändert sich der Titel bei allen sofort.'],
+      ['behoben', 'Fußnoten erscheinen als Fußnoten statt als kaputter Link.'],
+      ['behoben', 'Wer eine Liste mit Enter beendet, schreibt danach in einem neuen Absatz weiter. Zitate stehen in der Vorschau in der Textspalte.']
+    ]
+  },
+  {
+    version: '0.44.1', datum: '2026-12-22', titel: 'FWU-Folien mit den Schriften des Masters',
+    medien: [
+      { hell: 'fwu-schrift-light.webp', dunkel: 'fwu-schrift-dark.webp', alt: 'Folien im FWU-Master: Inhaltsfolie mit der Kapitelnummer 01 in JetBrains Mono fett, Titel und Text in Rethink Sans.' }
+    ],
+    punkte: [
+      ['behoben', 'Folien und Präsentationen im FWU-Design: Kapitel- und Foliennummern stehen jetzt wie im FWU-Master in JetBrains Mono fett.'],
+      ['behoben', 'Überzeile, Datum, Kapiteltext, Beschreibung und Fußzeile sind etwas kräftiger (Rethink Sans Medium).'],
+      ['besser', 'Das gilt auch für bestehende Foliensätze und den PowerPoint-Export. In PowerPoint müssen Rethink Sans und JetBrains Mono installiert sein, sonst nimmt es eine Ersatzschrift.']
+    ]
+  },
+  {
     version: '0.44.0', datum: '2026-12-22', titel: 'Folien und Präsentationen klassifizieren',
     medien: [
       { hell: 'klassifizierung-light.webp', dunkel: 'klassifizierung-dark.webp', alt: 'Titelfolie im FWU-Design: unten links die Skala aus vier Quadraten, drei davon gefüllt, darunter „Vertraulich“. Oben neben dem Titel steht dieselbe Stufe als Knopf.' },
@@ -374,7 +473,7 @@ export const CHANGELOG = [
   {
     version: '0.14.3', datum: '2026-12-20', titel: 'Ansichten in AIS.ChatCraft',
     punkte: [
-      ['behoben', 'AIS.ChatCraft lehnte die Live-Ansicht eines Dokuments mit „unzulässige Netzfreigabe“ ab. Die Ansicht nennt jetzt nur noch die Adresse von KI-CollabHub als Quelle für Schriften und Bilder statt jeder beliebigen https-Adresse. Bilder von fremden Seiten erscheinen in der Ansicht im Chat deshalb nicht mehr; im Browser bleibt alles wie gehabt.']
+      ['behoben', 'AIS.ChatCraft lehnte die Live-Ansicht eines Dokuments mit „unzulässige Netzfreigabe“ ab. Die Ansicht nennt jetzt nur noch die Adresse von CollabHub als Quelle für Schriften und Bilder statt jeder beliebigen https-Adresse. Bilder von fremden Seiten erscheinen in der Ansicht im Chat deshalb nicht mehr; im Browser bleibt alles wie gehabt.']
     ]
   },
   {
@@ -422,7 +521,7 @@ export const CHANGELOG = [
   },
   {
     version: '0.10.0', datum: '2026-12-19', titel: 'Neu: Vom eigenen Agenten einrichten lassen',
-    medien: [{ hell: 'einrichten-light.webp', dunkel: 'einrichten-dark.webp', alt: 'Seite „Dein Agent richtet alles ein“ mit dem Satz „Richte KI-CollabHub für mich ein. Die Anleitung steht hier: …/einrichten.md“ und einem Knopf „Kopieren“.' }],
+    medien: [{ hell: 'einrichten-light.webp', dunkel: 'einrichten-dark.webp', alt: 'Seite „Dein Agent richtet alles ein“ mit dem Satz „Richte CollabHub für mich ein. Die Anleitung steht hier: …/einrichten.md“ und einem Knopf „Kopieren“.' }],
     punkte: [
       ['neu', 'Ein Satz genügt: Auf der Seite „Einrichten“ (verlinkt in Einbinden & Hilfe und im Einstieg) steht ein Satz zum Kopieren. Dein Agent liest damit eine öffentliche Anleitung, trägt die Verbindung selbst ein, macht einen Probelauf und schickt dir den Link. Du meldest dich nur noch an und erlaubst den Zugriff.'],
       ['neu', 'Die Anleitung für Agenten liegt unter /einrichten.md, mit der Adresse dieser Instanz und Schritten für Claude Code, Codex, Cursor, VS Code, Claude, ChatGPT, Buzz und die Kommandozeile. Dazu gibt es /llms.txt als Wegweiser für Agenten.']
@@ -431,7 +530,7 @@ export const CHANGELOG = [
   {
     version: '0.9.0', datum: '2026-12-18', titel: 'Neu: Versionsnummern',
     punkte: [
-      ['neu', 'KI-CollabHub hat jetzt Versionsnummern nach Semantic Versioning, oben in der Kopfzeile und hier bei jedem Eintrag. Die erste Nummer steigt bei Änderungen, die bestehende Agenten-Anbindungen oder Daten brechen, die zweite bei neuen Funktionen, die dritte bei Fehlerbehebungen.'],
+      ['neu', 'CollabHub hat jetzt Versionsnummern nach Semantic Versioning, oben in der Kopfzeile und hier bei jedem Eintrag. Die erste Nummer steigt bei Änderungen, die bestehende Agenten-Anbindungen oder Daten brechen, die zweite bei neuen Funktionen, die dritte bei Fehlerbehebungen.'],
       ['neu', 'Jede Version erscheint auch als Release im öffentlichen Code, mit diesen Änderungen als Beschreibung.']
     ]
   },
@@ -489,7 +588,7 @@ export const CHANGELOG = [
     datum: '2026-12-18', titel: 'Neu: Einstieg mit Assistent',
     medien: [{ hell: 'einstieg-light.webp', dunkel: 'einstieg-dark.webp', alt: 'Schritt 4 des Einstiegs: sechs Karten für Text, Tabelle, Folien, App, Datenbank und Lerneinheit, jede mit einem kurzen Zweck und einem Beispielauftrag zum Kopieren.' }],
     punkte: [
-      ['neu', 'Wer zum ersten Mal kommt, landet im Einstieg: Agent wählen (Claude, Claude Code, ChatGPT, Codex, Cursor/VS Code oder ein anderes MCP-Programm), passende Anleitung zum Verbinden, dann ein Probelauf, der live meldet, sobald dein Agent in KI-CollabHub gearbeitet hat.'],
+      ['neu', 'Wer zum ersten Mal kommt, landet im Einstieg: Agent wählen (Claude, Claude Code, ChatGPT, Codex, Cursor/VS Code oder ein anderes MCP-Programm), passende Anleitung zum Verbinden, dann ein Probelauf, der live meldet, sobald dein Agent in CollabHub gearbeitet hat.'],
       ['neu', 'Rundgang durch die sechs Arten mit Beispielaufträgen: So formulierst du, damit dein Agent die richtige Art wählt.'],
       ['neu', 'Der Einstieg bleibt erreichbar: über deinen Namen oben rechts und unter Einbinden & Hilfe. Überspringen geht jederzeit.'],
       ['besser', 'Neue Anleitungen für ChatGPT, Codex sowie Cursor und VS Code unter Einbinden & Hilfe.']
@@ -821,7 +920,7 @@ export const CHANGELOG = [
     ]
   },
   {
-    datum: '2026-12-18', titel: 'KI-CollabHub',
+    datum: '2026-12-18', titel: 'CollabHub',
     punkte: [
       ['neu', 'Neuer Name und neue Gestaltung mit Dunkelmodus und Papierfalt-Bildern.'],
       ['neu', 'Hilfeseite zum Einbinden in Claude, Claude Code, Nod, Buzz-Agenten und die Kommandozeile; Kommandozeilen-Werkzeug collabhub.'],

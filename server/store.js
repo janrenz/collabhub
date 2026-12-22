@@ -64,8 +64,8 @@ export const principalOf = p => { const q = p && p.kind === 'agent' ? person(p.p
 
 export function gc () {
   const t = now()
-  for (const key of ['sessions', 'loginLinks', 'pending', 'codes', 'tokens']) {
-    for (const [k, v] of Object.entries(state[key])) if (v.expires && v.expires < t) delete state[key][k]
+  for (const key of ['sessions', 'loginLinks', 'pending', 'codes', 'tokens', 'nostrChallenges', 'nostrPending']) {
+    for (const [k, v] of Object.entries(state[key] || {})) if (v.expires && v.expires < t) delete state[key][k]
   }
   save()
 }

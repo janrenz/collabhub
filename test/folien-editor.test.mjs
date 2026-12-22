@@ -173,6 +173,12 @@ test('FWU-Master: PowerPoint im Raster der Vorlage (Punktlinien, Kapitelnummer, 
   assert.match(strFromU8(f2['ppt/slides/slide1.xml']), feld)
   const fuss = strFromU8(f2[`ppt/slides/slide${n - 1}.xml`])
   assert.match(fuss, feld); assert.match(fuss, />Stand </); assert.match(fuss, />, Stg AIS</); assert.doesNotMatch(fuss, /\u2060/)
+  // „75 Jahre FWU“ auf der Titelfolie: Standard an, abschaltbar
+  const bilder = f => (strFromU8(f['ppt/slides/slide1.xml']).match(/<p:pic>/g) || []).length
+  assert.equal(auto.json.design.showLogo2, true)
+  assert.equal((await call('slides_theme', { id, showLogo2: false })).json.design.showLogo2, false)
+  const f4 = unzipSync(new Uint8Array(await (await s.req(`/d/${id}/export.pptx`)).arrayBuffer()))
+  assert.equal(bilder(f4), bilder(f2) - 1)
   // Klassifizierung: auf jeder Folie, unbekannte Stufe wird abgelehnt
   assert.equal((await call('slides_theme', { id, klasse: 'geheim' })).isError, true)
   assert.equal((await call('slides_theme', { id, klasse: 'streng' })).json.design.klasse, 'streng')

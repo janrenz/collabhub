@@ -1,25 +1,28 @@
 // Öffentlicher Link: zeigt einen Stand nur zum Lesen. Keine Live-Verbindung, keine Schnittstellen.
-import { marked } from 'marked'
+import { mdToHtml } from '../shared/markdown.js'
 import DOMPurify from 'dompurify'
 import { clean } from './purify.js'
+import { belebe } from './mdbelebt.js'
 import { renderSlide, chapters } from './kinds/slides.js'
 import { showValue } from '../shared/dbmodel.js'
 import { unitHtml, attach } from './kinds/einheit-view.js'
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
 import { byColumn, ruleAt, optionOf } from '../shared/sheetselect.js'
+import { formatMap } from '../shared/sheetformat.js'
 import { chartData, chartSvg, pivotTable, pivotHtml, scaleLegend } from '../shared/analysis.js'
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 // Links öffnen in neuem Tab, ohne Verweis zurück
-DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer') } })
+DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { if (/^#/.test(n.getAttribute('href') || '')) return; n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer') } })
 
 const root = document.getElementById('pub')
 let payload = {}
 try { payload = JSON.parse(document.getElementById('pub-data')?.textContent || '{}') } catch {}
-const { kind, data = {}, alles = false } = payload // alles: frühere Fassung im Editor, auch ausgeblendete Folien
+const { kind, data = {}, alles = false, druck = false } = payload // alles: frühere Fassung im Editor, auch ausgeblendete Folien
 
 function text () {
-  root.innerHTML = `<article class="md pub-md">${clean(marked.parse(String(data.md || '')))}</article>`
+  root.innerHTML = `<article class="md pub-md">${clean(mdToHtml(data.md || ''))}</article>`
+  return belebe(root, druck ? { dunkel: false } : {})
 }
 
 // Werte aus Auswahl-Spalten als farbige Marke
@@ -39,6 +42,8 @@ function sheet () {
     void a
   }
   const rules = byColumn(data.selects)
+  let cf = new Map()
+  try { cf = formatMap(vals, data.formats) } catch {}
   let nc = 1; let nr = 1
   for (const k of [...Object.keys(raw), ...Object.keys(vals)]) { const p = parseRef(k); if (p) { nc = Math.max(nc, p[0] + 1); nr = Math.max(nr, p[1] + 1) } }
   nc = Math.min(nc, 52); nr = Math.min(nr, 2000)
@@ -49,8 +54,9 @@ function sheet () {
     h += `<tr><th>${r + 1}</th>`
     for (let c = 0; c < nc; c++) {
       const v = vals[ref(c, r)]
-      const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', spilled.has(ref(c, r)) ? 'spill' : ''].filter(Boolean).join(' ')
-      h += `<td${cls ? ` class="${cls}"` : ''}>${cellHtml(ruleAt(rules, c, r), v)}</td>`
+      const f = cf.get(ref(c, r))
+      const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', spilled.has(ref(c, r)) ? 'spill' : '', f ? 'cf' : '', f?.bold ? 'cf-b' : ''].filter(Boolean).join(' ')
+      h += `<td${cls ? ` class="${cls}"` : ''}${f ? ` data-cf="${Number(f.c) || 0}"` : ''}>${cellHtml(ruleAt(rules, c, r), v)}</td>`
     }
     h += '</tr>'
   }
@@ -121,9 +127,17 @@ async function board () {
   root.replaceChildren(wrap)
 }
 
+let fertig = null // Formeln und Diagramme gezeichnet
 try {
-  const r = ({ text, sheet, slides, db, einheit, board }[kind] || text)()
+  const r = fertig = ({ text, sheet, slides, db, einheit, board }[kind] || text)()
   if (r?.catch) r.catch(e => { root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
 } catch (e) {
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
+}
+
+// Druckansicht: erst drucken, wenn Bilder und Schriften da sind (höchstens 8 Sekunden warten)
+if (druck) {
+  document.getElementById('drucken').onclick = () => window.print()
+  const geladen = async () => { await fertig?.catch?.(() => {}); await Promise.all([...[...root.querySelectorAll('img')].map(i => i.decode().catch(() => {})), document.fonts?.ready]) }
+  Promise.race([geladen(), new Promise(resolve => setTimeout(resolve, 8000))]).then(() => { root.dataset.bereit = '1'; window.print() })
 }

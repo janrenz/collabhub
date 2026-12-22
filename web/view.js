@@ -28,7 +28,7 @@ function modelContext (info, e) {
   const doc = { id: info.docId || e.id, kind: info.kind || e.kind, title: info.title || '', link: `${e.base}/d/${info.docId || e.id}` }
   const art = KINDS[doc.kind]?.label || doc.kind
   return {
-    content: [{ type: 'text', text: `Neben dem Chat ist in KI-CollabHub ${art} „${doc.title}“ offen (id ${doc.id}). Bezieht sich die Person auf „das Dokument“, ist dieses gemeint: mit den CollabHub-Werkzeugen und dieser id bearbeiten, nicht neu anlegen.` }],
+    content: [{ type: 'text', text: `Neben dem Chat ist in CollabHub ${art} „${doc.title}“ offen (id ${doc.id}). Bezieht sich die Person auf „das Dokument“, ist dieses gemeint: mit den CollabHub-Werkzeugen und dieser id bearbeiten, nicht neu anlegen.` }],
     structuredContent: { collabhub: doc }
   }
 }
@@ -37,7 +37,7 @@ function tellModel (info, e) { request('ui/update-model-context', modelContext(i
 async function begin (result) {
   if (started) return
   const e = result?._meta?.['werkzeuge/embed']
-  if (!e) { root.innerHTML = `<p class="muted" style="padding:16px">${(result?.content || []).map(c => c.text || '').join(' ') || 'Kein Werkzeug geöffnet.'}</p>`; return }
+  if (!e) { root.innerHTML = `<p class="muted" style="padding:16px">${String((result?.content || []).map(c => c.text || '').join(' ') || 'Kein Werkzeug geöffnet.').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`; return }
   started = true
   try {
     const u = new URL(`${e.base}/api/embed/${e.id}`); u.searchParams.set('t', e.token)

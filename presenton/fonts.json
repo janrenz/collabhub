@@ -150,6 +150,18 @@
     "style": "normal"
    }
   ],
+  "JetBrains Mono": [
+   {
+    "file": "_shared/fonts/monospace/jetbrainsmono/JetBrainsMono[wght].ttf",
+    "weight": "100 800",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/monospace/jetbrainsmono/JetBrainsMono-Italic[wght].ttf",
+    "weight": "100 800",
+    "style": "italic"
+   }
+  ],
   "Rethink Sans": [
    {
     "file": "_shared/fonts/sans_serif/rethinksans/RethinkSans[wght].ttf",
@@ -160,6 +172,13 @@
     "file": "_shared/fonts/sans_serif/rethinksans/RethinkSans-Italic[wght].ttf",
     "weight": "400 800",
     "style": "italic"
+   }
+  ],
+  "Rethink Sans Medium": [
+   {
+    "file": "_shared/fonts/sans_serif/rethinksans/RethinkSans-Medium.ttf",
+    "weight": "500",
+    "style": "normal"
    }
   ],
   "Source Sans 3": [

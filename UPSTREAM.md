@@ -1,6 +1,6 @@
 # Vorbilder und übernommene Teile (regelmäßig auf Neuerungen prüfen)
 
-Hier steht, was KI-CollabHub von anderen Projekten übernimmt oder nachbaut, mit dem Stand, gegen den zuletzt verglichen wurde.
+Hier steht, was CollabHub von anderen Projekten übernimmt oder nachbaut, mit dem Stand, gegen den zuletzt verglichen wurde.
 Beim Prüfen: Änderungen seit dem genannten Commit ansehen, Relevantes übernehmen, Stand hier aktualisieren.
 
 ## Cloudflare OS (Apache-2.0)
