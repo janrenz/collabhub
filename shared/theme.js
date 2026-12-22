@@ -95,7 +95,8 @@ export function markeTon (th, layout, els = []) {
   const { x, y } = platzFolien(th, layout); const k = SW / 1280
   const [l, t, r, b] = [x - FELD.x, y - FELD.y, x + MARKE.breite + FELD.x, y + MARKE.wort + MARKE.zeile + FELD.y].map(v => v * k)
   if (els.some(e => e.type !== 'line' && e.type !== 'arrow' && (e.type !== 'text' || (e.fill && e.fill !== 'none')) && e.fill !== 'none' && e.x < r && e.x + e.w > l && e.y < b && e.y + e.h > t)) return { farbe: MARKE.farbe, feld: true }
-  return tonAus(lum(layout === 'title' || layout === 'end' ? th.titleBg : layout === 'section' ? th.sectionBg : th.bg))
+  if (layout === 'imagebox') return { farbe: MARKE.farbe, feld: true } // Bild über die ganze Folie
+  return tonAus(lum(layout === 'title' || layout === 'end' ? th.titleBg : layout === 'section' || layout === 'sectionimg' ? th.sectionBg : layout === 'titlenude' || layout === 'sectionnude' ? th.titleFg : th.bg))
 }
 export function contrastWarnings (t) {
   const n = normalizeTheme(t)

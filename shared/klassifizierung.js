@@ -18,7 +18,7 @@ export const MARKE = { quadrat: 8, luecke: 4, strich: 1.2, wort: 13.5, zeile: 18
 const FWU = { titel: { x: 293, y: 657.5 }, kapitel: { x: 73, y: 657.5 }, abschluss: { x: 111, y: 657.5 }, inhalt: { x: 23, y: 661.5 } }
 // Folien (HTML): Layoutnamen aus web/kinds/slides.js
 export const platzFolien = (th, layout) => th.master === 'fwu'
-  ? FWU[{ title: 'titel', section: 'kapitel', end: 'abschluss' }[layout] || 'inhalt']
+  ? FWU[{ title: 'titel', titlenude: 'titel', section: 'kapitel', sectionimg: 'kapitel', sectionnude: 'kapitel', end: 'abschluss' }[layout] || 'inhalt']
   : { x: th.logo && th.logoPos === 'bl' ? 307 : 102, y: 647.5 }
 // Wo die Fußzeile neben der Marke beginnt (nur Vorlagen ohne Master)
 export const FUSS_NEBEN_MARKE = MARKE.breite + 24

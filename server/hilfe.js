@@ -84,7 +84,7 @@ const MODULE = [
     bild: 'kopf-folien',
     start: ['**Neu → Folien** wählen. PowerPoint-Dateien holst du über **Neu → Datei importieren**.', 'Mit **Neue Folie** ein Layout wählen, dann Titel und Text auf der Folie anklicken.', 'Im Reiter **Design** rechts Farben, Schrift, Logo und Fußzeile für alle Folien festlegen.'],
     teile: [
-      ['Bearbeiten', ['**Textfeld**, **Bild** und **Form** lassen sich frei verschieben und in der Größe ändern.', '**Aus Gliederung** (Pfeil neben „Neue Folie“) macht aus Stichpunkten einen ganzen Foliensatz.', 'Diagramme und Tabellen kannst du aus einer CollabHub-Tabelle übernehmen.', 'Rechtsklick auf eine Folie links: duplizieren, ausblenden, löschen.', '**Klassifizieren** neben dem Titel kennzeichnet alle Folien.']],
+      ['Bearbeiten', ['**Textfeld**, **Bild** und **Form** lassen sich frei verschieben und in der Größe ändern.', '**Aus Gliederung** (Pfeil neben „Neue Folie“) macht aus Stichpunkten einen ganzen Foliensatz.', 'Diagramme und Tabellen kannst du aus einer CollabHub-Tabelle übernehmen.', 'Mit dem FWU-Master stehen weitere Folientypen bereit, zum Beispiel Inhaltsverzeichnis und Galerie.', 'Rechtsklick auf eine Folie links: duplizieren, ausblenden, löschen.', '**Klassifizieren** neben dem Titel kennzeichnet alle Folien.']],
       ['Präsentieren', ['**Präsentieren** startet ab der aktuellen Folie. Im Pfeil daneben: von Anfang an oder mit Referentenansicht.', 'B und W schalten den Bildschirm schwarz oder weiß.']],
       ['Mitnehmen', ['Im Menü **…**: PowerPoint (mit echten, bearbeitbaren Diagrammen) oder PDF über den Druckdialog.']]
     ],

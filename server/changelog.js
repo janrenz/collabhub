@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.56.0', datum: '2026-12-22', titel: 'Weitere Folientypen im FWU-Master',
+    medien: [{ hell: 'folien-fwu-layouts-light.webp', dunkel: 'folien-fwu-layouts-dark.webp', alt: 'Folieneditor mit der Vorlage FWU: Folie „Pilotschulen“ mit sechs Kacheln, zwei davon mit Bild. Links Titelfolie hell, Inhaltsverzeichnis und Kapitelfolien mit Bild, rechts die Layout-Auswahl mit den neuen Folientypen.' }],
+    punkte: [
+      ['neu', 'Neun weitere Folientypen aus dem FWU-Master: Titelfolie hell, Kapitel mit Bild (orange und hell), Inhaltsverzeichnis, Text mit Quellen, plakativer Text, Text und Galerie, Bild und Text, Bild mit Textbox. Sie stehen nur beim FWU-Master zur Wahl.'],
+      ['neu', 'Das Inhaltsverzeichnis füllt sich von selbst aus den Kapitelfolien, mit Nummer, Titel und Foliennummer.'],
+      ['neu', 'Galerie: bis zu sechs Kacheln mit Text oder Bild; „Bild als Kachel“ lädt ein Bild hoch und hängt es an.'],
+      ['besser', 'Auch im PowerPoint-Export und für Agenten (MCP) verfügbar.'],
+      ['behoben', 'Lange Layout-Namen brechen in der Layout-Auswahl jetzt um, statt den Seitenbereich zu verbreitern.']
+    ]
+  },
+  {
     version: '0.55.0', datum: '2026-12-22', titel: 'Neu: Arten sind Plugins',
     punkte: [
       ['neu', 'Text, Tabelle, Whiteboard und alle anderen Arten sind jetzt Plugins. Alle bisherigen sind eingeschaltet.'],

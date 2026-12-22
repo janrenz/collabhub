@@ -260,13 +260,13 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .ribbon .dropdown-menu:not(.excalidraw *) { right: auto; left: 0; }
 .ribbon .btn.small svg, .rail-add svg { flex: none; }
 .layout-menu { width: 420px; }
-.lgrid, .lgal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.lgal { grid-template-columns: repeat(3, 1fr); }
+.lgrid, .lgal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lgal { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lay { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; padding: 3px; border-radius: 6px; cursor: pointer; font-size: 11px; color: var(--text); text-align: center; }
 .lay:hover { background: var(--gray); } .lay:focus-visible { outline: 2px solid var(--accent-text); }
 .lay.on { outline: 2px solid var(--accent-text); outline-offset: -1px; background: var(--main-10); }
 .lay-mini { display: block; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; container-type: inline-size; pointer-events: none; }
-.lay-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lay-l { overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; }
 .shapes .btn { gap: 8px; }
 .colors-menu { width: 214px; }
 .swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 2px; }
@@ -353,6 +353,26 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .slide .big { font-size: calc(13cqw * var(--fs, 1)); font-weight: 500; letter-spacing: -0.04em; color: var(--t-accent, #191919); line-height: 1; }
 .slide blockquote { font-size: calc(3.6cqw * var(--fs, 1)); margin: 0; border-left: .6cqw solid var(--t-accent, var(--main)); padding-left: 3cqw; font-style: italic; } .slide .src { font-size: calc(2cqw * var(--fs, 1)); color: inherit; opacity: .7; padding-left: 3.6cqw; }
 .slide figure { margin: 0; flex: 1; display: flex; flex-direction: column; gap: 1cqw; min-height: 0; } .slide figure img { flex: 1; min-height: 0; object-fit: contain; width: 100%; } .slide .noimg { flex: 1; display: grid; place-items: center; background: #eef2f7; color: #5b6b82; font-size: 2cqw; }
+/* Layouts aus dem FWU-Master, allgemeine Fassung (falls ein anderes Design gewählt wird) */
+.slide.l-titlenude { background: var(--t-title-fg, #fafafa); color: var(--t-accent, #191919); } .slide.l-titlenude h1 { font-size: calc(7cqw * var(--fs, 1)); }
+.slide.l-titlenude .slide-in { justify-content: center; }
+.slide.l-sectionimg { background: var(--t-section-bg, var(--main)); color: var(--t-section-fg, #191919); }
+.slide.l-sectionnude { background: var(--t-title-fg, #fafafa); color: var(--t-fg, #191919); }
+.slide .pic { flex: 1; min-height: 0; } .slide .pic img { object-fit: cover; height: 100%; }
+.slide .toc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 2cqw; }
+.slide .toc li { display: grid; grid-template-columns: 6cqw 1fr auto; align-items: baseline; gap: 2cqw; padding: .8cqw 0; border-bottom: .1cqw dotted currentColor; }
+.slide .toc b { font-size: 3.4cqw; font-weight: 500; color: var(--t-accent, inherit); } .slide .toc i { font-style: normal; }
+.slide .srcwrap { flex: 1; display: grid; grid-template-columns: 1fr 22cqw; gap: 4cqw; min-height: 0; }
+.slide .srcs { font-size: calc(1.3cqw * var(--fs, 1)); line-height: 1.35; align-self: end; } .slide .srcs ol, .slide .srcs ul { padding-left: 1.4em; } .slide .srcs li { margin: 0 0 1em; }
+.slide .stmt { font-size: calc(3.2cqw * var(--fs, 1)); line-height: 1.3; }
+.slide .gal { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 2.4cqw; }
+.slide .gtile { position: relative; overflow: hidden; border-radius: 1cqw; background: color-mix(in srgb, var(--t-accent, #7ddcbc) 14%, var(--t-bg, #fff)); padding: 1.2cqw; font-size: 1.6cqw; line-height: 1.3; display: flex; flex-direction: column; justify-content: flex-end; }
+.slide .gtile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.slide .gtile.has-img span { position: relative; background: color-mix(in srgb, var(--t-bg, #fff) 85%, transparent); padding: .3cqw .6cqw; border-radius: .4cqw; align-self: flex-start; }
+.slide .imgtext { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.3fr 1fr; gap: 4cqw; } .slide .imgtext .itx { display: flex; flex-direction: column; gap: 2cqw; }
+.slide.l-imagebox .slide-in { inset: 0; }
+.slide .pic.bleed { position: absolute; inset: 0; } .slide .pic.bleed .noimg { height: 100%; }
+.slide .ibox { position: absolute; right: 6cqw; top: 6cqw; width: 34cqw; max-height: 44cqw; overflow: hidden; background: var(--t-bg, #fff); color: var(--t-fg, #191919); border-radius: 1.2cqw; padding: 2.6cqw; display: flex; flex-direction: column; gap: 1.6cqw; }
 /* Daten-Folien: Tabelle, Diagramm, Karten, Zeitstrahl (Farben aus dem Design) */
 .slide .data-table, .slide .chart-wrap, .slide .cards, .slide .timeline { flex: 1; min-height: 0; }
 .slide .data-table { overflow: hidden; }
@@ -395,8 +415,8 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .slide.m-fwu .fm-logo { position: absolute; left: 93.4cqw; top: 2.4cqw; width: 3.83cqw; height: 3.83cqw; object-fit: contain; }
 .slide.m-fwu .fm-ch { position: absolute; left: 1.43cqw; top: 1.95cqw; width: 9cqw; color: var(--t-accent, #fe7235); display: flex; flex-direction: column; }
 /* Wie im Master: Nummern in JetBrains Mono fett, kleine Angaben in Rethink Sans Medium */
-.slide.m-fwu .fm-ch b, .slide.m-fwu .fm-bignr, .slide.m-fwu .fm-nr { font-family: "JetBrains Mono", var(--mono); font-weight: 700; letter-spacing: 0; }
-.slide.m-fwu .fm-ch span, .slide.m-fwu .fm-over, .slide.m-fwu .fm-date, .slide.m-fwu.l-section .fm-desc { font-weight: 500; }
+.slide.m-fwu .fm-ch b, .slide.m-fwu .fm-bignr, .slide.m-fwu .fm-nr, .slide.m-fwu .toc b { font-family: "JetBrains Mono", var(--mono); font-weight: 700; letter-spacing: 0; }
+.slide.m-fwu .fm-ch span, .slide.m-fwu .fm-over, .slide.m-fwu .fm-date, .slide.m-fwu:is(.l-section, .l-sectionimg, .l-sectionnude) .fm-desc { font-weight: 500; }
 .slide.m-fwu .fm-ch b { font-size: 4.375cqw; line-height: 1.15; }
 .slide.m-fwu .fm-ch span { margin-top: .4cqw; padding-left: .37cqw; width: 7.5cqw; font-size: .83cqw; line-height: 1.2; overflow-wrap: anywhere; }
 .slide.m-fwu .fm-foot, .slide.m-fwu .fm-nr { position: absolute; top: 52.2cqw; height: 3cqw; display: flex; align-items: center; font-size: .94cqw; color: var(--t-accent, #fe7235); white-space: nowrap; overflow: hidden; }
@@ -422,19 +442,19 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 /* Titelfolie: orange, Raster in Nude bei 2,38″/2,11″, Overhead 18 pt, Titel 44 pt */
 .slide.m-fwu.l-title, .slide.m-fwu.l-section, .slide.m-fwu.l-end { --fm-line: var(--t-title-fg, #fef3e9); }
 .slide.m-fwu.l-section { --fm-line: var(--t-section-fg, #fef3e9); }
-.slide.m-fwu.l-title .fm-v { left: 17.85cqw; } .slide.m-fwu.l-title .fm-h { top: 15.83cqw; }
+.slide.m-fwu:is(.l-title, .l-titlenude) .fm-v { left: 17.85cqw; } .slide.m-fwu:is(.l-title, .l-titlenude) .fm-h { top: 15.83cqw; }
 .slide.m-fwu .fm-claim { position: absolute; left: 3.3cqw; top: 4.43cqw; width: 12cqw; font-size: 1.46cqw; line-height: 1.2; color: var(--fm-line); }
-.slide.m-fwu.l-title .fm-logo, .slide.m-fwu.l-section .fm-logo { left: 87.9cqw; top: 2.93cqw; width: 8.85cqw; height: 8.85cqw; }
+.slide.m-fwu:is(.l-title, .l-titlenude, .l-section, .l-sectionimg, .l-sectionnude) .fm-logo { left: 87.9cqw; top: 2.93cqw; width: 8.85cqw; height: 8.85cqw; }
 .slide.m-fwu .fm-logo2 { position: absolute; left: 4.05cqw; top: 47.5cqw; width: 8cqw; height: 6cqw; object-fit: contain; object-position: left bottom; }
 .slide.m-fwu .fm-date { position: absolute; right: 3.2cqw; top: 52.4cqw; font-size: .94cqw; color: var(--fm-line); }
-.slide.m-fwu.l-title .slide-in { inset: 21.15cqw 19cqw 9cqw 22.9cqw; justify-content: flex-start; gap: 1cqw; }
-.slide.m-fwu.l-title h1 { font-size: calc(4.58cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1.1; }
+.slide.m-fwu:is(.l-title, .l-titlenude) .slide-in { inset: 21.15cqw 19cqw 9cqw 22.9cqw; justify-content: flex-start; gap: 1cqw; }
+.slide.m-fwu:is(.l-title, .l-titlenude) h1 { font-size: calc(4.58cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1.1; }
 .slide.m-fwu .fm-over { font-size: calc(1.875cqw * var(--fs, 1)); line-height: 1.3; min-height: 2.4cqw; } .slide.m-fwu .fm-over p { margin: 0; }
 /* Kapitel: orange, Raster bei 4,06″/2,54″, Nummer 110 pt weiß, Titel 32 pt, Beschreibung 12 pt */
-.slide.m-fwu.l-section .fm-v { left: 30.45cqw; } .slide.m-fwu.l-section .fm-h { top: 19.05cqw; }
+.slide.m-fwu:is(.l-section, .l-sectionimg, .l-sectionnude) .fm-v { left: 30.45cqw; } .slide.m-fwu:is(.l-section, .l-sectionimg, .l-sectionnude) .fm-h { top: 19.05cqw; }
 .slide.m-fwu .fm-bignr { position: absolute; left: 5.7cqw; top: 3.2cqw; font-size: 11.46cqw; line-height: 1; color: #ffffff; }
-.slide.m-fwu.l-section .slide-in { inset: 34.6cqw 5cqw 5cqw 5.7cqw; display: grid; grid-template-columns: 23.7cqw 29.7cqw; column-gap: 7.8cqw; align-items: start; justify-content: start; }
-.slide.m-fwu.l-section h1 { font-size: calc(3.33cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1.1; overflow-wrap: break-word; }
+.slide.m-fwu:is(.l-section, .l-sectionimg, .l-sectionnude) .slide-in { inset: 34.6cqw 5cqw 5cqw 5.7cqw; display: grid; grid-template-columns: 23.7cqw 29.7cqw; column-gap: 7.8cqw; align-items: start; justify-content: start; }
+.slide.m-fwu:is(.l-section, .l-sectionimg, .l-sectionnude) h1 { font-size: calc(3.33cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1.1; overflow-wrap: break-word; }
 .slide.m-fwu .fm-desc { font-size: calc(1.25cqw * var(--fs, 1)); line-height: 1.35; }
 .slide.m-fwu.l-section .fm-desc { margin-top: -3cqw; }
 /* Abschlussfolie: Raster bei 10,18″/2,29″, „Danke“ 60 pt, Text 12 pt, Anschrift unten rechts 10 pt */
@@ -445,6 +465,46 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .slide.m-fwu.l-end h1 { font-size: calc(6.25cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1; min-height: 11.5cqw; }
 .slide.m-fwu.l-end .fm-desc { margin-top: 6cqw; width: 18.5cqw; }
 .slide.m-fwu .fm-addr { position: absolute; left: 70.2cqw; top: 34.4cqw; width: 21cqw; font-size: calc(1.04cqw * var(--fs, 1)); line-height: 1.6; } .slide.m-fwu .fm-addr p { margin: 0 0 .6em; }
+/* FWU-Master: weitere Layouts aus template.pptx (Maße in Zoll × 7,5 = cqw) */
+.slide.m-fwu.l-sectionimg { --fm-line: var(--t-section-fg, #fef3e9); }
+.slide.m-fwu.l-titlenude { background: var(--t-title-fg, #fef3e9); color: var(--t-accent, #fe7235); --fm-line: var(--t-accent, #fe7235); }
+.slide.m-fwu.l-sectionnude { background: var(--t-title-fg, #fef3e9); color: var(--t-fg, #000); --fm-line: var(--t-accent, #fe7235); }
+.slide.m-fwu.l-sectionnude .fm-bignr { color: var(--t-fg, #000); }
+/* Kapitel mit Bild: Bild 4,95″/1,61″, 5,53″ × 3,66″; Beschreibung darunter bei 5,27″ */
+.slide.m-fwu:is(.l-sectionimg, .l-sectionnude) .fm-desc { margin-top: 4.95cqw; }
+.slide.m-fwu .fm-pic { position: absolute; left: 31.4cqw; top: -22.5cqw; width: 41.5cqw; height: 27.45cqw; flex: none; }
+.slide.m-fwu .fm-pic img { width: 100%; height: 100%; object-fit: cover; }
+.slide.m-fwu .fm-pic .noimg { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; font-size: 1.25cqw; }
+/* Inhaltsverzeichnis: Nummern 40 pt bei 2,24″, Titel 19 pt bei 5,69″, Zeilen alle 0,87″ */
+.slide.m-fwu .toc { font-size: 1.98cqw; flex: none; margin-top: -1.2cqw; }
+.slide.m-fwu .toc li { grid-template-columns: 25.9cqw 1fr auto; height: 6.55cqw; padding: 0; gap: 0; align-items: center; border-bottom: var(--fm-dot) dotted var(--t-fg, #000); width: 67.2cqw; }
+.slide.m-fwu .toc b { font-size: 4.17cqw; color: var(--t-fg, #000); line-height: 1; }
+.slide.m-fwu .toc span { font-weight: 400; } .slide.m-fwu .toc i { font-size: 1.25cqw; color: var(--t-accent, #fe7235); padding-left: 2cqw; }
+/* Text mit Quellen: Text 14 pt, 5,75″ breit; Quellen 8 pt bei 11,63″ ab 3,09″, je 1,07″ */
+.slide.m-fwu.l-sources .srcwrap { display: block; }
+.slide.m-fwu.l-sources .body { font-size: calc(1.46cqw * var(--fs, 1)); width: 43.1cqw; }
+.slide.m-fwu .srcs { position: absolute; left: 70.4cqw; top: 17.5cqw; width: 10.9cqw; font-size: calc(.83cqw * var(--fs, 1)); line-height: 1.25; }
+.slide.m-fwu .srcs li { min-height: 6.5cqw; margin: 0 0 1.5cqw; } .slide.m-fwu .srcs li::marker { color: var(--t-accent, #fe7235); font-weight: 700; }
+/* Plakativer Text: 20 pt, 7,49″ breit */
+.slide.m-fwu .stmt { font-size: calc(2.08cqw * var(--fs, 1)); line-height: 1.35; width: 56.2cqw; }
+/* Text und Galerie: Kacheln 2,56″ × 1,77″ in Nude, Abstand 0,52″/0,49″ */
+.slide.m-fwu .gal { flex: none; grid-template-columns: repeat(3, 19.2cqw); grid-auto-rows: 13.3cqw; column-gap: 3.9cqw; row-gap: 3.7cqw; margin-top: -.4cqw; }
+.slide.m-fwu .gtile { background: #fef3e9; border-radius: .9cqw; font-size: 1.46cqw; justify-content: flex-start; padding: .9cqw 1cqw; }
+.slide.m-fwu .gtile b, .slide.m-fwu .gtile strong { display: block; font-size: 1.9cqw; }
+.slide.m-fwu .gtile.has-img { justify-content: flex-end; }
+/* Bild und Text (im Original „Benutzerdefiniert“): Bild 2,24″/1,14″, 5,2″ × 4,86″; Text 8,04″, 3,85″ breit, 12 pt */
+.slide.m-fwu.l-imagetext .slide-in { inset: 8.55cqw 10.8cqw 11.25cqw 16.8cqw; }
+.slide.m-fwu .imgtext { grid-template-columns: 39cqw 28.9cqw; gap: 4.5cqw; }
+.slide.m-fwu .imgtext .itx { gap: 1.2cqw; } .slide.m-fwu .imgtext h2 { min-height: 0; font-size: calc(2.5cqw * var(--fs, 1)); }
+.slide.m-fwu .imgtext .body { font-size: calc(1.25cqw * var(--fs, 1)); }
+/* Bildseite mit Textbox: Bild über die ganze Folie, weißer Kasten 7,94″/1,11″, 4,25″ × 4,87″ */
+.slide.m-fwu.l-imagebox .slide-in { inset: 0; }
+.slide.m-fwu.l-imagebox .fm { z-index: 1; }
+.slide.m-fwu.l-imagebox .fm-ch { color: var(--t-fg, #000); }
+.slide.m-fwu.l-imagebox .fm-nr { color: var(--t-fg, #000); }
+.slide.m-fwu .ibox { left: 59.55cqw; right: auto; top: 8.33cqw; width: 31.9cqw; height: 36.5cqw; max-height: none; padding: 2cqw 2.8cqw; border-radius: 1.4cqw; background: #ffffff; color: var(--t-fg, #000); gap: 1.4cqw; }
+.slide.m-fwu .ibox h2 { min-height: 8.25cqw; font-size: calc(2.9cqw * var(--fs, 1)); }
+.slide.m-fwu .ibox .body { font-size: calc(1.46cqw * var(--fs, 1)); }
 
 .present { position: fixed; inset: 0; background: #000; z-index: 100; display: grid; place-items: center; cursor: pointer; }
 .present .slide { width: min(100vw, calc(100vh * 16 / 9)); }

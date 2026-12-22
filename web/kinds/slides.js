@@ -9,22 +9,29 @@ import * as Y from 'yjs'
 import { marked } from 'marked'
 import { clean } from '../purify.js'
 import { esc, api } from '../core.js'
-import { parseTable, parseItems, slideChartSvg, EXAMPLES, CHART_TYPES, MAX_ROWS, MAX_COLS } from '../../shared/slidedata.js'
+import { parseTable, parseItems, parseTiles, slideChartSvg, EXAMPLES, CHART_TYPES, MAX_ROWS, MAX_COLS } from '../../shared/slidedata.js'
 import { outlineToSlides } from '../../shared/outline.js'
 import { toggleInline, toggleLines, insertLink } from './mdformat.js'
 import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS, MASTERS, DATE_MODES, markeTon } from '../../shared/theme.js'
 import { normalizeEls, normalizeFmt, fmtStyle, elHtml, newEl, elBox, snap, EL_LABEL, SW, SH, hexOr, MAX_ELS } from '../../shared/slideels.js'
 import { makeRich, caretEnd, RICH, richState, tableToMd } from './richtext.js'
-import { fwuSlide, chapters } from './slidemaster.js'
+import { fwuSlide, chapters, tocEntries, FWU_LAYOUTS } from './slidemaster.js'
 import { FUSS_NEBEN_MARKE, markeHtml, platzFolien } from '../../shared/klassifizierung.js'
 import { mitDatum, heute } from '../../shared/datum.js'
-export { chapters }
+export { chapters, tocEntries }
 
 export const LAYOUTS = [
   ['title', 'Titelfolie'], ['section', 'Kapitel'], ['text', 'Titel + Text'], ['two', 'Zwei Spalten'],
   ['quote', 'Zitat'], ['number', 'Große Zahl'], ['image', 'Bild'],
-  ['table', 'Tabelle'], ['chart', 'Diagramm'], ['cards', 'Karten'], ['timeline', 'Zeitstrahl'], ['end', 'Abschluss'], ['blank', 'Leer']
+  ['table', 'Tabelle'], ['chart', 'Diagramm'], ['cards', 'Karten'], ['timeline', 'Zeitstrahl'], ['end', 'Abschluss'], ['blank', 'Leer'],
+  // nur beim FWU-Master angeboten (Layouts aus template.pptx)
+  ['titlenude', 'Titelfolie hell'], ['sectionimg', 'Kapitel mit Bild'], ['sectionnude', 'Kapitel mit Bild hell'], ['toc', 'Inhaltsverzeichnis'],
+  ['sources', 'Text mit Quellen'], ['statement', 'Plakativer Text'], ['gallery', 'Text und Galerie'], ['imagetext', 'Bild und Text'], ['imagebox', 'Bild mit Textbox']
 ]
+// Layouts, die das Design anbietet (FWU-Layouts nur beim FWU-Master)
+export const layoutsFor = th => LAYOUTS.filter(([v]) => th?.master === 'fwu' || !FWU_LAYOUTS.has(v))
+// Layouts mit einem Bild (Feld image)
+const IMG_LAYOUTS = new Set(['image', 'sectionimg', 'sectionnude', 'imagetext', 'imagebox'])
 const LNAME = Object.fromEntries(LAYOUTS)
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
 const KM = MAC ? '⌘' : 'Strg+'
@@ -43,21 +50,25 @@ const mdi = s => clean(marked.parseInline(String(s || '')))
 // https-Bilder; dazu eigene Medien beim lokalen Testen (http://localhost/media/…)
 const safeUrl = u => (/^https:\/\/|^http:\/\/localhost(:\d+)?\/media\//.test(u || '') ? u : '')
 
-const DATA_LAYOUTS = new Set(['table', 'chart', 'cards', 'timeline'])
-const MD_LAYOUTS = new Set(['chart', 'cards', 'timeline']) // werden als Text (Markdown) auf der Folie bearbeitet
-const BODY_LABEL = { table: 'Tabelle (Markdown)', chart: 'Daten', cards: 'Karten', timeline: 'Schritte' }
+const DATA_LAYOUTS = new Set(['table', 'chart', 'cards', 'timeline', 'gallery'])
+const MD_LAYOUTS = new Set(['chart', 'cards', 'timeline', 'gallery']) // werden als Text (Markdown) auf der Folie bearbeitet
+const BODY_LABEL = { table: 'Tabelle (Markdown)', chart: 'Daten', cards: 'Karten', timeline: 'Schritte', gallery: 'Kacheln' }
 const BODY_HINT = {
   table: 'Am einfachsten direkt auf der Folie: Zellen anklicken, Tab springt weiter. Hier als Markdown.',
   chart: 'Je Zeile „Bezeichnung: Zahl“. Mehrere Reihen als Tabelle: erste Spalte Bezeichnungen, jede weitere Spalte eine Reihe.',
   cards: 'Je Listenpunkt eine Karte: „- **Titel** Text“. Bis zu 8 Karten.',
-  timeline: 'Je Listenpunkt ein Schritt: „- 2025: Text“. Bis zu 7 Schritte.'
+  timeline: 'Je Listenpunkt ein Schritt: „- 2025: Text“. Bis zu 7 Schritte.',
+  gallery: 'Je Listenpunkt eine Kachel: Text oder ein Bild „- ![Beschreibung](https://…)“. Bis zu 6 Kacheln. „Bild als Kachel“ lädt ein Bild hoch.'
 }
 // Platzhalter wie in PowerPoint
 const EMPTY = { title: 'Klicken, um Titel hinzuzufügen', body: 'Klicken, um Text hinzuzufügen', body2: 'Klicken, um Text hinzuzufügen' }
 // Beispielinhalt für die Layout-Vorschau
-const SAMPLE = { title: { body: 'Untertitel' }, text: { body: '- Punkt\n- Punkt\n- Punkt' }, two: { body: '- Links', body2: '- Rechts' }, quote: { title: 'Quelle', body: 'Zitat' }, number: { title: '87 %', body: 'Erklärung' }, image: { body: '' } }
+const SAMPLE = { title: { body: 'Untertitel' }, text: { body: '- Punkt\n- Punkt\n- Punkt' }, two: { body: '- Links', body2: '- Rechts' }, quote: { title: 'Quelle', body: 'Zitat' }, number: { title: '87 %', body: 'Erklärung' }, image: { body: '' }, titlenude: { body: 'Untertitel' }, sources: { body: '- Punkt\n- Punkt', body2: '1. Quelle\n2. Quelle' }, statement: { body: 'Eine Kernaussage in wenigen Sätzen.' }, imagetext: { body: '- Punkt\n- Punkt' }, imagebox: { body: 'Text zum Bild' }, sectionimg: { body: 'Beschreibung' }, sectionnude: { body: 'Beschreibung' } }
 
-// theme: Design des Foliensatzes (wie ein Master); pos: { nr, total } für Foliennummern
+// Textfarbe je Layout (für freie Elemente): Farbflächen in ihrer Farbe, Nude-Folien in Akzent/Text
+const layoutFg = (l, th) => l === 'title' || l === 'end' ? th.titleFg : l === 'titlenude' ? th.accent : l === 'section' || l === 'sectionimg' ? th.sectionFg : th.fg
+
+// theme: Design des Foliensatzes (wie ein Master); pos: { nr, total, chapter, toc } für Foliennummern, Kapitel und Inhaltsverzeichnis
 export function renderSlide (s, theme = {}, pos = {}) {
   const th = normalizeTheme(theme)
   th.footer = mitDatum(th.footer)
@@ -65,10 +76,27 @@ export function renderSlide (s, theme = {}, pos = {}) {
   const F = f => { const st = fmtStyle(s.fmt, f); return `data-field="${f}"${st ? ` style="${esc(st)}"` : ''}` }
   const T = F('title'); const B = F('body')
   const t = `<h2 ${T}>${esc(s.title)}</h2>`
+  // Bildfläche (Layouts mit Feld image)
+  const fig = (x, cls = '') => `<figure class="pic ${cls}">${safeUrl(x.image) ? `<img src="${esc(safeUrl(x.image))}" alt="">` : '<div class="noimg">Bild fehlt (rechts hochladen)</div>'}</figure>`
   let inner
   switch (s.layout) {
-    case 'title': case 'end': inner = `<h1 ${T}>${esc(s.title)}</h1><div class="sub" ${B}>${md(s.body)}</div>`; break
+    case 'title': case 'titlenude': case 'end': inner = `<h1 ${T}>${esc(s.title)}</h1><div class="sub" ${B}>${md(s.body)}</div>`; break
     case 'section': inner = `<div class="kicker">Kapitel</div><h1 ${T}>${esc(s.title)}</h1>`; break
+    case 'sectionimg': case 'sectionnude': inner = `<div class="kicker">Kapitel</div><h1 ${T}>${esc(s.title)}</h1><div class="sub" ${B}>${md(s.body)}</div>${fig(s)}`; break
+    case 'toc': {
+      const list = pos.toc || []
+      inner = `${t}<ol class="toc">${list.map(e => `<li><b>${e.nr}</b><span>${esc(e.title)}</span><i>${e.slide}</i></li>`).join('') || '<li class="hint">Füllt sich von selbst aus den Kapitelfolien.</li>'}</ol>`
+      break
+    }
+    case 'sources': inner = `${t}<div class="srcwrap"><div class="body" ${B}>${md(s.body)}</div><div class="srcs" ${F('body2')}>${md(s.body2)}</div></div>`; break
+    case 'statement': inner = `${t}<div class="body stmt" ${B}>${md(s.body)}</div>`; break
+    case 'gallery': {
+      const tiles = parseTiles(s.body)
+      inner = `${t}<div class="gal n${tiles.length}" ${B}>${tiles.map(x => `<div class="gtile${x.img && safeUrl(x.img) ? ' has-img' : ''}">${x.img && safeUrl(x.img) ? `<img src="${esc(safeUrl(x.img))}" alt="${esc(x.alt)}">` : ''}${x.text ? `<span>${mdi(x.text)}</span>` : ''}</div>`).join('') || '<p class="hint">Je Listenpunkt eine Kachel mit Text oder Bild (rechts „Bild als Kachel“).</p>'}</div>`
+      break
+    }
+    case 'imagetext': inner = `<div class="imgtext">${fig(s)}<div class="itx"><h2 ${T}>${esc(s.title)}</h2><div class="body" ${B}>${md(s.body)}</div></div></div>`; break
+    case 'imagebox': inner = `${fig(s, 'bleed')}<div class="ibox"><h2 ${T}>${esc(s.title)}</h2><div class="body" ${B}>${md(s.body)}</div></div>`; break
     case 'two': inner = `${t}<div class="cols2"><div ${B}>${md(s.body)}</div><div ${F('body2')}>${md(s.body2)}</div></div>`; break
     case 'quote': inner = `<blockquote ${B}>${md(s.body)}</blockquote><div class="src" ${T}>${esc(s.title)}</div>`; break
     case 'number': inner = `<div class="big${String(s.title || '').length > 8 ? ' long' : ''}" ${T}>${esc(s.title)}</div><div class="sub" ${B}>${md(s.body)}</div>`; break
@@ -92,14 +120,14 @@ export function renderSlide (s, theme = {}, pos = {}) {
     case 'blank': inner = ''; break
     default: inner = `${t}<div class="body" ${B}>${md(s.body)}</div>`
   }
-  const fg = s.layout === 'title' || s.layout === 'end' ? th.titleFg : s.layout === 'section' ? th.sectionFg : th.fg
+  const fg = layoutFg(s.layout, th)
   const els = normalizeEls(s.els)
   const platz = platzFolien(th, s.layout)
   const marke = markeHtml(th.klasse, platz, markeTon(th, s.layout, els))
   const layer = els.length ? `<div class="els">${els.map(e => elHtml(e, { md, esc, accent: th.accent, fg })).join('')}</div>` : ''
   // Master-Rahmen (z. B. FWU): eigenes Raster, Logo-Plätze, Kapitelblock, Fußzeile und Nummer statt der allgemeinen
   if (th.master === 'fwu') {
-    const m = fwuSlide(s, th, pos, inner, { esc, md, F, safeUrl })
+    const m = fwuSlide(s, th, pos, inner, { esc, md, F, safeUrl, fig })
     return `<div class="slide m-fwu l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="fm" aria-hidden="true">${m.frame}</div><div class="slide-in">${m.inner}</div>${layer}${marke}</div>`
   }
   const logo = th.logo && safeUrl(th.logo) ? `<img class="slide-logo pos-${th.logoPos}" src="${esc(safeUrl(th.logo))}" alt="">` : ''
@@ -139,7 +167,7 @@ export function mount (ctx) {
   let theme = normalizeTheme(themeMap.toJSON())
   let tab = 'slide' // Seitenbereich: Folie oder Design
   work.classList.add('slides-work')
-  const layoutBtns = attr => LAYOUTS.map(([v, l]) => `<button type="button" class="lay" ${attr}="${v}" title="${l}"><span class="lay-mini" data-mini="${v}" aria-hidden="true"></span><span class="lay-l">${l}</span></button>`).join('')
+  const layoutBtns = attr => LAYOUTS.map(([v, l]) => `<button type="button" class="lay" ${attr}="${v}" title="${l}"${FWU_LAYOUTS.has(v) ? ` data-fwu${theme.master === 'fwu' ? '' : ' hidden'}` : ''}><span class="lay-mini" data-mini="${v}" aria-hidden="true"></span><span class="lay-l">${l}</span></button>`).join('')
   // Web-Ansicht (design/redesign-v2, 115): Ausrichtung und Liste sind je ein Menü, sonst stehen die Knöpfe nebeneinander
   const gruppe = (id, label, ic, knoepfe) => ctx.zeile ? `<details class="dropdown" id="${id}"><summary class="rb" title="${label}" aria-label="${label}">${ic}${icon('chev', 14)}</summary><div class="dropdown-menu quer">${knoepfe}</div></details>` : knoepfe
   work.innerHTML = `<nav class="rail" id="rail" aria-label="Folien" aria-describedby="rail-help"></nav>
@@ -222,9 +250,9 @@ export function mount (ctx) {
   const idx = id => list().findIndex(m => m.get('id') === id)
   const newId = () => Math.random().toString(16).slice(2, 18)
   const toMap = obj => { const m = new Y.Map(); for (const [k, v] of Object.entries(obj)) if (v !== undefined) m.set(k, v); return m }
-  const rs = (s, i) => renderSlide(s, theme, { nr: i + 1, total: list().length, chapter: chapters(list())[i] })
+  const rs = (s, i) => { const l = list(); return renderSlide(s, theme, { nr: i + 1, total: l.length, chapter: chapters(l)[i], toc: s.layout === 'toc' ? tocEntries(l) : null }) }
   const getEls = m => normalizeEls(m?.get('els'))
-  const fgOf = m => { const l = m?.get('layout'); return l === 'title' ? theme.titleFg : l === 'section' ? theme.sectionFg : theme.fg }
+  const fgOf = m => layoutFg(m?.get('layout'), theme)
   const elOpts = m => ({ md, esc, accent: theme.accent, fg: fgOf(m) })
   const cssId = id => (window.CSS?.escape ? CSS.escape(id) : String(id).replace(/["\\]/g, ''))
   let toastT = null
@@ -1065,14 +1093,15 @@ export function mount (ctx) {
     const data = DATA_LAYOUTS.has(s.layout)
     insp.innerHTML = `${tabs()}
       ${selEl ? elPanel(m) : ''}
-      <div class="stack"><b class="small">Layout</b><div class="lgal" role="group" aria-label="Layout">${LAYOUTS.map(([v, l]) => `<button type="button" class="lay${v === (s.layout || 'text') ? ' on' : ''}" data-layout="${v}" aria-pressed="${v === (s.layout || 'text')}" title="${l}"><span class="lay-mini" data-mini="${v}" aria-hidden="true"></span><span class="lay-l">${l}</span></button>`).join('')}</div></div>
+      <div class="stack"><b class="small">Layout</b><div class="lgal" role="group" aria-label="Layout">${layoutsFor(theme).map(([v, l]) => `<button type="button" class="lay${v === (s.layout || 'text') ? ' on' : ''}" data-layout="${v}" aria-pressed="${v === (s.layout || 'text')}" title="${l}"><span class="lay-mini" data-mini="${v}" aria-hidden="true"></span><span class="lay-l">${l}</span></button>`).join('')}</div></div>
       ${s.layout === 'chart' ? `<label>Diagrammart<select data-f="chart">${Object.entries(CHART_TYPES).map(([v, l]) => `<option value="${v}"${v === (s.chart || 'bar') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
       ${data ? `<label>${BODY_LABEL[s.layout]}<textarea data-f="body" rows="8" class="mono-area">${esc(s.body)}</textarea></label><p class="muted small hint-line">${BODY_HINT[s.layout]}</p>` : ''}
       ${(s.layout === 'chart' || s.layout === 'table') && !cfg.embed ? `<details class="from-sheet"${s.source ? ' open' : ''}><summary class="small">Aus einer CollabHub-Tabelle übernehmen</summary><div class="stack">
         <label>Tabelle<select data-sheet><option value="">Wird geladen …</option></select></label>
         <label>Bereich<input data-range placeholder="A1:B6" value="${esc(String(s.source || '').split('!')[1] || '')}"></label>
         <div class="row"><button class="btn small" data-act="from-sheet">Übernehmen</button><span class="muted small" data-sheetstat>${s.source ? 'Verknüpft: „Übernehmen“ holt die aktuellen Werte.' : ''}</span></div></div></details>` : ''}
-      ${s.layout === 'image' ? `<label>Bild-URL (https)<input data-f="image" value="${esc(s.image)}"></label><label class="btn small upload">Bild hochladen …<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-upload hidden></label><span class="muted small" data-upstat></span>` : ''}
+      ${IMG_LAYOUTS.has(s.layout) ? `<label>Bild-URL (https)<input data-f="image" value="${esc(s.image)}"></label><label class="btn small upload">Bild hochladen …<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-upload hidden></label><span class="muted small" data-upstat></span>` : ''}
+      ${s.layout === 'gallery' ? `<label class="btn small upload">Bild als Kachel …<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-upload="tile" hidden></label><span class="muted small" data-upstat></span>` : ''}
       <label class="check"><input type="checkbox" data-f="hidden"${s.hidden ? ' checked' : ''}> Folie ausblenden (beim Präsentieren überspringen)</label>
       <div class="row"><button class="btn ghost small" data-act="dup">Folie duplizieren</button><span class="spacer"></span><button class="btn danger small" data-act="del">Folie löschen</button></div>`
     // Layout-Vorschauen im Design des Satzes
@@ -1080,8 +1109,13 @@ export function mount (ctx) {
     fillSheets(m)
   }
   // (große Zahl in Textfarbe: in der winzigen Vorschau wäre die Akzentfarbe zu kontrastarm)
-  const layoutMini = v => renderSlide({ layout: v, title: v === 'number' ? '87 %' : v === 'quote' ? 'Quelle' : LNAME[v], body: EXAMPLES[v] || SAMPLE[v]?.body || '', body2: SAMPLE[v]?.body2 || '', ...(v === 'number' ? { fmt: { title: { color: theme.fg } } } : {}) }, { ...theme, klasse: '' })
-  ribbon.querySelector('#newmenu').addEventListener('toggle', e => { if (e.target.open) for (const mini of e.target.querySelectorAll('[data-mini]')) mini.innerHTML = layoutMini(mini.dataset.mini) })
+  const MINI_TOC = [{ nr: '01', title: 'Kapitel', slide: 3 }, { nr: '02', title: 'Kapitel', slide: 7 }, { nr: '03', title: 'Kapitel', slide: 12 }]
+  const layoutMini = v => renderSlide({ layout: v, title: v === 'number' ? '87 %' : v === 'quote' ? 'Quelle' : LNAME[v], body: EXAMPLES[v] || SAMPLE[v]?.body || '', body2: SAMPLE[v]?.body2 || '', ...(v === 'number' ? { fmt: { title: { color: theme.fg } } } : {}) }, { ...theme, klasse: '' }, v === 'toc' ? { toc: MINI_TOC } : {})
+  ribbon.querySelector('#newmenu').addEventListener('toggle', e => {
+    if (!e.target.open) return
+    for (const b of e.target.querySelectorAll('[data-fwu]')) b.hidden = theme.master !== 'fwu' // FWU-Layouts nur beim FWU-Master
+    for (const mini of e.target.querySelectorAll('[data-mini]')) mini.innerHTML = layoutMini(mini.dataset.mini)
+  })
   // „Aus einer CollabHub-Tabelle übernehmen“: Liste der Tabellen einmal laden
   let sheetList = null
   async function fillSheets (m) {
@@ -1212,7 +1246,11 @@ export function mount (ctx) {
     try {
       const url = await uploadImage(f)
       if (!url) throw new Error('keine Adresse erhalten')
-      step(); m.set(forLogo ? logoKey : 'image', url); step(); st.textContent = ''; renderInspector(true)
+      step()
+      // Galerie: Bild als neue Kachel ans Ende der Liste
+      if (e.target.dataset.upload === 'tile') m.set('body', `${String(m.get('body') || '').replace(/\s+$/, '')}\n- ![](${url})`.replace(/^\n/, ''))
+      else m.set(forLogo ? logoKey : 'image', url)
+      step(); st.textContent = ''; renderInspector(true)
     } catch (err) { st.textContent = 'Hochladen fehlgeschlagen: ' + err.message }
     e.target.value = ''
   })

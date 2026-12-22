@@ -88,7 +88,7 @@ export function sheetThumb (cells) {
 export function slideThumb (slides, themeRaw) {
   const th = normalizeTheme(themeRaw)
   const s = slides[0] || { layout: 'title', title: '' }
-  const dark = s.layout === 'title'; const sec = s.layout === 'section'
+  const dark = s.layout === 'title' || s.layout === 'titlenude'; const sec = s.layout === 'section' || s.layout === 'sectionimg' || s.layout === 'sectionnude'
   const bg = dark ? th.titleBg : sec ? th.sectionBg : th.bg
   const fg = dark ? th.titleFg : sec ? th.sectionFg : th.fg
   const ff = x(FONTS[th.font]?.css || 'sans-serif').replace(/&quot;/g, "'")
