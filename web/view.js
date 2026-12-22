@@ -37,7 +37,7 @@ function tellModel (info, e) { request('ui/update-model-context', modelContext(i
 async function begin (result) {
   if (started) return
   const e = result?._meta?.['werkzeuge/embed']
-  if (!e) { root.innerHTML = `<p class="muted" style="padding:16px">${(result?.content || []).map(c => c.text || '').join(' ') || 'Kein Werkzeug geöffnet.'}</p>`; return }
+  if (!e) { root.innerHTML = `<p class="muted" style="padding:16px">${String((result?.content || []).map(c => c.text || '').join(' ') || 'Kein Werkzeug geöffnet.').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`; return }
   started = true
   try {
     const u = new URL(`${e.base}/api/embed/${e.id}`); u.searchParams.set('t', e.token)
