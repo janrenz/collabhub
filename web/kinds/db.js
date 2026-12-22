@@ -2,9 +2,10 @@
 // Y.Doc: fields (Y.Array von Feldern), records (Y.Map id -> Y.Map), dbpeople (Y.Map Personen-ID -> Name)
 import * as Y from 'yjs'
 import { esc, api, KINDS } from '../core.js'
+import { icon } from '../../shared/icons.js'
 import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, showValue, orderedRecords, recordTitle, newRecordId, cleanRefs, MAX_REFS } from '../../shared/dbmodel.js'
 
-export const VIEWS = [['table', 'Tabelle'], ['board', 'Board']]
+export const VIEWS = [['board', 'Board'], ['table', 'Tabelle']]
 export const defaultView = () => 'table'
 
 const TYPE_ICON = { text: 'Aa', number: '#', date: '▦', select: '◉', person: '☺', link: '↗', checkbox: '☑' }
@@ -30,7 +31,14 @@ export function mount (ctx) {
   const detailEl = work.querySelector('#dbdetail')
   const pop = work.querySelector('#dbpop')
   const base = cfg.embed ? (cfg.base || '') : ''
-  ctx.tools.innerHTML = `<button type="button" class="btn small primary" id="addrec">+ Eintrag</button><button type="button" class="btn small" id="addfield">+ Feld</button>
+  // Neuer Kopf (Redesign v1): Ansicht und Filter links, Rückgängig, Feld und Eintrag rechts; CSV steht im „…“-Menü
+  if (ctx.zeile) {
+    ctx.tools.classList.add('db-zeile')
+    ctx.tools.innerHTML = `<label class="wahl" id="werwrap" hidden><span class="muted" id="werlabel"></span> <select id="wer" aria-labelledby="werlabel"></select></label>
+    <label class="wahl db-group" id="groupwrap"><span class="muted">Spalten:</span> <select id="groupby" aria-label="Board gruppieren nach"></select></label><span class="spacer"></span>
+    <button type="button" class="ibtn" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>${icon('undo')}</button><button type="button" class="ibtn" id="redo" title="Wiederholen" aria-label="Wiederholen" disabled>${icon('redo')}</button>
+    <button type="button" class="btn ghost" id="addfield">${icon('plus', 18)} Feld</button><button type="button" class="btn" id="addrec" aria-label="Eintrag">${icon('plus', 18)}<span class="nur-breit">Eintrag</span></button>`
+  } else ctx.tools.innerHTML = `<button type="button" class="btn small primary" id="addrec">+ Eintrag</button><button type="button" class="btn small" id="addfield">+ Feld</button>
     <label class="db-group" id="groupwrap">Board nach <select id="groupby" aria-label="Board gruppieren nach"></select></label>
     <button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen" aria-label="Wiederholen" disabled>↷</button>
     <a class="btn small" href="${base}/d/${encodeURIComponent(cfg.docId || '')}/export.csv" target="_blank" rel="noopener" title="Als CSV herunterladen">↓ csv</a>`
@@ -52,8 +60,12 @@ export function mount (ctx) {
     return m
   }
   const names = () => Object.fromEntries(people())
+  // Filter nach dem ersten Personenfeld, nur in dieser Ansicht ('' = alle, '-' = niemand)
+  let wer = ''
+  const werFeld = () => ctx.zeile ? fields().find(f => f.type === 'person') : null
   const list = () => {
-    const rs = orderedRecords(records.toJSON())
+    const pf = wer && werFeld()
+    const rs = orderedRecords(records.toJSON()).filter(r => !pf || (wer === '-' ? !r[pf.id] : r[pf.id] === wer))
     if (!sort) return rs
     const f = fields().find(x => x.id === sort.field); if (!f) return rs
     const nm = names()
@@ -114,6 +126,8 @@ export function mount (ctx) {
   }
   function addRecord (values = {}) {
     if (records.size >= MAX_RECORDS) return null
+    const pf = wer && wer !== '-' && werFeld()
+    if (pf && values[pf.id] == null) values = { ...values, [pf.id]: wer } // sonst verschwände der neue Eintrag hinter dem Filter
     const id = newRecordId()
     const max = Math.max(-1, ...[...records.values()].map(m => m.get('_o') ?? 0))
     const m = new Y.Map()
@@ -143,7 +157,10 @@ export function mount (ctx) {
     const have = new Set(listOf(v).map(x => x.toLowerCase()))
     return `<span class="db-sug" role="group" aria-label="Vorschläge für ${esc(f.name)}">${names.map(n => `<button type="button" class="db-sugb${have.has(n.toLowerCase()) ? ' on' : ''}" data-d="sug" data-fid="${esc(f.id)}" data-v="${esc(n)}" aria-pressed="${have.has(n.toLowerCase())}">${esc(n)}</button>`).join('')}</span>`
   }
-  const chip = (f, v) => f.type === 'select' && v ? `<span class="db-chip" data-c="${(f.options || []).indexOf(v) % 8}">${esc(v)}</span>` : ''
+  // Übliche Stände bekommen ihre erwartete Farbe (Offen grau, In Arbeit blau, Erledigt grün), alles andere der Reihe nach
+  const STAND = { offen: 'offen', 'zu tun': 'offen', todo: 'offen', geplant: 'offen', 'in arbeit': 'arbeit', läuft: 'arbeit', erledigt: 'fertig', fertig: 'fertig', done: 'fertig' }
+  const farbe = (o, i) => STAND[String(o).trim().toLowerCase()] || i % 8
+  const chip = (f, v) => f.type === 'select' && v ? `<span class="db-chip" data-c="${farbe(v, (f.options || []).indexOf(v))}">${esc(v)}</span>` : ''
   function cellHtml (f, r, nm) {
     const v = r[f.id]
     if (f.type === 'checkbox') return `<input type="checkbox" class="db-check" ${v ? 'checked' : ''} aria-label="${esc(f.name)}">`
@@ -269,7 +286,7 @@ export function mount (ctx) {
     const tag = r => cfg.cardTag ? `<span class="small muted db-tag">${esc(cfg.cardTag(r.id))}</span>` : ''
     boardEl.innerHTML = cols.map((o, ci) => {
       const items = rs.filter(r => (r[g.id] || '') === o || (o === '' && r[g.id] && !(g.options || []).includes(r[g.id])))
-      return `<section class="db-col" data-opt="${esc(o)}"><header><span class="db-chip" data-c="${o ? ci % 8 : 'none'}">${esc(o || `Ohne ${g.name}`)}</span><span class="muted small">${items.length}</span></header>
+      return `<section class="db-col" data-opt="${esc(o)}"><header><span class="db-chip" data-c="${o ? farbe(o, ci) : 'none'}">${esc(o || `Ohne ${g.name}`)}</span><span class="muted small">${items.length}</span></header>
         <div class="db-cards">${items.map(r => `<article class="db-card${r.id === openId ? ' open' : ''}" draggable="true" data-rid="${esc(r.id)}" tabindex="0">${tag(r)}<b>${esc(recordTitle(fs, r))}</b>${show.map(f => r[f.id] != null && r[f.id] !== '' && r[f.id] !== false ? `<span class="small muted">${f.type === 'select' ? chip(f, r[f.id]) : `${cfg.boardFields ? esc(f.name) + ':' : TYPE_ICON[f.type]} ${esc(showValue(f, r[f.id], nm))}`}</span>` : '').join('')}${r._page ? '<span class="small muted">▤ Seite</span>' : ''}${cmt(r.id)}${refsOf(r).length ? `<span class="small muted db-refcount">⧉ ${refsOf(r).length === 1 ? '1 Asset' : refsOf(r).length + ' Assets'}</span>` : ''}</article>`).join('')}</div>
         <button type="button" class="btn ghost small" data-act="addin" data-opt="${esc(o)}">+ Eintrag</button></section>`
     }).join('')
@@ -380,6 +397,7 @@ export function mount (ctx) {
   // ---------- Werkzeugleiste, Rückgängig ----------
   $('#addrec').onclick = () => { const g = mode === 'board' ? groupField() : null; const id = addRecord(g?.options?.[0] ? { [g.id]: g.options[0] } : {}); if (id) openRecord(id, true) }
   $('#addfield').onclick = e => openFieldPop(null, e.currentTarget)
+  if ($('#wer')) $('#wer').onchange = e => { wer = e.target.value; render() }
   const undoBtn = $('#undo'); const redoBtn = $('#redo')
   const syncUndo = () => { undoBtn.disabled = !undo.canUndo(); redoBtn.disabled = !undo.canRedo() }
   undo.on('stack-item-added', syncUndo); undo.on('stack-item-popped', syncUndo)
@@ -394,6 +412,18 @@ export function mount (ctx) {
     const sf = selectFields(); const g = groupField()
     groupSel.innerHTML = sf.map(f => `<option value="${esc(f.id)}"${f.id === g?.id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')
     $('#groupwrap').hidden = mode !== 'board' || sf.length < 2
+    const pf = werFeld()
+    if (ctx.zeile) {
+      $('#werwrap').hidden = !pf
+      if (pf) {
+        $('#werlabel').textContent = pf.name + ':'
+        const da = new Set([...records.values()].map(m => m.get(pf.id)).filter(Boolean))
+        if (wer && wer !== '-') da.add(wer)
+        const nm = names()
+        $('#wer').innerHTML = `<option value="">Alle</option>${[...da].map(id => `<option value="${esc(id)}">${esc(nm[id] || 'Unbekannt')}</option>`).join('')}<option value="-">Niemand</option>`
+        $('#wer').value = wer
+      } else wer = ''
+    }
     if (mode === 'board') renderBoard(); else renderTable()
   }
   // Kommentare zu einem Eintrag (Anker rec:<id>): Bezeichnung, Klick öffnet den Eintrag, Zähler auf den Karten

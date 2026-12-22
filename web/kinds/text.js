@@ -2,6 +2,9 @@ import { EditorView, basicSetup } from 'codemirror'
 import { markdown } from '@codemirror/lang-markdown'
 import { EditorState, Prec } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { tags } from '@lezer/highlight'
+import { icon } from '../../shared/icons.js'
 import * as Y from 'yjs'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import { toggleInline, toggleLines, toggleCode, setHeading, insertLink, insertBlock, headingAt } from './mdformat.js'
@@ -20,11 +23,28 @@ export const editorTheme = EditorView.theme({
   '.cm-ySelectionInfo': { fontFamily: 'system-ui, sans-serif', fontSize: '11px', opacity: '1', padding: '1px 4px', borderRadius: '4px', top: '-1.3em' }
 })
 
+// Text schreiben (Redesign v1): Geist, Überschriften in echter Größe, Markdown-Zeichen zurückgenommen
+const schreibTheme = EditorView.theme({
+  '&': { fontSize: '17px' },
+  '.cm-scroller': { fontFamily: 'var(--sans)', lineHeight: '1.65' },
+  '.cm-content': { maxWidth: '720px', padding: '32px 0 96px' }
+})
+const schreibStil = syntaxHighlighting(HighlightStyle.define([
+  { tag: tags.heading1, fontSize: '1.65em', fontWeight: '600', letterSpacing: '-0.015em', lineHeight: '1.3' },
+  { tag: tags.heading2, fontSize: '1.24em', fontWeight: '600', letterSpacing: '-0.01em' },
+  { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], fontSize: '1.06em', fontWeight: '600' },
+  { tag: tags.strong, fontWeight: '600' }, { tag: tags.emphasis, fontStyle: 'italic' }, { tag: tags.strikethrough, textDecoration: 'line-through' },
+  { tag: tags.monospace, fontFamily: 'var(--mono)', fontSize: '.92em' },
+  { tag: [tags.link, tags.url], color: 'var(--accent-text)' }, { tag: tags.quote, color: 'var(--muted)' },
+  { tag: [tags.processingInstruction, tags.contentSeparator], color: 'var(--muted)', fontWeight: '400' }
+]))
+
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
 const K = mac ? '⌘' : 'Strg+'
 const SH = mac ? '⇧' : 'Umschalt+'
 const ALT = mac ? '⌥' : 'Alt+'
 const fb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${/[a-z0-9]/i.test(icon) ? `${icon} ${label}` : label}">${icon}</button>`
+const IC = { bold: 'bold', italic: 'ital', link: 'link', bullet: 'list', table: 'sheet', undo: 'undo', redo: 'redo' }
 const FMTBAR = `<div class="fmtbar" role="toolbar" aria-label="Formatieren">
   <select class="fmt-h" aria-label="Absatzformat" title="Absatzformat (${K}${ALT}0–3)"><option value="0">Text</option><option value="1">Überschrift 1</option><option value="2">Überschrift 2</option><option value="3">Überschrift 3</option></select>
   <span class="fmt-sep"></span>
@@ -37,6 +57,7 @@ const FMTBAR = `<div class="fmtbar" role="toolbar" aria-label="Formatieren">
   ${fb('undo', 'Rückgängig', '↶', `${K}Z`)}${fb('redo', 'Wiederholen', '↷', mac ? '⌘⇧Z' : 'Strg+Y')}
 </div>`
 
+export const defaultView = () => 'edit'
 export const VIEWS = [['edit', 'Schreiben'], ['split', 'Beides'], ['preview', 'Vorschau']]
 
 export function mount (ctx) {
@@ -46,6 +67,17 @@ export function mount (ctx) {
   work.innerHTML = `<div class="pane editor-pane">${FMTBAR}</div><div class="pane preview-pane md"></div>`
   const [edEl, preview] = work.children
   const bar = edEl.querySelector('.fmtbar')
+  // Neuer Kopf: Formatieren steht in der Werkzeugzeile, mit den Linien-Symbolen; schmal liegt sie unten
+  if (ctx.zeile) {
+    ctx.tools.append(bar)
+    for (const b of bar.querySelectorAll('[data-fmt]')) if (IC[b.dataset.fmt]) { b.innerHTML = icon(IC[b.dataset.fmt], 20); b.setAttribute('aria-label', b.title.replace(/ \([^)]*\)$/, '')) }
+    const auge = document.createElement('button')
+    auge.type = 'button'; auge.className = 'fmt fmt-auge'; auge.innerHTML = icon('eye', 22)
+    auge.setAttribute('aria-label', 'Vorschau')
+    auge.onclick = () => ctx.setView(work.dataset.view === 'preview' ? 'edit' : 'preview')
+    ctx.zeile.append(auge)
+    ctx.zeile.classList.add('unten')
+  }
   // Rückgängig über Yjs: nur eigene Änderungen, nicht die anderer Personen oder Agenten
   const undoManager = new Y.UndoManager(ytext)
   const run = fn => v => { const s = v.state.selection.main; const r = fn(v.state.doc.toString(), s.from, s.to); if (!r) return false; v.dispatch({ changes: { from: r.from, to: r.to, insert: r.insert }, selection: { anchor: r.anchor, head: r.head }, scrollIntoView: true, userEvent: 'input.format' }); return true }
@@ -80,7 +112,7 @@ export function mount (ctx) {
   })
   const view = new EditorView({
     parent: edEl,
-    state: EditorState.create({ doc: ytext.toString(), extensions: [fmtKeys, basicSetup, markdown(), EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'Text (Markdown)' }), editorTheme, yCollab(ytext, conn.awareness, { undoManager }), syncBar] })
+    state: EditorState.create({ doc: ytext.toString(), extensions: [fmtKeys, basicSetup, markdown(), EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'Text (Markdown)' }), editorTheme, ...(ctx.zeile ? [Prec.highest(schreibTheme), schreibStil] : []), yCollab(ytext, conn.awareness, { undoManager }), syncBar] })
   })
   // Klick auf die Leiste nimmt dem Editor nicht den Fokus (Auswahl bleibt erhalten)
   bar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() })
@@ -94,7 +126,7 @@ export function mount (ctx) {
   let raf = 0
   const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (work.dataset.view !== 'edit') preview.innerHTML = clean(marked.parse(ytext.toString())) }) }
   ytext.observe(render)
-  ctx.onView = render
+  ctx.onView = v => { ctx.zeile?.querySelector('.fmt-auge').setAttribute('aria-pressed', String(v === 'preview')); render() }
 
   const pickQuote = () => { const s = view.state.selection.main; ctx.setQuote(s.empty ? '' : view.state.sliceDoc(s.from, s.to).slice(0, 500)) }
   view.dom.addEventListener('mouseup', pickQuote)
