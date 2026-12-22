@@ -1,6 +1,8 @@
 // Präsentation (Presenton-Vorlagen): Editor lädt nach, Text auf der Folie bearbeiten, Folien anlegen, Notizen,
 // Rasteransicht, Vorlage wechseln, Präsentieren, PowerPoint-Export, Agent per MCP live
 import { test, expect, createDoc, BASE } from './fixtures.mjs'
+import fs from 'node:fs'
+import { unzipSync, strFromU8 } from 'fflate'
 import { mcpClient } from '../test/helpers.mjs'
 
 const agentKey = async (page, name) => {
@@ -125,4 +127,29 @@ test('Präsentation: Agent ändert per MCP, Mensch sieht es sofort', async ({ pe
   await expect(p.locator('.pres-ri')).toHaveCount(2, { timeout: 10_000 })
   await p.locator('.pres-ri .pres-thumb').nth(1).click()
   await expect(p.locator('#pres-notes')).toHaveValue('vom Agenten')
+})
+
+test('Präsentation FWU: Datum auf der Titelfolie ist der heutige Tag, gespeichert bleibt der Platzhalter, PowerPoint bekommt ein Datumsfeld', async ({ person, colorScheme }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, `Datum ${colorScheme} ${Date.now()}`))
+  const c = await mcp('create', { kind: 'presenton', title: `Datum ${Date.now()}`, vorlage: 'fwu', folien: [{ layout: 'titel_orange', content: { titelblock: { praesentationstitel: 'Statusbericht', ueberzeile: 'AIS' } } }] })
+  const url = `${BASE()}/d/${c.json.id}`
+  await p.goto(url)
+  await ready(p)
+  // Titel bearbeiten: das eingesetzte Datum darf dabei nicht mitgespeichert werden
+  const box = await p.locator('.pres-stage').boundingBox()
+  await p.mouse.dblclick(box.x + box.width * 0.3, box.y + box.height * 0.5)
+  await expect(p.locator('.pres-stage .ProseMirror-focused, .pres-engine .ProseMirror-focused').first()).toBeVisible()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.type('Neuer Titel')
+  await p.mouse.click(box.x + 10, box.y + box.height - 10)
+  await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toContain('Neuer Titel')
+  const j = JSON.stringify(await deck(p, url))
+  expect(j).toContain('"text":"Datum"'); expect(j).not.toContain('\u2060')
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-datum-${colorScheme}.png` })
+  await p.getByLabel('Weitere Aktionen').click()
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60_000 }), p.locator('#pres-pptx').click()])
+  const xml = strFromU8(unzipSync(new Uint8Array(fs.readFileSync(await dl.path())))['ppt/slides/slide1.xml'])
+  expect(xml).toMatch(/<a:fld [^>]*type="datetime1">[\s\S]*?<a:t>\d\d\.\d\d\.\d{4}<\/a:t><\/a:fld>/)
 })

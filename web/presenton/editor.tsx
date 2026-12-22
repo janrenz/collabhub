@@ -6,6 +6,7 @@ import { Provider } from "react-redux";
 import { store } from "@/store/store";
 import { TemplateV2KonvaSlide } from "@/components/slide-editor/surface/TemplateV2KonvaSlide";
 import { bridge } from "./shims/bridge";
+import { datumEinsetzen, datumZuruecknehmen } from "../../shared/datum.js";
 import css from "./editor.generated.css";
 
 export { bridge };
@@ -120,8 +121,8 @@ export function mountSlide(container: HTMLElement, props: SlideProps) {
   const styleRoot = addStyle(container);
   const root = createRoot(container);
   const render = (p: SlideProps) => {
-    const layout = markImages(resolveTemplatePaths(p.layout, p.template), p);
-    const onChange = p.onChange && ((l: unknown) => p.onChange?.(unresolveTemplatePaths(unmarkImages(l), p.template)));
+    const layout = markImages(resolveTemplatePaths(datumEinsetzen(p.layout), p.template), p);
+    const onChange = p.onChange && ((l: unknown) => p.onChange?.(datumZuruecknehmen(unresolveTemplatePaths(unmarkImages(l), p.template))));
     root.render(<Provider store={store}><Slide {...p} layout={layout} onChange={onChange} /></Provider>);
   };
   render(props);

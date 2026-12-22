@@ -3,6 +3,8 @@
 // Inhalte bleiben in denselben Feldern (data-field), damit Bearbeiten, Export und MCP unverändert funktionieren.
 
 import { FWU_ART } from '../../shared/masterart.js'
+import { themeDate } from '../../shared/theme.js'
+import { heute } from '../../shared/datum.js'
 
 const two = n => String(n).padStart(2, '0')
 
@@ -26,11 +28,12 @@ export function fwuSlide (s, th, pos, inner, h) {
   const logo2 = `<img class="fm-logo2" src="${esc(safeUrl(th.logo2) || FWU_ART.logo2)}" alt="">`
   const T = F('title'); const B = F('body')
   const ch = pos.chapter
+  const date = themeDate(th, heute())
   switch (s.layout) {
     case 'title':
       return {
         inner: `<div class="fm-over" ${B}>${md(s.body)}</div><h1 ${T}>${esc(s.title)}</h1>`,
-        frame: `<i class="fm-v"></i><i class="fm-h"></i>${th.claim ? `<div class="fm-claim">${esc(th.claim)}</div>` : ''}${logo}${logo2}${th.date ? `<div class="fm-date">${esc(th.date)}</div>` : ''}`
+        frame: `<i class="fm-v"></i><i class="fm-h"></i>${th.claim ? `<div class="fm-claim">${esc(th.claim)}</div>` : ''}${logo}${logo2}${date ? `<div class="fm-date">${esc(date)}</div>` : ''}`
       }
     case 'section':
       return {
