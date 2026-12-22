@@ -1002,7 +1002,7 @@ export function mount (ctx) {
       const kl = insp.querySelector('[data-act=klasse]'); if (kl) kl.innerHTML = klasseInhalt(t.klasse)
       const w = insp.querySelector('[data-warn]'); if (w) w.innerHTML = warnHtml()
       const lg = insp.querySelector('[data-logo]'); if (lg) lg.innerHTML = logoHtml()
-      const lg2 = insp.querySelector('[data-logo2]'); if (lg2) lg2.innerHTML = logoHtml('logo2')
+      const lg2 = insp.querySelector('[data-logo2]'); if (lg2) { lg2.innerHTML = logoHtml('logo2'); insp.querySelector('[data-logo2w]').hidden = !t.showLogo2 }
       const lgi = insp.querySelector('[data-logoinv]'); if (lgi) lgi.innerHTML = logoHtml('logoInv')
       if (!!insp.querySelector('[data-master]') !== !!t.master || (t.master && !!insp.querySelector('[data-t=date]') !== (t.dateMode === 'fest'))) return renderDesign(true)
       return
@@ -1018,7 +1018,8 @@ export function mount (ctx) {
         ${t.master ? '<p class="muted small">Steht an den Plätzen des Masters: groß auf Titel-, Kapitel- und Abschlussfolie, klein oben rechts.</p>' : `<label>Position<select data-t="logoPos">${Object.entries(LOGO_POS).map(([k, l]) => `<option value="${k}"${k === t.logoPos ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
       ${t.master ? `<div class="stack small" data-master><b>Master ${esc(MASTERS[t.master])}</b>
         <span class="muted">Logo auf Farbflächen (Titel, Kapitel, Abschluss)</span><div data-logoinv>${logoHtml('logoInv')}</div>
-        <span class="muted">Zweites Logo (Titelfolie unten links)</span><div data-logo2>${logoHtml('logo2')}</div>
+        <label class="check"><input type="checkbox" data-t="showLogo2"${t.showLogo2 ? ' checked' : ''}> „75 Jahre FWU“ auf der Titelfolie</label>
+        <div class="stack small" data-logo2w${t.showLogo2 ? '' : ' hidden'}><span class="muted">Eigenes Logo stattdessen (Titelfolie unten links)</span><div data-logo2>${logoHtml('logo2')}</div></div>
         <label>Zeile oben links (Titelfolie)<input data-t="claim" maxlength="60" value="${esc(t.claim)}"></label>
         <label>Datum (Titelfolie unten rechts)<select data-t="dateMode">${Object.entries(DATE_MODES).map(([k, l]) => `<option value="${k}"${k === t.dateMode ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
         ${t.dateMode === 'fest' ? `<label>Text für das Datum<input data-t="date" maxlength="30" placeholder="z. B. 20.02.2026" value="${esc(t.date)}"></label>` : `<span class="muted">${t.dateMode === 'auto' ? `Zeigt immer den heutigen Tag (${heute()}), auch in PowerPoint.` : 'Die Titelfolie zeigt kein Datum.'}</span>`}

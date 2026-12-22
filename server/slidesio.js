@@ -298,7 +298,7 @@ export async function toPptx (slides, theme = {}) {
   const bg = { title: th.titleBg, section: th.sectionBg, end: th.titleBg }
   const fgOf = l => l === 'title' || l === 'end' ? th.titleFg : l === 'section' ? th.sectionFg : th.fg
   const fwu = th.master === 'fwu'
-  const logo2Src = fwu ? (th.logo2 && await imageData(th.logo2)) || FWU_PNG('jahre75') : null
+  const logo2Src = fwu && th.showLogo2 ? (th.logo2 && await imageData(th.logo2)) || FWU_PNG('jahre75') : null
   const logoInvSrc = fwu ? (th.logoInv && await imageData(th.logoInv)) || logoSrc || FWU_PNG('lampLight') : null
   const logoMain = fwu ? logoSrc || FWU_PNG('lampOrange') : logoSrc
   const chs = fwu ? chapterList(list) : []

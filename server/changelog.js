@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.49.0', datum: '2026-12-22', titel: '„75 Jahre FWU“ ist abschaltbar',
+    medien: [
+      { hell: 'fwu-75-light.webp', dunkel: 'fwu-75-dark.webp', alt: 'Titelfolie im FWU-Master ohne Jubiläumslogo unten links. Rechts im Bereich Design ist „75 Jahre FWU“ auf der Titelfolie nicht angehakt.' }
+    ],
+    punkte: [
+      ['neu', 'Folien im FWU-Master: Unter „Design“ blendest du „75 Jahre FWU“ auf der Titelfolie aus.'],
+      ['neu', 'Präsentation mit der Vorlage FWU: Im Menü „…“ blendest du das 75-Jahre-Logo auf allen Titelfolien aus und wieder ein.'],
+      ['neu', 'Das gilt auch beim Präsentieren, in PowerPoint und PDF. Agenten schalten es mit slides_theme (showLogo2) oder presenton_edit (jubilaeum).']
+    ]
+  },
+  {
     version: '0.48.0', datum: '2026-12-22', titel: 'Texte: Formeln, Diagramme und Hinweise',
     medien: [{ hell: 'text-inhalte-light.webp', dunkel: 'text-inhalte-dark.webp', alt: 'Vorschau eines Textes mit Inhaltsverzeichnis, Formel, zwei farbigen Hinweisen und einem Ablaufdiagramm.' }],
     punkte: [

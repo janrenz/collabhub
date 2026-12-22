@@ -51,6 +51,8 @@ const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
 const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board', 'presenton', 'skill'])
+// 75-Jahre-Logo nur bei der Vorlage nennen, die es hat
+const jubiOut = d => (d.template === 'fwu' ? { jubilaeum: d.jubilaeum !== false } : {})
 const KLASSE = z.enum(['', ...Object.keys(KLASSEN)]).optional().describe(`Klassifizierung des ganzen Satzes, steht auf jeder Folie: ${Object.entries(KLASSEN).map(([k, l]) => `${k} = ${l}`).join(', ')}, "" = keine. Nur setzen, wenn ein Mensch die Stufe nennt.`)
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline', 'end', 'blank']
 
@@ -145,7 +147,7 @@ function content (room, opts = {}) {
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
-  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, klassifizierung: d.klasse || '', folien: d.slides.map(slideOut) } }
+  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, klassifizierung: d.klasse || '', ...jubiOut(d), folien: d.slides.map(slideOut) } }
   if (room.kind === 'board') { const els = boardSummary(room.board.toJSON()); return { elemente: els, anzahl: els.length, bilder: room.bfiles.size } }
   if (room.kind === 'skill') {
     const c = skills.contentOf(room); const st = skills.statusOf(docs.getMeta(room.id), room)
@@ -543,9 +545,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       layout: z.string().max(80).optional(), content: z.record(z.string(), z.any()).optional(),
       notes: z.string().max(8000).optional(), hidden: z.boolean().optional()
     })).max(200).default([]),
-    klasse: KLASSE
-  }, async ({ id, ops, klasse }) => {
-    if (!ops.length && klasse === undefined) return fail('ops oder klasse angeben.')
+    klasse: KLASSE,
+    jubilaeum: z.boolean().optional().describe('Nur Vorlage fwu: Logo „75 Jahre FWU“ auf den Titelfolien zeigen, Standard true')
+  }, async ({ id, ops, klasse, jubilaeum }) => {
+    if (!ops.length && klasse === undefined && jubilaeum === undefined) return fail('ops, klasse oder jubilaeum angeben.')
     need(id, ['presenton'])
     const room = docs.getRoom(id)
     const d = docs.deckOf(room)
@@ -555,8 +558,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     try { r = presentonOps(t, d.slides, ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
     const missing = presenton.missingIcons(r.slides)
     if (missing.length) return fail(`Diese Icons gibt es nicht: ${missing.join(', ')}. Phosphor-Namen verwenden, z. B. rocket, users, chart-line. Nichts wurde geändert.`)
-    const out = await docs.agentPresenton(id, actor, { slides: r.slides, klasse })
-    return ok({ vorlage: out.template, klassifizierung: out.klasse || '', folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
+    const out = await docs.agentPresenton(id, actor, { slides: r.slides, klasse, jubilaeum })
+    return ok({ vorlage: out.template, klassifizierung: out.klasse || '', ...jubiOut(out), folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
   })
 
   tool('presenton_template', 'Präsentation: Vorlage (Design) wechseln. Jede Folie zieht auf das gleichnamige Layout der neuen Vorlage, sonst auf das passendste; was nicht passt, landet in den Notizen.', {
@@ -885,6 +888,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     numbers: z.boolean().optional().describe('Foliennummern zeigen (beim Master immer an)'),
     logoInv: z.string().max(500).optional().describe('Master: helles Logo für Titel-, Kapitel- und Abschlussfolie (sonst logo)'),
     logo2: z.string().max(500).optional().describe('Master: zweites Logo (Titelfolie unten links), https-URL oder ""'),
+    showLogo2: z.boolean().optional().describe('Master: „75 Jahre FWU“ (oder das eigene zweite Logo) auf der Titelfolie zeigen, Standard true'),
     claim: z.string().max(60).optional().describe('Master: Zeile oben links auf der Titelfolie'),
     date: z.string().max(30).optional().describe('Master: fester Text statt des automatischen Datums unten rechts auf der Titelfolie; besser weglassen'),
     dateMode: z.enum(Object.keys(DATE_MODES)).optional().describe('Master: Datum der Titelfolie. auto = immer der heutige Tag (Standard, in PowerPoint ein Datumsfeld), fest = Text aus date, aus = keins'),

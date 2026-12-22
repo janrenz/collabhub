@@ -70,6 +70,14 @@ test('Design: Vorlage FWU setzt Farben und lädt Rethink Sans', async ({ person,
   await expect.poll(() => st.locator('img.fm-logo').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true)
   await p.locator('.rail .thumb').nth(0).click()
   await expect.poll(() => p.locator('.stage .slide.m-fwu img.fm-logo2').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true)
+  // „75 Jahre FWU“ ist abschaltbar
+  const jubi = p.getByLabel('„75 Jahre FWU“ auf der Titelfolie')
+  await expect(jubi).toBeChecked()
+  await jubi.uncheck()
+  await expect(p.locator('.m-fwu img.fm-logo2')).toHaveCount(0)
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/fwu-75-${colorScheme === 'dark' ? 'dark' : 'light'}.png` })
+  await jubi.check()
+  await expect(p.locator('.stage img.fm-logo2')).toHaveCount(1)
   await expect(p.locator('.stage .fm-claim')).toHaveText('Das Medieninstitut der Länder')
   // Datum der Titelfolie: automatisch heute, umschaltbar auf festen Text oder aus; {datum} in der Fußzeile
   const heute = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }).format(new Date())
