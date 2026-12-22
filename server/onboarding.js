@@ -3,7 +3,7 @@
 import { save, now } from './store.js'
 import * as audit from './audit.js'
 import { NONCE } from './csp.js'
-import { KINDS } from './docs.js'
+import { aktive } from './plugins.js'
 import { kindArt } from '../shared/art.js'
 import { layout, top, esc, guides, guideSection, copyRow, COPY_SCRIPT } from './pages.js'
 
@@ -20,16 +20,8 @@ const agentOf = id => AGENTS.find(a => a[0] === id) || null
 
 export const TEST_PROMPT = 'Leg in CollabHub einen Text „Hallo CollabHub“ an und schreib einen Satz hinein, wer du bist.'
 
-// Wofür jede Art gut ist und wie man den Agenten dorthin lenkt
-export const TOUR = [
-  ['text', 'Protokolle, Konzepte, Briefe: alles, was man liest. Mit Kommentaren und Versionen.', 'Schreib in CollabHub einen Text mit dem Protokoll unserer Sitzung von heute.'],
-  ['sheet', 'Zahlen, Listen und Rechnungen mit Formeln, Diagrammen und Pivot-Tabellen. Import und Export als Excel.', 'Leg in CollabHub eine Tabelle mit unserem Budget an, mit Summenzeile und Balkendiagramm.'],
-  ['slides', 'Präsentationen mit Sprechernotizen, als PowerPoint exportierbar.', 'Mach daraus Folien in CollabHub: fünf Folien mit Sprechernotizen.'],
-  ['app', 'Kleine Anwendungen wie Quiz, Umfrage oder Rechner, die alle gemeinsam benutzen.', 'Bau in CollabHub eine App: ein Quiz mit zehn Fragen, das die Punkte speichert.'],
-  ['db', 'Einträge mit festen Feldern, als Tabelle, Board oder eigene Seite je Eintrag.', 'Leg in CollabHub eine Datenbank für unsere Aufgaben an, mit Status und Board-Ansicht.'],
-  ['einheit', 'Unterrichtsmaterial im offenen Lehrwerk-Format, mit Aufgaben zum Prüfen und Druckfassung.', 'Erstelle in CollabHub eine Lerneinheit zu Brüchen für Klasse 6, mit Einstieg, Merksatz und Übungen.'],
-  ['board', 'Whiteboard zum gemeinsamen Skizzieren: Formen, Haftnotizen, Pfeile, Freihand und Bilder.', 'Zeichne in CollabHub ein Whiteboard mit einer Mindmap zu unseren Projektideen.']
-]
+// Wofür jede Art gut ist und wie man den Agenten dorthin lenkt: steht im Plugin der Art (tour)
+const tour = () => aktive().filter(p => p.tour)
 
 export const needsOnboarding = p => !!p && p.kind === 'human' && !p.onboarded
 export function finish (p, skipped = false) { p.onboarded = now(); if (skipped) p.onboardingSkipped = true; save() }
@@ -69,9 +61,9 @@ export function page ({ me, agent: aid = '', schritt = 1 }) {
     <p class="muted small">Klappt es nicht? Prüfe, ob der Konnektor im Chat eingeschaltet ist, und ob du den Zugriff in dem Fenster erlaubt hast. Unter <a href="/agenten">Agenten</a> siehst du alle Zugriffe in deinem Namen.</p>
     ${nav(q(a[0], 2), `<a class="btn primary" id="los-next" href="${q(a[0], 4)}">Weiter</a>`)}`
   } else {
-    body = `<h1 id="los-h">Sechs Arten von Artefakten</h1>
+    body = `<h1 id="los-h">Arten von Artefakten</h1>
     <p class="muted">Dein Agent wählt die Art nach deinem Auftrag. Am sichersten klappt es, wenn du <b>CollabHub</b> und die <b>Art</b> nennst. Mit „und öffne es“ zeigen Claude und andere MCP-Apps das Ergebnis gleich im Chat.</p>
-    <div class="los-tour">${TOUR.map(([k, what, prompt]) => `<div class="card los-kind" data-kind="${k}"><div class="row">${kindArt(k, 40)}<h2>${esc(KINDS[k].label)}</h2></div><p class="small">${esc(what)}</p><div class="los-prompt">${copyRow(prompt)}</div></div>`).join('')}</div>
+    <div class="los-tour">${tour().map(({ id: k, name, tour: [what, prompt] }) => `<div class="card los-kind" data-kind="${k}"><div class="row">${kindArt(k, 40)}<h2>${esc(name)}</h2></div><p class="small">${esc(what)}</p><div class="los-prompt">${copyRow(prompt)}</div></div>`).join('')}</div>
     <form method="post" action="/los/fertig">${nav(q(a[0], 3), '<button class="btn primary">Fertig, los geht’s</button>')}</form>`
   }
   const script = n === 3 ? `<script nonce="${NONCE}">(()=>{const st=document.getElementById('los-status');const since=st.dataset.since;let stop=false;const tick=async()=>{if(stop)return;try{const r=await fetch('/api/los/test?seit='+since,{cache:'no-store'});const j=await r.json();if(j.ok){stop=true;st.classList.remove('los-wait');st.classList.add('ok');st.innerHTML='';const b=document.createElement('b');b.textContent='Geschafft! '+j.agent+' hat in CollabHub gearbeitet.';st.append(b);if(j.doc){st.append(' ');const l=document.createElement('a');l.href='/d/'+encodeURIComponent(j.doc);l.textContent=j.title?'„'+j.title+'“ öffnen':'Ergebnis öffnen';st.append(l)}document.getElementById('los-next').focus();return}}catch{}setTimeout(tick,2500)};tick()})()</script>` : ''

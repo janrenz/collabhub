@@ -73,6 +73,7 @@ export function avatar (u) {
 // Kopf aller Arten (design/redesign-v1 und -v2): eine Zeile, Werkzeuge der Art darunter, rechte Leiste mit Reitern.
 // Bei Folien und Präsentation ist „Präsentieren“ der Hauptknopf (ctx.haupt), „Teilen“ tritt zurück.
 const PRAESENTIERT = new Set(['slides', 'presenton'])
+const praes = cfg => PRAESENTIERT.has(cfg.kind) || !!cfg.plugin?.praesentiert
 const REITER = [['comments', 'Kommentare'], ['share', 'Teilen'], ['versions', 'Versionen']]
 
 function menuHtml (cfg) {
@@ -83,7 +84,7 @@ function menuHtml (cfg) {
     ? `<details class="amenu-sub"><summary>${zeile('folder', cfg.project ? 'In anderes Projekt …' : 'In ein Projekt legen …')}</summary><form method="post" action="/d/${id}/projekt" class="amenu-form"><label class="small muted">Ablegen in <select name="project">${(m.projekte || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}${m.raus ? '<option value="">Ohne Projekt</option>' : ''}${cfg.isOwner ? '<option value="neu">Neues Projekt mit diesem Titel</option>' : ''}</select></label><button class="btn primary small">Verschieben</button></form></details>` : ''
   return `<details class="amenu emenu" id="emenu"><summary class="ibtn" aria-label="Weitere Aktionen" title="Weitere Aktionen">${icon('more', 22)}</summary><div class="amenu-list">
       <button type="button" class="nur-schmal" id="askagent2">${zeile('sparkle', 'Für Agent kopieren')}</button>
-      ${PRAESENTIERT.has(cfg.kind) && !cfg.embed ? `<button type="button" class="nur-schmal" data-oeffne="share">${zeile('share', 'Teilen')}</button>` : ''}
+      ${praes(cfg) && !cfg.embed ? `<button type="button" class="nur-schmal" data-oeffne="share">${zeile('share', 'Teilen')}</button>` : ''}
       <button type="button" data-oeffne="versions">${zeile('history', 'Versionen')}</button>
       ${cfg.embed ? '' : `<button type="button" id="huddle-menu" hidden>${zeile('phones', 'Huddle starten')}</button>`}
       <hr><button type="button" id="fullscreen">${zeile('frame', 'Vollbild')}</button>
@@ -100,7 +101,7 @@ function kopfHtml (cfg, k, views) {
   const sicht = views?.[0].length > 2 ? `<details class="dropdown modus"><summary class="btn" aria-label="Modus"></summary><div class="dropdown-menu mzeilen">${views.map(([v, l, ic, info]) => `<button type="button" data-view="${v}">${icon(ic)}<span><b>${l}</b><small>${info}</small></span><i>${icon('check', 18)}</i></button>`).join('')}</div></details>` : views ? `<div class="seg" role="group" aria-label="Ansicht">${views.map(([v, l]) => `<button type="button" class="btn small" data-view="${v}">${l}</button>`).join('')}</div>` : ''
   const pub = cfg.share?.pub?.url || cfg.share?.pub?.on
   const zurueck = cfg.project?.ordner ? [`/p/${cfg.project.id}/o/${cfg.project.ordner.id}`, `Zum Ordner „${cfg.project.ordner.title}“`] : cfg.project ? [`/p/${cfg.project.id}`, `Zum Projekt „${cfg.project.title}“`] : ['/assets', 'Zu den Assets']
-  const kopf = cfg.embed ? '' : `<header class="top doc ekopf${PRAESENTIERT.has(cfg.kind) ? ' praes' : ''}">
+  const kopf = cfg.embed ? '' : `<header class="top doc ekopf${praes(cfg) ? ' praes' : ''}">
       ${cfg.popout ? '' : `<a class="ibtn" href="${esc(zurueck[0])}" aria-label="${esc(zurueck[1])}" title="${esc(zurueck[1])}">${icon('back', 22)}</a>`}
       <span class="ek-art" title="${esc(k.label)}">${kindTile(cfg.kind)}</span>
       <div class="ek-titel">${cfg.isOwner ? `<form class="title-form" method="post" action="/d/${esc(cfg.docId)}/settings"><input class="title" name="title" value="${esc(cfg.title)}" aria-label="Titel" maxlength="200"></form>` : `<h1 class="title">${esc(cfg.title)}</h1>`}
@@ -111,7 +112,7 @@ function kopfHtml (cfg, k, views) {
       <button type="button" class="btn huddle-btn" id="huddle-btn" hidden>Huddle</button>
       ${kommentare}
       <button type="button" class="btn ek-agent" id="askagent" title="Kopiert Titel, Link und markierte Stelle für deinen Agenten. Einfügen, Auftrag dazuschreiben, fertig.">${icon('sparkle', 20)}<span data-label>Für Agent kopieren</span></button>
-      <button type="button" class="btn${PRAESENTIERT.has(cfg.kind) ? '' : ' primary'} ek-teilen" data-panel="share"${pub ? ' title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann"' : ''}>${icon('share', 20)}<span class="ek-text">Teilen</span>${pub ? `<span class="ek-pub">${icon('globe', 16)}<span class="sr-only">, öffentlich</span></span>` : ''}</button>
+      <button type="button" class="btn${praes(cfg) ? '' : ' primary'} ek-teilen" data-panel="share"${pub ? ' title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann"' : ''}>${icon('share', 20)}<span class="ek-text">Teilen</span>${pub ? `<span class="ek-pub">${icon('globe', 16)}<span class="sr-only">, öffentlich</span></span>` : ''}</button>
       <span class="ek-haupt" id="ek-haupt"></span>
       ${menuHtml(cfg)}
     </header>
@@ -132,7 +133,7 @@ function kopfHtml (cfg, k, views) {
 
 // Kopfzeile, Arbeitsfläche und Seitenleiste aufbauen
 export function shell (root, cfg, conn, { views, narrowView, defaultView } = {}) {
-  const k = KINDS[cfg.kind]
+  const k = KINDS[cfg.kind] || { label: cfg.plugin?.name || cfg.kind, icon: cfg.plugin?.zeichen || '⧉' }
   root.innerHTML = ''
   const app = h(kopfHtml(cfg, k, views))
   root.append(app)
@@ -259,11 +260,11 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       $('#alist', app).innerHTML = acts.map(e => `<div class="act small">${whoArt(e.by || (e.kind === 'agent' ? 'agent' : 'human'), 24)} <span class="muted">${when(e.at)}</span> <b>${esc(e.who)}</b>${e.for && e.for !== e.who ? ` <span class="muted">für ${esc(e.for)}</span>` : ''} · <code>${esc(e.tool)}</code>${e.via === 'app' || e.via === 'embed' ? ' <span class="badge">App</span>' : ''}${e.ok ? '' : ' <span class="error">fehlgeschlagen</span>'}</div>`).join('') || '<p class="muted small">Noch keine Aktionen von Agenten oder Apps.</p>'
     } catch {}
   }
-  // Arten mit Leseansicht vom Server (server/publink.js KINDS); die übrigen und eingebettete Ansichten zeigen den Text der Fassung
+  // Arten mit Leseansicht vom Server (fassung im Plugin); die übrigen und eingebettete Ansichten zeigen den Text der Fassung
   const LESEANSICHT = ['text', 'sheet', 'slides', 'db', 'einheit', 'board']
   function zeigeFassung (v) {
     gezeigt = v.v
-    const art = !cfg.embed && LESEANSICHT.includes(cfg.kind)
+    const art = !cfg.embed && (LESEANSICHT.includes(cfg.kind) || !!cfg.plugin?.fassung)
     fassung.innerHTML = `<div class="fassung-kopf">${icon('history')}<div><b>Fassung von ${esc(wann(v.at))}</b><span class="small">Nur zum Ansehen. ${art ? '' : 'Hier siehst du nur den Text, beim Wiederherstellen bleibt die Gestaltung erhalten. '}Alle anderen sehen weiter die aktuelle Fassung.</span></div><button type="button" class="btn ghost" data-zurueck>Zur aktuellen</button><button type="button" class="btn primary" data-wieder>${icon('history', 18)} Wiederherstellen</button></div>
       ${art ? `<iframe src="/d/${esc(cfg.docId)}/fassung/${v.v}" title="Fassung von ${esc(wann(v.at))}"></iframe>` : `<pre class="fassung-text" tabindex="0">${esc(ctx.describe ? ctx.describe(v.text) : v.text)}</pre>`}`
     fassung.hidden = false
@@ -340,7 +341,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       return p?.on ? `<div class="stack mt">${head}<p class="notice small">Die besitzende Person hat einen öffentlichen Link angelegt${p.pass ? ' (mit Passcode)' : ''}, ${until(p.expires)}. Wer ihn hat, kann den aktuellen Stand lesen, auch was du hier schreibst.</p></div>` : ''
     }
     const action = `/d/${esc(cfg.docId)}/public`
-    if (!(sh.pubKinds || []).includes(cfg.kind)) return `<div class="stack mt">${head}<p class="muted small">Apps lassen sich noch nicht öffentlich teilen, weil sie Code ausführen und Daten speichern.</p></div>`
+    if (!sh.pubOk) return `<div class="stack mt">${head}<p class="muted small">${cfg.kind === 'app' ? 'Apps lassen sich noch nicht öffentlich teilen, weil sie Code ausführen und Daten speichern.' : 'Diese Art lässt sich nicht öffentlich teilen.'}</p></div>`
     if (p?.url) {
       return `<div class="stack mt pub-on">${head}${err}
         <p class="notice small"><b>Öffentlich lesbar</b>${p.pass ? ' mit Passcode' : ', ohne Passcode'}, ${until(p.expires)}. ${p.views ? `${p.views}× geöffnet, zuletzt ${when(p.lastView)}.` : 'Noch nicht geöffnet.'}</p>

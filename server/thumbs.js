@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { peek } from './docs.js'
+import { plugin } from './plugins.js'
 import { orderedRecords, showValue } from '../shared/dbmodel.js'
 import { isTask } from '../shared/lehrmodel.js'
 import { orderedElements, bounds } from '../shared/boardmodel.js'
@@ -25,7 +26,7 @@ const svg = (body, bg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 const PAPER = '#ffffff'; const INK = '#1f2328'; const SOFT = '#8b949e'; const LINE = '#e6e8eb'; const MINT = '#7ddcbc'
 
 // Whiteboard: Formen vereinfacht (ohne Handzeichnungs-Stil), auf die Kachel eingepasst
-function boardThumb (byId) {
+export function boardThumb (byId) {
   const els = orderedElements(byId).slice(-400)
   const b = bounds(els)
   if (!b) return svg(`<text x="${W / 2}" y="${H / 2 + 5}" text-anchor="middle" font-size="13" fill="${SOFT}">Leeres Whiteboard</text>`, '#fbfbf8')
@@ -51,7 +52,7 @@ function boardThumb (byId) {
   return svg(out, '#fbfbf8')
 }
 
-function textThumb (md) {
+export function textThumb (md) {
   const lines = String(md || '').split('\n').filter(l => plain(l) && !/^\s*(```|---|\|?\s*:?-{3})/.test(l)).slice(0, 8)
   if (!lines.length) return svg(`<text x="24" y="40" font-size="14" fill="${SOFT}">Leer</text>`, PAPER)
   let y = 22; let out = ''
@@ -65,7 +66,7 @@ function textThumb (md) {
   return svg(out, PAPER)
 }
 
-function sheetThumb (cells) {
+export function sheetThumb (cells) {
   let vals = {}
   try { vals = computeAll(cells) } catch {}
   const cols = 4; const rows = 6; const cw = (W - 28) / cols; const rh = (H - 20) / rows
@@ -84,7 +85,7 @@ function sheetThumb (cells) {
   return svg(out, PAPER)
 }
 
-function slideThumb (slides, themeRaw) {
+export function slideThumb (slides, themeRaw) {
   const th = normalizeTheme(themeRaw)
   const s = slides[0] || { layout: 'title', title: '' }
   const dark = s.layout === 'title'; const sec = s.layout === 'section'
@@ -123,7 +124,7 @@ export function saveAppShot (meta, b) {
   fs.writeFileSync(shotFile(meta.id), JSON.stringify({ html, css: cleanCss(b.css || '').slice(0, 200000) }))
   meta.thumbAt = Date.now(); save()
 }
-function shotThumb (id) {
+export function shotThumb (id) {
   let s; try { s = JSON.parse(fs.readFileSync(shotFile(id), 'utf8')) } catch { return null }
   const w = 720; const h = Math.round(w * H / W) // feste Breite, damit die App die Kachel füllt
   // body → div, damit das Abbild in foreignObject als normaler Block gilt
@@ -133,7 +134,7 @@ function shotThumb (id) {
 }
 
 // Datenbank: kleine Tabelle mit den ersten Feldern und Einträgen
-function dbThumb (fields, records) {
+export function dbThumb (fields, records) {
   const fs = (fields || []).slice(0, 3); const rs = orderedRecords(records).slice(0, 5)
   const cw = (W - 28) / Math.max(1, fs.length)
   let out = `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="8" fill="#ffffff" stroke="${LINE}"/>`
@@ -152,7 +153,7 @@ function dbThumb (fields, records) {
   return svg(out, '#f6f8fa')
 }
 
-function einheitThumb (meta, items) {
+export function einheitThumb (meta, items) {
   const its = items || []
   const secs = its.filter(b => b._k === 'abschnitt').slice(0, 4)
   const tasks = its.filter(b => isTask(b.typ)).length
@@ -168,7 +169,7 @@ function einheitThumb (meta, items) {
   return svg(out, '#f6f8fa')
 }
 
-function appThumb (html) {
+export function appThumb (html) {
   const t = (/<title>([^<]*)<\/title>/i.exec(html || '') || [])[1] || (/<h1[^>]*>([^<]*)</i.exec(html || '') || [])[1] || 'App'
   const out = `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="10" fill="#ffffff" stroke="${LINE}"/>` +
     `<rect x="14" y="14" width="${W - 28}" height="24" rx="10" fill="#f3f4f6"/><rect x="14" y="30" width="${W - 28}" height="8" fill="#f3f4f6"/>` +
@@ -180,7 +181,7 @@ function appThumb (html) {
 
 // Präsentation (Presenton): erste sichtbare Folie vereinfacht (Flächen, Bildplatzhalter, Texte in Position)
 const HEX = /^#[0-9a-f]{3,8}$/i
-function presentonThumb (slides) {
+export function presentonThumb (slides) {
   const s = (slides || []).find(x => !x.hidden) || slides?.[0]
   if (!s) return svg(`<text x="${W / 2}" y="${H / 2 + 5}" text-anchor="middle" font-size="13" fill="${SOFT}">Leere Präsentation</text>`, PAPER)
   const k = W / 1280
@@ -218,7 +219,10 @@ export function thumbSvg (meta, kind) {
   const c = peek(meta.id)
   let out
   try {
-    out = kind === 'presenton' ? presentonThumb(c.pslides) : kind === 'board' ? boardThumb(c.board) : kind === 'einheit' ? einheitThumb(c.lmeta, c.litems) : kind === 'db' ? dbThumb(c.fields, c.records) : kind === 'sheet' ? sheetThumb(c.cells) : kind === 'slides' ? slideThumb(c.slides, c.theme) : kind === 'app' ? (shotThumb(meta.id) || appThumb(c.text)) : textThumb(c.text)
+    const p = plugin(kind)
+    // SVG oder eine Liste von Textzeilen (Markdown)
+    const v = p.vorschau ? p.vorschau(c, meta) : [c.text]
+    out = Array.isArray(v) ? textThumb(v.join('\n')) : v || svg('', PAPER)
   } catch { out = svg('', PAPER) }
   for (const k of cache.keys()) if (k.startsWith(meta.id + ':')) cache.delete(k)
   if (cache.size > 2000) cache.delete(cache.keys().next().value)

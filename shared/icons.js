@@ -84,6 +84,6 @@ const ICONS = {
 export const icon = (name, size = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`
 
 // Symbol je Art, im hellen Quadrat
-const KIND_ICON = { text: 'file', sheet: 'sheet', slides: 'deck', app: 'app', db: 'kanban', einheit: 'book', board: 'board', presenton: 'slides', skill: 'sparkle' }
+export const KIND_ICON = { text: 'file', sheet: 'sheet', slides: 'deck', app: 'app', db: 'kanban', einheit: 'book', board: 'board', presenton: 'slides', skill: 'sparkle' }
 export const kindIcon = (kind, size = 20) => icon(KIND_ICON[kind] || 'file', size)
 export const kindTile = (kind, cls = '') => `<span class="ktile${cls ? ' ' + cls : ''}">${kindIcon(kind)}</span>`

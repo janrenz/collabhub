@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.53.0', datum: '2026-12-22', titel: 'Neu: Arten sind Plugins',
+    punkte: [
+      ['neu', 'Text, Tabelle, Whiteboard und alle anderen Arten sind jetzt Plugins. Alle bisherigen sind eingeschaltet.'],
+      ['neu', 'Admins schalten Arten unter „Plugins“ im Konto-Menü aus und wieder ein. Vorhandene Assets bleiben erhalten und lassen sich weiter bearbeiten.'],
+      ['neu', 'Eigene Arten lassen sich als Plugin ergänzen, mit Editor, Werkzeugen für Agenten, Import, Export und öffentlicher Ansicht. Anleitung und Beispiel liegen im Repository.']
+    ]
+  },
+  {
     version: '0.52.0', datum: '2026-12-22', titel: 'Texte: Vorschläge statt sofort ändern',
     medien: [{ hell: 'text-vorschlaege-light.webp', dunkel: 'text-vorschlaege-dark.webp', alt: 'Elternbrief mit drei Vorschlägen: Neues ist grün unterstrichen, Gelöschtes rot durchgestrichen. Rechts Karten mit Grund und den Knöpfen Annehmen und Ablehnen.' }],
     punkte: [
