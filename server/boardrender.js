@@ -111,3 +111,18 @@ export async function alsPng (data, type, w, h) {
   const img = r.render()
   try { return Buffer.from(img.asPng()) } finally { img.free(); r.free() }
 }
+
+/** Bild auf b × h Bildpunkte verkleinern (RGBA, nicht vormultipliziert), um Farben zu messen. fuellen: beschneiden statt einpassen */
+export async function bildpunkte (bytes, art, b, h, fuellen = false) {
+  await init()
+  const mime = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif' }[art]
+  if (!mime) return null
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${b}" height="${h}"><image width="${b}" height="${h}" preserveAspectRatio="${fuellen ? 'xMidYMid slice' : 'none'}" href="data:${mime};base64,${Buffer.from(bytes).toString('base64')}"/></svg>`
+  let r, img
+  try {
+    r = new Resvg(svg, { fitTo: { mode: 'original' } }); img = r.render()
+    const px = Uint8Array.from(img.pixels)
+    for (let i = 0; i < px.length; i += 4) { const a = px[i + 3]; if (a && a < 255) for (let k = 0; k < 3; k++) px[i + k] = Math.min(255, Math.round(px[i + k] * 255 / a)) }
+    return px
+  } catch { return null } finally { img?.free(); r?.free() }
+}

@@ -54,7 +54,7 @@ const hex6 = h => { const m = /^#?([0-9a-f]{6})/i.exec(String(h || '')); return 
 const teile = h => [1, 3, 5].map(n => parseInt(h.slice(n, n + 2), 16))
 const licht = h => { const [r, g, b] = teile(h).map(v => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 export const kontrast = (a, b) => { const [x, y] = [licht(a), licht(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
-const mische = (a, b, t) => { const [x, y] = [teile(a), teile(b)]; return '#' + x.map((v, n) => Math.round(v * (1 - t) + y[n] * t).toString(16).padStart(2, '0')).join('').toUpperCase() }
+export const mische = (a, b, t) => { const [x, y] = [teile(a), teile(b)]; return '#' + x.map((v, n) => Math.round(v * (1 - t) + y[n] * t).toString(16).padStart(2, '0')).join('').toUpperCase() }
 const lesbar = (grund, ...wahl) => wahl.map(hex6).find(f => f && kontrast(f, grund) >= 4.5) || (kontrast('#111827', grund) >= kontrast('#FFFFFF', grund) ? '#111827' : '#FFFFFF')
 
 // Achsenbeschriftung: zurückhaltend, aber lesbar (ab 4,5:1)

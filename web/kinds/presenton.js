@@ -9,6 +9,8 @@ import * as Y from 'yjs'
 import { api, adresse, avatar, esc } from '../core.js'
 import { icon } from '../../shared/icons.js'
 import { praesentierKnopf, klasseChip } from '../kopf.js'
+import { BASIS, istEigeneVorlage, vorlageAus } from '../../shared/presenton/eigen.js'
+import { oeffneVorlagen } from './presenton-vorlage.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
 import { klasseOf, klasseText, markeHtml, platzPresenton, MARKE } from '../../shared/klassifizierung.js'
 import { jubilaeumAn } from '../../shared/presenton/jubilaeum.js'
@@ -118,6 +120,7 @@ export function mount (ctx) {
         <div class="rg folie-akt">${rb('data-act="dup"', 'Folie duplizieren', I.dup, `${KM}D`)}${rb('data-act="hide"', 'Folie aus-/einblenden', I.hide)}${rb('data-act="del"', 'Folie löschen', I.del, 'Entf')}</div>
         <span class="rsep"></span>
         <label class="pres-tpl small${ctx.zeile ? ' wahl' : ''}"><span class="muted">Vorlage:</span> <select id="pres-tpl" aria-label="Vorlage"></select></label>
+        ${ctx.zeile ? '' : rb('data-act="vorlagen" aria-haspopup="dialog"', 'Eigene Vorlagen, auch aus PowerPoint', icon('import', 18))}
       </div>`}
       <div class="pres-lock" id="pres-lock" role="status" hidden></div>
       <div class="folienzeile"><p class="foliennr muted small" id="foliennr"></p></div><div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
@@ -155,7 +158,7 @@ export function mount (ctx) {
     ctx.haupt.innerHTML = praesentierKnopf({ start: 'pres-present', anfang: 'pres-fromstart', referent: cfg.embed ? '' : 'pres-presenter' })
     ctx.haupt.querySelector('[data-start]').onclick = () => ctx.haupt.querySelector('#pres-present').click()
     const eintrag = (attr, ic, text, cls = '') => `<button type="button" ${attr}${cls ? ` class="${cls}"` : ''}>${icon(ic, 18)}<span>${text}</span></button>`
-    ctx.menue((readonly ? '' : eintrag('id="pres-jubi" hidden', 'image', '75-Jahre-Logo ausblenden')) + eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + (pdfFertig ? '' : eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF')) +
+    ctx.menue((readonly || cfg.vorlagen === null ? '' : eintrag('id="pres-vorlagen"', 'import', 'Eigene Vorlagen (PowerPoint) …')) + (readonly ? '' : eintrag('id="pres-jubi" hidden', 'image', '75-Jahre-Logo ausblenden')) + eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + (pdfFertig ? '' : eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF')) +
       (readonly ? '' : eintrag('data-folie="dup"', 'copy', 'Folie duplizieren', 'nur-schmal') + eintrag('data-folie="hide"', 'eyeoff', 'Folie aus-/einblenden', 'nur-schmal') + eintrag('data-folie="del"', 'trash', 'Folie löschen', 'nur-schmal')))
     ctx.app.querySelector('#emenu').addEventListener('click', e => { const b = e.target.closest('[data-folie]'); if (b) ribbon.querySelector(`[data-act="${b.dataset.folie}"]`).click() })
   } else {
@@ -168,6 +171,8 @@ export function mount (ctx) {
   }
 
   const stufe = klasseChip(ctx, { hole: () => ymeta.get('klasse'), nurLesen: readonly, setze: v => { ydoc.transact(() => ymeta.set('klasse', v), LOCAL); renderAll() } })
+
+  if (!readonly) T('#pres-vorlagen')?.addEventListener('click', () => eigeneVorlagen())
 
   // „75 Jahre FWU“ auf den Titelfolien ein- und ausblenden, nur bei der Vorlage FWU
   const jubiBtn = readonly ? null : T('#pres-jubi')
@@ -401,9 +406,9 @@ export function mount (ctx) {
   }
   function fillShot (img, s, tid, ratio, kl = klasse(), nebenbei = false) {
     const key = `${ratio}|${sig(s, tid, kl)}`
-    if (shots.has(key)) { img.src = shots.get(key); img.hidden = false; return }
-    shot(s, tid, ratio, kl, nebenbei ? () => img.isConnected : null).then(src => { if (src && img.isConnected && img.dataset.key === key) { img.src = src; img.hidden = false } })
     img.dataset.key = key
+    if (shots.has(key)) { img.src = shots.get(key); img.hidden = false; return }
+    shot(s, tid, ratio, kl, nebenbei ? () => img.isConnected && img.dataset.key === key : null).then(src => { if (src && img.isConnected && img.dataset.key === key) { img.src = src; img.hidden = false } })
   }
 
   // ---------- Auswahl und Folienleiste ----------
@@ -567,7 +572,7 @@ export function mount (ctx) {
     renderStage()
     const s = find(current)
     if (s && document.activeElement !== notes) notes.value = s.notes || ''
-    if (tplSel && eng) tplSel.value = template()
+    if (tplSel && eng) { tplSel.value = template(); if (tplSel.value !== template()) fuelleVorlagen() } // jemand anderes hat eine eigene Vorlage gewählt
     zeigeJubi()
   }
 
@@ -646,6 +651,7 @@ export function mount (ctx) {
       if (a === 'undo') undo(false)
       if (a === 'redo') undo(true)
       if (a === 'relayout') openGallery('relayout')
+      if (a === 'vorlagen') eigeneVorlagen()
       if (a === 'dup') duplicate()
       if (a === 'del') remove()
       if (a === 'hide' && current) { const s = find(current); setField(current, 'hidden', !s?.hidden, 'rail'); renderRail() }
@@ -708,6 +714,45 @@ export function mount (ctx) {
     // Vorschau: Element groß und mittig auf leerer Folie, ohne Klassifizierung
     folie: (el, id) => ({ id, ui: insertElement({ id: 'vorschau', components: [] }, el, () => 0) }),
     zeigen: (img, folie) => fillShot(img, folie, template(), 0.3, '', true) }
+  // ---------- Eigene Vorlagen aus PowerPoint (server/vorlagen.js) ----------
+  const vorlagenApi = async (rest = '', opts) => { const r = await api(cfg, `/d/${encodeURIComponent(cfg.docId)}/vorlagen${rest}`, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || (r.status === 413 ? 'Die Datei ist zu groß.' : `Fehler ${r.status}`)); return j }
+  const alsJson = d => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) })
+  const meineVorlagen = cfg.vorlagen !== undefined ? cfg.vorlagen : { // wie mundo: Einbettungen bringen eigene Wege mit oder null
+    liste: () => vorlagenApi(),
+    lesen: datei => vorlagenApi(`/lesen?name=${encodeURIComponent(datei.name)}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: datei }),
+    anlegen: v => vorlagenApi('', alsJson(v)),
+    aendern: (id, was, name) => vorlagenApi(`/${encodeURIComponent(id)}`, alsJson({ was, name }))
+  }
+  // Auswahl „Vorlage“: mitgelieferte, darunter die eigenen
+  async function fuelleVorlagen () {
+    if (!tplSel) return
+    const [all, eigen] = await Promise.all([eng.listTemplates().catch(() => []), meineVorlagen ? meineVorlagen.liste().then(r => r.vorlagen).catch(() => []) : []])
+    const opt = t => `<option value="${esc(t.id)}">${esc(t.name || t.id)}</option>`
+    tplSel.innerHTML = eigen.length ? `<optgroup label="Eigene">${eigen.map(opt).join('')}</optgroup><optgroup label="CollabHub">${all.map(opt).join('')}</optgroup>` : all.map(opt).join('')
+    // Vorlage einer anderen Person oder aus dem Papierkorb: ohne Namen nennen
+    if (![...all, ...eigen].some(t => t.id === template())) tplSel.insertAdjacentHTML('afterbegin', opt({ id: template(), name: istEigeneVorlage(template()) ? 'Vorlage dieser Präsentation' : template() }))
+    tplSel.value = template()
+  }
+  let vorschauNr = 0
+  async function eigeneVorlagen () {
+    if (!meineVorlagen || !eng || readonly) return
+    const basis = await eng.loadTemplate(BASIS)
+    let letztes = null; let tid = ''
+    const w = await oeffneVorlagen({ ...dialogHost, vorlagen: meineVorlagen, aktiv: template,
+      vorschau: async (img, layout, design) => {
+        if (letztes !== design) {
+          letztes = design; tpls.delete(tid); tid = `vorschau-${++vorschauNr}`
+          const t = vorlageAus(basis, design, { id: tid }); tpls.set(tid, t)
+          t.bereit = eng.loadFonts(Object.keys(t.fonts))
+        }
+        const id = tid; const t = tpls.get(id)
+        await t.bereit
+        const l = layoutOf(t, layout)
+        if (l && img.isConnected && id === tid) fillShot(img, { ...slideFromLayout(l), id: `v-${layout}` }, id, 0.4, '', true)
+      } }, fuelleVorlagen)
+    tpls.delete(tid)
+    if (w) { await fuelleVorlagen(); await switchTemplate(w.id) }
+  }
   function einfuegen () {
     const id = current
     return oeffneEinfuegen(dialogHost, el => {
@@ -909,9 +954,7 @@ export function mount (ctx) {
     const root = work.getRootNode()
     eng.setPortalHost(root instanceof ShadowRoot ? root : null)
     if (tplSel) {
-      const all = await eng.listTemplates().catch(() => [])
-      tplSel.innerHTML = all.map(t => `<option value="${esc(t.id)}">${esc(t.name || t.id)}</option>`).join('')
-      if (!all.some(t => t.id === template())) tplSel.insertAdjacentHTML('afterbegin', `<option value="${esc(template())}">${esc(template())}</option>`)
+      await fuelleVorlagen()
     }
     current = list()[0]?.id || null
     picked = current ? [current] : []; anchor = current

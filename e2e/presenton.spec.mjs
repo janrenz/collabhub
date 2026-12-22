@@ -442,7 +442,7 @@ test('Präsentation: alle Vorlagen lassen sich wählen, jede Titelfolie zeichnet
   p.on('response', r => { if (r.status() >= 400 && r.url().includes('/static/')) fehlt.push(r.url()) })
   const url = await createDoc(p, 'presenton', `Vorlagen ${Date.now()}`)
   await ready(p)
-  const ids = await p.locator('#pres-tpl option').evaluateAll(o => o.map(x => x.value))
+  const ids = (await p.locator('#pres-tpl option').evaluateAll(o => o.map(x => x.value))).filter(x => !x.startsWith('eigen-')) // eigene Vorlagen aus anderen Tests
   expect(ids).toHaveLength(11)
   for (const id of [...ids.filter(x => x !== 'general'), 'general']) {
     await p.selectOption('#pres-tpl', id)

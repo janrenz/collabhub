@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.63.0', datum: '2026-12-22', titel: 'Präsentationen: eigene Vorlage aus PowerPoint',
+    medien: [{ hell: 'praesentation-pptx-light.webp', dunkel: 'praesentation-pptx-dark.webp', alt: 'Dialog „Eigene Vorlagen“: links vier Folien im neuen Design als Vorschau, rechts Name, Farben, Schriften und Logo aus der PowerPoint-Datei.' }],
+    punkte: [
+      ['neu', 'Lade eine PowerPoint-Datei hoch, und CollabHub macht daraus deine Vorlage: mit Farben, Schriften, Logo und Hintergrund. Du findest das im Menü „…“ unter „Eigene Vorlagen“.'],
+      ['neu', 'Vor dem Speichern siehst du eine Vorschau und kannst alles anpassen. Texte bleiben auf jeder Farbe gut lesbar.'],
+      ['neu', 'Nur du siehst deine Vorlagen in der Auswahl. Wer eine Präsentation damit öffnet, sieht sie im richtigen Design.'],
+      ['neu', 'Agenten legen mit presenton_vorlage eine Vorlage aus einer PowerPoint-Datei an.'],
+      ['behoben', 'Die Werkzeugleiste passt jetzt auch in schmalere Fenster. Bisher lag die Vorlagenauswahl dort teils unter der Rasteransicht.']
+    ]
+  },
+  {
     version: '0.62.0', datum: '2026-12-22', titel: 'Präsentationen: Folien frei gestalten',
     medien: [{ hell: 'praesentation-frei-light.webp', dunkel: 'praesentation-frei-dark.webp', alt: 'Präsentation mit einer frei gestalteten Folie: Formen, Pfeile und Texte einzeln platziert. Offen ist das Menü „Anordnen“ mit Layout auflösen, Ausrichten und Verteilen.' }],
     punkte: [

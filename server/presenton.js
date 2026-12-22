@@ -5,9 +5,13 @@ import path from 'node:path'
 import { TEMPLATE_ID, DEFAULT_TEMPLATE, slideFromLayout, cleanDeck } from '../shared/presenton/model.js'
 import { mitFreien } from '../shared/presenton/frei.js'
 import { iconPaths, iconName } from '../shared/presenton/ops.js'
+import { istEigeneVorlage } from '../shared/presenton/eigen.js'
 
 const DIR = new URL('../presenton', import.meta.url).pathname
 const cache = new Map()
+// Eigene Vorlagen einzelner Personen liefert server/vorlagen.js
+let eigeneVorlage = () => null
+export const setzeEigene = f => { eigeneVorlage = f }
 
 export function listTemplates () {
   try {
@@ -15,10 +19,11 @@ export function listTemplates () {
     return (Array.isArray(j.templates) ? j.templates : []).filter(t => TEMPLATE_ID.test(t?.id || '')).map(t => ({ id: t.id, name: String(t.name || t.id) }))
   } catch { return [] }
 }
-export const hasTemplate = id => TEMPLATE_ID.test(String(id || '')) && listTemplates().some(t => t.id === id)
+export const hasTemplate = id => istEigeneVorlage(id) ? !!eigeneVorlage(id) : TEMPLATE_ID.test(String(id || '')) && listTemplates().some(t => t.id === id)
 
 // Vorlage mit Layouts (oder null); ohne Beschreibungen der Layouts nicht kürzen: die Agenten brauchen sie
 export function loadTemplate (id) {
+  if (istEigeneVorlage(id)) return eigeneVorlage(id)
   // Pfad nur aus der eigenen Liste (index.json), nie aus der Eingabe
   const known = TEMPLATE_ID.test(String(id || '')) ? listTemplates().find(x => x.id === id) : null
   if (!known) return null
