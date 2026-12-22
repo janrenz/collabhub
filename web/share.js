@@ -19,11 +19,11 @@ DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { if 
 const root = document.getElementById('pub')
 let payload = {}
 try { payload = JSON.parse(document.getElementById('pub-data')?.textContent || '{}') } catch {}
-const { kind, data = {}, alles = false, druck = false } = payload // alles: frühere Fassung im Editor, auch ausgeblendete Folien
+const { kind, data = {}, alles = false, druck = false, pdf = false } = payload // alles: frühere Fassung im Editor, auch ausgeblendete Folien
 
 function text () {
   root.innerHTML = `<article class="md pub-md">${clean(mdToHtml(data.md || ''))}</article>`
-  return belebe(root, druck ? { dunkel: false } : {})
+  return belebe(root, druck || pdf ? { dunkel: false } : {})
 }
 
 // Werte aus Auswahl-Spalten als farbige Marke
@@ -163,17 +163,155 @@ const ausPlugin = async () => {
   return mod.lesen(root, data, { alles, esc })
 }
 
+// ---------- PDF-Dienst (pdf/server.js) ----------
+// Papier je Art: Text und Skill A4 hoch; Tabellen so, dass sie lesbar passen; Folien und Whiteboards füllen die Seite.
+const MM = 96 / 25.4
+let randlos = false
+function papier (breite, hoehe, rand = [20, 20, 18, 20]) { // Millimeter; Rand oben, rechts, unten, links
+  const st = document.createElement('style')
+  st.textContent = `@page { size: ${breite}mm ${hoehe}mm; margin: ${rand.map(r => r + 'mm').join(' ')}; }`
+  document.head.append(st)
+}
+const RAND = [15, 14, 18, 14]
+const BLATT = [[210, 297], [297, 210], [420, 297]] // A4 hoch, A4 quer, A3 quer
+const KLEINSTE = 0.6 // kleiner wird Schrift nicht, dann wird die Tabelle in Spaltenblöcke geteilt
+const kopfzeile = titel => `<h1 class="pdf-titel">${esc(titel || '')}</h1>`
+
+// Tabelle (Kopf- und Datenzeilen aus <tr>) auf Blätter verteilen. halten: so viele Spalten vorn wiederholen
+function tabelleAufPapier (tab, halten = 0) {
+  tab.style.width = 'max-content'
+  const spalten = [...tab.rows[0]?.cells || []].map(c => c.getBoundingClientRect().width)
+  const breite = spalten.reduce((a, b) => a + b, 0)
+  const platz = ([w]) => (w - RAND[1] - RAND[3]) * MM
+  const blatt = BLATT.find((b, i) => platz(b) / breite >= (i === 0 ? 0.85 : i === 1 ? 0.7 : KLEINSTE)) || BLATT[2]
+  papier(...blatt, RAND)
+  const faktor = Math.min(1, Math.max(KLEINSTE, platz(blatt) / breite))
+  const voll = platz(blatt) / faktor
+  if (breite <= voll + 1) { tab.style.zoom = faktor; return }
+  const vorn = spalten.slice(0, halten).reduce((a, b) => a + b, 0)
+  const wieder = vorn < voll / 3 ? halten : 0
+  const bloecke = []
+  let block = []; let w = 0
+  spalten.forEach((b, i) => {
+    const kopf = bloecke.length && wieder ? vorn : 0
+    if (block.length && w + b + kopf > voll) { bloecke.push(block); block = []; w = 0 }
+    block.push(i); w += b
+  })
+  if (block.length) bloecke.push(block)
+  const teile = bloecke.map((bl, n) => {
+    const t = tab.cloneNode(true)
+    const zeigen = new Set([...(n ? Array.from({ length: wieder }, (_, i) => i) : []), ...bl])
+    for (const r of t.rows) [...r.cells].forEach((c, i) => { if (!zeigen.has(i)) c.remove() })
+    t.style.zoom = faktor
+    const d = document.createElement('section'); d.className = 'pdf-block'
+    d.innerHTML = `<p class="pdf-teil">Spalten, Teil ${n + 1} von ${bloecke.length}</p>`
+    d.append(t); return d
+  })
+  tab.replaceWith(...teile)
+}
+
+const PDF = {
+  text () { papier(210, 297); return text() },
+  skill () {
+    papier(210, 297)
+    root.innerHTML = `<article class="md pub-md">${data.name && !/^\s*# /.test(data.md || '') ? `<h1>${esc(data.name)}</h1>` : ''}${data.beschreibung ? `<p class="pdf-zusatz">${esc(data.beschreibung)}</p>` : ''}${clean(mdToHtml(data.md || ''))}${data.dateien?.length ? `<h2>Weitere Dateien</h2><ul>${data.dateien.map(d => `<li><code>${esc(d)}</code></li>`).join('')}</ul>` : ''}</article>`
+    return belebe(root, { dunkel: false })
+  },
+  async sheet () {
+    sheet()
+    const tab = root.querySelector('table.grid'); const auswertungen = root.querySelector('.pub-views')
+    // Ohne Spaltenbuchstaben und Zeilennummern; besteht die erste Zeile nur aus Text, steht sie auf jeder Seite
+    tab.tHead.remove()
+    for (const r of tab.rows) r.cells[0].remove()
+    while (tab.rows.length > 1 && ![...tab.rows[tab.rows.length - 1].cells].some(c => c.textContent.trim())) tab.deleteRow(-1)
+    const erste = tab.rows[0]; const zellen = [...erste?.cells || []].filter(c => c.textContent.trim())
+    if (tab.rows.length > 2 && zellen.length > 1 && zellen.every(c => !c.classList.contains('num'))) {
+      const kopf = tab.createTHead(); kopf.append(erste)
+      for (const c of [...erste.cells]) { const th = document.createElement('th'); th.scope = 'col'; th.innerHTML = c.innerHTML; for (const a of ['class', 'data-cf']) if (c.hasAttribute(a)) th.setAttribute(a, c.getAttribute(a)); c.replaceWith(th) }
+    }
+    root.innerHTML = kopfzeile(titel); root.append(tab); if (auswertungen) root.append(auswertungen)
+    await document.fonts?.ready
+    if (tab.textContent.trim()) tabelleAufPapier(tab, 1); else { papier(210, 297, RAND); tab.replaceWith(leer('Diese Tabelle ist leer.')) }
+  },
+  async db () {
+    db()
+    const tab = root.querySelector('table'); const seiten = data.seiten || []; const zeilen = (data.records || []).length
+    root.innerHTML = kopfzeile(titel); root.append(tab)
+    if (!zeilen) root.append(leer('Noch keine Einträge.'))
+    if (seiten.length) root.insertAdjacentHTML('beforeend', `<section class="pdf-seiten"><h2>Seiten der Einträge</h2>${seiten.map(s => `<article class="md"><h3>${esc(s.titel)}</h3>${clean(mdToHtml(s.md))}</article>`).join('')}</section>`)
+    await belebe(root, { dunkel: false })
+    await document.fonts?.ready
+    tabelleAufPapier(tab, 1)
+  },
+  slides () {
+    randlos = true; papier(338.667, 190.5, [0, 0, 0, 0])
+    slides()
+    root.innerHTML = [...root.querySelectorAll('.slide')].map(s => `<div class="pdf-folie">${s.outerHTML}</div>`).join('') || leer('Keine Folien.').outerHTML
+  },
+  async presenton () {
+    randlos = true; papier(338.667, 190.5, [0, 0, 0, 0])
+    const eng = await import(`${location.origin}/static/presenton-engine/engine.js`)
+    Object.assign(eng.bridge, { assetBase: `${location.origin}/static/presenton`, fetchBytes: null, media: null, template: data.template })
+    const vorlage = await eng.loadTemplate(data.template).catch(() => ({ fonts: {} }))
+    root.innerHTML = data.slides?.length ? '' : leer('Keine Folien.').outerHTML
+    for (const [i, s] of (data.slides || []).entries()) {
+      const c = await eng.captureSlide({ layout: s.ui, template: data.template, fonts: vorlage.fonts, slideId: `pdf-${s.id}`, index: i, klasse: data.klasse, jubilaeum: data.jubilaeum }, { textlage: true, pixelRatio: 2, type: 'image/jpeg' })
+      // Der Text liegt unter dem Folienbild: nicht zu sehen, aber zu markieren, zu suchen und vorzulesen
+      const zeilen = c.texts.flatMap(b => b.lines.filter(l => l.w > 0 && l.runs.length).map(l => `<text x="${l.x}" y="${l.y + l.h * 0.8}" font-size="${l.runs[0].size}" textLength="${l.w}" lengthAdjust="spacingAndGlyphs"${b.rotation ? ` transform="rotate(${Number(b.rotation)} ${b.x} ${b.y})"` : ''}>${esc(l.runs.map(r => r.text).join(''))}</text>`)).join('')
+      const f = document.createElement('div'); f.className = 'pdf-folie'
+      f.innerHTML = `<svg viewBox="0 0 ${eng.SLIDE_W} ${eng.SLIDE_H}" font-family="sans-serif">${zeilen}</svg><img alt="" src="${c.image}">`
+      root.append(f)
+    }
+  },
+  async board () {
+    randlos = true
+    await board()
+    const svg = root.querySelector('svg')
+    if (!svg) { papier(297, 210, RAND); return }
+    const { width: w, height: h } = svg.viewBox.baseVal
+    // A4, bei großen Boards A3 (Vektoren, also beliebig vergrößerbar)
+    const lang = Math.max(w, h) > 2200 ? 420 : 297; const kurz = lang === 420 ? 297 : 210
+    papier(...(w >= h ? [lang, kurz] : [kurz, lang]), [8, 8, 8, 8])
+    svg.style.cssText = `display:block;width:100%;height:${(w >= h ? kurz : lang) - 17}mm`
+    root.replaceChildren(svg)
+  },
+  deckblatt () {
+    papier(210, 297)
+    const zeile = e => `<tr><td>${esc(e.titel)}<small>${esc(e.art)}</small></td><td class="num">${e.seite}</td></tr>`
+    const gruppen = Map.groupBy ? Map.groupBy(data.inhalt, e => e.ordner) : data.inhalt.reduce((m, e) => m.set(e.ordner, [...(m.get(e.ordner) || []), e]), new Map())
+    root.innerHTML = `<article class="pdf-deck"><h1>${esc(data.titel)}</h1>${data.beschreibung ? `<p class="pdf-zusatz">${esc(data.beschreibung)}</p>` : ''}
+      <p class="pdf-angaben">${data.besitzt ? `${esc(data.besitzt)} · ` : ''}Stand ${esc(data.am)}</p>
+      ${data.inhalt.length ? `<h2>Inhalt</h2><table>${[...gruppen].map(([o, es]) => `${gruppen.size > 1 || o ? `<tr class="ord"><th colspan="2" scope="colgroup">${esc(o || 'Direkt im Projekt')}</th></tr>` : ''}${es.map(zeile).join('')}`).join('')}</table>` : ''}
+      ${data.ohne.length ? `<h2>Nicht enthalten</h2><ul>${data.ohne.map(e => `<li>${esc(e.titel)} (${esc(e.art)}): ${esc(e.grund)}</li>`).join('')}</ul>` : ''}</article>`
+  }
+}
+const titel = payload.titel || ''
+function leer (t) { const p = document.createElement('p'); p.className = 'pdf-leer'; p.textContent = t; return p }
+
 let fertig = null // Formeln und Diagramme gezeichnet
+let misslungen = ''
 try {
-  const r = fertig = (payload.web ? ausPlugin : { text, sheet, slides, presenton, db, einheit, board }[kind] || text)()
-  if (r?.catch) r.catch(e => { root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
+  const ansicht = payload.web ? ausPlugin : pdf ? PDF[kind] || (() => { throw new Error('Für diese Art gibt es keine Ansicht') }) : { text, sheet, slides, presenton, db, einheit, board }[kind] || text
+  if (pdf && payload.web) papier(210, 297)
+  const r = fertig = ansicht()
+  if (r?.catch) r.catch(e => { misslungen = e.message; root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
 } catch (e) {
+  misslungen = e.message
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
 }
 
-// Druckansicht: erst drucken, wenn Bilder und Schriften da sind (höchstens 8 Sekunden warten)
+// Erst drucken, wenn Bilder und Schriften da sind (höchstens so lange warten)
+const geladen = async () => { await fertig?.catch?.(() => {}); await Promise.all([...[...root.querySelectorAll('img')].map(i => i.decode().catch(() => {})), document.fonts?.ready]) }
+const hoechstens = ms => new Promise(resolve => setTimeout(resolve, ms))
 if (druck) {
   document.getElementById('drucken').onclick = () => window.print()
-  const geladen = async () => { await fertig?.catch?.(() => {}); await Promise.all([...[...root.querySelectorAll('img')].map(i => i.decode().catch(() => {})), document.fonts?.ready]) }
-  Promise.race([geladen(), new Promise(resolve => setTimeout(resolve, 8000))]).then(() => { root.dataset.bereit = '1'; window.print() })
+  Promise.race([geladen(), hoechstens(8000)]).then(() => { root.dataset.bereit = '1'; window.print() })
+}
+if (pdf) {
+  // Der Dienst wartet auf data-pdf; der Inhalt selbst muss fertig sein, nur einzelne Bilder dürfen fehlen
+  Promise.resolve(fertig).catch(() => {}).then(() => Promise.race([geladen(), hoechstens(15000)])).then(() => {
+    const html = document.documentElement
+    if (misslungen) html.dataset.pdfFehler = misslungen
+    html.dataset.pdf = randlos ? 'randlos' : 'seiten'
+  })
 }

@@ -14,6 +14,12 @@ updates:
       npm-aktualisierung:
         applies-to: version-updates
         update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /pdf
+    schedule: { interval: daily }
+    groups:
+      pdf:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
@@ -23,7 +29,7 @@ updates:
   # Basisimage per Digest gepinnt: jede neue Fassung von node:22-alpine (Alpine-Patches) kommt als PR.
   # Major-Wechsel von Node nur von Hand (auf die nächste LTS-Version).
   - package-ecosystem: docker
-    directory: /
+    directories: [/, /pdf, /pdf/fw]
     schedule: { interval: daily }
     ignore:
       - dependency-name: node
