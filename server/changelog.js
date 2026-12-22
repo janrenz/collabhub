@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.52.1', datum: '2026-12-22', titel: 'Datenbank: Assets sicher verknüpfen',
+    punkte: [
+      ['behoben', 'Beim Verknüpfen von Assets in einem Eintrag geht der Klick auf einen Treffer nicht mehr verloren, wenn gerade neue Suchergebnisse eintreffen.']
+    ]
+  },
+  {
     version: '0.52.0', datum: '2026-12-22', titel: 'Texte: Vorschläge statt sofort ändern',
     medien: [{ hell: 'text-vorschlaege-light.webp', dunkel: 'text-vorschlaege-dark.webp', alt: 'Elternbrief mit drei Vorschlägen: Neues ist grün unterstrichen, Gelöschtes rot durchgestrichen. Rechts Karten mit Grund und den Knöpfen Annehmen und Ablehnen.' }],
     punkte: [
