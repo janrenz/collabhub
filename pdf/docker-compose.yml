@@ -1,0 +1,44 @@
+# PDF-Dienst für CollabHub, z. B. als Compose-App in Coolify. Variablen: PDF_SECRET, HUB_PUBLIC_URL.
+# Abschottung: pdf läuft im Netz-Namespace von fw. fw erlaubt eingehend nur CollabHub auf 7406 und
+# ausgehend nur CollabHub auf 3000. Kein Internet, keine Domain, kein Volume.
+services:
+  fw:
+    build: ./fw
+    environment: { PEER_HOST: "${HUB_HOST:-collabhub-web}", PEER_PORT: "3000", LISTEN_PORT: "7406" }
+    networks:
+      hub:
+        aliases: [collabhub-pdf]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/run:size=1m"]
+    pids_limit: 32
+    mem_limit: 64m
+    cpus: 0.2
+    healthcheck: { test: ["CMD", "test", "-f", "/run/fw.ready"], interval: 5s, timeout: 2s, retries: 10 }
+    restart: unless-stopped
+    init: true
+  pdf:
+    build: .
+    network_mode: "service:fw"
+    depends_on:
+      fw: { condition: service_healthy }
+    environment:
+      HUB_URL: "http://${HUB_HOST:-collabhub-web}:3000"
+      HUB_PUBLIC_URL: "${HUB_PUBLIC_URL:?}"
+      PDF_SECRET: "${PDF_SECRET:?}"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    pids_limit: 400
+    mem_limit: 1500m
+    memswap_limit: 1500m
+    cpus: 1.5
+    restart: unless-stopped
+    init: true
+networks:
+  hub:
+    external: true
+    name: "${HUB_NETZ:-coolify}"

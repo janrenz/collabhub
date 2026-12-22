@@ -199,7 +199,7 @@ async function settle(stage: Konva.Stage, budget = 4000) {
  * texts: true → Texte werden ausgeblendet ins Bild gerendert und als Textfelder geliefert (PowerPoint),
  * sonst steckt der Text im Bild (PDF).
  */
-export async function captureSlide(props: Omit<SlideProps, "edit" | "scale" | "onChange"> & { klasse?: string }, opts: { texts?: boolean; pixelRatio?: number; type?: "image/png" | "image/jpeg" } = {}): Promise<Capture> {
+export async function captureSlide(props: Omit<SlideProps, "edit" | "scale" | "onChange"> & { klasse?: string }, opts: { texts?: boolean; textlage?: boolean; pixelRatio?: number; type?: "image/png" | "image/jpeg" } = {}): Promise<Capture> {
   if (JSON.stringify(props.layout ?? "").includes('"latex"')) await import("./mathe").catch(() => {}); // sonst zeigt die erste Aufnahme den Quelltext
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
@@ -215,7 +215,8 @@ export async function captureSlide(props: Omit<SlideProps, "edit" | "scale" | "o
     addMarke(stage, props.klasse, platzPresenton(props.template, (props.layout as { id?: string } | null)?.id));
     const pixelRatio = opts.pixelRatio ?? 2;
     const type = opts.type ?? "image/png";
-    if (!opts.texts) return { image: stage.toDataURL({ pixelRatio, mimeType: type, quality: 0.9 }), texts: [] };
+    // textlage: Text im Bild und zusätzlich mit Lage (PDF-Dienst legt ihn unsichtbar darunter)
+    if (!opts.texts) return { image: stage.toDataURL({ pixelRatio, mimeType: type, quality: 0.9 }), texts: opts.textlage ? collectTexts(stage) : [] };
     const texts = collectTexts(stage);
     const hidden = (stage.find("Text") as Konva.Text[]).filter((t) => t.visible());
     hidden.forEach((t) => t.visible(false));

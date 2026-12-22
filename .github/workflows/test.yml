@@ -9,7 +9,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40 # der Ubuntu-Paketserver braucht für die Browser-Pakete manchmal 15 Minuten statt einer
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,9 +29,28 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  # PDF-Dienst als Container, so abgeschottet wie im Betrieb
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: docker build -t collabhub-pdf:test pdf
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/pdf.spec.mjs --project=chromium
+        env:
+          CI: '1'
+          PDF_IMAGE: collabhub-pdf:test
+
   # Jeder grüne Stand von main wird ausgerollt (nur wenn die Instanz ihre Deploy-Geheimnisse hinterlegt hat)
   deploy:
-    needs: test
+    needs: [test, pdf]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/deploy.yml
     secrets: inherit

@@ -22,13 +22,13 @@ export async function docFile (meta) {
 
 // Ganzes Projekt als ZIP: Ordner mit dem Projektnamen, darin je Asset eine Datei (Nummer = Reihenfolge)
 // und LIESMICH.md mit Beschreibung, Mitgliedern und Liste der Assets. Nur Assets, die actor sehen darf.
-export async function projectZip (actor, pr, { base } = {}) {
+export async function projectZip (actor, pr, { base, datei = async () => null, melde = () => {} } = {}) {
   const dir = safeName(pr.title, 'Projekt')
   const items = projects.items(actor, pr)
   const tree = {}
   const used = new Set()
   const lines = []
-  let total = 0
+  let total = 0; let fertig = 0
   // Reihenfolge wie auf der Projektseite: erst die Ordner, dann was direkt im Projekt liegt
   const names = new Set(['liesmich.md'])
   const groups = [...projects.folders(pr), null].map(f => {
@@ -43,7 +43,8 @@ export async function projectZip (actor, pr, { base } = {}) {
    const pad = String(list.length).length
    for (const [i, m] of list.entries()) {
     let f
-    try { f = await docFile(m) } catch (e) { lines.push(`- ${m.title}: nicht exportiert (${e.message})`); continue }
+    // datei: anderes Format je Asset (z. B. PDF); null = Standardformat der Art
+    try { f = await datei(m) || await docFile(m) } catch (e) { lines.push(`- ${m.title}: nicht exportiert (${e.message})`); continue } finally { melde(++fertig, items.length) }
     let name = `${sub}${String(i + 1).padStart(Math.max(2, pad), '0')} ${safeName(m.title)}.${f.ext}`
     while (used.has(name.toLowerCase())) name = name.replace(/(\.\w+)$/, ' (2)$1')
     used.add(name.toLowerCase())
