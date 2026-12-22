@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.44.1', datum: '2026-12-22', titel: 'FWU-Folien mit den Schriften des Masters',
+    medien: [
+      { hell: 'fwu-schrift-light.webp', dunkel: 'fwu-schrift-dark.webp', alt: 'Folien im FWU-Master: Inhaltsfolie mit der Kapitelnummer 01 in JetBrains Mono fett, Titel und Text in Rethink Sans.' }
+    ],
+    punkte: [
+      ['behoben', 'Folien und Präsentationen im FWU-Design: Kapitel- und Foliennummern stehen jetzt wie im FWU-Master in JetBrains Mono fett.'],
+      ['behoben', 'Überzeile, Datum, Kapiteltext, Beschreibung und Fußzeile sind etwas kräftiger (Rethink Sans Medium).'],
+      ['besser', 'Das gilt auch für bestehende Foliensätze und den PowerPoint-Export. In PowerPoint müssen Rethink Sans und JetBrains Mono installiert sein, sonst nimmt es eine Ersatzschrift.']
+    ]
+  },
+  {
     version: '0.44.0', datum: '2026-12-22', titel: 'Folien und Präsentationen klassifizieren',
     medien: [
       { hell: 'klassifizierung-light.webp', dunkel: 'klassifizierung-dark.webp', alt: 'Titelfolie im FWU-Design: unten links die Skala aus vier Quadraten, drei davon gefüllt, darunter „Vertraulich“. Oben neben dem Titel steht dieselbe Stufe als Knopf.' },

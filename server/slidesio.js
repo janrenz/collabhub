@@ -9,6 +9,7 @@ import { deckToPptx } from './vendor/cf-pptx.js'
 import { localMedia } from './media.js'
 import { normalizeTheme, themeFromOoxml, themeDate, FONTS, markeTon } from '../shared/theme.js'
 import { klasseText, stufeOf, platzFolien, FUSS_NEBEN_MARKE, MARKE, FELD } from '../shared/klassifizierung.js'
+import { FWU_MONO, FWU_MEDIUM } from '../shared/fwuschrift.js'
 import { mitDatum, markiert, pptxDatumsfelder } from '../shared/datum.js'
 import { parseTable, parseItems, parseSeries, mix } from '../shared/slidedata.js'
 import { withCharts, CHART_MARK, PPTX_CHARTS } from './pptxchart.js'
@@ -212,6 +213,9 @@ const FWU_PNG = name => { try { return 'data:image/png;base64,' + readFileSync(n
 const chapterList = list => { let n = 0; let t = ''; return list.map(s => { if (s.layout === 'section') { n++; t = s.title || '' } return n ? { nr: String(n).padStart(2, '0'), title: t } : null }) }
 const dotted = (x1, y1, x2, y2, color) => ({ type: 'arrow', props: { x1, y1, x2, y2, color, width: 1, noHead: true, dashed: true } })
 const ftxt = (x, y, w, h, text, size, color, th, extra = {}) => ({ type: 'text', x: x * IN, y: y * IN, w: w * IN, h: h * IN, props: { text, fontSize: Math.round(size * PT * 10) / 10, lineHeight: 1.2, color, fontFamily: th.ff, ...extra } })
+// Schriften des Masters: Nummern immer JetBrains Mono, kleine Angaben in Medium (gibt es nur für Rethink Sans)
+const mono = { fontFamily: FWU_MONO, weight: 700 }
+const medium = th => th.font === 'rethink' ? { fontFamily: FWU_MEDIUM } : {}
 const fimg = (x, y, w, h, src, alt) => ({ type: 'image', x: x * IN, y: y * IN, w: w * IN, h: h * IN, props: { src, fit: 'contain', alt } })
 
 function fwuFrame (th, logos, layout, nr, ch) {
@@ -224,12 +228,12 @@ function fwuFrame (th, logos, layout, nr, ch) {
     if (logos.logoInv) out.push(fimg(11.72, 0.39, 1.18, 1.18, logos.logoInv, 'Logo'))
     if (logos.logo2) out.push(fimg(0.54, 6.33, 1.07, 0.8, logos.logo2, 'Logo'))
     const date = themeDate(th, markiert())
-    if (date) out.push(ftxt(10.9, 6.98, 2, 0.3, date, 9, line, th, { align: 'right' }))
+    if (date) out.push(ftxt(10.9, 6.98, 2, 0.3, date, 9, line, th, { ...medium(th), align: 'right' }))
     return out
   }
   if (layout === 'section') {
     out.push(dotted(4.06 * IN, 0, 4.06 * IN, H, line), dotted(0, 2.54 * IN, W, 2.54 * IN, line))
-    if (ch) out.push(ftxt(0.76, 0.61, 3, 1.49, ch.nr, 110, '#ffffff', th, { weight: 700, lineHeight: 1 }))
+    if (ch) out.push(ftxt(0.76, 0.61, 3, 1.49, ch.nr, 110, '#ffffff', th, { ...mono, lineHeight: 1 }))
     if (logos.logoInv) out.push(fimg(11.72, 0.39, 1.18, 1.18, logos.logoInv, 'Logo'))
     return out
   }
@@ -240,9 +244,9 @@ function fwuFrame (th, logos, layout, nr, ch) {
   }
   out.push(dotted(1.65 * IN, 0, 1.65 * IN, H, line), dotted(0, 6.78 * IN, W, 6.78 * IN, line), dotted(12.59 * IN, 6.8 * IN, 12.59 * IN, H, line))
   if (logos.logo) out.push(fimg(12.45, 0.32, 0.51, 0.51, logos.logo, 'Logo'))
-  if (ch) out.push(ftxt(0.19, 0.26, 1.3, 0.8, ch.nr, 42, th.accent, th, { weight: 500, lineHeight: 1 }), ftxt(0.24, 1.06, 1.0, 0.8, ch.title, 8, th.accent, th))
-  if (th.footer) out.push(ftxt(2.24, 7.02, 8.95, 0.3, th.footer, 9, th.accent, th))
-  out.push(ftxt(12.64, 7.02, 0.61, 0.3, String(nr), 9, th.accent, th, { align: 'center' }))
+  if (ch) out.push(ftxt(0.19, 0.26, 1.3, 0.8, ch.nr, 42, th.accent, th, { ...mono, lineHeight: 1 }), ftxt(0.24, 1.06, 1.0, 0.8, ch.title, 8, th.accent, th, medium(th)))
+  if (th.footer) out.push(ftxt(2.24, 7.02, 8.95, 0.3, th.footer, 9, th.accent, th, medium(th)))
+  out.push(ftxt(12.64, 7.02, 0.61, 0.3, String(nr), 9, th.accent, th, { ...mono, align: 'center' }))
   return out
 }
 
@@ -251,12 +255,12 @@ async function fwuSlideBlocks (s, th) {
   const fm = normalizeFmt(s.fmt); const sz = f => (fm[f]?.size || 1)
   const t = s.title || ''
   if (s.layout === 'title') {
-    return [...(s.body ? [ftxt(3.05, 2.82, 5.22, 0.4, plain(s.body), 18 * sz('body'), th.titleFg, th)] : []),
+    return [...(s.body ? [ftxt(3.05, 2.82, 5.22, 0.4, plain(s.body), 18 * sz('body'), th.titleFg, th, medium(th))] : []),
       ...(t ? [ftxt(3.05, 3.4, 7.72, 2.19, t, 44 * sz('title'), th.titleFg, th, { weight: 700, lineHeight: 1.1 })] : [])]
   }
   if (s.layout === 'section') {
     return [...(t ? [ftxt(0.76, 4.61, 3.16, 2.19, t, 32 * sz('title'), th.sectionFg, th, { weight: 700, lineHeight: 1.1 })] : []),
-      ...(s.body ? [ftxt(4.96, 4.22, 3.96, 2.58, plain(s.body), 12 * sz('body'), th.sectionFg, th, { lineHeight: 1.35 })] : [])]
+      ...(s.body ? [ftxt(4.96, 4.22, 3.96, 2.58, plain(s.body), 12 * sz('body'), th.sectionFg, th, { ...medium(th), lineHeight: 1.35 })] : [])]
   }
   if (s.layout === 'end') {
     return [...(t ? [ftxt(1.16, 1.08, 5.59, 1.54, t, 60 * sz('title'), th.titleFg, th, { weight: 700, lineHeight: 1 })] : []),
