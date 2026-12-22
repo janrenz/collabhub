@@ -424,7 +424,7 @@ function baueTabelle (el, b, view) {
           an.innerHTML = clean(inlineHtml(w.replace(/\|/g, '&#124;'))) || '&#8203;'
           if (an.querySelector('.md-formel')) belebe(an, { base: view.state.facet(WERK).base }).then(() => view.requestMeasure())
         }
-        if (offen ? ta.value.trim() !== w.trim() : ta.value !== w) { const p = [ta.selectionStart, ta.selectionEnd]; ta.value = w; if (offen) { ta.setSelectionRange(...p); spiegel(ta) } }
+        if (offen ? T.zellText(T.maske(ta.value)) !== w.trim() : ta.value !== w) { const p = [ta.selectionStart, ta.selectionEnd]; ta.value = w; if (offen) { ta.setSelectionRange(...p); spiegel(ta) } }
       }
     })
   }

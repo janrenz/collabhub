@@ -4,7 +4,8 @@ import { tableAt, zellen } from './mdlisten.js'
 
 const roh = s => String(s).replace(/\r?\n/g, ' ').trim()
 export const zellText = s => s.replace(/\\\|/g, '|')
-const maske = s => roh(s).replace(/\\\|/g, '|').replace(/\|/g, '\\|')
+// Vor „|“ und am Zellenende muss die Zahl der Backslashes stimmen, sonst verschiebt sich die Spaltengrenze
+export const maske = s => roh(s).replace(/(\\*)(\||$)/g, (_, b, strich) => b + (b.length % 2 === (strich ? 1 : 0) ? '' : '\\') + strich)
 
 // { from, to, rows: [{ from, to, cells }], trenn: { from, to, cells }, spalten, richtung: ['', 'l', 'm', 'r'] }
 export function lies (text, pos) {

@@ -18,6 +18,11 @@ test('Tabelle: Zellen, Zeilen, Spalten, Ausrichtung', () => {
   assert.match(wende(t, T.setzeZelle(t, l, 1, 1, 'a|b\nc')), /\| 1 \| a\\\|b c \|/)
   assert.match(wende(t, T.setzeZelle(t, l, 2, 1, 'neu')), /\n\| 2 \| neu \|\n/)
   assert.deepEqual(T.setzeZelle(t, l, 1, 1, 'x|y'), [])
+  // Backslashes verschieben keine Spaltengrenze
+  for (const w of ['a\\', 'a\\\\', 'a\\|b', 'a\\\\|b', '|', '\\alpha']) {
+    const n = wende(t, T.setzeZelle(t, l, 1, 0, w)); const m = T.lies(n, 6)
+    assert.equal(m.rows[1].cells.length, 2, w); assert.equal(n.slice(m.rows[1].cells[1].from, m.rows[1].cells[1].to), 'x\\|y', w)
+  }
   assert.match(wende(t, T.neueZeile(t, l, 0)), /:-: \|\n\| {2}\| {2}\|\n\| 1/)
   assert.match(wende(t, T.neueZeile(t, l, 2)), /\| 2 \|\n\| {2}\| {2}\|\n\nnach/)
   assert.match(wende(t, T.loescheZeile(t, l, 1)), /:-: \|\n\| 2 \|/); assert.deepEqual(T.loescheZeile(t, l, 0), [])
