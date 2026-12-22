@@ -135,7 +135,23 @@ const setupTokenOk = t => {
   const b = crypto.createHash('sha256').update(want).digest()
   return crypto.timingSafeEqual(a, b)
 }
-const safeNext = n => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/')
+// Nur Pfade auf diesem Server (#74): kein „//“, kein Backslash (Browser lesen „/\\x“ wie „//x“), keine Steuerzeichen
+const ORIGIN = new URL(URL_).origin
+const safeNext = n => {
+  if (typeof n !== 'string' || !n.startsWith('/') || n.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(n)) return '/'
+  try { return new URL(n, ORIGIN).origin === ORIGIN ? n : '/' } catch { return '/' }
+}
+// Zähler je Schlüssel (z. B. Adresse) im Speicher: hit zählt, over meldet, ob das Limit im Zeitfenster erreicht ist
+const counter = (max, windowMs) => {
+  const hits = new Map()
+  const cur = (key, t) => { const h = hits.get(key); return h && t - h.t < windowMs ? h : null }
+  return {
+    over: key => { const h = cur(key, Date.now()); return !!h && h.n >= max },
+    hit: key => { const t = Date.now(); if (hits.size > 20000) for (const [k, v] of hits) if (t - v.t >= windowMs) hits.delete(k); const h = cur(key, t); if (h) h.n++; else hits.set(key, { n: 1, t }) }
+  }
+}
+const ipOf = req => String(req.ip || req.socket?.remoteAddress || '')
+const tooMany = (res, text) => res.status(429).set('Retry-After', '60').json({ error: text })
 
 // Einfacher Schutz gegen fremde Formular-Posts
 const sameOrigin = (req, res, next) => {
@@ -179,11 +195,19 @@ app.get('/login/microsoft/callback', async (req, res) => {
   }
 })
 // ---------- Nostr-Anmeldung für Buzz-Plugins (siehe auth.js) ----------
-app.get('/api/nostr/challenge', (req, res) => res.set('Cache-Control', 'no-store').json({ ...auth.nostrChallenge(), kind: auth.NOSTR_KIND, kinds: auth.NOSTR_KINDS, d: auth.NOSTR_D, origin: new URL(URL_).origin }))
-app.post('/api/nostr/login', json, (req, res) => {
+// Ohne Anmeldung erreichbar (#75): je Adresse begrenzt, dazu eine Obergrenze für offene Einträge (auth.js)
+const nostrUse = counter(Number(process.env.NOSTR_PER_MIN) || 120, 60 * 1000)
+const nostrLimit = (req, res, next) => { if (nostrUse.over(ipOf(req))) return tooMany(res, 'Zu viele Anmeldeversuche. Bitte gleich noch einmal.'); nostrUse.hit(ipOf(req)); next() }
+app.get('/api/nostr/challenge', nostrLimit, (req, res) => {
+  let c
+  try { c = auth.nostrChallenge() } catch (e) { return tooMany(res, e.message) }
+  res.set('Cache-Control', 'no-store').json({ ...c, kind: auth.NOSTR_KIND, kinds: auth.NOSTR_KINDS, d: auth.NOSTR_D, origin: new URL(URL_).origin })
+})
+app.post('/api/nostr/login', nostrLimit, json, (req, res) => {
   let pubkey
   try { pubkey = auth.verifyNostrLogin(req.body?.event, req.body?.secret) } catch (e) { return res.status(401).json({ error: e.message }) }
-  const r = auth.nostrLogin(pubkey)
+  let r
+  try { r = auth.nostrLogin(pubkey) } catch (e) { return tooMany(res, e.message) }
   if (r.needsLink) return res.status(403).json({ error: 'Dieser Nostr-Schlüssel ist noch mit keinem Konto verbunden.', link: r.link })
   audit.log({ id: auth.nostrLinkOf(pubkey).personId, kind: r.person.kind }, { tool: 'nostr_login', via: 'buzz' })
   res.set('Cache-Control', 'no-store').json(r)
@@ -220,11 +244,21 @@ app.post('/setup', form, sameOrigin, (req, res) => {
 })
 
 // Notzugang: neuer Login-Link für die Admin-Person, nur mit SETUP_TOKEN (wenn ein Link verbraucht oder abgelaufen ist)
+// Fehlversuche je Adresse begrenzt (10 in 15 Minuten), jeder Erfolg steht im Protokoll (#76)
+const setupFails = counter(10, 15 * 60 * 1000)
+if (process.env.SETUP_TOKEN && process.env.SETUP_TOKEN.length < 16) console.warn('Warnung: SETUP_TOKEN ist kürzer als 16 Zeichen. Er öffnet dauerhaft den Notzugang zum Admin-Konto (/admin/login-link); bitte einen langen Zufallswert setzen.')
 app.post('/admin/login-link', (req, res) => {
+  const ip = ipOf(req)
+  if (setupFails.over(ip)) return tooMany(res, 'Zu viele Fehlversuche. Bitte später noch einmal.')
   const tok = req.get('authorization')?.replace(/^Bearer /, '')
-  if (!setupTokenOk(tok)) return res.status(403).json({ error: 'Nicht erlaubt' })
+  if (!setupTokenOk(tok)) {
+    setupFails.hit(ip)
+    console.warn('Notzugang: falscher SETUP_TOKEN')
+    return res.status(403).json({ error: 'Nicht erlaubt' })
+  }
   const p = humans().find(h => h.admin)
   if (!p) return res.status(404).json({ error: 'Keine Admin-Person' })
+  audit.log(p, { tool: 'notzugang_login_link', via: 'setup-token' })
   res.json({ link: auth.createLoginLink(p.id), name: p.name })
 })
 
