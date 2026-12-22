@@ -7,7 +7,7 @@ im Browser, das Buzz-Plugin „Folien“ und die MCP-Werkzeuge `presenton_*` nut
 |---|---|
 | `<vorlage>/template.json` | Layouts, Theme und Schriften (Presenton Template V2) |
 | `<vorlage>/static/` | Bilder der Vorlage |
-| `_shared/icons/` | Icons (eine Stärke: bold) und Platzhalter |
+| `_shared/icons/` | Icons (eine Stärke: bold) und Platzhalter; `index.json`: Namen und Stichwörter für die Icon-Suche (aus Presentons `icons.json`) |
 | `_shared/images/` | Platzhalterbilder |
 | `_shared/fonts/` | Schriften der Vorlagen |
 

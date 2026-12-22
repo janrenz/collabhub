@@ -1264,6 +1264,24 @@ dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
 .pres-layimg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pres-lay:hover .pres-layimg, .pres-lay:focus-visible .pres-layimg { border-color: var(--main); box-shadow: 0 0 0 2px var(--main); }
 .pres-lay:focus-visible { outline: none; }
+.pres-einf { display: flex; flex-direction: column; gap: 12px; height: min(680px, calc(100vh - 32px)); }
+.pres-einf:not([open]) { display: none; }
+.pres-einf-kopf { display: flex; align-items: center; justify-content: space-between; }
+.pres-reiter { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); flex: none; }
+.pres-reiter button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+.pres-reiter button:hover, .pres-reiter [aria-selected="true"] { color: var(--text); }
+.pres-reiter [aria-selected="true"] { border-color: var(--main); font-weight: 600; }
+.pres-reiter button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; border-radius: 6px; }
+#einf-inhalt, .pres-einf [data-inhalt] { flex: 1; min-height: 0; overflow: auto; outline: none; }
+.pres-einf .pres-gal { max-height: none; margin: 0; }
+.pres-einf .pres-layimg img { transform: scale(1.5); } .pres-einf [aria-labelledby="einf-formel"] .pres-layimg img { transform: scale(3); }
+.pres-iconsuche { display: flex; flex-direction: row; align-items: center; gap: 8px; border: 1px solid var(--border-strong); border-radius: 10px; padding: 0 12px; }
+.pres-iconsuche input { flex: 1; border: 0; background: none; padding: 10px 0; min-width: 0; }
+.pres-iconsuche input:focus { outline: none; } .pres-iconsuche:focus-within { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+.pres-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; padding: 2px; }
+.pres-icons button { all: unset; box-sizing: border-box; aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; }
+.pres-icons button:hover { border-color: var(--main); }
+.pres-icons button:focus-visible, .pres-icons [aria-pressed="true"] { outline: 2px solid var(--main); outline-offset: 1px; }
 .pres-show { position: fixed; inset: 0; z-index: 1000; background: #000; display: grid; place-items: center; cursor: pointer; outline: none; }
 .pres-show .pres-slideimg { max-width: 100vw; max-height: 100vh; width: 100vw; height: 56.25vw; object-fit: contain; }
 .pres-show .pres-slideimg[hidden] { display: none; }

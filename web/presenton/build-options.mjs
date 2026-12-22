@@ -2,6 +2,7 @@
 // Übernommen aus dem Buzz-Plugin „Folien“ (presenton.build.mjs).
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DATEIEN, deutsch } from "./deutsch.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const vendor = path.join(here, "vendor");
 const shims = path.join(here, "shims");
@@ -15,6 +16,8 @@ const SHIM = {
   "next-intl": "next-intl.ts",
   "@/components/slide-editor/surface/exportAssets": "export-assets.ts",
   "@/lib/chart-browser": "chart-browser.ts",
+  "@/components/slide-editor/images/IconsEditor": "icons-editor.tsx",
+  "@/components/slide-editor/math/LatexRunNode": "latex-run-node.tsx",
 };
 // Kleine Eingriffe in vendor-Dateien beim Bauen (die Kopie bleibt unverändert). [Datei, gesucht, ersetzt]
 const PATCHES = [
@@ -24,6 +27,12 @@ const PATCHES = [
     "    const handlePointerDown = (event: PointerEvent) => {\n      const target = event.composedPath?.()[0] ?? event.target;"],
   ["components/slide-editor/surface/TemplateV2KonvaSlide.tsx", "      const targetNode = event.target instanceof Node ? event.target : null;\n      const target = event.target instanceof Element ? event.target : null;",
     "      const __origin = event.composedPath?.()[0] ?? event.target;\n      const targetNode = __origin instanceof Node ? __origin : null;\n      const target = __origin instanceof Element ? __origin : null;"],
+  // Formeln zeichnet Presenton als HTML über der Leinwand: In Miniatur, Präsentieren und Export fehlten sie. Unser LatexRunNode malt sie auf die Leinwand.
+  ["components/slide-editor/text/html-text-attrs.ts", "  return runs.some((run) => readString(asRecord(run)?.type) === \"latex\");", "  return false;"],
+  // Icon-Vorschau im Infografik-Dialog: ohne Presentons Server einfärben
+  ["components/slide-editor/infographics/InfographicEditorContent.tsx", "  const baseUrl =\n    typeof window === \"undefined\" ? \"http://localhost\" : window.location.href;\n  const previewUrl = buildSvgUpdateUrl(",
+    "  return <__IconVorschau url={url} color={color} />;\n  const baseUrl = window.location.href;\n  const previewUrl = buildSvgUpdateUrl("],
+  ["components/slide-editor/infographics/InfographicEditorContent.tsx", "import ", "import { IconVorschau as __IconVorschau } from \"" + path.join(shims, "icon-vorschau.tsx") + "\";\nimport "],
   // Schriften: /vendor/fonts/… liegt im Vorlagen-Repo unter _shared/fonts/…
   ["components/slide-editor/text/local-fonts.ts", "function fontSource(sourceUrl: string) {",
     "import { resolveFontUrl as __presFont } from \"" + path.join(shims, "api.ts") + "\";\nfunction fontSource(sourceUrl: string) {\n  sourceUrl = __presFont(sourceUrl);"],
@@ -33,7 +42,7 @@ const PATCHES = [
 ];
 // Overlays in einen Container mit Klasse .pres-engine statt direkt in document.body.
 const PORTAL_IMPORT = `import { presPortalRoot as __presPortal } from ${JSON.stringify(path.join(shims, "portal.ts"))};\n`;
-const PORTAL_FILES = /(TextToolbar|FloatingToolbar|LayoutToolbar|MultiSelectionToolbar|ChartEditorContent|InfographicEditorContent|dropdown-menu|IconsEditor|ImagePickerModal)\.tsx$/;
+const PORTAL_FILES = /(TextToolbar|FloatingToolbar|LayoutToolbar|MultiSelectionToolbar|ChartEditorContent|InfographicEditorContent|dropdown-menu|ImagePickerModal)\.tsx$/;
 function portalPatch(text) {
   let out = text.replace(/(createPortal\([\s\S]{0,4000}?,\s*)document\.body(\s*,?\s*\))/g, "$1__presPortal()$2");
   out = out.replace(/<(DropdownMenuPrimitive|DialogPrimitive)\.Portal>/g, "<$1.Portal container={__presPortal()}>");
@@ -50,10 +59,10 @@ export const presentonPlugin = {
     });
     b.onResolve({ filter: /^@presenton-real\// }, (a) => b.resolve("./" + a.path.slice("@presenton-real/".length), { resolveDir: vendor, kind: a.kind }));
     b.onLoad({ filter: /web[\\/]presenton[\\/]vendor[\\/].*\.tsx?$/ }, async (a) => {
-      const rel = path.relative(vendor, a.path);
+      const rel = path.relative(vendor, a.path).split(path.sep).join("/");
       const mine = PATCHES.filter(([f]) => f === rel);
       const portal = PORTAL_FILES.test(rel);
-      if (!mine.length && !portal) return undefined;
+      if (!mine.length && !portal && !DATEIEN.includes(rel)) return undefined;
       let text = await readFile(a.path, "utf8");
       if (portal) {
         const patched = portalPatch(text);
@@ -64,6 +73,7 @@ export const presentonPlugin = {
         if (!text.includes(from)) throw new Error(`Patch passt nicht mehr: ${rel}: ${from}`);
         text = text.replace(from, to);
       }
+      text = deutsch(rel, text);
       return { contents: text, loader: a.path.endsWith("x") ? "tsx" : "ts", resolveDir: path.dirname(a.path) };
     });
     // CSS-Module (z. B. switch.module.css): Klassen präfixen und als <style> einhängen, denn nur plugin.js wird geladen.

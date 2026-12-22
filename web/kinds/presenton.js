@@ -16,6 +16,8 @@ import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
 import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shared/presenton/presence.js'
 import { insertElement, makeElement, themeOf } from '../../shared/presenton/insert.js'
+import { farbenFuer } from '../../shared/presenton/einfuegen.js'
+import { oeffneEinfuegen, waehleIcon } from './presenton-einfuegen.js'
 
 const LOCAL = 'presenton-local' // Herkunft eigener Transaktionen
 const SW = 1280
@@ -86,6 +88,7 @@ export function mount (ctx) {
           ${ctx.zeile
             ? `<details class="dropdown" id="formmenu"><summary class="rb" title="Form einfügen" aria-label="Form einfügen">${icon('shape', 18)}<span>Form</span>${icon('chev', 14)}</summary><div class="dropdown-menu shapes">${[['rect', 'Rechteck'], ['ellipse', 'Ellipse'], ['arrow', 'Pfeil']].map(([k, l]) => `<button type="button" class="btn ghost small" data-ins="${k}">${I[k]} ${l}</button>`).join('')}</div></details>`
             : `${rb('data-ins="rect"', 'Rechteck einfügen', I.rect)}${rb('data-ins="ellipse"', 'Ellipse einfügen', I.ellipse)}${rb('data-ins="arrow"', 'Pfeil einfügen', I.arrow)}`}
+          ${rb('data-ins="mehr" aria-haspopup="dialog"', 'Tabelle, Diagramm, Infografik, Formel oder Icon einfügen', `${icon('chart', 18)}<span>Element</span>`)}
           <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" id="pres-img" hidden>
         </div>
         <span class="rsep"></span>
@@ -327,18 +330,20 @@ export function mount (ctx) {
   const shots = new Map() // Schlüssel -> data:-URL
   const queue = []
   let busy = false
-  const sig = (s, tid) => `${tid}|${klasse()}|${jubilaeum()}|${s.id}|${JSON.stringify(s.ui)}`
-  function shot (s, tid, ratio = 0.3) {
-    const key = `${ratio}|${sig(s, tid)}`
+  const sig = (s, tid, kl = klasse()) => `${tid}|${kl}|${jubilaeum()}|${s.id}|${JSON.stringify(s.ui)}`
+  function shot (s, tid, ratio = 0.3, kl = klasse(), nochNoetig = null) {
+    const key = `${ratio}|${sig(s, tid, kl)}`
     if (shots.has(key)) return Promise.resolve(shots.get(key))
-    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve, klasse: klasse(), jubilaeum: jubilaeum() }); pump() })
+    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve, klasse: kl, jubilaeum: jubilaeum(), nochNoetig }); pump() })
   }
   async function pump () {
     if (busy || !eng) return
     busy = true
     try {
       while (queue.length) {
-        const job = queue.shift()
+        // Folien zuerst; Vorschauen im Dialog danach und nur, solange er offen ist
+        const job = queue.splice(Math.max(0, queue.findIndex(j => !j.nochNoetig)), 1)[0]
+        if (job.nochNoetig && !job.nochNoetig()) { job.resolve(null); continue }
         if (shots.has(job.key)) { job.resolve(shots.get(job.key)); continue }
         try {
           const t = await tplOf(job.tid)
@@ -351,10 +356,10 @@ export function mount (ctx) {
       }
     } finally { busy = false }
   }
-  function fillShot (img, s, tid, ratio) {
-    const key = `${ratio}|${sig(s, tid)}`
+  function fillShot (img, s, tid, ratio, kl = klasse(), nebenbei = false) {
+    const key = `${ratio}|${sig(s, tid, kl)}`
     if (shots.has(key)) { img.src = shots.get(key); img.hidden = false; return }
-    shot(s, tid, ratio).then(src => { if (src && img.isConnected && img.dataset.key === key) { img.src = src; img.hidden = false } })
+    shot(s, tid, ratio, kl, nebenbei ? () => img.isConnected : null).then(src => { if (src && img.isConnected && img.dataset.key === key) { img.src = src; img.hidden = false } })
     img.dataset.key = key
   }
 
@@ -532,7 +537,7 @@ export function mount (ctx) {
       <div class="pres-gal">${(t.layouts || []).map(l => `<button type="button" class="pres-lay" data-l="${esc(l.id)}" title="${esc(layName(l))}"><span class="pres-layimg"><img alt="" hidden></span><span>${esc(layName(l))}</span></button>`).join('') || '<p class="muted">Diese Vorlage hat keine Layouts.</p>'}</div>
       <div class="row"><span class="spacer"></span><button type="button" class="btn small" id="pres-gal-x">Abbrechen</button></div>`
     work.append(dlg)
-    dlg.querySelectorAll('.pres-lay').forEach(b => { const l = layoutOf(t, b.dataset.l); if (l) fillShot(b.querySelector('img'), slideFromLayout(l), tid, 0.2) })
+    dlg.querySelectorAll('.pres-lay').forEach(b => { const l = layoutOf(t, b.dataset.l); if (l) fillShot(b.querySelector('img'), slideFromLayout(l), tid, 0.2, klasse(), true) })
     const close = () => { dlg.close(); dlg.remove() }
     dlg.querySelector('#pres-gal-x').onclick = close
     const t2 = dlg.querySelector('#pres-tpl2')
@@ -598,7 +603,7 @@ export function mount (ctx) {
       if (a === 'hide' && current) { const s = find(current); setField(current, 'hidden', !s?.hidden, 'rail'); renderRail() }
       const ins = e.target.closest('[data-ins]')?.dataset.ins
       if (ins) ribbon.querySelector('#formmenu')?.removeAttribute('open')
-      if (ins === 'image') ribbon.querySelector('#pres-img').click()
+      if (ins === 'mehr') { if (current && eng) await einfuegen() } else if (ins === 'image') ribbon.querySelector('#pres-img').click()
       else if (ins && current) {
         const t = await tplOf(template())
         const s = find(current); if (!s) return
@@ -621,6 +626,19 @@ export function mount (ctx) {
       } catch (err) { toast(`Bild konnte nicht gespeichert werden: ${err.message}`) }
     })
     tplSel.addEventListener('change', () => switchTemplate(tplSel.value))
+  }
+  const dialogHost = { get eng () { return eng }, work, esc,
+    farben: async () => farbenFuer(await tplOf(template()), eng.grundfarbe(stage)),
+    // Vorschau: Element groß und mittig auf leerer Folie, ohne Klassifizierung
+    folie: (el, id) => ({ id, ui: insertElement({ id: 'vorschau', components: [] }, el, () => 0) }),
+    zeigen: (img, folie) => fillShot(img, folie, template(), 0.3, '', true) }
+  function einfuegen () {
+    const id = current
+    return oeffneEinfuegen(dialogHost, el => {
+      const s = find(id); if (!s) return
+      setField(id, 'ui', insertElement(s.ui, el), 'rail')
+      renderStage()
+    }).catch(e => toast(`Einfügen ging nicht: ${e.message}`))
   }
   function duplicate () {
     const ids = picked.length ? picked : current ? [current] : []
@@ -808,6 +826,7 @@ export function mount (ctx) {
     eng.bridge.fetchBytes = cfg.fetchBytes ? url => cfg.fetchBytes(url) : null
     eng.bridge.media = cfg.mediaUrl ? url => cfg.mediaUrl(url) : null
     eng.bridge.upload = async file => uploadBlob((await eng.prepareImage(file)).file)
+    eng.bridge.pickIcon = aktuell => waehleIcon(dialogHost, aktuell)
     const root = work.getRootNode()
     eng.setPortalHost(root instanceof ShadowRoot ? root : null)
     if (tplSel) {

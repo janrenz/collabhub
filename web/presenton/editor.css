@@ -12,5 +12,10 @@
   color: hsl(var(--foreground)); color-scheme: light;
 }
 .pres-engine *, .pres-engine *::before, .pres-engine *::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: hsl(var(--border)); }
+/* Grundstil wie Tailwinds Preflight, nur innerhalb von .pres-engine (:where, damit jede Klasse gewinnt) */
+.pres-engine :where(button, input, select, textarea) { margin: 0; padding: 0; background-color: transparent; background-image: none; color: inherit; font: inherit; }
+.pres-engine :where(h1, h2, h3, h4, h5, h6, p) { margin: 0; }
+.pres-engine :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+.pres-engine :where(svg) { display: block; vertical-align: middle; }
 @tailwind components;
 @tailwind utilities;

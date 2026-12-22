@@ -285,3 +285,99 @@ test('Präsentation: öffentlicher Link zeigt die Folien ohne Anmeldung und läs
   await anon.close()
   expect(errors).toEqual([])
 })
+
+test('Präsentation: Diagramm, Formel und Icon einfügen, Leisten deutsch, Icon tauschen', async ({ person }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, 'Einfüger'))
+  const id = (await mcp('create', { kind: 'presenton', title: `Einfügen ${Date.now()}`, vorlage: 'fwu', folien: [{ layout: 'inhalt', content: { inhalt: { titel: 'Zahlen' } } }] })).json.id
+  await p.goto(`/d/${id}`)
+  await ready(p)
+  const text = async () => JSON.stringify((await deck(p, `/d/${id}`)).slides[0].ui)
+  const oeffne = async reiter => {
+    await p.locator('[data-ins=mehr]').click()
+    await p.getByRole('tab', { name: reiter }).click()
+    await expect(p.getByRole('tab', { name: reiter })).toHaveAttribute('aria-selected', 'true')
+  }
+  // Mitte des zuletzt eingefügten Elements anklicken (es liegt leicht versetzt), bis seine Leiste da ist
+  const waehle = async knopf => expect(async () => {
+    const b = await p.locator('.pres-stage').boundingBox()
+    const { position: o, elements: [{ size: g }] } = (await deck(p, `/d/${id}`)).slides[0].ui.components.at(-1)
+    await p.mouse.click(b.x + (o.x + g.width / 2) * b.width / 1280, b.y + (o.y + g.height / 2) * b.height / 720)
+    await expect(p.getByRole('button', { name: knopf })).toBeVisible({ timeout: 1500 })
+  }).toPass({ timeout: 20_000 })
+
+  // Diagramm: Vorschau erscheint, Klick fügt ein, Leiste und Datendialog sind deutsch
+  await oeffne('Diagramm')
+  await expect(p.locator('#einf-inhalt img:not([hidden])').first()).toBeVisible({ timeout: 30_000 })
+  await p.locator('#einf-inhalt .pres-lay').first().click()
+  await expect(p.locator('.pres-einf')).toHaveCount(0)
+  await expect.poll(text, { timeout: 10_000 }).toContain('Teilnahme je Monat')
+  await waehle('Diagrammdaten bearbeiten')
+  await p.getByRole('button', { name: 'Diagrammdaten bearbeiten' }).click()
+  await expect(p.getByText('Waagerechte Achse')).toBeVisible()
+  await p.getByRole('button', { name: 'Dateneditor schließen' }).click()
+
+  // Formel: liegt als Zeichnung auf der Leinwand und kommt deshalb auch in Miniatur und Vollbild an
+  await oeffne('Formel')
+  await p.locator('#einf-inhalt .pres-lay').first().click()
+  await expect.poll(text, { timeout: 10_000 }).toContain('"latex"')
+
+  // Icon über die deutsche Suche, danach über die Leiste tauschen
+  await oeffne('Icon')
+  await p.getByLabel('Icon suchen').fill('Rakete')
+  await p.getByRole('button', { name: 'rocket', exact: true }).click()
+  await expect.poll(text, { timeout: 10_000 }).toContain('rocket-bold.svg')
+  await waehle('Icon wechseln')
+  await p.getByRole('button', { name: 'Icon wechseln' }).click()
+  await expect(p.getByRole('dialog', { name: 'Icon wählen' })).toBeVisible()
+  await p.getByLabel('Icon suchen').fill('Schule')
+  await p.getByRole('button', { name: 'graduation cap', exact: true }).click()
+  await expect.poll(text, { timeout: 10_000 }).toContain('graduation-cap-bold.svg')
+  expect(await text()).not.toContain('rocket-bold.svg')
+
+  // Rückgängig nimmt den Tausch zurück
+  await p.locator('.pres-ri .pres-thumb').first().focus()
+  await p.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect.poll(text, { timeout: 10_000 }).toContain('rocket-bold.svg')
+})
+
+test('Präsentation: Formel erscheint im Bild der Folie (Miniatur, Präsentieren, Export)', async ({ person }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, 'Formel'))
+  const id = (await mcp('create', { kind: 'presenton', title: `Formel ${Date.now()}`, vorlage: 'fwu', folien: [{ layout: 'inhalt', content: { inhalt: { titel: 'Formel' } } }] })).json.id
+  await p.goto(`/d/${id}`)
+  await ready(p)
+  const bild = p.locator('.pres-ri img:not([hidden])')
+  await expect(bild).toHaveCount(1, { timeout: 30_000 })
+  // Summe der Abweichungen beider Miniaturen im mittleren Bereich, dort liegt die Formel
+  const pixel = () => bild.evaluate(async i => { await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [...x.getImageData(c.width * 0.3, c.height * 0.4, c.width * 0.4, c.height * 0.2).data] })
+  const vorher = await pixel()
+  await p.locator('[data-ins=mehr]').click()
+  await p.getByRole('tab', { name: 'Formel' }).click()
+  await p.locator('#einf-inhalt .pres-lay').first().click()
+  await expect.poll(async () => { const n = await pixel(); return n.filter((v, k) => Math.abs(v - vorher[k]) > 60).length }, { timeout: 30_000 }).toBeGreaterThan(30)
+})
+
+test('Präsentation: Dialog „Einfügen“ mit Tastatur, auf dem Handy und ohne Barrieren', async ({ person }) => {
+  test.slow()
+  const p = await person()
+  await createDoc(p, 'presenton', `Dialog ${Date.now()}`)
+  await ready(p)
+  const knopf = p.locator('[data-ins=mehr]')
+  await knopf.focus(); await p.keyboard.press('Enter')
+  const dlg = p.getByRole('dialog', { name: 'Einfügen' })
+  await expect(dlg).toBeVisible()
+  await expect(p.getByRole('tab', { selected: true })).toBeFocused()
+  await p.keyboard.press('End')
+  await expect(p.getByRole('tab', { name: 'Icon' })).toHaveAttribute('aria-selected', 'true')
+  await expect(p.locator('.pres-icons button').first()).toBeVisible()
+  await p.setViewportSize({ width: 390, height: 800 })
+  expect(await dlg.evaluate(d => d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().right <= innerWidth + 1)).toBe(true)
+  const { default: AxeBuilder } = await import('@axe-core/playwright')
+  const funde = (await new AxeBuilder({ page: p }).include('.pres-einf').analyze()).violations
+  expect(funde.map(v => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
+  await p.keyboard.press('Escape')
+  await expect(dlg).toHaveCount(0)
+})

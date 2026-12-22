@@ -24,6 +24,7 @@ Dateien:
 - components/slide-editor/infographics/infographic-editing.ts
 - components/slide-editor/infographics/infographic-icons.ts
 - components/slide-editor/infographics/infographic-sizing.ts
+- components/slide-editor/insert/insert-elements.ts
 - components/slide-editor/layout/ContainerToolbarControls.tsx
 - components/slide-editor/layout/InfographicToolbarControls.tsx
 - components/slide-editor/layout/LayoutToolbar.tsx
