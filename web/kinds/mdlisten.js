@@ -81,7 +81,7 @@ export function endList (text, from, to) {
 // ---------- Tabellen ----------
 const TRENN = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
 // Zellen einer Zeile: Bereiche ohne Leerraum am Rand
-function zellen (line, off) {
+export function zellen (line, off) {
   const cuts = []
   for (let i = 0; i < line.length; i++) { if (line[i] === '\\') i++; else if (line[i] === '|') cuts.push(i) }
   const start = /^\s*\|/.test(line) ? cuts.shift() + 1 : 0
@@ -92,7 +92,7 @@ function zellen (line, off) {
     const t = line.slice(s, c)
     const v = /^\s*/.exec(t)[0].length
     const leer = v === t.length
-    out.push({ from: off + s + (leer ? Math.min(1, t.length) : v), to: off + (leer ? s + Math.min(1, t.length) : s + t.trimEnd().length), bis: off + c })
+    out.push({ von: off + s, from: off + s + (leer ? Math.min(1, t.length) : v), to: off + (leer ? s + Math.min(1, t.length) : s + t.trimEnd().length), bis: off + c })
     s = c + 1
   }
   return out

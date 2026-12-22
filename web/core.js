@@ -43,10 +43,13 @@ export function connect (cfg) {
   return { ydoc, provider, awareness }
 }
 
-export function api (cfg, path, opts = {}) {
+export function adresse (cfg, path) {
   const u = new URL(cfg.base + path)
   if (cfg.token) u.searchParams.set('t', cfg.token)
-  return fetch(u, { credentials: cfg.token ? 'omit' : 'same-origin', ...opts })
+  return u
+}
+export function api (cfg, path, opts = {}) {
+  return fetch(adresse(cfg, path), { credentials: cfg.token ? 'omit' : 'same-origin', ...opts })
 }
 
 // Alle Menschen und Agenten, die gerade da sind (je Person einmal)
@@ -93,7 +96,8 @@ function menuHtml (cfg) {
 
 function kopfHtml (cfg, k, views) {
   const kommentare = `<button type="button" class="btn ghost ek-komm" data-panel="comments" aria-label="Kommentare" title="Kommentare">${icon('chat', 20)}<span id="ccount"></span></button>`
-  const sicht = views ? `<div class="seg" role="group" aria-label="Ansicht">${views.map(([v, l]) => `<button type="button" class="btn small" data-view="${v}">${l}</button>`).join('')}</div>` : ''
+  // Text: ein Modus-Knopf mit Erklärungen statt der Reiter (Einträge mit Symbol und Zusatz)
+  const sicht = views?.[0].length > 2 ? `<details class="dropdown modus"><summary class="btn" aria-label="Modus"></summary><div class="dropdown-menu mzeilen">${views.map(([v, l, ic, info]) => `<button type="button" data-view="${v}">${icon(ic)}<span><b>${l}</b><small>${info}</small></span><i>${icon('check', 18)}</i></button>`).join('')}</div></details>` : views ? `<div class="seg" role="group" aria-label="Ansicht">${views.map(([v, l]) => `<button type="button" class="btn small" data-view="${v}">${l}</button>`).join('')}</div>` : ''
   const pub = cfg.share?.pub?.url || cfg.share?.pub?.on
   const zurueck = cfg.project?.ordner ? [`/p/${cfg.project.id}/o/${cfg.project.ordner.id}`, `Zum Ordner „${cfg.project.ordner.title}“`] : cfg.project ? [`/p/${cfg.project.id}`, `Zum Projekt „${cfg.project.title}“`] : ['/assets', 'Zu den Assets']
   const kopf = cfg.embed ? '' : `<header class="top doc ekopf${PRAESENTIERT.has(cfg.kind) ? ' praes' : ''}">
@@ -457,10 +461,12 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       if (merken) store.set(key, v)
       const eff = narrow.matches && v === 'split' ? (narrowView || views[0][0]) : v
       work.dataset.view = eff
-      for (const b of app.querySelectorAll('.seg [data-view]')) { b.classList.toggle('on', b.dataset.view === eff); b.setAttribute('aria-pressed', String(b.dataset.view === eff)) }
+      for (const b of app.querySelectorAll(':is(.seg, .modus) [data-view]')) { b.classList.toggle('on', b.dataset.view === eff); b.setAttribute('aria-pressed', String(b.dataset.view === eff)) }
+      const mod = app.querySelector('.modus > summary'); const w = views.find(([x]) => x === eff)
+      if (mod) { mod.innerHTML = `${icon(w[2], 18)}<span>${esc(w[1])}</span>${icon('chev', 16)}`; mod.setAttribute('aria-label', `Modus: ${w[1]}`) }
       ctx.onView?.(eff)
     }
-    for (const b of app.querySelectorAll('.seg [data-view]')) b.onclick = () => set(b.dataset.view, true)
+    for (const b of app.querySelectorAll(':is(.seg, .modus) [data-view]')) b.onclick = () => { b.closest('details')?.removeAttribute('open'); set(b.dataset.view, true) }
     ctx.setView = v => set(v, true)
     narrow.addEventListener('change', () => set(mode))
     ctx.initView = () => set(mode)

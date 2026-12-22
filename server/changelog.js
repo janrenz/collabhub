@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.49.0', datum: '2026-12-22', titel: 'Texte: direkt im fertigen Text schreiben',
+    medien: [{ hell: 'text-direkt-light.webp', dunkel: 'text-direkt-dark.webp', alt: 'Elternbrief im Editor: Überschriften, abgehakte Aufgaben und eine Tabelle, in der gerade eine Zelle bearbeitet wird. Darüber die Leiste mit Zeile, Spalte und Ausrichten.' }],
+    punkte: [
+      ['neu', 'Du schreibst jetzt direkt im fertigen Text, ohne Sternchen und Rauten. Gespeichert wird weiter Markdown.'],
+      ['neu', 'Tabellen bearbeitest du in der Zelle: Tab springt weiter, über der Tabelle fügst du Zeilen und Spalten ein.'],
+      ['neu', 'Bilder kannst du anklicken, verkleinern, beschreiben und ersetzen. Beim Hochladen siehst du den Fortschritt.'],
+      ['neu', '„/“ am Zeilenanfang öffnet ein Menü mit Überschriften, Listen, Tabelle, Bild und mehr.'],
+      ['neu', 'Oben rechts wählst du den Modus: Bearbeiten, Nur lesen oder Markdown-Quelltext.']
+    ]
+  },
+  {
     version: '0.48.0', datum: '2026-12-22', titel: 'Texte: Formeln, Diagramme und Hinweise',
     medien: [{ hell: 'text-inhalte-light.webp', dunkel: 'text-inhalte-dark.webp', alt: 'Vorschau eines Textes mit Inhaltsverzeichnis, Formel, zwei farbigen Hinweisen und einem Ablaufdiagramm.' }],
     punkte: [
