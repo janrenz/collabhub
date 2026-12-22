@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.57.0', datum: '2026-12-22', titel: 'Präsentationen öffentlich teilen',
+    medien: [{ hell: 'praesentation-oeffentlich-light.webp', dunkel: 'praesentation-oeffentlich-dark.webp', alt: 'Öffentliche Ansicht einer Präsentation: oben Titel, Knopf „Präsentieren“ und der Hinweis „Nur lesen“, darunter die Folien untereinander.' }],
+    punkte: [
+      ['neu', 'Auch Präsentationen haben jetzt einen öffentlichen Link, auf Wunsch mit Passcode und Ablaufdatum. Du legst ihn unter „Teilen“ an.'],
+      ['neu', 'Wer den Link hat, sieht die Folien und kann sie im Vollbild präsentieren. Notizen, Kommentare und ausgeblendete Folien bleiben privat.'],
+      ['besser', 'Frühere Fassungen einer Präsentation siehst du jetzt als Folien statt nur als Text.']
+    ]
+  },
+  {
     version: '0.56.0', datum: '2026-12-22', titel: 'Weitere Folientypen im FWU-Master',
     medien: [{ hell: 'folien-fwu-layouts-light.webp', dunkel: 'folien-fwu-layouts-dark.webp', alt: 'Folieneditor mit der Vorlage FWU: Folie „Pilotschulen“ mit sechs Kacheln, zwei davon mit Bild. Links Titelfolie hell, Inhaltsverzeichnis und Kapitelfolien mit Bild, rechts die Layout-Auswahl mit den neuen Folientypen.' }],
     punkte: [

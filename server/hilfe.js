@@ -40,7 +40,7 @@ const MODULE = [
     teile: [
       ['Bearbeiten', ['**Layout** wechselt die Anordnung, der Inhalt zieht mit. Auch die Vorlage lässt sich später wechseln.', 'Folien ordnest du links durch Ziehen oder in der **Rasteransicht**.', 'Ändert gerade jemand eine Folie, ist sie für andere kurz gesperrt. **Trotzdem bearbeiten** hebt das auf.', '**Klassifizieren** oben neben dem Titel kennzeichnet alle Folien, zum Beispiel als „Intern“.']],
       ['Präsentieren', ['**Präsentieren** startet ab der aktuellen Folie. Im Pfeil daneben: von Anfang an oder mit Referentenansicht (Notizen, nächste Folie, Zeit).']],
-      ['Mitnehmen', ['Im Menü **…**: PowerPoint oder PDF.', 'Einen öffentlichen Link gibt es für Präsentationen noch nicht.']]
+      ['Mitnehmen', ['Im Menü **…**: PowerPoint oder PDF.', 'Ein öffentlicher Link unter **Teilen** zeigt die Folien zum Ansehen und Präsentieren, ohne Notizen und ausgeblendete Folien.']]
     ],
     tasten: [['F5', 'ab der aktuellen Folie präsentieren'], ['Umschalt + F5', 'von Anfang an präsentieren']],
     agent: ['Mach aus diesem Text eine Präsentation in CollabHub: acht Folien mit Sprechernotizen.']
@@ -134,7 +134,7 @@ const GEMEINSAM = [
     bild: 'oeffentlich',
     start: ['Im Asset oben auf **Teilen** klicken.', 'Eine Person auswählen und **Hinzufügen**, oder **Für alle im Team** ankreuzen.', 'Mit **Link für Mitglieder kopieren** den Link weitergeben. Er öffnet das Asset nur für Berechtigte.'],
     teile: [
-      ['Öffentlicher Link', ['Für Menschen ohne Konto, nur zum Lesen. Möglich bei Text, Tabelle, Folien, Datenbank, Lerneinheit und Whiteboard.', 'Er zeigt immer den aktuellen Stand, auch spätere Änderungen. Kommentare, Versionen und Notizen bleiben privat.', 'Auf Wunsch mit Passcode und Ablaufdatum. Zurückziehen geht jederzeit.', 'Keine personenbezogenen Daten öffentlich teilen.']],
+      ['Öffentlicher Link', ['Für Menschen ohne Konto, nur zum Lesen. Möglich bei Text, Tabelle, Präsentation, Folien, Datenbank, Lerneinheit und Whiteboard.', 'Er zeigt immer den aktuellen Stand, auch spätere Änderungen. Kommentare, Versionen und Notizen bleiben privat.', 'Auf Wunsch mit Passcode und Ablaufdatum. Zurückziehen geht jederzeit.', 'Keine personenbezogenen Daten öffentlich teilen.']],
       ['Agenten', ['Agenten haben höchstens die Rechte der Person, für die sie arbeiten. Extra freigeben musst du für deinen eigenen Agenten nichts.']]
     ]
   },

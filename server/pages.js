@@ -709,7 +709,7 @@ export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode 
   <label class="stack">Passcode <input type="password" name="passcode" required autocomplete="off" autofocus ${locked ? 'disabled' : ''}></label>
   <button class="btn primary" ${locked ? 'disabled' : ''}>Öffnen</button>
 </form></main>`)
-export const publicView = ({ title, kind, web, data, expires }) => layout(`${dokTitel(title, kind)} (nur lesen)`, `${pubTop(title, kind === 'slides' ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
+export const publicView = ({ title, kind, web, data, expires }) => layout(`${dokTitel(title, kind)} (nur lesen)`, `${pubTop(title, ['slides', 'presenton'].includes(kind) ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
 <p class="pub-note muted small">Öffentlich geteilt, nur zum Lesen${expires ? `, gültig bis ${esc(when(expires))}` : ''}. Neu laden zeigt den aktuellen Stand.</p>
 <main class="pub pub-${esc(kind)}" id="pub"><noscript><p>Bitte JavaScript einschalten.</p></noscript></main>
 <script type="application/json" id="pub-data">${json({ kind, web, data })}</script>

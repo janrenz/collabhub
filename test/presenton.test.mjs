@@ -133,3 +133,27 @@ test('Präsentation: create mit Folien, falsches Icon und falsche Vorlage scheit
   const list = await mcp('presenton_templates', {})
   assert.ok(list.json.vorlagen.length >= 5)
 })
+
+test('Präsentation: öffentlicher Link ohne Notizen, ausgeblendete Folien und IDs; frühere Fassung als Folien', async () => {
+  const c = await mcp('create', { kind: 'presenton', title: 'Für alle', vorlage: 'fwu', folien: [
+    { layout: 'kapitel', content: {}, notes: 'GEHEIME NOTIZ' },
+    { layout: 'inhalt', content: { inhalt: { titel: 'NOCH VERSTECKT', punkte: ['a', 'b'] } } }
+  ] })
+  const id = c.json.id
+  assert.ok(!(await mcp('presenton_edit', { id, ops: [{ op: 'set', nr: 2, hidden: true }], klasse: 'intern', jubilaeum: false })).isError)
+  assert.equal((await s.form(`/d/${id}/public`, { confirm: '1', days: '7' })).status, 303)
+  const link = /\/s\/[\w-]{10,}/.exec(await (await s.req(`/d/${id}`)).text())?.[0]
+  assert.ok(link)
+  const html = await (await fetch(srv.base + link)).text()
+  assert.match(html, /id="pub-present"/)
+  const { kind, data } = JSON.parse(/id="pub-data">([\s\S]*?)<\/script>/.exec(html)[1])
+  assert.equal(kind, 'presenton')
+  assert.deepEqual([data.template, data.klasse, data.jubilaeum, data.slides.length], ['fwu', 'intern', false, 1])
+  assert.deepEqual(Object.keys(data.slides[0]).sort(), ['layout', 'ui'])
+  assert.doesNotMatch(html, /GEHEIME NOTIZ|NOCH VERSTECKT/)
+
+  const v = (await mcp('history', { id })).json[0].v
+  const f = await s.req(`/d/${id}/fassung/${v}`)
+  assert.equal(f.status, 200)
+  assert.equal(JSON.parse(/id="pub-data">([\s\S]*?)<\/script>/.exec(await f.text())[1]).data.template, 'fwu')
+})
