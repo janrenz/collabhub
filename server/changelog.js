@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.48.0', datum: '2026-12-22', titel: 'Texte: Formeln, Diagramme und Hinweise',
+    medien: [{ hell: 'text-inhalte-light.webp', dunkel: 'text-inhalte-dark.webp', alt: 'Vorschau eines Textes mit Inhaltsverzeichnis, Formel, zwei farbigen Hinweisen und einem Ablaufdiagramm.' }],
+    punkte: [
+      ['neu', 'Im Text gibt es ein Menü „Einfügen“: Formel, Diagramm, Hinweis, Fußnote, Inhaltsverzeichnis und mehr. Am Handy steht alles unter „Formate“.'],
+      ['neu', 'Formeln schreibst du in LaTeX, Diagramme in Mermaid. Beides erscheint in der Vorschau, in geteilten Links und beim Drucken.'],
+      ['neu', 'Im Word-Export sind Formeln echte Word-Formeln. Diagramme stehen dort vorerst als Quelltext.']
+    ]
+  },
+  {
     version: '0.47.0', datum: '2026-12-22', titel: 'Neu: Ordner in Projekten',
     medien: [{ hell: 'ordner-light.webp', dunkel: 'ordner-dark.webp', alt: 'Projektseite mit den Ordnern „Stationen“ und „Für die Eltern“ über den Assets, darunter „Asset hinzufügen“ und „Ordner anlegen“.' }],
     punkte: [

@@ -7,12 +7,13 @@ import { tags } from '@lezer/highlight'
 import { icon } from '../../shared/icons.js'
 import * as Y from 'yjs'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
-import { toggleInline, toggleLines, toggleCode, setHeading, insertLink, insertBlock, headingAt } from './mdformat.js'
+import { toggleInline, toggleLines, toggleCode, setHeading, insertLink, insertBlock, insertFootnote, headingAt } from './mdformat.js'
 import { taskMarks, indentList, endList, tableTab } from './mdlisten.js'
 import { mdToHtml } from '../../shared/markdown.js'
 import { htmlToDoc, istFormatiert } from '../../shared/htmldoc.js'
 import { api } from '../core.js'
 import { clean } from '../purify.js'
+import { belebe } from '../mdbelebt.js'
 
 // Suche und Meldungen von CodeMirror auf Deutsch
 const deutsch = EditorState.phrases.of({
@@ -66,6 +67,8 @@ const SH = mac ? '⇧' : 'Umschalt+'
 const ALT = mac ? '⌥' : 'Alt+'
 const fb = (f, label, icon, key, cls = '') => `<button type="button" class="fmt${cls}" data-fmt="${f}" title="${label}${key ? ` (${key})` : ''}" aria-label="${label}"><span aria-hidden="true">${icon}</span></button>`
 const IC = { bold: 'bold', italic: 'ital', strike: 'strike', code: 'code', link: 'link', bullet: 'list', number: 'olist', task: 'task', quote: 'quote', hr: 'minus', table: 'sheet', image: 'image', undo: 'undo', redo: 'redo' }
+// Menü „Einfügen“ und dieselben Einträge im Handy-Blatt
+const EINFUEGEN = [['image', 'image', 'Bild', 'Auch einfügen oder hineinziehen'], ['table', 'sheet', 'Tabelle'], ['hinweis', 'info', 'Hinweis', 'Kasten, der auffällt'], ['formel', 'formel', 'Formel', 'In LaTeX, auch im Satz: $x^2$'], ['diagramm', 'diagramm', 'Diagramm', 'Ablauf, Zeitstrahl, Mindmap (Mermaid)'], ['fussnote', 'fussnote', 'Fußnote'], ['inhalt', 'olist', 'Inhaltsverzeichnis', 'Aus den Überschriften'], ['codeblock', 'code', 'Codeblock'], ['hr', 'minus', 'Trennlinie']]
 const FMTBAR = `<div class="fmtbar" role="toolbar" aria-label="Formatieren">
   <select class="fmt-h" aria-label="Absatzformat" title="Absatzformat (${K}${ALT}0–3)"><option value="0">Text</option><option value="1">Überschrift 1</option><option value="2">Überschrift 2</option><option value="3">Überschrift 3</option></select>
   <span class="fmt-sep"></span>
@@ -73,7 +76,7 @@ const FMTBAR = `<div class="fmtbar" role="toolbar" aria-label="Formatieren">
   <span class="fmt-sep"></span>
   ${fb('bullet', 'Aufzählung', '•≡', `${K}${SH}8`)}${fb('number', 'Nummerierte Liste', '1.', `${K}${SH}7`)}${fb('task', 'Checkliste', '☑', `${K}${SH}9`)}${fb('quote', 'Zitat', '❝', '')}
   <span class="fmt-sep"></span>
-  ${fb('image', 'Bild einfügen', '▣', '')}${fb('table', 'Tabelle einfügen', '▦', '')}${fb('hr', 'Trennlinie', '―', '')}
+  <details class="dropdown tx-einf"><summary class="btn ghost" aria-label="Einfügen">${icon('plus', 18)}<span>Einfügen</span>${icon('chev', 16)}</summary><div class="dropdown-menu mzeilen">${EINFUEGEN.map(([f, ic, t, info]) => `<button type="button" data-einf="${f}">${icon(ic)}<span><b>${t}</b>${info ? `<small>${info}</small>` : ''}</span></button>`).join('')}</div></details>
   <span class="fmt-sep"></span>
   ${fb('undo', 'Rückgängig', '↶', `${K}Z`)}${fb('redo', 'Wiederholen', '↷', mac ? '⌘⇧Z' : 'Strg+Y')}
 </div>`
@@ -109,7 +112,7 @@ export function mount (ctx) {
   }
   // Rückgängig über Yjs: nur eigene Änderungen, nicht die anderer Personen oder Agenten
   const undoManager = new Y.UndoManager(ytext)
-  const run = fn => v => { const s = v.state.selection.main; const r = fn(v.state.doc.toString(), s.from, s.to); if (!r) return false; v.dispatch({ changes: { from: r.from, to: r.to, insert: r.insert }, selection: { anchor: r.anchor, head: r.head }, scrollIntoView: true, userEvent: 'input.format' }); return true }
+  const run = fn => v => { const s = v.state.selection.main; const r = fn(v.state.doc.toString(), s.from, s.to); if (!r) return false; v.dispatch({ changes: r.changes || { from: r.from, to: r.to, insert: r.insert }, selection: { anchor: r.anchor, head: r.head }, scrollIntoView: true, userEvent: 'input.format' }); return true }
   const ACTIONS = {
     bold: run((t, a, b) => toggleInline(t, a, b, 'bold')),
     italic: run((t, a, b) => toggleInline(t, a, b, 'italic')),
@@ -120,8 +123,8 @@ export function mount (ctx) {
     number: run((t, a, b) => toggleLines(t, a, b, 'number')),
     task: run((t, a, b) => toggleLines(t, a, b, 'task')),
     quote: run((t, a, b) => toggleLines(t, a, b, 'quote')),
-    table: run((t, a, b) => insertBlock(t, a, b, 'table')),
-    hr: run((t, a, b) => insertBlock(t, a, b, 'hr')),
+    ...Object.fromEntries(['table', 'hr', 'hinweis', 'formel', 'diagramm', 'inhalt', 'codeblock'].map(k => [k, run((t, a, b) => insertBlock(t, a, b, k))])),
+    fussnote: run(insertFootnote),
     image: () => { dateiEl.click(); return true },
     undo: () => { undoManager.undo(); return true },
     redo: () => { undoManager.redo(); return true }
@@ -241,8 +244,8 @@ export function mount (ctx) {
   function formatBlatt () {
     const lvl = headingAt(view.state.doc.toString(), view.state.selection.main.head)
     const an = f => f[0] === 'h' && f.length === 2 && f !== 'hr' ? (Number(f[1]) === lvl && (lvl > 0 || !bar.querySelector('[data-fmt="quote"][aria-pressed="true"]'))) : bar.querySelector(`[data-fmt="${f}"]`)?.getAttribute('aria-pressed') === 'true'
-    const kachel = ([f, ic, t]) => `<button type="button" data-f="${f}"${/^(table|image|hr)$/.test(f) ? '' : ` aria-pressed="${an(f)}"`}>${icon(ic, 24)}<span>${t}</span></button>`
-    const gruppe = (t, l) => `<h3>${t}</h3><div role="group" aria-label="${t}">${l.map(kachel).join('')}</div>`
+    const kachel = ([f, ic, t]) => `<button type="button" data-f="${f}"${EINFUEGEN.some(([x]) => x === f) ? '' : ` aria-pressed="${an(f)}"`}>${icon(ic, 24)}<span>${t}</span></button>`
+    const gruppe = (t, l) => `<h3>${t}</h3><div role="group" aria-label="${t}"${l.length > 5 ? ' class="fb-viele"' : ''}>${l.map(kachel).join('')}</div>`
     const dlg = document.createElement('dialog')
     dlg.className = 'format-blatt'
     dlg.setAttribute('aria-labelledby', 'format-t')
@@ -250,7 +253,7 @@ export function mount (ctx) {
       ${gruppe('Absatz', [['h0', 'text', 'Text'], ['h1', 'h1', 'Überschrift 1'], ['h2', 'h2', 'Überschrift 2'], ['quote', 'quote', 'Zitat']])}
       ${gruppe('Liste', [['bullet', 'list', 'Punkte'], ['number', 'olist', 'Nummern'], ['task', 'task', 'Aufgaben']])}
       ${gruppe('Schrift', [['bold', 'bold', 'Fett'], ['italic', 'ital', 'Kursiv'], ['strike', 'strike', 'Gestrichen'], ['code', 'code', 'Code']])}
-      ${gruppe('Einfügen', [['table', 'sheet', 'Tabelle'], ['image', 'image', 'Bild'], ['link', 'link', 'Link'], ['hr', 'minus', 'Trennlinie']])}`
+      ${gruppe('Einfügen', [['link', 'link', 'Link'], ...EINFUEGEN.map(([f, ic, t]) => [f, ic, t === 'Inhaltsverzeichnis' ? 'Inhalt' : t])])}`
     dlg.onclick = e => {
       const f = e.target.closest('[data-f]')?.dataset.f
       if (!f && e.target !== dlg && !e.target.closest('[data-zu]')) return
@@ -266,9 +269,10 @@ export function mount (ctx) {
   // Klick auf die Leiste nimmt dem Editor nicht den Fokus (Auswahl bleibt erhalten)
   bar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() })
   bar.addEventListener('click', e => {
-    const b = e.target.closest('button[data-fmt]')
+    const b = e.target.closest('button[data-fmt], button[data-einf]')
     if (!b) return
-    ACTIONS[b.dataset.fmt]?.(view)
+    b.closest('details')?.removeAttribute('open')
+    ACTIONS[b.dataset.fmt || b.dataset.einf]?.(view)
     view.focus()
   })
   hsel.addEventListener('change', () => { heading(Number(hsel.value))(view); view.focus() })
@@ -279,6 +283,7 @@ export function mount (ctx) {
     const md = ytext.toString()
     const fokus = [...preview.querySelectorAll('.md-task')].indexOf(document.activeElement)
     preview.innerHTML = clean(mdToHtml(md))
+    belebe(preview, { base: ctx.cfg.base })
     // Aufgaben abhaken: nur, wenn jedes Kästchen sicher zu einer Stelle im Text gehört
     haken = [...preview.querySelectorAll('.md-task')]
     const stellen = haken.length ? taskMarks(md) : []

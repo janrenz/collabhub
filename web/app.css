@@ -1665,11 +1665,25 @@ body.druck-seite { color-scheme: light; background: #fff; color: #1f2328; --bg: 
 
 /* Handy: Blatt „Format“ im Text-Editor (design/text-ordner-v3) */
 .fmt-mehr { display: none; }
+.tx-einf { flex: none; } .tx-einf > summary { height: 36px; padding: 0 10px; } .tx-einf > .dropdown-menu { min-width: 300px; }
+@media (min-width: 760px) { .ezeile .fmtbar { overflow: visible; } .ezeile:has(.tx-einf) { position: relative; z-index: 18; } }
+@container ezeile (max-width: 960px) { .tx-einf > summary > span { display: none; } }
+@container ezeile (max-width: 900px) { .ezeile .fmtbar .fmt, .fmtbar .fmt { min-width: 32px; } }
+@media (max-width: 759px) { .tx-einf { display: none; } }
+/* Formeln, Diagramme, Hinweise, Inhaltsverzeichnis */
+.md .md-formel > code { background: none; padding: 0; font-family: var(--mono); font-size: .92em; } .md .md-formel math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; font-size: 1.12em; } .md .md-block { text-align: center; overflow-x: auto; overflow-y: hidden; padding: 6px 0; }
+.md .md-fehler, .md .md-fehler > code { color: var(--danger-text); } .md .md-formel.md-fehler { text-decoration: underline wavy; text-underline-offset: 4px; }
+.md .md-diagramm { text-align: center; } .md .md-diagramm img { max-width: 100%; height: auto; }
+.md .md-hinweis { --h: #2f6fbf; box-sizing: border-box; padding: 12px 16px; margin-block: 18px; border-left: 4px solid var(--h); border-radius: 4px 10px 10px 4px; background: color-mix(in srgb, var(--h) 9%, transparent); } .md .md-hinweis > :last-child { margin-bottom: 0; } .md .md-hinweis > .md-hinweis-t { margin: 0 0 4px; font-weight: 600; } .md .md-hinweis > .md-hinweis-t + * { margin-top: 0; }
+.md .md-h-tipp { --h: #1a7f4b; } .md .md-h-wichtig { --h: #7a4fbf; } .md .md-h-achtung { --h: #b7791f; } .md .md-h-vorsicht { --h: #c0362c; }
+.md .md-inhalt { box-sizing: border-box; padding: 14px 18px; margin-block: 18px; border: 1px solid var(--border); border-radius: 12px; } .md .md-inhalt p { margin: 0; } .md .md-inhalt .md-inhalt-t { font-weight: 600; margin-bottom: 6px; } .md .md-inhalt ul { list-style: none; margin: 0; padding: 0; } .md .md-inhalt li { padding: 3px 0; } .md .md-e1 { padding-left: 20px !important; } .md .md-e2 { padding-left: 40px !important; }
+@media print { .md .md-hinweis, .md .md-diagramm, .md .md-block { break-inside: avoid; } .md .md-hinweis { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 dialog.format-blatt { position: fixed; inset: auto 0 0; width: 100%; max-width: 560px; max-height: 88dvh; margin: 0 auto; box-sizing: border-box; overflow: auto; border: 0; border-radius: 20px 20px 0 0; background: var(--panel); color: var(--text); padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); }
 .format-blatt::backdrop { background: var(--schleier); }
 .format-blatt .fb-kopf { display: flex; align-items: center; justify-content: space-between; } .format-blatt .ibtn { width: 44px; height: 44px; }
 .format-blatt h2 { margin: 0; font-size: 18px; font-weight: 600; } .format-blatt h3 { margin: 12px 0 8px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .format-blatt [role=group] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.format-blatt .fb-viele { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); }
 .format-blatt [data-f] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 64px; padding: 6px 2px; border: 0; border-radius: 12px; background: var(--gray); color: var(--text); font: 500 12px/1.2 var(--sans); cursor: pointer; }
 .format-blatt [data-f][aria-pressed="true"] { background: var(--main-10); color: var(--accent-text); } .format-blatt [data-f]:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 @media (max-width: 759px) {

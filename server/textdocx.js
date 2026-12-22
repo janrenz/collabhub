@@ -1,7 +1,8 @@
 // Text (Markdown) → Word (.docx): echte Formatvorlagen, Listen, Tabellen, Fußnoten, Kontrollkästchen und Bilder.
 // Bilder kommen nur aus den eigenen Medien (kein Abruf fremder Adressen), andere bleiben als Link stehen.
-import { AlignmentType, BorderStyle, CheckBox, Document, ExternalHyperlink, FootnoteReferenceRun, HeadingLevel, ImageRun, LevelFormat, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
-import { tokensOf, fussnotenOf } from '../shared/markdown.js'
+import katex from 'katex'
+import { Math as Formel, MathRun, MathFraction, MathSuperScript, MathSubScript, MathSubSuperScript, MathRadical, AlignmentType, BorderStyle, CheckBox, Document, ExternalHyperlink, FootnoteReferenceRun, HeadingLevel, ImageRun, LevelFormat, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
+import { tokensOf, fussnotenOf, kapitelOf } from '../shared/markdown.js'
 import { localMedia } from './media.js'
 import { alsPng } from './boardrender.js'
 
@@ -63,6 +64,40 @@ const ohneTags = html => {
   return s
 }
 
+// LaTeX → echte Word-Formel, über das MathML von KaTeX. Was Word so nicht kennt (z. B. Matrizen), bleibt LaTeX-Text.
+export function wordFormel (tex) {
+  try {
+    const alles = katex.renderToString(tex, { output: 'mathml', throwOnError: true, trust: false, strict: 'ignore', maxExpand: 300 })
+    const xml = alles.slice(alles.indexOf('<math'), alles.indexOf('</math>') + 7)
+    const stapel = [{ name: 'root', kinder: [] }]
+    for (const m of xml.matchAll(/<(\/?)([a-z]+)([^>]*)>|([^<]+)/g)) {
+      const oben = stapel[stapel.length - 1]
+      if (m[4] !== undefined) oben.kinder.push(m[4]); else if (m[1]) stapel.pop(); else { const n = { name: m[2], attr: m[3], kinder: [] }; oben.kinder.push(n); if (!m[3].endsWith('/')) stapel.push(n) }
+    }
+    const inhalt = n => n.kinder.map(k => typeof k === 'string' ? k : inhalt(k)).join('')
+    const alle = l => l.filter(k => typeof k !== 'string').flatMap(bau)
+    const bau = n => {
+      const k = n.kinder.filter(x => typeof x !== 'string'); const g = i => k[i] ? bau(k[i]) : []
+      switch (n.name) {
+        case 'annotation': return []
+        case 'mi': case 'mo': case 'mn': case 'mtext': { const s = text(inhalt(n)).replace(/[\u2061-\u2064]/g, ''); return s ? [new MathRun(s)] : [] }
+        case 'mspace': return [new MathRun(' ')]
+        case 'mfrac': return [new MathFraction({ numerator: g(0), denominator: g(1) })]
+        case 'msup': case 'mover': return [new MathSuperScript({ children: g(0), superScript: g(1) })]
+        case 'msub': case 'munder': return [new MathSubScript({ children: g(0), subScript: g(1) })]
+        case 'msubsup': case 'munderover': return [new MathSubSuperScript({ children: g(0), subScript: g(1), superScript: g(2) })]
+        case 'msqrt': return [new MathRadical({ children: alle(n.kinder) })]
+        case 'mroot': return [new MathRadical({ children: g(0), degree: g(1) })]
+        case 'math': case 'semantics': case 'mrow': case 'mstyle': case 'root': case 'span': case 'mpadded': return alle(n.kinder)
+        default: throw new Error(n.name)
+      }
+    }
+    // Akzente wie \vec oder \bar wären als Hochstellung falsch
+    if (/accent="true"|<mtable|<menclose/.test(xml)) throw new Error('nicht darstellbar')
+    return new Formel({ children: alle(stapel[0].kinder) })
+  } catch { return new TextRun({ text: klar(tex), font: 'Consolas' }) }
+}
+
 export async function toDocx (md, title) {
   const tokens = tokensOf(md)
   const noten = fussnotenOf(tokens)
@@ -88,6 +123,7 @@ export async function toDocx (md, title) {
           if (/^(https?:|mailto:)/i.test(t.href || '')) out.push(new ExternalHyperlink({ link: klar(t.href), children: kinder })); else out.push(...kinder)
           break
         }
+        case 'formel': out.push(wordFormel(t.text)); break
         case 'fussnote': {
           if (!noten.has(t.id)) { out.push(new TextRun({ ...g, text: text(t.raw) })); break }
           // Word kann eine Fußnote nur einmal verankern; weitere Verweise bekommen dieselbe Nummer hochgestellt.
@@ -128,6 +164,14 @@ export async function toDocx (md, title) {
         case 'paragraph': case 'text': out.push(new Paragraph({ ...abs, children: await inline(t.tokens || [t], f) })); break
         case 'code': t.text.split('\n').forEach((l, i, a) => out.push(new Paragraph({ ...abs, style: 'Codeblock', spacing: { before: i ? 0 : 80, after: i === a.length - 1 ? 160 : 0 }, children: [new TextRun(klar(l))] }))); break
         case 'hr': out.push(new Paragraph({ border: { bottom: { ...LINIE, space: 1 } }, children: [] })); break
+        case 'formelBlock': out.push(new Paragraph({ ...abs, alignment: AlignmentType.CENTER, children: [wordFormel(t.text)] })); break
+        case 'hinweis': {
+          const farbe = { hinweis: '2F6FBF', tipp: '1A7F4B', wichtig: '7A4FBF', achtung: '9A6700', vorsicht: 'C0362C' }[t.art]
+          const stil = { ...abs, style: 'Hinweis', border: { left: { style: BorderStyle.SINGLE, size: 18, color: farbe, space: 10 } } }
+          out.push(new Paragraph({ ...stil, keepNext: true, children: [new TextRun({ text: klar(t.titel), bold: true, color: farbe })] }), ...await bloecke(t.tokens, { ...o, absatz: stil }))
+          break
+        }
+        case 'inhalt': for (const k of kapitelOf(tokens).filter(k => k.depth <= 3)) out.push(new Paragraph({ ...abs, indent: { left: EIN * (k.depth - 1) }, spacing: { after: 40 }, children: [new TextRun(klar(k.text))] })); break
         case 'blockquote': out.push(...await bloecke(t.tokens, { ...o, absatz: { ...abs, style: 'Zitatblock' } })); break
         case 'list': out.push(...await liste(t, o)); break
         case 'table': out.push(await tabelle(t, f), new Paragraph({ spacing: { after: 80 }, children: [] })); break
@@ -177,6 +221,7 @@ export async function toDocx (md, title) {
       },
       paragraphStyles: [
         { id: 'Codeblock', name: 'Codeblock', basedOn: 'Normal', run: { font: 'Consolas', size: 19 }, paragraph: { spacing: { line: 250 } } },
+        { id: 'Hinweis', name: 'Hinweis', basedOn: 'Normal', paragraph: { indent: { left: 240 } } },
         { id: 'Zitatblock', name: 'Zitatblock', basedOn: 'Normal', run: { color: '57606A' }, paragraph: { indent: { left: 360 } } }
       ]
     },

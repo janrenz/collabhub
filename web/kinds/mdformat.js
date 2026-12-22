@@ -123,8 +123,30 @@ export function toggleCode (text, from, to) {
 
 // Tabelle, Trennlinie: als eigener Block mit Leerzeilen davor und danach
 const TABLE = '| Spalte 1 | Spalte 2 | Spalte 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |'
+const DIAGRAMM = 'flowchart LR\n  A[Start] --> B[Mitte]\n  B --> C[Ziel]'
+// [Vorlage, Stelle für den Cursor, Länge der Auswahl]
+const BLOCK = {
+  table: [TABLE, 2, 8],
+  hr: ['---'],
+  formel: ['$$\na^2 + b^2 = c^2\n$$', 3, 15],
+  diagramm: ['```mermaid\n' + DIAGRAMM + '\n```', 11, DIAGRAMM.length],
+  hinweis: ['> [!NOTE]\n> Text des Hinweises', 12, 18],
+  codeblock: ['```\n\n```', 4],
+  inhalt: ['[TOC]']
+}
+// Fußnote: Verweis an der Schreibmarke, die Erklärung ans Ende des Textes
+export function insertFootnote (text, from, to) {
+  let n = 1
+  while (text.includes(`[^${n}]`)) n++
+  const ref = `[^${n}]`; const ende = text.trimEnd().length
+  const vor = /\n {0,3}\[\^[^\]\s]+\]:[^\n]*$/.test('\n' + text.slice(0, ende)) ? '\n' : '\n\n'
+  const erkl = 'Erklärung'
+  const at = Math.max(ende, to)
+  const a = at + ref.length + vor.length + ref.length + 2
+  return { changes: [{ from: to, insert: ref }, { from: at, to: text.length, insert: `${vor}${ref}: ${erkl}\n` }], anchor: a, head: a + erkl.length }
+}
 export function insertBlock (text, from, to, kind) {
-  const snippet = kind === 'table' ? TABLE : kind === 'hr' ? '---' : null
+  const snippet = BLOCK[kind]?.[0] ?? null
   if (snippet === null) return null
   const lineEnd = (() => { const i = text.indexOf('\n', to); return i < 0 ? text.length : i })()
   const lineStart = text.lastIndexOf('\n', from - 1) + 1
@@ -135,9 +157,10 @@ export function insertBlock (text, from, to, kind) {
   const post = rest.startsWith('\n\n') ? '' : rest.startsWith('\n') ? '\n' : '\n\n'
   const insert = pre + snippet + post
   const to2 = emptyLine ? lineEnd : at
-  // Cursor in die erste Tabellenzelle bzw. hinter die Linie
-  const cursor = kind === 'table' ? at + pre.length + 2 : at + insert.length
-  const sel = kind === 'table' ? { anchor: cursor, head: cursor + 8 } : { anchor: cursor, head: cursor }
+  // Auswahl: die Stelle, die man als Erstes ausfüllt (erste Zelle, Hinweistext …), sonst hinter dem Block
+  const [, von, lang = 0] = BLOCK[kind]
+  const cursor = von === undefined ? at + insert.length : at + pre.length + von
+  const sel = { anchor: cursor, head: cursor + lang }
   return { from: at, to: to2, insert, ...sel }
 }
 
