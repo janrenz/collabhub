@@ -34,11 +34,11 @@ const MODULE = [
   },
   {
     id: 'praesentation', art: 'presenton', name: 'Präsentation', kurz: 'Fertig gestaltete Vorlagen, du füllst nur den Inhalt',
-    wofuer: 'Für Vorträge, die schnell gut aussehen sollen. Du wählst eine Vorlage, jede bringt rund 14 Layouts mit. Wer jede Folie frei gestalten will, nimmt „Folien“.',
+    wofuer: 'Für Vorträge, die schnell gut aussehen sollen. Du wählst eine Vorlage und füllst ihre Layouts. Textfelder, Bilder und Formen setzt du bei Bedarf frei dazu.',
     bild: 'hilfe-praesentation', alt: 'Präsentation mit Vorlage: links die Folienleiste, in der Mitte die Folie, darunter die Notizen, oben der Knopf Präsentieren.',
-    start: ['**Neu → Präsentation** wählen, dann in der Leiste die **Vorlage**.', '**Neue Folie** öffnet die Layouts der Vorlage, etwa Titel, Karten, Kennzahlen, Zeitstrahl oder Diagramm.', 'Text direkt auf der Folie anklicken und überschreiben.'],
+    start: ['**Neu → Präsentation** wählen, dann in der Leiste die **Vorlage**. PowerPoint-Dateien holst du über **Neu → Datei importieren**, die Gestaltung kommt dann aus der Vorlage.', '**Neue Folie** öffnet die Layouts der Vorlage, etwa Titel, Karten, Kennzahlen, Zeitstrahl oder Diagramm.', 'Text direkt auf der Folie anklicken und überschreiben.'],
     teile: [
-      ['Bearbeiten', ['**Layout** wechselt die Anordnung, der Inhalt zieht mit. Auch die Vorlage lässt sich später wechseln.', 'Folien ordnest du links durch Ziehen oder in der **Rasteransicht**.', 'Ändert gerade jemand eine Folie, ist sie für andere kurz gesperrt. **Trotzdem bearbeiten** hebt das auf.', '**Klassifizieren** oben neben dem Titel kennzeichnet alle Folien, zum Beispiel als „Intern“.']],
+      ['Bearbeiten', ['**Layout** wechselt die Anordnung, der Inhalt zieht mit. Auch die Vorlage lässt sich später wechseln.', 'In der Vorlage **FWU** füllen sich Kapitelnummer, Foliennummer und Inhaltsverzeichnis selbst. Was du von Hand einträgst, bleibt stehen.', 'Folien ordnest du links durch Ziehen oder in der **Rasteransicht**.', 'Ändert gerade jemand eine Folie, ist sie für andere kurz gesperrt. **Trotzdem bearbeiten** hebt das auf.', '**Klassifizieren** oben neben dem Titel kennzeichnet alle Folien, zum Beispiel als „Intern“.']],
       ['Präsentieren', ['**Präsentieren** startet ab der aktuellen Folie. Im Pfeil daneben: von Anfang an oder mit Referentenansicht (Notizen, nächste Folie, Zeit).']],
       ['Mitnehmen', ['Im Menü **…**: PowerPoint oder PDF.', 'Einen öffentlichen Link gibt es für Präsentationen noch nicht.']]
     ],
@@ -79,17 +79,17 @@ const MODULE = [
     agent: ['Erstelle in CollabHub eine Lerneinheit zu Brüchen für Klasse 6, mit Einstieg, Merksatz und Übungen.']
   },
   {
-    id: 'folien', art: 'slides', name: 'Folien', kurz: 'Folien frei gestalten wie in PowerPoint',
-    wofuer: 'Für Folien, die du selbst gestaltest: Textfelder, Bilder und Formen setzt du frei. Schneller geht es mit einer „Präsentation“ und ihren Vorlagen.',
+    id: 'folien', art: 'slides', name: 'Folien', kurz: 'Ältere Art, abgelöst durch „Präsentation“',
+    wofuer: 'Vorhandene Folien öffnest und bearbeitest du hier weiter. Neue Vorträge legst du als „Präsentation“ an.',
     bild: 'kopf-folien',
-    start: ['**Neu → Folien** wählen. PowerPoint-Dateien holst du über **Neu → Datei importieren**.', 'Mit **Neue Folie** ein Layout wählen, dann Titel und Text auf der Folie anklicken.', 'Im Reiter **Design** rechts Farben, Schrift, Logo und Fußzeile für alle Folien festlegen.'],
+    start: ['Im Menü **…** macht **In Präsentation umwandeln** daraus eine Präsentation. Deine Folien bleiben unverändert daneben liegen.', 'Mit **Neue Folie** ein Layout wählen, dann Titel und Text auf der Folie anklicken.', 'Im Reiter **Design** rechts Farben, Schrift, Logo und Fußzeile für alle Folien festlegen.'],
     teile: [
       ['Bearbeiten', ['**Textfeld**, **Bild** und **Form** lassen sich frei verschieben und in der Größe ändern.', '**Aus Gliederung** (Pfeil neben „Neue Folie“) macht aus Stichpunkten einen ganzen Foliensatz.', 'Diagramme und Tabellen kannst du aus einer CollabHub-Tabelle übernehmen.', 'Rechtsklick auf eine Folie links: duplizieren, ausblenden, löschen.', '**Klassifizieren** neben dem Titel kennzeichnet alle Folien.']],
       ['Präsentieren', ['**Präsentieren** startet ab der aktuellen Folie. Im Pfeil daneben: von Anfang an oder mit Referentenansicht.', 'B und W schalten den Bildschirm schwarz oder weiß.']],
       ['Mitnehmen', ['Im Menü **…**: PowerPoint (mit echten, bearbeitbaren Diagrammen) oder PDF über den Druckdialog.']]
     ],
     tasten: [['F5', 'ab der aktuellen Folie präsentieren'], ['Umschalt + F5', 'von Anfang an präsentieren'], ['⌘/Strg + D', 'Folie in der Leiste duplizieren']],
-    agent: ['Mach daraus Folien in CollabHub: fünf Folien mit Sprechernotizen.']
+    agent: ['Wandle diese Folien in CollabHub in eine Präsentation mit der Vorlage FWU um.']
   },
   {
     id: 'app', art: 'app', name: 'App', kurz: 'Kleine Programme, die dein Agent für dich baut',

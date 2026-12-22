@@ -80,7 +80,7 @@ test('Versionen: Präsentation zeigt nur Text, Wiederherstellen bringt Vorlage u
   // Die Liste kommt neueste zuerst: wiederhergestellt, davor der gesicherte Stand mit der neuen Vorlage
   const [neu, davor] = await versionen(p, id)
   expect(neu.text).toBe(alt.text)
-  expect(JSON.parse(davor.text).template).toBe('modern')
+  expect(JSON.parse(davor.text).design.vorlage).toBe('modern')
 })
 
 test('Projekte: anheften ordnet nach oben, Skills leer, schmal ohne Überlauf', async ({ person }, info) => {

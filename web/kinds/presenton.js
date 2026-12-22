@@ -12,6 +12,7 @@ import { praesentierKnopf, klasseChip } from '../kopf.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
 import { klasseOf, klasseText, markeHtml, platzPresenton, MARKE } from '../../shared/klassifizierung.js'
 import { jubilaeumAn } from '../../shared/presenton/jubilaeum.js'
+import { angaben } from '../../shared/presenton/automatik.js'
 import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
 import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shared/presenton/presence.js'
@@ -46,8 +47,9 @@ const rb = (attrs, label, inner, key = '') => `<button type="button" class="rb" 
 export function describe (text) {
   try {
     const d = JSON.parse(text || '{}')
-    const slides = Array.isArray(d) ? d : (d.slides || [])
-    return `Vorlage: ${d.template || DEFAULT_TEMPLATE}\n\n` + slides.map((s, i) => `${i + 1}. ${slideTexts(s.ui).join(' – ') || s.layout || ''}${s.notes ? `\n   Notizen: ${s.notes}` : ''}`).join('\n')
+    // Fassungen: neutraler Foliensatz, die Gestaltung steht je Folie unter engine.presenton
+    const slides = d.folien ? d.folien.map(f => ({ ui: f.engine?.presenton?.ui, layout: f.titel, notes: f.notizen })) : Array.isArray(d) ? d : (d.slides || [])
+    return `Vorlage: ${d.design?.vorlage || d.template || DEFAULT_TEMPLATE}\n\n` + slides.map((s, i) => `${i + 1}. ${slideTexts(s.ui).join(' – ') || s.layout || ''}${s.notes ? `\n   Notizen: ${s.notes}` : ''}`).join('\n')
   } catch { return text }
 }
 
@@ -327,11 +329,18 @@ export function mount (ctx) {
   const shots = new Map() // Schlüssel -> data:-URL
   const queue = []
   let busy = false
-  const sig = (s, tid) => `${tid}|${klasse()}|${jubilaeum()}|${s.id}|${JSON.stringify(s.ui)}`
+  // Nummern, Kapitel und Verzeichnis (Vorlage FWU); Layouts aus der Galerie gehören zu keiner Folie und zeigen die Vorlage
+  let auto = null
+  const automatik = (s, tid = template()) => {
+    // einmal je Durchlauf rechnen, nicht für jede Miniatur
+    if (auto?.tid !== tid) { auto = { tid, je: angaben(list(), tid) }; queueMicrotask(() => { auto = null }) }
+    return auto.je.get(s.id)
+  }
+  const sig = (s, tid) => `${JSON.stringify(automatik(s, tid) || 0)}|${tid}|${klasse()}|${jubilaeum()}|${s.id}|${JSON.stringify(s.ui)}`
   function shot (s, tid, ratio = 0.3) {
     const key = `${ratio}|${sig(s, tid)}`
     if (shots.has(key)) return Promise.resolve(shots.get(key))
-    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve, klasse: klasse(), jubilaeum: jubilaeum() }); pump() })
+    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve, klasse: klasse(), jubilaeum: jubilaeum(), automatik: automatik(s, tid) }); pump() })
   }
   async function pump () {
     if (busy || !eng) return
@@ -343,7 +352,7 @@ export function mount (ctx) {
         try {
           const t = await tplOf(job.tid)
           eng.bridge.template = job.tid
-          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, klasse: job.klasse, jubilaeum: job.jubilaeum, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
+          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, klasse: job.klasse, jubilaeum: job.jubilaeum, automatik: job.automatik, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
           if (shots.size > 600) shots.clear()
           shots.set(job.key, cap.image)
           job.resolve(cap.image)
@@ -436,6 +445,7 @@ export function mount (ctx) {
   let handleFor = null // "id|template|bearbeitbar"
   let shown = null // Layout, das der Editor gerade zeigt (übergeben oder selbst gemeldet)
   let shownIndex = -1
+  let shownAuto = ''
   let scale = 0.5
   function teardownStage () { handle?.destroy(); handle = null; handleFor = null; shown = null }
   function fit () {
@@ -474,7 +484,7 @@ export function mount (ctx) {
     const edit = !readonly && !isLocked(s.id)
     const key = `${s.id}|${tid}|${edit}|${jubilaeum()}`
     const props = () => ({
-      layout: find(current)?.ui ?? s.ui, template: tid, fonts: t.fonts, external: true, jubilaeum: jubilaeum(), edit, scale, slideId: s.id, index: idx(s.id),
+      layout: find(current)?.ui ?? s.ui, template: tid, fonts: t.fonts, external: true, jubilaeum: jubilaeum(), automatik: automatik(s, tid), edit, scale, slideId: s.id, index: idx(s.id),
       onChange: !edit ? undefined : l => { shown = l; const id = s.id; setField(id, 'ui', l, 'edit') }
     })
     eng.bridge.template = tid
@@ -485,7 +495,7 @@ export function mount (ctx) {
       host.className = 'pres-host'
       stage.append(host)
       const p = props()
-      shown = p.layout; shownIndex = p.index
+      shown = p.layout; shownIndex = p.index; shownAuto = JSON.stringify(p.automatik)
       handle = eng.mountSlide(host, p)
       handleFor = key
     } else if (handle) {
@@ -493,9 +503,10 @@ export function mount (ctx) {
       // z. B. wenn jemand gleichzeitig eine andere Folie ändert.
       const p = props()
       const same = JSON.stringify(p.layout) === JSON.stringify(shown)
-      if (!same || p.index !== shownIndex) handle.update(same ? { ...p, layout: shown } : p)
+      const neuAuto = JSON.stringify(p.automatik)
+      if (!same || p.index !== shownIndex || neuAuto !== shownAuto) handle.update(same ? { ...p, layout: shown } : p)
       if (!same) shown = p.layout
-      shownIndex = p.index
+      shownIndex = p.index; shownAuto = neuAuto
     }
     zeigeMarke()
     notes.value === (s.notes || '') || document.activeElement === notes || (notes.value = s.notes || '')

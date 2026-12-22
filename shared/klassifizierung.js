@@ -25,7 +25,7 @@ export const FUSS_NEBEN_MARKE = MARKE.breite + 24
 // Präsentation (Presenton): Layoutnamen aus presenton/<vorlage>/template.json
 const PRES = { general: 80, modern: 64, executive: 52, petrol: 80 }
 export const platzPresenton = (vorlage, layout) => vorlage === 'fwu'
-  ? FWU[{ titel_orange: 'titel', titel_nude: 'titel', kapitel: 'kapitel', abschluss: 'abschluss' }[layout] || 'inhalt']
+  ? FWU[{ titel_orange: 'titel', titel_nude: 'titel', kapitel: 'kapitel', kapitel_bild: 'kapitel', kapitel_bild_hell: 'kapitel', abschluss: 'abschluss' }[layout] || 'inhalt']
   : { x: layout === 'centered_title_metadata_6418' ? 60 : PRES[vorlage] ?? PRES.general, y: 678 }
 
 // Farbe nach der hellsten und dunkelsten Stelle (relative Leuchtdichte 0 bis 1) unter der Marke: dunkel, sonst weiß,

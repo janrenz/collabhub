@@ -10,7 +10,7 @@ import { seitenTitel, dokTitel } from '../shared/titel.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 import { icon, kindIcon, kindTile } from '../shared/icons.js'
-import { alle, aktive, gibt, plugin, importe, inUebersicht } from './plugins.js'
+import { alle, aktive, gibt, plugin, importe, inUebersicht, neuErlaubt } from './plugins.js'
 
 // Versionskennung der gebauten Dateien, damit Cloudflare nach einem Deploy keine alten Stände ausliefert.
 // Version im Kopf: Git-Commit des Deploys (Coolify gibt SOURCE_COMMIT mit), sonst Hash der gebauten Dateien
@@ -71,7 +71,7 @@ const MENU = [
 const cur1 = on => on ? ' aria-current="page"' : ''
 const navA = (cur, href, label, ic, cls = '', short = '') => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${cur1(cur === href)}>${icon(ic)}<span class="lang">${esc(label)}</span>${short ? `<span class="kurz" aria-hidden="true">${esc(short)}</span>` : ''}</a>`
 // Eingeschaltete Arten in der Reihenfolge des Dialogs „Neu anlegen“ (rang im Plugin)
-const neueArten = () => aktive().filter(inUebersicht).map(p => [p.id, p.name, p.kurz])
+const neueArten = () => aktive().filter(p => inUebersicht(p) && neuErlaubt(p.id)).map(p => [p.id, p.name, p.kurz])
 const kindButton = ([k, label, text]) => `<button class="kwahl" name="kind" value="${k}">${kindTile(k, 'gross')}<span><b>${esc(label)}</b><span class="muted small">${esc(text)}</span></span></button>`
 
 // Konto-Menü: ein Popover für alle Breiten (Knopf in der Leiste, „Mehr“, Bild oben am Handy)
@@ -86,7 +86,7 @@ const kontoMenu = (me, cur) => {
     <p class="muted small konto-v">CollabHub Beta ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></p></div></div>`
 }
 // Dialoge „Neu anlegen“ und „Neues Projekt“. loose: eigene Assets ohne Projekt (nur auf der Projektseite)
-const importAccept = () => importe().filter(i => inUebersicht(i.art)).flatMap(i => i.endungen.map(e => '.' + e)).join(',')
+const importAccept = () => [...importe().filter(i => inUebersicht(i.art)).flatMap(i => i.endungen.map(e => '.' + e)), '.collabhub'].join(',')
 const neuDialog = (d, { project = '', ordner = null, loose = [] } = {}) => {
   const targets = d?.targets || []
   return `<dialog id="neu" class="dlg" aria-labelledby="neu-t"><div class="dlg-kopf"><h2 id="neu-t">Neu anlegen</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
@@ -132,6 +132,11 @@ export const top = (me, extra = '', cur = '', opts = {}) => me
   ? `${sideBar(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
   : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Hilfe</a></header>`
 
+// Asset, das gerade nicht aufgeht: beschädigte Datei (mit Wiederherstellen für die besitzende Person) oder neueres Format
+export const gesperrt = ({ meta, grund, text, fassung }) => layout('Lässt sich nicht öffnen', `${top(null)}<main class="narrow"><div class="card"><h1>„${esc(meta.title)}“ lässt sich nicht öffnen</h1><p>${esc(text)}</p>
+  ${fassung ? `<p>Es gibt eine Fassung vom ${esc(new Date(fassung.at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium', timeStyle: 'short' }))}. Änderungen danach und Kommentare fehlen darin. Die beschädigte Datei wird 30 Tage aufgehoben.</p><form method="post" action="/d/${esc(meta.id)}/reparieren"><button class="btn primary">Diese Fassung wiederherstellen</button></form>` : grund === 'beschaedigt' ? '<p>Die besitzende Person kann eine frühere Fassung wiederherstellen, falls es eine gibt.</p>' : ''}
+  <p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`)
+export const umgewandelt = ({ meta, von, hinweise }) => layout('Umgewandelt', `${top(null)}<main class="narrow"><div class="card"><h1>Präsentation angelegt</h1><p>„${esc(von.title)}“ ist unverändert. Das hat sich beim Umwandeln geändert:</p><ul>${hinweise.map(h => `<li>${esc(h)}</li>`).join('')}</ul><p><a class="btn primary" href="/d/${esc(meta.id)}">Präsentation öffnen</a> <a class="btn" href="/d/${esc(von.id)}">Zurück zu den Folien</a></p></div></main>`)
 export const message = (title, text) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`)
 
 export const login = ({ next, ms, error, needsSetup }) => layout('Anmelden', `${top(null)}
@@ -176,7 +181,7 @@ export const consent = ({ me, reqId, client }) => layout('Zugriff erlauben', `${
 const PAGE = 24
 // Art für die Anzeige: [Zeichen, Name]
 const artOf = kind => { const p = plugin(kind || 'text'); return [p.zeichen, esc(p.name)] }
-export const downloadsOf = (kind, druck) => (plugin(kind).downloads || []).filter(x => x[2] !== 'druck' || druck).map(([f, label]) => [f, label])
+export const downloadsOf = (kind, druck) => (plugin(kind).downloads || []).filter(x => x[2] !== 'druck' || druck).map(([f, label]) => [f, label]).concat([['collabhub', 'CollabHub-Datei (vollständig)']])
 // Rücksprung nach einer Menü-Aktion: nur die Übersicht oder eine Projektseite (kein offener Redirect)
 export const backPath = v => { const s = String(v || ''); return s === '/' || s === '/assets' || /^\/p\/[A-Za-z0-9_-]{1,40}(\/o\/[A-Za-z0-9_-]{1,40})?$/.test(s) ? s : '' }
 // „…“-Menü an jedem Asset (Übersicht, Projektseite). Geht ohne JavaScript (details/summary, echte Links und Formulare);
@@ -674,8 +679,8 @@ export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
 export function pluginsPage ({ me, plugins, fehlend = 0, fehler = [] }) {
   const zeile = p => `<li class="card plugin" id="plugin-${esc(p.id)}" data-an="${p.an ? '1' : '0'}">${kindTile(p.id, 'gross')}
       <div class="plugin-text"><h2>${esc(p.name)}</h2><p class="muted small">${esc(p.kurz)}</p>
-      <p class="muted small">${p.eingebaut ? 'Eingebaut' : `Eigenes Plugin${p.version ? ` ${esc(p.version)}` : ''}`}, ${p.zahl} ${p.zahl === 1 ? 'Asset' : 'Assets'}, <b>${p.an ? 'eingeschaltet' : 'ausgeschaltet'}</b></p></div>
-      ${p.fest ? '<span class="muted small">Immer an</span>' : `<form method="post" action="/plugins"><input type="hidden" name="id" value="${esc(p.id)}"><input type="hidden" name="an" value="${p.an ? '0' : '1'}"><button class="btn${p.an ? '' : ' primary'}" aria-label="${esc(p.name)} ${p.an ? 'ausschalten' : 'einschalten'}">${p.an ? 'Ausschalten' : 'Einschalten'}</button></form>`}</li>`
+      <p class="muted small">${p.eingebaut ? 'Eingebaut' : `Eigenes Plugin${p.version ? ` ${esc(p.version)}` : ''}`}, ${p.zahl} ${p.zahl === 1 ? 'Asset' : 'Assets'}, <b>${p.bestand ? 'nur Vorhandenes' : p.an ? 'eingeschaltet' : 'ausgeschaltet'}</b>${p.bestand ? `. Neues entsteht als „${esc(p.nachfolge)}“.` : ''}</p></div>
+      ${p.fest ? '<span class="muted small">Immer an</span>' : `<form method="post" action="/plugins"><input type="hidden" name="id" value="${esc(p.id)}">${p.bestand ? `<button class="btn" name="an" value="1" aria-label="${esc(p.name)}: Neues wieder erlauben">Neues erlauben</button>` : `<input type="hidden" name="an" value="${p.an ? '0' : '1'}"><button class="btn${p.an ? '' : ' primary'}" aria-label="${esc(p.name)} ${p.an ? 'ausschalten' : 'einschalten'}">${p.an ? 'Ausschalten' : 'Einschalten'}</button>`}</form>`}</li>`
   return layout('Plugins', `${top(me, '', '/plugins')}
 <main class="narrow">
   <h1>Plugins</h1>

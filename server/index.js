@@ -34,6 +34,10 @@ import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as slidesio from './slidesio.js'
 import { thumbSvg, saveAppShot } from './thumbs.js'
+import { aktuellerText } from './format.js'
+import * as hubdatei from './hubdatei.js'
+import { wandleUm } from './umwandeln.js'
+import { neuErlaubt, neuHinweis, nurBestand } from './plugins.js'
 import { lade, alle, an, gibt, plugin, schalte, ausHinweis, inUebersicht, importe, oeffentlich, mitFassung, fuerBrowser, fehlerListe, FEHLT } from './plugins.js'
 import { skillState } from '../plugins/skill/plugin.js'
 import * as publink from './publink.js'
@@ -354,7 +358,7 @@ const nurAdmin = (req, res, next) => req.person.admin ? next() : res.status(403)
 app.get('/plugins', needLogin, nurAdmin, (req, res) => {
   const zahl = {}
   for (const m of Object.values(db().docs)) if (!m.trashed) { const k = docs.kindOf(m); zahl[k] = (zahl[k] || 0) + 1 }
-  res.set('Cache-Control', 'no-store').send(pages.pluginsPage({ me: req.person, plugins: alle().map(p => ({ ...p, an: an(p.id), zahl: zahl[p.id] || 0 })), fehlend: zahl[FEHLT] || 0, fehler: fehlerListe() }))
+  res.set('Cache-Control', 'no-store').send(pages.pluginsPage({ me: req.person, plugins: alle().map(p => ({ ...p, an: an(p.id), bestand: an(p.id) && nurBestand(p.id), nachfolge: p.abgeloest ? plugin(p.abgeloest).name : '', zahl: zahl[p.id] || 0 })), fehlend: zahl[FEHLT] || 0, fehler: fehlerListe() }))
 })
 app.post('/plugins', needLogin, nurAdmin, form, sameOrigin, (req, res) => {
   const id = String(req.body.id || ''); const ein = req.body.an === '1'
@@ -428,7 +432,7 @@ app.get('/api/search', needLogin, (req, res) => {
 })
 const starterFor = (kind, t, opts = {}) => plugin(kind).starter?.(t, opts) || ''
 // Neue Assets nur in eingeschalteten Arten; unbekannte Angaben werden wie bisher zu Text
-const neueArt = (k, res) => { const kind = gibt(k) ? k : 'text'; if (an(kind)) return kind; res.status(403).send(pages.message('Ausgeschaltet', ausHinweis(kind))); return null }
+const neueArt = (k, res) => { const kind = gibt(k) ? k : 'text'; if (neuErlaubt(kind)) return kind; res.status(403).send(pages.message(an(kind) ? 'Abgelöst' : 'Ausgeschaltet', neuHinweis(kind))); return null }
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
   // Ohne Titel (Dialog „Neu anlegen“): leer anfangen, der Titel kommt im Editor (?neu=1 wählt ihn aus)
   const given = String(req.body.title || '').trim(); const t = given || 'Unbenannt'
@@ -729,7 +733,7 @@ app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
   try { c = buzzChannel(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
   const t = String(req.body.title || '').trim().slice(0, 200) || 'Ohne Titel'
   const kind = gibt(req.body.kind) ? req.body.kind : 'text'
-  if (!an(kind)) return res.status(403).json({ error: ausHinweis(kind) })
+  if (!neuErlaubt(kind)) return res.status(403).json({ error: neuHinweis(kind) })
   const m = docs.createDoc(req.actor, t, starterFor(kind, t, { template: typeof req.body.template === 'string' ? req.body.template : undefined }), kind)
   m.buzz = c
   // Gehört der Kanal zu einem Projekt, in dem die Person Mitglied ist, landet das Artefakt dort
@@ -811,6 +815,8 @@ function docAccess (req, res, id) {
   const meta = docs.getMeta(id)
   const who = actorFor(req, id)
   if (!who || !meta || !docs.canAccess(who, meta) || docs.kindOf(meta) === FEHLT) { res.status(404).json({ error: 'Nicht gefunden oder kein Zugriff' }); return null }
+  const zu = docs.gesperrt(id)
+  if (zu) { res.status(503).json({ error: zu.message }); return null }
   return { meta, who }
 }
 
@@ -933,6 +939,11 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const p = plugin(docs.kindOf(meta))
   const fmt = req.params.fmt
+  if (fmt === hubdatei.ENDUNG && docs.kindOf(meta) !== FEHLT) {
+    const n = (meta.title || p.name).replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || p.name
+    audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
+    return res.type('application/json; charset=utf-8').set({ 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': `attachment; filename="asset.${fmt}"; filename*=UTF-8''${encodeURIComponent(`${n}.${fmt}`)}` }).send(hubdatei.exportiere(meta, docs.getRoom(meta.id)))
+  }
   if (!Object.hasOwn(p.exporte || {}, fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || p.name).replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || p.name
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
@@ -966,10 +977,30 @@ app.get('/d/:id/range.md', needLogin, (req, res) => {
     res.set('Cache-Control', 'no-store').json({ markdown: sheetio.rangeMarkdown(docs.getRoom(meta.id).cells.toJSON(), String(req.query.range || '')) })
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
-app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit: '10mb' }), async (req, res) => {
+// „Folien“ in eine Präsentation umwandeln (neues Asset, das Original bleibt)
+app.post('/d/:id/umwandeln', needLogin, form, sameOrigin, (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || !docs.canAccess(req.person, meta) || docs.kindOf(meta) !== 'slides') return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
+  if (!neuErlaubt('presenton')) return res.status(403).send(pages.message('Ausgeschaltet', neuHinweis('presenton')))
+  let r
+  try { r = wandleUm(req.person, meta) } catch (e) { console.error(`Umwandeln ${meta.id}`, e); return res.status(422).send(pages.message('Nicht möglich', 'Die Folien ließen sich nicht umwandeln. Das Original ist unverändert.')) }
+  audit.log(req.person, { tool: 'umwandeln', doc: r.meta.id, via: 'web', note: meta.title })
+  if (!r.hinweise.length) return res.redirect(303, `/d/${r.meta.id}`)
+  res.send(pages.umgewandelt({ meta: r.meta, von: meta, hinweise: r.hinweise }))
+})
+// Beschädigtes Dokument aus der letzten Fassung wiederherstellen (nur die besitzende Person)
+app.post('/d/:id/reparieren', needLogin, form, sameOrigin, (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || meta.trashed || !docs.isOwner(req.person, meta)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das wiederherstellen.'))
+  if (docs.gesperrt(meta.id) && !docs.repariere(meta.id, req.person)) return res.status(409).send(pages.message('Nicht möglich', 'Es gibt keine Fassung, aus der sich der Inhalt wiederherstellen lässt. Die beschädigte Datei bleibt erhalten.'))
+  audit.log(req.person, { tool: 'repariert', doc: meta.id, via: 'web' })
+  res.redirect(303, `/d/${meta.id}`)
+})
+const rohdatei = express.raw({ type: () => true, limit: '10mb' }); const hubRoh = express.raw({ type: () => true, limit: hubdatei.MAX_DATEI })
+app.post('/import', needLogin, sameOrigin, (req, res, next) => (/\.collabhub$/i.test(String(req.get('x-filename') || '')) ? hubRoh : rohdatei)(req, res, next), async (req, res) => {
   const filename = decodeURIComponent(String(req.get('x-filename') || 'Import.xlsx'))
   const ext = /\.([a-z0-9]+)$/i.exec(filename)?.[1].toLowerCase() || ''
-  const weg = importe().find(i => i.endungen.includes(ext))
+  const weg = ext === hubdatei.ENDUNG ? { lesen: ({ buf }) => hubdatei.lies(buf) } : importe().find(i => i.endungen.includes(ext))
   if (!weg) {
     const aus = alle().find(p => !an(p.id) && (p.importe || []).some(i => i.endungen.includes(ext)))
     return res.status(400).json({ error: aus ? ausHinweis(aus.id) : `Bitte eine Datei ${importe().map(i => i.hinweis || i.endungen.map(e => '.' + e).join(', ')).join(', ').replace(/, ([^,]*)$/, ' oder $1')} wählen.` })
@@ -981,8 +1012,10 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
   const ablegen = m => { if (zielPr) projects.move(m, zielPr, projects.folder(zielPr, String(req.get('x-ordner') || ''))); return m }
   let r
   try { r = await weg.lesen({ buf: req.body, filename, name: filename.replace(/\.[^.]+$/, ''), person: req.person }) } catch (e) { return res.status(400).json({ error: e.message || 'Die Datei ließ sich nicht lesen.' }) }
-  const m = docs.createDoc(req.person, r.titel, r.inhalt, weg.art.id)
+  let m
+  try { m = docs.createDoc(req.person, r.titel, r.inhalt, (r.art || weg.art).id, { format: r.format }) } catch (e) { console.error('Import', e.message); return res.status(400).json({ error: 'Der Inhalt der Datei ist beschädigt.' }) }
   r.danach?.(m)
+  if (r.zusatz && r.art.zusatzLaden) { const room = docs.getRoom(m.id); room.doc.transact(() => r.art.zusatzLaden(room, r.zusatz), { actor: req.person.id }) }
   if (sichtbar(m)) ablegen(m)
   audit.log(req.person, { tool: weg.protokoll || 'import', doc: m.id, via: 'web', note: filename })
   res.json({ id: m.id, url: `/d/${m.id}`, notes: r.hinweise || [] })
@@ -1023,6 +1056,8 @@ app.get('/d/:id', needLogin, (req, res) => {
   if (meta?.trashed && docs.isOwner(req.person, meta)) return res.status(404).send(pages.message('Im Papierkorb', `„${meta.title}“ liegt im Papierkorb. Unter Papierkorb kannst du es wiederherstellen.`))
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   if (docs.kindOf(meta) === FEHLT) return res.status(503).send(pages.message('Plugin fehlt', `„${meta.title}“ braucht das Plugin „${meta.kind}“. Es ist auf diesem Server gerade nicht installiert. Der Inhalt bleibt erhalten.`))
+  const zu = docs.gesperrt(meta.id)
+  if (zu) return res.status(503).send(pages.gesperrt({ meta, grund: zu.grund, text: zu.message, fassung: zu.grund === 'beschaedigt' && docs.isOwner(req.person, meta) ? docs.versions(meta.id).at(-1) : null }))
   merken.visit(req.person.id, 'd', meta.id)
   const owner = person(meta.owner)
   const editors = (meta.editors || []).map(person).filter(Boolean)
@@ -1116,6 +1151,7 @@ app.get('/s/:token', (req, res) => {
   const p = meta.pub
   if (!publink.cookieOk(meta, req.cookies?.[publink.cookieName(meta)])) return res.send(pages.publicPass({ token: p.token, title: meta.title, locked: publink.locked(meta) }))
   const kind = docs.kindOf(meta)
+  if (docs.gesperrt(meta.id)) return res.status(503).send(pages.message('Gerade nicht verfügbar', 'Dieser Inhalt lässt sich im Moment nicht öffnen.'))
   // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen (oeffentlich im Plugin entscheidet)
   const data = plugin(kind).oeffentlich(docs.peek(meta.id), meta)
   publink.counted(meta)
@@ -1144,8 +1180,10 @@ app.post('/d/:id/sichern', cors, (req, res) => {
 app.get('/d/:id/versions', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   const jetzt = docs.serialize(docs.getRoom(a.meta.id))
-  res.json(docs.versions(a.meta.id).reverse().map((v, i) => ({ v: v.v, at: v.at, by: v.by.map(b => ({ ...b, color: person(b.id)?.color || '' })), note: v.note, text: v.text, ...(i === 0 && v.text === jetzt ? { aktuell: true } : {}) })))
+  res.json(docs.versions(a.meta.id).reverse().map((v, i) => ({ v: v.v, at: v.at, by: v.by.map(b => ({ ...b, color: person(b.id)?.color || '' })), note: v.note, text: fassungsText(a.meta, v), ...(i === 0 && v.text === jetzt ? { aktuell: true } : {}) })))
 })
+// Ältere Fassungen im heutigen Format zeigen; lässt sich eine nicht umstellen, bleibt ihr Text, wie er ist
+const fassungsText = (meta, v) => { try { return aktuellerText(plugin(docs.kindOf(meta)), v.text, v.format) } catch { return v.text } }
 // Eine frühere Fassung zum Ansehen, im Rahmen des Editors (nur mit Anmeldung, nicht mit Einbett-Schlüssel)
 app.get('/d/:id/fassung/:v', needLogin, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
@@ -1153,7 +1191,7 @@ app.get('/d/:id/fassung/:v', needLogin, (req, res) => {
   const kind = docs.kindOf(a.meta)
   if (!ver || !mitFassung(kind)) return res.status(404).send(pages.message('Nicht gefunden', 'Diese Fassung gibt es nicht mehr.'))
   let data
-  try { data = plugin(kind).fassung(ver.text, a.meta) } catch (e) { console.error(`Fassung ${kind}`, e.message); return res.status(500).send(pages.message('Nicht lesbar', 'Diese Fassung lässt sich nicht anzeigen.')) }
+  try { data = plugin(kind).fassung(aktuellerText(plugin(kind), ver.text, ver.format), a.meta) } catch (e) { console.error(`Fassung ${kind}`, e.message); return res.status(500).send(pages.message('Nicht lesbar', 'Diese Fassung lässt sich nicht anzeigen.')) }
   res.set('Cache-Control', 'no-store').send(pages.versionView({ title: a.meta.title, kind, web: fuerBrowser(kind)?.web, data, at: ver.at }))
 })
 app.get('/d/:id/activity', cors, (req, res) => {
@@ -1423,7 +1461,7 @@ function upgrade (req, socket, head) {
   // Buzz-Brücke (lokaler Prozess, kein Browser): Bearer nt_ im Kopf, ohne Origin
   const bearer = !token && !origin ? auth.bearerPerson({ get: h => req.headers[h.toLowerCase()] }) : null
   const who = bearer || (token ? (meta && auth.embedPerson(token, meta.id)) : (origin && origin !== new URL(URL_).origin ? null : auth.sessionPerson(cookies.wk_session)))
-  if (!who || !meta || !docs.canAccess(who, meta) || docs.kindOf(meta) === FEHLT) return reject(socket)
+  if (!who || !meta || !docs.canAccess(who, meta) || docs.kindOf(meta) === FEHLT || docs.gesperrt(meta.id)) return reject(socket)
   // Zugriff gilt nicht nur beim Verbinden (#72): Rechte, Sperre und Einbett-Schlüssel laufend neu prüfen
   const still = () => { const now = docs.getMeta(meta.id); return !!now && docs.canAccess(person(who.id), now) && (!token || !!auth.embedPerson(token, meta.id)) }
   const watch = ws => { live.set(ws, still); ws.on('close', () => live.delete(ws)) }

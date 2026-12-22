@@ -31,6 +31,9 @@ export default {
     html: ({ room }) => ({ typ: 'text/html; charset=utf-8', kopf: { 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox' }, daten: room.text.toString() })
   },
   zip: 'html',
+  // CollabHub-Datei: gemeinsamer Speicher der App (nicht der persönliche einzelner Personen)
+  zusatz: room => (room.data.size ? { daten: room.data.toJSON() } : null),
+  zusatzLaden (room, z) { for (const [k, v] of Object.entries(z.daten || {})) room.data.set(k, v) },
   importe: [{
     endungen: ['html', 'htm'], hinweis: '.html',
     lesen ({ buf, name }) { const src = textDatei(buf); return { titel: /<title>([^<]{1,200})<\/title>/i.exec(src)?.[1].trim() || name || 'Import', inhalt: src } }

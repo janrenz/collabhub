@@ -11,6 +11,7 @@ import * as decoding from 'lib0/decoding'
 import { db, save, newId, now, person, principalOf, DATA_DIR } from './store.js'
 import { order, decodeCursor, encodeCursor } from '../shared/page.js'
 import { plugin, gibt, FEHLT } from './plugins.js'
+import { schreibeSicher, formatVon, braucht, aktuellerText, NEU } from './format.js'
 import { MSG_TITEL } from '../shared/titel.js'
 import { klasseOf } from '../shared/klassifizierung.js'
 import { jubilaeumAn } from '../shared/presenton/jubilaeum.js'
@@ -69,9 +70,11 @@ export const kindOf = meta => (!meta?.kind ? 'text' : gibt(meta.kind) ? meta.kin
 
 // Inhalt eines Raums als Zeichenkette (für Versionen und zum Lesen); jede Art bringt ihr Format mit (sichern/laden)
 export const serialize = room => { const p = plugin(room.kind); return p.sichern ? p.sichern(room) : room.text.toString() }
-// Setzt den Inhalt aus serialize() zurück
-export function restoreContent (room, data, origin) {
+// Setzt den Inhalt aus serialize() zurück. format: Format, in dem data vorliegt (Fassungen ohne Angabe: 1; frisch angelegt: heutiges)
+export function restoreContent (room, data, origin, format = 1) {
   const p = plugin(room.kind)
+  if (format > formatVon(p)) throw new Error('Dieser Stand stammt aus einer neueren Version von CollabHub.')
+  data = aktuellerText(p, data, format)
   room.doc.transact(() => {
     if (p.laden) return p.laden(room, data)
     room.text.delete(0, room.text.length)
@@ -79,7 +82,11 @@ export function restoreContent (room, data, origin) {
   }, origin)
 }
 // Präsentation (Presenton) als { template, slides }
-export const deckOf = room => ({ template: room.pmeta.get('template') || DEFAULT_TEMPLATE, ...(klasseOf(room.pmeta.get('klasse')) ? { klasse: room.pmeta.get('klasse') } : {}), ...(jubilaeumAn(room.pmeta.get('jubilaeum')) ? {} : { jubilaeum: false }), slides: room.pslides.toArray().map(m => m.toJSON()) })
+// Alles aus pmeta bleibt dabei, auch Angaben, die diese Version noch nicht kennt
+export const deckOf = room => {
+  const { template, klasse, jubilaeum, ...mehr } = room.pmeta.toJSON()
+  return { ...mehr, template: template || DEFAULT_TEMPLATE, ...(klasseOf(klasse) ? { klasse } : {}), ...(jubilaeumAn(jubilaeum) ? {} : { jubilaeum: false }), slides: room.pslides.toArray().map(m => m.toJSON()) }
+}
 export function recordMap (obj) {
   const m = new Y.Map()
   for (const [k, v] of Object.entries(obj || {})) if (v !== null && v !== undefined) m.set(k, v)
@@ -93,14 +100,15 @@ export function slideMap (obj) {
   return m
 }
 
-export function createDoc (actor, title, initial = '', kind = 'text') {
+export function createDoc (actor, title, initial = '', kind = 'text', { format } = {}) {
   const owner = principalOf(actor)
   const id = newId()
   if (!gibt(kind)) kind = 'text'
-  db().docs[id] = { id, kind, title: title || 'Ohne Titel', owner: owner.id, team: false, editors: [], created: now(), updated: now() }
+  db().docs[id] = { id, kind, format: formatVon(plugin(kind)), title: title || 'Ohne Titel', owner: owner.id, team: false, editors: [], created: now(), updated: now() }
   save()
   const room = getRoom(id)
-  if (initial) restoreContent(room, typeof initial === 'string' ? initial : JSON.stringify(initial), { actor: actor.id })
+  // Unlesbarer Inhalt (Import): kein leeres Asset zurücklassen
+  if (initial) try { restoreContent(room, typeof initial === 'string' ? initial : JSON.stringify(initial), { actor: actor.id }, format || formatVon(plugin(kind))) } catch (e) { deleteDoc(id); throw e }
   addVersion(room, [actor.id], 'Angelegt')
   return db().docs[id]
 }
@@ -153,9 +161,71 @@ export const listTrash = actor => Object.values(db().docs).filter(m => m.trashed
 export function deleteDoc (id) {
   const room = rooms.get(id)
   if (room) { clearTimeout(room.saveTimer); room.deleted = true; for (const c of room.conns.keys()) c.close(4404, 'gelöscht'); rooms.delete(id) }
-  for (const f of [`${id}.bin`, `${id}.versions.json`]) fs.rmSync(path.join(DOCS, f), { force: true })
+  sperren.delete(id)
+  // auch Sicherungen vor einer Umstellung und beiseitegelegte beschädigte Dateien
+  for (const f of sicherungen(id)) fs.rmSync(path.join(DOCS, f), { force: true })
+  for (const f of [datei(id), versionsFile(id)]) fs.rmSync(f, { force: true })
   fs.rmSync(path.join(DATA_DIR, 'appshots', `${String(id).replace(/[^a-z0-9]/gi, '')}.json`), { force: true })
   delete db().docs[id]
+  save()
+}
+
+// ---------- Laden: beschädigte und fremde Stände sperren statt überschreiben (docs/FORMATE.md) ----------
+export class Gesperrt extends Error {
+  constructor (grund, text) { super(text); this.name = 'Gesperrt'; this.grund = grund; this.status = 503; this.titel = grund === NEU ? 'Neueres Format' : 'Nicht lesbar' }
+}
+const sperren = new Map() // id -> Gesperrt
+// Pfade und Protokollzeilen nur mit der Kennung aus dem eigenen Register, nie mit der aus der Anfrage
+const KENNUNG = /^[a-f0-9]{8,40}$/
+const kennung = id => { const k = getMeta(id)?.id; return typeof k === 'string' && KENNUNG.test(k) ? k : LEER }
+const LEER = '-' // zu keiner Datei
+const datei = (id, endung = 'bin') => path.join(DOCS, `${kennung(id)}.${endung}`)
+const sicherungen = id => { const k = kennung(id); if (k === LEER) return []; try { return fs.readdirSync(DOCS).filter(f => f.startsWith(`${k}.`) && /\.(defekt|vor-format)-[\d-]+\.bin$/.test(f)) } catch { return [] } }
+const sperre = (id, grund, text) => { const e = new Gesperrt(grund, text); if (!sperren.has(id)) console.error('Dokument %s gesperrt (%s): %s', kennung(id), grund, text); sperren.set(id, e); return e }
+
+// Liest die gespeicherte Datei in doc. Rückgabe: Größe, 0 = noch keine Datei. Wirft, wenn der Inhalt nicht vollständig lesbar ist.
+function liesDatei (id, doc) {
+  let buf
+  try { buf = fs.readFileSync(datei(id)) } catch (e) { if (e.code === 'ENOENT') return 0; throw new Error(`Datei nicht lesbar (${e.code})`) }
+  if (!buf.length) throw new Error('Datei ist leer')
+  Y.applyUpdate(doc, buf)
+  if (doc.store.pendingStructs || doc.store.pendingDs) throw new Error('Datei ist unvollständig')
+  return buf.length
+}
+
+// Warum ein Dokument gerade nicht aufgeht (Gesperrt) oder null
+export function gesperrt (id) {
+  if (!getMeta(id)) return null
+  try { getRoom(id); return null } catch (e) { if (e instanceof Gesperrt) return e; throw e }
+}
+
+// Beschädigtes Dokument aus der letzten Fassung wiederherstellen. Die beschädigte Datei bleibt daneben liegen.
+export function repariere (id, actor) {
+  const e = gesperrt(id)
+  const ver = versions(id).at(-1)
+  if (e?.grund !== 'beschaedigt' || !ver || (ver.format || 1) > formatVon(plugin(kindOf(getMeta(id))))) return false
+  try { fs.renameSync(datei(id), datei(id, `defekt-${now()}.bin`)) } catch (x) { if (x.code !== 'ENOENT') throw x }
+  sperren.delete(id)
+  const room = getRoom(id) // füllt sich ohne Datei aus der letzten Fassung
+  persist(room)
+  addVersion(room, [actor.id], `Aus Version ${ver.v} wiederhergestellt, die Datei war beschädigt`)
+  return true
+}
+
+// Ältere Dokumente Schritt für Schritt auf das heutige Format der Art bringen; vorher eine Kopie der Datei
+function stelleUm (id, meta, room) {
+  const p = plugin(room.kind)
+  const von = meta.format || 1; const ziel = formatVon(p)
+  if (von === ziel) return
+  const schritte = braucht(p, von)
+  if (schritte.some(s => s.raum)) {
+    room.doc.transact(() => { for (const s of schritte) s.raum?.(room) }, 'format')
+    const neu = Y.encodeStateAsUpdate(room.doc)
+    // Erst jetzt, nach dem Gelingen, die alte Datei sichern und ersetzen
+    if (fs.existsSync(datei(id))) fs.copyFileSync(datei(id), datei(id, `vor-format-${ziel}-${now()}.bin`))
+    schreibeSicher(datei(id), neu)
+  }
+  meta.format = ziel
   save()
 }
 
@@ -163,9 +233,12 @@ export function deleteDoc (id) {
 export function getRoom (id) {
   let room = rooms.get(id)
   if (room) return room
+  if (sperren.has(id)) throw sperren.get(id)
+  const meta = getMeta(id)
+  if (meta && kindOf(meta) !== FEHLT && (meta.format || 1) > formatVon(plugin(kindOf(meta)))) throw sperre(id, NEU, 'Dieser Inhalt wurde mit einer neueren Version von CollabHub gespeichert. Er bleibt unverändert, bis der Server aktualisiert ist.')
   const doc = new Y.Doc({ gc: true })
   let size = 0
-  try { const buf = fs.readFileSync(path.join(DOCS, `${id}.bin`)); size = buf.length; Y.applyUpdate(doc, buf) } catch {}
+  try { size = liesDatei(id, doc) } catch (e) { doc.destroy(); console.error('Laden von %s: %s', kennung(id), e.message); throw sperre(id, 'beschaedigt', 'Die gespeicherte Datei ist beschädigt. Sie wird nicht überschrieben.') }
   const awareness = new awarenessProtocol.Awareness(doc)
   awareness.setLocalState(null)
   room = {
@@ -190,6 +263,15 @@ export function getRoom (id) {
     sfiles: doc.getMap('sfiles'), // Skill: Pfad -> Text oder { base64, type } (SKILL.md selbst steht in text)
     comments: doc.getArray('comments'),
     conns: new Map(), agents: new Map(), editors: new Set(), lastVersion: 0, saveTimer: null
+  }
+  // Datei fehlt, obwohl es Fassungen gibt (Absturz vor dem ersten Speichern): letzte Fassung nehmen
+  const letzte = !size && meta && room.kind !== FEHLT ? versions(id).at(-1) : null
+  try {
+    if (letzte?.text && (letzte.format || 1) <= formatVon(plugin(room.kind))) { restoreContent(room, letzte.text, 'format', letzte.format); meta.format = formatVon(plugin(room.kind)) }
+    if (meta && room.kind !== FEHLT) stelleUm(id, meta, room)
+  } catch (e) {
+    awareness.destroy(); doc.destroy(); console.error('Umstellen von %s: %s', kennung(id), e.message)
+    throw sperre(id, 'umstellung', 'Das Umstellen auf das neue Format hat nicht geklappt. Die gespeicherte Datei ist unverändert.')
   }
   rooms.set(id, room)
 
@@ -227,7 +309,7 @@ function persist (room) {
   if (room.deleted) return
   const state = Y.encodeStateAsUpdate(room.doc)
   room.size = state.length
-  fs.writeFileSync(path.join(DOCS, `${room.id}.bin`), state)
+  schreibeSicher(datei(room.id), state)
   // Menschliche Änderungen: höchstens alle 5 Minuten eine Version
   if (room.editors.size && now() - room.lastVersion > 5 * 60 * 1000) addVersion(room, [...room.editors])
 }
@@ -253,9 +335,16 @@ export function setTitle (meta, title) {
 }
 
 // ---------- Versionen ----------
-const versionsFile = id => path.join(DOCS, `${id}.versions.json`)
+const versionsFile = id => datei(id, 'versions.json')
 export function versions (id) {
-  try { return JSON.parse(fs.readFileSync(versionsFile(id), 'utf8')) } catch { return [] }
+  let roh
+  try { roh = fs.readFileSync(versionsFile(id), 'utf8') } catch { return [] }
+  try { return JSON.parse(roh) } catch (e) {
+    // Beschädigte Fassungsliste beiseitelegen, damit die nächste Fassung sie nicht überschreibt
+    console.error('Fassungen von %s nicht lesbar: %s', kennung(id), e.message)
+    try { fs.renameSync(versionsFile(id), datei(id, `defekt-${now()}.bin`)) } catch {}
+    return []
+  }
 }
 export function addVersion (room, actorIds, note = '') {
   const list = versions(room.id)
@@ -264,9 +353,9 @@ export function addVersion (room, actorIds, note = '') {
   try { text = serialize(room) } catch (e) { console.error(`Version von ${room.id} (${room.kind}):`, e.message); room.editors.clear(); return }
   if (list.length && list[list.length - 1].text === text) { room.editors.clear(); return }
   const by = actorIds.map(a => person(a)).filter(Boolean).map(p => ({ id: p.id, name: p.name, kind: p.kind }))
-  list.push({ v: (list.at(-1)?.v || 0) + 1, at: now(), by, note, text })
+  list.push({ v: (list.at(-1)?.v || 0) + 1, at: now(), by, note, format: formatVon(plugin(room.kind)), text })
   while (list.length > 100) list.shift()
-  fs.writeFileSync(versionsFile(room.id), JSON.stringify(list))
+  schreibeSicher(versionsFile(room.id), JSON.stringify(list))
   room.editors.clear()
   room.lastVersion = now()
 }
@@ -281,7 +370,7 @@ export function restoreVersion (id, actor, v) {
   if (!ver) return null
   const room = getRoom(id)
   checkpoint(room, `Vor dem Wiederherstellen von Version ${v}`)
-  restoreContent(room, ver.text, { actor: actor.id })
+  restoreContent(room, ver.text, { actor: actor.id }, ver.format)
   addVersion(room, [actor.id], `Version ${v} wiederhergestellt`)
   return ver
 }
@@ -539,7 +628,7 @@ export function peek (id) {
   // doc: Yjs-Dokument für eigene Plugins (nur lesen, nur während des Aufrufs)
   if (live) return { doc: live.doc, text: live.text.toString(), cells: live.cells.toJSON(), slides: live.slides.toArray().map(m => m.toJSON()), theme: live.theme.toJSON(), views: live.views.toArray(), selects: live.selects.toJSON(), formats: live.formats.toJSON(), fields: live.fields.toArray(), records: live.records.toJSON(), lmeta: live.lmeta.toJSON(), litems: live.litems.toArray().map(m => m.toJSON()), board: live.board.toJSON(), bfiles: live.bfiles.toJSON(), sfiles: live.sfiles.toJSON(), pmeta: live.pmeta.toJSON(), pslides: live.pslides.toArray().map(m => m.toJSON()) }
   const doc = new Y.Doc({ gc: true })
-  try { Y.applyUpdate(doc, fs.readFileSync(path.join(DOCS, `${id}.bin`))) } catch {}
+  try { liesDatei(id, doc) } catch { doc.destroy(); return peek(LEER) } // beschädigt: leer zeigen, nie schreiben
   const out = { doc, text: doc.getText('md').toString(), cells: doc.getMap('cells').toJSON(), slides: doc.getArray('slides').toArray().map(m => m.toJSON()), theme: doc.getMap('theme').toJSON(), views: doc.getArray('views').toArray(), selects: doc.getMap('selects').toJSON(), formats: doc.getMap('formats').toJSON(), fields: doc.getArray('fields').toArray(), records: doc.getMap('records').toJSON(), lmeta: doc.getMap('lmeta').toJSON(), litems: doc.getArray('litems').toArray().map(m => m.toJSON()), board: doc.getMap('board').toJSON(), bfiles: doc.getMap('bfiles').toJSON(), sfiles: doc.getMap('sfiles').toJSON(), pmeta: doc.getMap('pmeta').toJSON(), pslides: doc.getArray('pslides').toArray().map(m => m.toJSON()) }
   doc.destroy()
   return out

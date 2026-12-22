@@ -5,6 +5,21 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.57.0', datum: '2026-12-22', titel: 'Formate: austauschbar und ohne Datenverlust',
+    medien: [{ hell: 'praesentation-fwu-layouts-light.webp', dunkel: 'praesentation-fwu-layouts-dark.webp', alt: 'Präsentation in der Vorlage FWU: Folie „Pilotschulen“ mit sechs Kacheln, zwei davon mit Bild, oben links Kapitel 02 „Ausblick“. In der Folienleiste links helle Titelfolie, Inhaltsverzeichnis, Kapitelfolien mit Bild und Folien mit großem Bild.' }],
+    punkte: [
+      ['neu', '„Präsentation“ löst „Folien“ ab. Neues entsteht als Präsentation, vorhandene Folien lassen sich weiter öffnen und bearbeiten. Admins können neue Folien unter „Plugins“ wieder erlauben.'],
+      ['neu', 'Vorlage FWU: sieben weitere Layouts aus dem Master, nämlich Kapitel mit Bild (orange und hell), Inhaltsverzeichnis, Text mit Quellen, Galerie, Bild und Text sowie Bild mit Textbox.'],
+      ['neu', 'Vorlage FWU: Kapitelnummer, Kapiteltext, Foliennummer und Inhaltsverzeichnis füllen sich selbst, auch in vorhandenen Präsentationen. Was du von Hand einträgst, bleibt stehen.'],
+      ['neu', 'Folien im „…“-Menü in eine Präsentation umwandeln. Das Original bleibt unverändert daneben.'],
+      ['neu', 'PowerPoint-Dateien lassen sich als Präsentation importieren. Tabellen und Diagramme bleiben dabei Tabellen und Diagramme.'],
+      ['neu', 'CollabHub-Datei: jedes Asset vollständig herunterladen und auf diesem oder einem anderen CollabHub wieder importieren, mit Bildern und dem gemeinsamen Speicher von Apps. Nicht dabei sind Kommentare, frühere Fassungen und Freigaben.'],
+      ['besser', 'Präsentationen speichern ihren Inhalt neutral, getrennt von der Gestaltung. Der Editor lässt sich damit austauschen, ohne dass Inhalte verloren gehen.'],
+      ['behoben', 'Eine beschädigte Datei wird nicht mehr als leeres Dokument geöffnet und überschrieben. Die besitzende Person kann die letzte Fassung wiederherstellen.'],
+      ['behoben', 'Frühere Fassungen von Folien enthalten jetzt auch das Design.']
+    ]
+  },
+  {
     version: '0.55.0', datum: '2026-12-22', titel: 'Neu: Arten sind Plugins',
     punkte: [
       ['neu', 'Text, Tabelle, Whiteboard und alle anderen Arten sind jetzt Plugins. Alle bisherigen sind eingeschaltet.'],
