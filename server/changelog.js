@@ -5,6 +5,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.58.0', datum: '2026-12-22', titel: 'Präsentationen: Bilder bei MUNDO suchen',
+    medien: [{ hell: 'praesentation-mundo-light.webp', dunkel: 'praesentation-mundo-dark.webp', alt: 'Dialog „Bild einfügen“ mit dem Knopf „Vom Gerät hochladen“, einem Suchfeld für MUNDO und Treffern als Kacheln. Unter jedem Bild stehen Titel, Lizenz und Urheber.' }],
+    punkte: [
+      ['neu', 'Der Knopf „Bild“ sucht jetzt auch bei MUNDO, der freien Mediathek der Länder. Auch vorhandene Bilder auf der Folie ersetzt du so.'],
+      ['neu', 'Titel, Urheber und Lizenz stehen automatisch als Bildnachweis auf der Folie. Löschst du das Bild, verschwindet auch der Nachweis.'],
+      ['neu', 'Du siehst nur Bilder, die du bearbeiten darfst. MUNDO erfährt nicht, wer sucht.'],
+      ['neu', 'Agenten finden Bilder mit mundo_suche und holen sie mit mundo_bild.']
+    ]
+  },
+  {
     version: '0.57.0', datum: '2026-12-22', titel: 'Präsentationen: Diagramme, Infografiken, Formeln und Icons einfügen',
     medien: [{ hell: 'praesentation-einfuegen-light.webp', dunkel: 'praesentation-einfuegen-dark.webp', alt: 'Dialog „Einfügen“ im Folieneditor mit den Reitern Tabelle, Diagramm, Infografik, Formel und Icon. Offen ist Infografik mit Vorschauen wie Zeitstrahl, Meilensteine und Fahrplan in den Farben der Vorlage.' }],
     punkte: [

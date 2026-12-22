@@ -6,7 +6,7 @@
 // wechseln aus der Layout-Galerie der Vorlage, Vorlage wechseln, Rasteransicht, Präsentieren mit Referentenansicht,
 // Export als PowerPoint und PDF im Browser, Bilder und Formen einfügen.
 import * as Y from 'yjs'
-import { api, avatar, esc } from '../core.js'
+import { api, adresse, avatar, esc } from '../core.js'
 import { icon } from '../../shared/icons.js'
 import { praesentierKnopf, klasseChip } from '../kopf.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
@@ -18,6 +18,8 @@ import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shar
 import { insertElement, makeElement, themeOf } from '../../shared/presenton/insert.js'
 import { farbenFuer } from '../../shared/presenton/einfuegen.js'
 import { oeffneEinfuegen, waehleIcon } from './presenton-einfuegen.js'
+import { waehleBild } from './presenton-bild.js'
+import { mitNachweisen } from '../../shared/bildnachweis.js'
 
 const LOCAL = 'presenton-local' // Herkunft eigener Transaktionen
 const SW = 1280
@@ -84,12 +86,11 @@ export function mount (ctx) {
         <span class="rsep"></span>
         <div class="rg" role="group" aria-label="Einfügen">
           ${rb('data-ins="text"', 'Textfeld einfügen', `${I.text}<span>Textfeld</span>`)}
-          ${rb('data-ins="image"', 'Bild einfügen', `${I.image}<span>Bild</span>`)}
+          ${rb('data-ins="image" aria-haspopup="dialog"', 'Bild einfügen', `${I.image}<span>Bild</span>`)}
           ${ctx.zeile
             ? `<details class="dropdown" id="formmenu"><summary class="rb" title="Form einfügen" aria-label="Form einfügen">${icon('shape', 18)}<span>Form</span>${icon('chev', 14)}</summary><div class="dropdown-menu shapes">${[['rect', 'Rechteck'], ['ellipse', 'Ellipse'], ['arrow', 'Pfeil']].map(([k, l]) => `<button type="button" class="btn ghost small" data-ins="${k}">${I[k]} ${l}</button>`).join('')}</div></details>`
             : `${rb('data-ins="rect"', 'Rechteck einfügen', I.rect)}${rb('data-ins="ellipse"', 'Ellipse einfügen', I.ellipse)}${rb('data-ins="arrow"', 'Pfeil einfügen', I.arrow)}`}
           ${rb('data-ins="mehr" aria-haspopup="dialog"', 'Tabelle, Diagramm, Infografik, Formel oder Icon einfügen', `${icon('chart', 18)}<span>Element</span>`)}
-          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" id="pres-img" hidden>
         </div>
         <span class="rsep"></span>
         <div class="rg folie-akt">${rb('data-act="dup"', 'Folie duplizieren', I.dup, `${KM}D`)}${rb('data-act="hide"', 'Folie aus-/einblenden', I.hide)}${rb('data-act="del"', 'Folie löschen', I.del, 'Entf')}</div>
@@ -480,7 +481,12 @@ export function mount (ctx) {
     const key = `${s.id}|${tid}|${edit}|${jubilaeum()}`
     const props = () => ({
       layout: find(current)?.ui ?? s.ui, template: tid, fonts: t.fonts, external: true, jubilaeum: jubilaeum(), edit, scale, slideId: s.id, index: idx(s.id),
-      onChange: !edit ? undefined : l => { shown = l; const id = s.id; setField(id, 'ui', l, 'edit') }
+      onChange: !edit ? undefined : l => {
+        const id = s.id; const neu = mitNachweisen(find(id)?.ui, l, nachweise, stil)
+        shown = l
+        setField(id, 'ui', neu, 'edit')
+        if (neu !== l) renderStage() // Bildnachweis kam dazu oder fiel weg: auch auf der Folie zeigen
+      }
     })
     eng.bridge.template = tid
     if (handleFor !== key) {
@@ -603,7 +609,7 @@ export function mount (ctx) {
       if (a === 'hide' && current) { const s = find(current); setField(current, 'hidden', !s?.hidden, 'rail'); renderRail() }
       const ins = e.target.closest('[data-ins]')?.dataset.ins
       if (ins) ribbon.querySelector('#formmenu')?.removeAttribute('open')
-      if (ins === 'mehr') { if (current && eng) await einfuegen() } else if (ins === 'image') ribbon.querySelector('#pres-img').click()
+      if (ins === 'mehr') { if (current && eng) await einfuegen() } else if (ins === 'image') { if (current && eng) await bildEinfuegen() }
       else if (ins && current) {
         const t = await tplOf(template())
         const s = find(current); if (!s) return
@@ -611,21 +617,42 @@ export function mount (ctx) {
         renderStage()
       }
     })
-    ribbon.querySelector('#pres-img').addEventListener('change', async e => {
-      const f = e.target.files?.[0]; e.target.value = ''
-      if (!f || !current) return
-      const id = current
-      toast('Bild wird hochgeladen …')
-      try {
-        const img = await eng.prepareImage(f)
-        const url = await uploadBlob(img.file)
-        const t = await tplOf(template())
-        const s = find(id); if (!s) return
-        setField(id, 'ui', insertElement(s.ui, makeElement('image', themeOf(t), { url, width: img.width, height: img.height })), 'rail')
-        renderStage(); toast('')
-      } catch (err) { toast(`Bild konnte nicht gespeichert werden: ${err.message}`) }
-    })
     tplSel.addEventListener('change', () => switchTemplate(tplSel.value))
+  }
+  // ---------- Bilder: vom Gerät oder von MUNDO, dann mit Nachweis auf der Folie ----------
+  const nachweise = new Map() // Bildadresse -> Text, für Bilder aus dieser Sitzung
+  const stil = () => { const f = farbenFuer(tpls.get(template()), eng.grundfarbe(stage)); return { font: f.fonts?.textFont?.name || 'Inter', text: f.background_text, grund: f.background } }
+  const mundoPfad = rest => `/d/${encodeURIComponent(cfg.docId)}/mundo${rest}`
+  const mundoApi = async (pfad, opts) => { const r = await api(cfg, mundoPfad(pfad), opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Fehler ${r.status}`); return j }
+  const mundo = cfg.mundo !== undefined ? cfg.mundo : { // Einbettung ohne direkten Netzzugang (Buzz-Plugin) bringt eigene Wege mit oder null
+    suche: (q, seite) => mundoApi(`?q=${encodeURIComponent(q)}&seite=${seite}`),
+    vorschau: id => adresse(cfg, mundoPfad(`/${encodeURIComponent(id)}`)),
+    hole: id => mundoApi(`/${encodeURIComponent(id)}`, { method: 'POST' })
+  }
+  // Dialog, dann Bild ablegen: { url, titel?, width, height } oder null
+  async function holeBild (titel) {
+    const w = await waehleBild({ ...dialogHost, mundo }, titel)
+    if (!w) return null
+    toast(w.datei ? 'Bild wird hochgeladen …' : 'Bild wird von MUNDO geholt …')
+    try {
+      if (w.datei) { const img = await eng.prepareImage(w.datei); const url = await uploadBlob(img.file); toast(''); return { url, width: img.width, height: img.height } }
+      const b = await mundo.hole(w.mundo)
+      nachweise.set(b.url, b.nachweis)
+      const mass = new Image(); mass.src = b.url
+      await mass.decode().catch(() => {})
+      toast('')
+      return { url: b.url, titel: b.titel, width: mass.naturalWidth, height: mass.naturalHeight }
+    } catch (err) { toast(`Bild konnte nicht gespeichert werden: ${err.message}`); return null }
+  }
+  async function bildEinfuegen () {
+    const id = current
+    const b = await holeBild('Bild einfügen')
+    if (!b) return
+    const t = await tplOf(template())
+    const s = find(id); if (!s) return
+    const el = { ...makeElement('image', themeOf(t), b), ...(b.titel ? { prompt: b.titel } : {}) }
+    setField(id, 'ui', mitNachweisen(s.ui, insertElement(s.ui, el), nachweise, stil), 'rail')
+    renderStage()
   }
   const dialogHost = { get eng () { return eng }, work, esc,
     farben: async () => farbenFuer(await tplOf(template()), eng.grundfarbe(stage)),
@@ -826,6 +853,7 @@ export function mount (ctx) {
     eng.bridge.fetchBytes = cfg.fetchBytes ? url => cfg.fetchBytes(url) : null
     eng.bridge.media = cfg.mediaUrl ? url => cfg.mediaUrl(url) : null
     eng.bridge.upload = async file => uploadBlob((await eng.prepareImage(file)).file)
+    eng.bridge.pickImage = () => holeBild('Bild ersetzen')
     eng.bridge.pickIcon = aktuell => waehleIcon(dialogHost, aktuell)
     const root = work.getRootNode()
     eng.setPortalHost(root instanceof ShadowRoot ? root : null)

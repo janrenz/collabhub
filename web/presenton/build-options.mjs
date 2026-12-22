@@ -17,6 +17,7 @@ const SHIM = {
   "@/components/slide-editor/surface/exportAssets": "export-assets.ts",
   "@/lib/chart-browser": "chart-browser.ts",
   "@/components/slide-editor/images/IconsEditor": "icons-editor.tsx",
+  "@/components/slide-editor/images/ImagePickerModal": "image-picker.tsx",
   "@/components/slide-editor/math/LatexRunNode": "latex-run-node.tsx",
 };
 // Kleine Eingriffe in vendor-Dateien beim Bauen (die Kopie bleibt unverändert). [Datei, gesucht, ersetzt]
@@ -42,7 +43,7 @@ const PATCHES = [
 ];
 // Overlays in einen Container mit Klasse .pres-engine statt direkt in document.body.
 const PORTAL_IMPORT = `import { presPortalRoot as __presPortal } from ${JSON.stringify(path.join(shims, "portal.ts"))};\n`;
-const PORTAL_FILES = /(TextToolbar|FloatingToolbar|LayoutToolbar|MultiSelectionToolbar|ChartEditorContent|InfographicEditorContent|dropdown-menu|ImagePickerModal)\.tsx$/;
+const PORTAL_FILES = /(TextToolbar|FloatingToolbar|LayoutToolbar|MultiSelectionToolbar|ChartEditorContent|InfographicEditorContent|dropdown-menu)\.tsx$/;
 function portalPatch(text) {
   let out = text.replace(/(createPortal\([\s\S]{0,4000}?,\s*)document\.body(\s*,?\s*\))/g, "$1__presPortal()$2");
   out = out.replace(/<(DropdownMenuPrimitive|DialogPrimitive)\.Portal>/g, "<$1.Portal container={__presPortal()}>");
