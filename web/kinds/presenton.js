@@ -8,9 +8,9 @@
 import * as Y from 'yjs'
 import { api, avatar, esc } from '../core.js'
 import { icon } from '../../shared/icons.js'
-import { praesentierKnopf } from '../kopf.js'
+import { praesentierKnopf, klasseChip } from '../kopf.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
-import { KLASSEN, KLASSEN_INFO, klasseOf, klasseText } from '../../shared/klassifizierung.js'
+import { klasseOf, klasseText, markeHtml, platzPresenton, MARKE } from '../../shared/klassifizierung.js'
 import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
 import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shared/presenton/presence.js'
@@ -93,7 +93,7 @@ export function mount (ctx) {
         <label class="pres-tpl small${ctx.zeile ? ' wahl' : ''}"><span class="muted">Vorlage:</span> <select id="pres-tpl" aria-label="Vorlage"></select></label>
       </div>`}
       <div class="pres-lock" id="pres-lock" role="status" hidden></div>
-      <p class="foliennr muted small" id="foliennr"></p><div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
+      <div class="folienzeile"><p class="foliennr muted small" id="foliennr"></p></div><div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
       <div class="pres-grid" id="pres-grid" hidden></div>
       <div class="notes-pane"><textarea id="pres-notes" rows="3" aria-label="Sprechernotizen" placeholder="${ctx.zeile ? 'Notizen, nur für Vortragende' : 'Klicken, um Notizen hinzuzufügen'}" ${readonly ? 'readonly' : ''}></textarea></div>
     </div>
@@ -127,16 +127,18 @@ export function mount (ctx) {
     ctx.haupt.querySelector('[data-start]').onclick = () => ctx.haupt.querySelector('#pres-present').click()
     const eintrag = (attr, ic, text, cls = '') => `<button type="button" ${attr}${cls ? ` class="${cls}"` : ''}>${icon(ic, 18)}<span>${text}</span></button>`
     ctx.menue(eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF') +
-      (readonly ? '' : eintrag('id="pres-klasse"', 'shield', 'Klassifizierung …') + eintrag('data-folie="dup"', 'copy', 'Folie duplizieren', 'nur-schmal') + eintrag('data-folie="hide"', 'eyeoff', 'Folie aus-/einblenden', 'nur-schmal') + eintrag('data-folie="del"', 'trash', 'Folie löschen', 'nur-schmal')))
+      (readonly ? '' : eintrag('data-folie="dup"', 'copy', 'Folie duplizieren', 'nur-schmal') + eintrag('data-folie="hide"', 'eyeoff', 'Folie aus-/einblenden', 'nur-schmal') + eintrag('data-folie="del"', 'trash', 'Folie löschen', 'nur-schmal')))
     ctx.app.querySelector('#emenu').addEventListener('click', e => { const b = e.target.closest('[data-folie]'); if (b) ribbon.querySelector(`[data-act="${b.dataset.folie}"]`).click() })
   } else {
     ctx.tools.innerHTML =
       `<button class="btn small" id="pres-gridbtn" aria-pressed="false" title="Rasteransicht">${I.grid}<span class="sr-only">Rasteransicht</span></button>` +
-      '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button>' + (readonly ? '' : '<button class="btn ghost small" id="pres-klasse">Klassifizierung …</button>') + '</div></details>' +
+      '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button></div></details>' +
       '<button class="btn small primary" id="pres-present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>' +
       '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-fromstart">Von Anfang an</button>' +
       `${cfg.embed ? '' : '<button class="btn ghost small" id="pres-presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button>'}</div></details>`
   }
+
+  const stufe = klasseChip(ctx, { hole: () => ymeta.get('klasse'), nurLesen: readonly, setze: v => { ydoc.transact(() => ymeta.set('klasse', v), LOCAL); renderAll() } })
 
   function toast (text) {
     toastEl.textContent = text; toastEl.hidden = !text
@@ -421,29 +423,24 @@ export function mount (ctx) {
     if (!r.width || !r.height) return scale
     return Math.max(0.1, Math.min((r.width - 32) / SW, (r.height - 32) / SH))
   }
-  // Klassifizierung über der Folie (im Editor als eigenes Element, damit offener Text unberührt bleibt)
-  function zeigeMarke () {
+  // Klassifizierung über der Folie (im Editor als eigenes Element, damit offener Text unberührt bleibt). Die Farbe
+  // richtet sich nach dem Hintergrund, deshalb wird sie nachgezogen, sobald die Folie (und ihre Bilder) gemalt ist.
+  let markeZeit = 0
+  let markeTon = { farbe: MARKE.farbe, feld: false }
+  function zeigeMarke (runde = 0) {
+    clearTimeout(markeZeit)
     let m = stage.querySelector('.klasse-marke')
-    const text = klasseText(klasse())
-    if (!text) { m?.remove(); return }
-    if (!m) { m = document.createElement('div'); m.className = 'klasse-marke'; stage.append(m) }
-    m.textContent = text; m.style.setProperty('--k', `${scale}px`)
-  }
-  function openKlasse () {
-    const root = work.getRootNode() instanceof ShadowRoot ? work.getRootNode() : document.body
-    const dlg = document.createElement('dialog')
-    dlg.className = 'outline-dlg klasse-dlg'
-    dlg.setAttribute('aria-labelledby', 'klasse-t')
-    const wahl = (k, l, info) => `<label class="klasse-wahl"><input type="radio" name="klasse" value="${k}"${k === klasse() ? ' checked' : ''}><span><b>${esc(l)}</b><span class="muted small">${esc(info)}</span></span></label>`
-    dlg.innerHTML = `<form method="dialog" class="stack"><h2 id="klasse-t">Klassifizierung</h2><p class="muted small">Gilt für die ganze Präsentation und steht unten auf jeder Folie, auch in PowerPoint und PDF.</p>
-      ${wahl('', 'Keine Kennzeichnung', 'Auf den Folien steht keine Einstufung.')}${Object.entries(KLASSEN).map(([k, l]) => wahl(k, l, KLASSEN_INFO[k])).join('')}
-      <div class="row"><span class="spacer"></span><button class="btn ghost small" value="">Abbrechen</button><button class="btn primary small" value="ok">Übernehmen</button></div></form>`
-    dlg.addEventListener('close', () => {
-      const v = dlg.querySelector('input:checked')?.value ?? ''
-      if (dlg.returnValue === 'ok' && v !== klasse()) { ydoc.transact(() => ymeta.set('klasse', v), LOCAL); renderAll() }
-      dlg.remove()
-    })
-    root.append(dlg); dlg.showModal(); dlg.querySelector('input:checked')?.focus()
+    const s = find(current)
+    if (!s || !klasse()) { m?.remove(); return }
+    const platz = platzPresenton(template(), s.ui?.id)
+    const ton = eng.markeTon(stage, platz)
+    if (ton) markeTon = ton
+    m?.remove()
+    stage.insertAdjacentHTML('beforeend', markeHtml(klasse(), platz, markeTon))
+    m = stage.querySelector('.klasse-marke')
+    m.style.setProperty('--k', `${scale}px`)
+    if (!ton) m.style.visibility = 'hidden'
+    if (runde < 5) markeZeit = setTimeout(() => { if (stage.isConnected) zeigeMarke(runde + 1) }, [60, 200, 500, 1200, 3000][runde])
   }
   async function renderStage () {
     if (!eng || grid) return
@@ -488,6 +485,7 @@ export function mount (ctx) {
   notes.addEventListener('input', () => { if (current) setField(current, 'notes', notes.value, 'edit') })
 
   function renderAll () {
+    stufe.zeige()
     syncUndo()
     publishFocus()
     applyLock()
@@ -661,7 +659,6 @@ export function mount (ctx) {
       toast(`${kind === 'pdf' ? 'PDF' : 'PowerPoint'} heruntergeladen: ${name}`)
     } catch (err) { toast(`Export fehlgeschlagen: ${err.message}`) } finally { btn.disabled = false; beschr.textContent = lbl }
   }
-  if (T('#pres-klasse')) T('#pres-klasse').onclick = e => { e.currentTarget.closest('details')?.removeAttribute('open'); openKlasse() }
   T('#pres-pptx').onclick = e => exportAs('pptx', e.currentTarget)
   T('#pres-pdf').onclick = e => exportAs('pdf', e.currentTarget)
 

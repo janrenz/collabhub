@@ -7,8 +7,8 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 import { checkZip, publicHost } from './guard.js'
 import { deckToPptx } from './vendor/cf-pptx.js'
 import { localMedia } from './media.js'
-import { normalizeTheme, themeFromOoxml, themeDate, FONTS } from '../shared/theme.js'
-import { klasseText, MARKE } from '../shared/klassifizierung.js'
+import { normalizeTheme, themeFromOoxml, themeDate, FONTS, markeTon } from '../shared/theme.js'
+import { klasseText, stufeOf, platzFolien, FUSS_NEBEN_MARKE, MARKE, FELD } from '../shared/klassifizierung.js'
 import { mitDatum, markiert, pptxDatumsfelder } from '../shared/datum.js'
 import { parseTable, parseItems, parseSeries, mix } from '../shared/slidedata.js'
 import { withCharts, CHART_MARK, PPTX_CHARTS } from './pptxchart.js'
@@ -186,9 +186,11 @@ export async function elBlocks (els, th, fg) {
   return out
 }
 
+// Platz der Klassifizierung (1280er Maße): ohne Master hat PowerPoint einen etwas schmaleren Rand und eine tiefere Fußzeile
+const markePlatz = (th, layout) => { const p = platzFolien(th, layout); return th.master ? p : { x: p.x === 102 ? M * 1280 / W : p.x, y: p.y + 5 } }
 // Wiederkehrende Teile wie auf einer Masterfolie: Logo, Fußzeile, Foliennummer
 function masterBlocks (th, logoSrc, layout, nr, total) {
-  const fg = layout === 'title' ? th.titleFg : layout === 'section' ? th.sectionFg : th.fg
+  const fg = layout === 'title' || layout === 'end' ? th.titleFg : layout === 'section' ? th.sectionFg : th.fg
   const out = []
   if (logoSrc) {
     const lw = 200; const lh = 70
@@ -196,7 +198,7 @@ function masterBlocks (th, logoSrc, layout, nr, total) {
     const y = th.logoPos.startsWith('t') ? 26 : H - 26 - lh
     out.push({ type: 'image', x, y, w: lw, h: lh, props: { src: logoSrc, fit: 'contain', alt: 'Logo' } })
   }
-  const left = logoSrc && th.logoPos === 'bl' ? 260 : M
+  const left = th.klasse ? (markePlatz(th, layout).x + FUSS_NEBEN_MARKE) * W / 1280 : logoSrc && th.logoPos === 'bl' ? 260 : M
   const right = logoSrc && th.logoPos === 'br' ? W - 260 : W - M
   if (th.footer) out.push({ type: 'text', x: left, y: H - 50, w: Math.max(200, right - left - 140), h: 30, props: { text: th.footer.toUpperCase(), fontSize: 14, color: fg, fontFamily: th.ff } })
   if (th.numbers) out.push({ type: 'text', x: right - 120, y: H - 50, w: 120, h: 30, props: { text: `${nr} / ${total}`, fontSize: 14, color: fg, align: 'right', fontFamily: th.ff } })
@@ -276,13 +278,16 @@ async function fwuSlideBlocks (s, th) {
   })
 }
 
-// Klassifizierung unten in der Mitte, wie .klasse-marke im Browser
-function markeBlocks (th) {
+// Klassifizierung wie .klasse-marke im Browser: vier Quadrate, darunter das Wort
+function markeBlocks (th, layout, els) {
   const text = klasseText(th.klasse); if (!text) return []
-  const k = W / 1280; const h = MARKE.h * k; const w = (text.length * MARKE.schrift * 0.62 + 2 * MARKE.rand) * k
-  const box = { x: (W - w) / 2, y: H - (MARKE.h + MARKE.unten) * k, w, h }
-  return [{ type: 'shape', ...box, props: { kind: 'rect', fill: MARKE.flaeche } },
-    { type: 'text', ...box, props: { text, fontSize: MARKE.schrift * k, lineHeight: 1.2, weight: 700, color: MARKE.farbe, align: 'center', fontFamily: th.ff } }]
+  const k = W / 1280; const { x, y } = markePlatz(th, layout); const { farbe: color, feld } = markeTon(th, layout, normalizeEls(els))
+  const { quadrat: q, luecke, strich: s } = MARKE
+  const grund = feld ? [{ type: 'shape', x: (x - FELD.x) * k, y: (y - FELD.y) * k, w: (text.length * MARKE.schrift * 0.56 + 2 * FELD.x) * k, h: (MARKE.wort + MARKE.zeile + 2 * FELD.y) * k, props: { kind: 'rect', fill: MARKE.hell } }] : []
+  return [...grund, ...[0, 1, 2, 3].map(i => {
+    const voll = i < stufeOf(th.klasse); const r = voll ? 0 : s / 2
+    return { type: 'shape', x: (x + i * (q + luecke) + r) * k, y: (y + r) * k, w: (q - 2 * r) * k, h: (q - 2 * r) * k, props: { kind: 'rect', ...(voll ? { fill: color } : { stroke: color, strokeWidth: s * k }) } }
+  }), { type: 'text', x: x * k, y: (y + MARKE.wort) * k, w: (MARKE.breite + 20) * k, h: MARKE.zeile * k, props: { text, fontSize: MARKE.schrift * k, lineHeight: 1.2, weight: 700, color, fontFamily: th.ff } }]
 }
 
 export async function toPptx (slides, theme = {}) {
@@ -299,8 +304,8 @@ export async function toPptx (slides, theme = {}) {
   const logoMain = fwu ? logoSrc || FWU_PNG('lampOrange') : logoSrc
   const chs = fwu ? chapterList(list) : []
   const deck = { slides: await Promise.all(list.map(async (s, i) => ({ background: { color: bg[s.layout] || th.bg, inset: false }, blocks: fwu
-    ? [...await fwuSlideBlocks(s, th, chs[i]), ...await elBlocks(s.els, th, fgOf(s.layout)), ...fwuFrame(th, { logo: logoMain, logo2: logo2Src, logoInv: logoInvSrc }, s.layout, i + 1, chs[i]), ...markeBlocks(th)]
-    : [...await slideBlocks(s, th), ...await elBlocks(s.els, th, fgOf(s.layout)), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length), ...markeBlocks(th)] }))) }
+    ? [...await fwuSlideBlocks(s, th, chs[i]), ...await elBlocks(s.els, th, fgOf(s.layout)), ...fwuFrame(th, { logo: logoMain, logo2: logo2Src, logoInv: logoInvSrc }, s.layout, i + 1, chs[i]), ...markeBlocks(th, s.layout, s.els)]
+    : [...await slideBlocks(s, th), ...await elBlocks(s.els, th, fgOf(s.layout)), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length), ...markeBlocks(th, s.layout, s.els)] }))) }
   let buf = Buffer.from(await new Response(deckToPptx(deck)).arrayBuffer())
   const charts = list.map((s, i) => s.layout === 'chart' && s.chart !== 'kpi' ? { slide: i, data: parseSeries(s.body), type: PPTX_CHARTS.includes(s.chart) ? s.chart : 'bar' } : null).filter(c => c && !c.data.error)
   buf = withCharts(buf, charts, th)

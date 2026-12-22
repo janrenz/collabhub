@@ -1,7 +1,7 @@
 // Einstieg des Presenton-Bündels (dist/presenton-engine/engine.js): React + Presentons Konva-Editor, Export,
 // Vorlagen. web/kinds/presenton.js lädt es erst, wenn ein Presenton-Foliensatz geöffnet wird.
 export { mountSlide, bridge, SLIDE_W, SLIDE_H } from "./editor";
-export { captureSlide } from "./capture";
+export { captureSlide, markeTon } from "./capture";
 export { listTemplates, loadTemplate, loadFonts } from "./assets";
 // Export (pptxgenjs) als eigenes Teilstück, erst beim Herunterladen
 export const loadExport = () => import("./export-v2.js");

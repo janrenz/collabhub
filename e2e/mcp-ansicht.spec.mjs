@@ -73,7 +73,7 @@ test('Eingebettet: kein Kopf, Werkzeuge in der Zeile, „Präsentieren“ dabei'
     await expect(f.locator('.ezeile').getByText(knopf).first(), kind).toBeVisible({ timeout: 15_000 })
     await expect(f.locator('.ekopf')).toHaveCount(0)
     // Nichts überlappt oder ragt heraus, auch in schmalen Fenstern
-    for (const breite of [880, 700, 390]) {
+    for (const breite of [880, 765, 700, 390]) {
       await page.locator('iframe').evaluate((el, b) => { el.style.width = b + 'px' }, breite)
       const eng = () => f.locator('#ezeile').evaluate(z => {
         const k = [...z.querySelectorAll('button, summary, select')].filter(b => b.checkVisibility({ visibilityProperty: true }) && !b.closest('.dropdown-menu, .amenu-list')).map(b => ({ n: b.id || b.title || b.textContent.trim(), r: b.getBoundingClientRect() })).filter(x => x.r.width)

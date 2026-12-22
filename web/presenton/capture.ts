@@ -2,7 +2,7 @@
 // als Zeilen mit Lage und Schrift. Presentons Konva-Oberfläche setzt Texte selbst Zeile für Zeile;
 // wir lesen die fertigen Konva-Text-Knoten, statt das Layout (Flex, Grid, Gruppen) nachzurechnen.
 import Konva from "konva";
-import { klasseText, MARKE } from "../../shared/klassifizierung.js";
+import { klasseText, stufeOf, platzPresenton, tonAus, MARKE, FELD } from "../../shared/klassifizierung.js";
 import { mountSlide, SLIDE_W, SLIDE_H, type SlideProps } from "./editor";
 
 export type Run = { text: string; font: string; size: number; bold: boolean; italic: boolean; underline: boolean; color: string; alpha: number };
@@ -107,15 +107,58 @@ export function collectTexts(stage: Konva.Stage): TextBox[] {
   return out;
 }
 
-/** Klassifizierung als eigene Konva-Ebene: steckt damit im Bild (PDF, Miniatur) und ist in PowerPoint bearbeitbarer Text. */
-function addMarke(stage: Konva.Stage, klasse?: string) {
+const heller = (r: number, g: number, b: number) => {
+  const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+type Ton = { farbe: string; feld: boolean };
+const NORMAL: Ton = { farbe: MARKE.farbe, feld: false };
+/** Dunkle oder helle Marke oder weißes Feld? Entscheidet nach dem gemalten Hintergrund an ihrem Platz; null, solange dort nichts gemalt ist. */
+function tonVon(stage: Konva.Stage, { x, y }: { x: number; y: number }): Ton | null {
+  const h = MARKE.wort + MARKE.zeile, w = MARKE.breite, k = stage.width() / SLIDE_W;
+  let px: Uint8ClampedArray;
+  try {
+    const c = stage.toCanvas({ x: x * k, y: y * k, width: w * k, height: h * k, pixelRatio: 0.5 / k });
+    px = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+  } catch { return NORMAL; }
+  const l: number[] = [];
+  let bemalt = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const a = px[i + 3] / 255;
+    if (a > 0.5) bemalt++;
+    l.push(heller(px[i] * a + 255 * (1 - a), px[i + 1] * a + 255 * (1 - a), px[i + 2] * a + 255 * (1 - a)));
+  }
+  if (!bemalt) return null;
+  // ungünstigste Stelle; nur vereinzelte Pixel (Kantenglättung) zählen nicht
+  l.sort((a, b) => a - b);
+  return tonAus(l[Math.floor(l.length * 0.01)], l[Math.ceil(l.length * 0.99) - 1]);
+}
+/** Für den Editor: Ton der Marke auf der sichtbaren Folie in diesem Element. */
+export function markeTon(el: HTMLElement, platz: { x: number; y: number }): Ton | null {
+  const stage = findStage(el);
+  return stage && stage.width() ? tonVon(stage, platz) : null;
+}
+
+/** Klassifizierung als eigene Konva-Ebene: steckt damit im Bild (PDF, Miniatur) und das Wort ist in PowerPoint bearbeitbarer Text. */
+function addMarke(stage: Konva.Stage, klasse: string | undefined, platz: { x: number; y: number }) {
   const text = klasseText(klasse);
   if (!text) return;
+  const { farbe, feld } = tonVon(stage, platz) ?? NORMAL;
+  const { quadrat: q, luecke, strich: s } = MARKE;
   const layer = new Konva.Layer();
-  const t = new Konva.Text({ text, fontSize: MARKE.schrift, fontStyle: "bold", fontFamily: "Rethink Sans, Arial, sans-serif", fill: MARKE.farbe, wrap: "none" });
-  const w = t.width() + 2 * MARKE.rand, x = (SLIDE_W - w) / 2, y = SLIDE_H - MARKE.h - MARKE.unten;
-  t.position({ x: x + MARKE.rand, y: y + (MARKE.h - t.height()) / 2 });
-  layer.add(new Konva.Rect({ x, y, width: w, height: MARKE.h, cornerRadius: MARKE.h / 2, fill: MARKE.flaeche }), t);
+  const t = new Konva.Text({ text, x: platz.x, fontSize: MARKE.schrift, fontStyle: "bold", fontFamily: "Rethink Sans, Arial, sans-serif", fill: farbe, wrap: "none" });
+  t.y(platz.y + MARKE.wort + (MARKE.zeile - t.height()) / 2);
+  // Gruppe statt Ebene als Elternteil: collectTexts nähme sonst die Breite der ganzen Ebene als Textfeld (Text links am Rand)
+  const g = new Konva.Group();
+  layer.add(g);
+  if (feld) g.add(new Konva.Rect({ x: platz.x - FELD.x, y: platz.y - FELD.y, width: t.width() + 2 * FELD.x, height: MARKE.wort + MARKE.zeile + 2 * FELD.y, fill: MARKE.hell }));
+  for (let i = 0; i < 4; i++) {
+    const x = platz.x + i * (q + luecke);
+    g.add(i < stufeOf(klasse)
+      ? new Konva.Rect({ x, y: platz.y, width: q, height: q, fill: farbe })
+      : new Konva.Rect({ x: x + s / 2, y: platz.y + s / 2, width: q - s, height: q - s, stroke: farbe, strokeWidth: s }));
+  }
+  g.add(t);
   stage.add(layer);
 }
 
@@ -150,7 +193,7 @@ export async function captureSlide(props: Omit<SlideProps, "edit" | "scale" | "o
     for (let i = 0; i < 100 && !stage; i++) { await wait(30); stage = findStage(host); }
     if (!stage) throw new Error("Folie ließ sich nicht rendern.");
     await settle(stage);
-    addMarke(stage, props.klasse);
+    addMarke(stage, props.klasse, platzPresenton(props.template, (props.layout as { id?: string } | null)?.id));
     const pixelRatio = opts.pixelRatio ?? 2;
     const type = opts.type ?? "image/png";
     if (!opts.texts) return { image: stage.toDataURL({ pixelRatio, mimeType: type, quality: 0.9 }), texts: [] };

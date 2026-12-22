@@ -163,18 +163,24 @@ test('Präsentation: Klassifizierung wählen, steht auf der Folie, bei der zweit
   await p.goto(url); await ready(p)
   const q = await p.context().newPage(); await q.goto(url); await ready(q)
   await expect(p.locator('.klasse-marke')).toHaveCount(0)
-  await p.getByLabel('Weitere Aktionen').click()
-  await p.locator('#pres-klasse').click()
+  await p.locator('#ek-klasse button').click()
   const dlg = p.getByRole('dialog', { name: 'Klassifizierung' })
   await dlg.getByRole('radio', { name: /^Intern/ }).check()
   await dlg.getByRole('button', { name: 'Übernehmen' }).click()
   await expect(p.locator('.pres-stage .klasse-marke')).toHaveText('Intern')
+  await expect(p.locator('#ek-klasse')).toHaveText('Intern')
   await expect(q.locator('.pres-stage .klasse-marke')).toHaveText('Intern')
+  await expect(q.locator('#ek-klasse')).toHaveText('Intern')
   await expect.poll(async () => (await deck(p, url)).klasse).toBe('intern')
   await q.close()
+  // Schmal: derselbe Knopf in der Zeile „Folie 1 von 2“ über der Folie
+  const breit = p.viewportSize()
+  await p.setViewportSize({ width: 390, height: 844 })
+  await expect(p.locator('.folienzeile #ek-klasse button')).toBeVisible()
+  await p.setViewportSize(breit)
+  await expect(p.locator('.ekopf #ek-klasse button')).toBeVisible()
   // Abbrechen ändert nichts
-  await p.getByLabel('Weitere Aktionen').click()
-  await p.locator('#pres-klasse').click()
+  await p.locator('#ek-klasse button').click()
   await dlg.getByRole('radio', { name: /^Vertraulich/ }).check()
   if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-klasse-dlg-${colorScheme}.png` })
   await dlg.getByRole('button', { name: 'Abbrechen' }).click()
@@ -185,5 +191,8 @@ test('Präsentation: Klassifizierung wählen, steht auf der Folie, bei der zweit
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60_000 }), p.locator('#pres-pptx').click()])
   const files = unzipSync(new Uint8Array(fs.readFileSync(await dl.path())))
   for (const n of [1, 2]) expect(strFromU8(files[`ppt/slides/slide${n}.xml`])).toContain('<a:t>Intern</a:t>')
+  // an derselben Stelle wie im Editor (Titelfolie x = 293 px), nicht am Folienrand
+  const xml = strFromU8(files['ppt/slides/slide1.xml']); const x = Number(/<a:off x="(\d+)"/.exec(xml.slice(xml.lastIndexOf('<p:sp>', xml.indexOf('<a:t>Intern'))))[1]) / 9525
+  expect(Math.abs(x - 293)).toBeLessThan(3)
   if (process.env.SHOT_DIR) { fs.writeFileSync(`${process.env.SHOT_DIR}/pres-${colorScheme}.pptx`, fs.readFileSync(await dl.path())); await p.locator('#pres-present').click(); await expect(p.locator('.pres-slideimg:not([hidden])')).toBeVisible({ timeout: 30_000 }); await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-klasse-show-${colorScheme}.png` }) }
 })

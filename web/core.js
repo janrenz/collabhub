@@ -99,6 +99,7 @@ function kopfHtml (cfg, k, views) {
       <span class="ek-art" title="${esc(k.label)}">${kindTile(cfg.kind)}</span>
       <div class="ek-titel">${cfg.isOwner ? `<form class="title-form" method="post" action="/d/${esc(cfg.docId)}/settings"><input class="title" name="title" value="${esc(cfg.title)}" aria-label="Titel" maxlength="200"></form>` : `<h1 class="title">${esc(cfg.title)}</h1>`}
         <div class="ek-unter">${cfg.project ? `<a class="proj-crumb" href="/p/${esc(cfg.project.id)}">${esc(cfg.project.title)}</a>` : ''}<span class="ek-stand" id="status"></span></div></div>
+      <span class="ek-klasse" id="ek-klasse"></span>
       <div class="spacer"></div>
       <div class="avs" id="presence"></div>
       <button type="button" class="btn huddle-btn" id="huddle-btn" hidden>Huddle</button>
@@ -111,7 +112,7 @@ function kopfHtml (cfg, k, views) {
     <div class="huddle-bar" id="huddle-bar" hidden></div>`
   return `<div class="app neu">${kopf}
     <div class="ebody"><div class="emain">
-      <div class="ezeile${cfg.embed ? ' eingebettet' : ''}" id="ezeile">${sicht}<div class="tools" id="kind-tools"></div>${cfg.embed ? `<div class="avs" id="presence"></div><span class="ek-stand" id="status"></span>${kommentare}<span class="ek-haupt" id="ek-haupt"></span>${menuHtml(cfg)}` : ''}</div>
+      <div class="ezeile${cfg.embed ? ' eingebettet' : ''}" id="ezeile">${sicht}<div class="tools" id="kind-tools"></div>${cfg.embed ? `<span class="ek-klasse" id="ek-klasse"></span><div class="avs" id="presence"></div><span class="ek-stand" id="status"></span>${kommentare}<span class="ek-haupt" id="ek-haupt"></span>${menuHtml(cfg)}` : ''}</div>
       <div class="fassung" id="fassung" role="region" aria-label="Frühere Fassung" hidden></div>
       <div class="work" id="work"></div></div>
       <aside class="side" id="side" aria-label="Kommentare, Teilen und Versionen" hidden>
@@ -187,6 +188,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   ctx.zeile = $('#ezeile', app)
   // Plätze für die Art: Hauptknopf im Kopf (eingebettet: in der Zeile) und eigene Einträge im „…“-Menü
   ctx.haupt = $('#ek-haupt', app)
+  ctx.klasse = $('#ek-klasse', app)
   ctx.menue = html => { $('#emenu-dl', app).insertAdjacentHTML('afterend', html) }
   for (const b of side.querySelectorAll('[data-reiter]')) b.onclick = () => { if (panel !== b.dataset.reiter) openPanel(b.dataset.reiter) }
   const zu = () => { const von = panel; if (!panel) return; openPanel(panel); (app.querySelector(`[data-panel="${von}"]`) || $('#emenu > summary', app))?.focus() }
