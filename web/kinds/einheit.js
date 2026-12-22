@@ -489,6 +489,7 @@ export function mount (ctx) {
     }
     const i = iid ? indexOf(iid) : -1
     if (i < 0) return
+    undo.stopCapturing() // Verschieben, Verdoppeln, Löschen: eigener Schritt, sonst nimmt Rückgängig das Tippen davor mit zurück
     if (a === 'up' && i > 0) return moveItem(i, i - 1)
     if (a === 'down' && i < itemsY.length - 1) return moveItem(i, i + 1)
     if (a === 'dup') { const o = itemsY.get(i).toJSON(); const id = newBlockId(); insertAt(i + 1, { ...o, id }); return select(id, { scroll: true }) }
