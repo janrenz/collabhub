@@ -16,8 +16,8 @@ test('Vom „…“-Menü zur Hilfe der Art', async ({ person }) => {
 })
 
 for (const pfad of ['/hilfe', '/hilfe/tabelle', '/hilfe/buzz']) {
-  test(`mobil 390 px: ${pfad} ohne seitliches Scrollen`, async ({ person }) => {
-    const p = await person({ width: 390 })
+  test(`mobil 360 px: ${pfad} ohne seitliches Scrollen`, async ({ person }) => {
+    const p = await person({ width: 360 })
     await p.goto(pfad)
     expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })

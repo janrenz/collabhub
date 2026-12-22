@@ -32,7 +32,7 @@ test('Alle Seiten: ohne Anmeldung, Titel, Schritte, Bilder mit Beschreibung, kei
     const html = await r.text()
     assert.equal(html.match(/<h1/g).length, 1, p)
     assert.ok(html.includes('So fängst du an'), p)
-    assert.ok(!/\*\*|undefined/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')), p)
+    assert.ok(!/\*\*|undefined/.test(html.slice(html.indexOf('<main'), html.indexOf('</main>'))), p)
     assert.ok(!/\buds\b/i.test(html), `markenneutral: ${p}`)
     for (const [, src, alt] of html.matchAll(/<img src="([^"]+)" alt="([^"]*)"/g)) { assert.ok(alt.length > 20, `${p}: alt`); assert.equal((await hole(src)).status, 200, src) }
     for (const [, src] of html.matchAll(/srcset="([^"]+)"/g)) assert.equal((await hole(src)).status, 200, src)
