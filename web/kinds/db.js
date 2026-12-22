@@ -105,10 +105,20 @@ export function mount (ctx) {
   }
   let pickOpen = false
   let pickTimer = 0
+  // Zwischen Drücken und Loslassen die Trefferliste nicht austauschen, sonst geht der Klick verloren
+  let druck = null
+  detailEl.addEventListener('pointerdown', e => {
+    if (!e.target.closest('.db-pick-list')) return
+    let los; druck = new Promise(resolve => { los = resolve })
+    const ende = () => { removeEventListener('pointerup', ende, true); removeEventListener('pointercancel', ende, true); setTimeout(() => { druck = null; los() }, 0) }
+    addEventListener('pointerup', ende, true); addEventListener('pointercancel', ende, true)
+  })
   async function runPick (q) {
     const ul = detailEl.querySelector('.db-pick-list'); if (!ul || !refApi?.search) return
     let hits = []
     try { hits = await refApi.search(q) } catch {}
+    if (druck) await druck
+    if (!ul.isConnected) return
     const have = new Set(refsOf(records.get(openId)?.toJSON()))
     hits = hits.filter(h => !have.has(h.id))
     for (const h of hits) refCache.set(h.id, { title: h.title, kind: h.kind })
