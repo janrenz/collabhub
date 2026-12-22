@@ -16,6 +16,7 @@ Dieses Dokument beschreibt, welche Daten CollabHub speichert, wie lange sie blei
 | App-Daten je Person | `appdata/<id>.json` | mit dem Dokument oder dem Konto gelöscht |
 | App-Vorschaubilder | `appshots/<id>.json` | mit dem Dokument gelöscht |
 | Bilder (Import, Upload) | `media/<hash>` | täglich: nicht mehr verwendete Bilder nach 7 Tagen Schonfrist gelöscht |
+| Eigene Präsentationsvorlagen (Name, Farben, Schriften, Logo) | `state.json` → `vorlagen` | bis zum Löschen durch die Person (erst Papierkorb, dort `TRASH_DAYS` Tage). Nutzt eine Präsentation die Vorlage noch, bleibt das Design, bis das nicht mehr so ist; bei Kontolöschung verschwinden Name und Besitz sofort |
 | Öffentliche Links | Dokument-Metadaten `pub` | Laufzeit 1, 7 oder 30 Tage oder unbegrenzt; abgelaufene täglich entfernt; jederzeit widerrufbar |
 | Protokoll (wer hat was geändert) | `audit.jsonl` | 365 Tage (`AUDIT_TAGE`, mindestens 30), täglich bereinigt; enthält IDs, keine Inhalte |
 | PDF-Druck | nur im Speicher | Einmal-Marke 2 Minuten, der Druckdienst speichert nichts |

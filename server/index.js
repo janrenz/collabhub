@@ -33,6 +33,9 @@ import * as audit from './audit.js'
 import * as onboarding from './onboarding.js'
 import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
+import * as vorlagen from './vorlagen.js'
+import { designAusPptx } from './pptxvorlage.js'
+import { istEigeneVorlage } from '../shared/presenton/eigen.js'
 import * as slidesio from './slidesio.js'
 import { thumbSvg, saveAppShot } from './thumbs.js'
 import { lade, alle, an, gibt, plugin, schalte, ausHinweis, inUebersicht, importe, oeffentlich, mitFassung, fuerBrowser, fehlerListe, FEHLT } from './plugins.js'
@@ -56,6 +59,14 @@ app.use('/static/fonts', (req, res, next) => { res.set('Access-Control-Allow-Ori
 // Whiteboard-Bündel lädt auch in MCP Apps (fremder Ursprung): Module und Schriften brauchen CORS
 app.use(['/static/board', '/static/md'], (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() })
 // Presenton-Vorlagen (Art „presenton“): Layouts, Schriften, Icons; auch für das Buzz-Plugin (fremder Ursprung)
+// Eigene Vorlagen (server/vorlagen.js): die Adresse ist nicht erratbar und steht nur in Präsentationen, die sie nutzen
+app.get('/static/presenton/:id/template.json', (req, res, next) => {
+  if (!istEigeneVorlage(req.params.id)) return next()
+  const v = vorlagen.vorlage(req.params.id)
+  res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cache-Control': v ? 'private, max-age=3600' : 'no-store' })
+  if (!v) return res.status(404).json({ error: 'Diese Vorlage gibt es nicht mehr.' })
+  res.json(v)
+})
 app.use('/static/presenton', (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() }, express.static(new URL('../presenton', import.meta.url).pathname, { maxAge: '1h', dotfiles: 'ignore', index: false, fallthrough: false }))
 // Oberflächen eigener Plugins (nur ihr Ordner web/, nie der Servercode); auch für MCP Apps (fremder Ursprung)
 app.use('/plugins/:id', (req, res, next) => {
@@ -1222,6 +1233,42 @@ app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '12mb' }),
   if (!url) return res.status(400).json({ error: 'Das Bild ist zu groß (höchstens 8 MB).' })
   audit.log(a.who, { tool: 'bild_hochladen', doc: a.meta.id, via: req.query.t ? 'embed' : 'web', who: req.query.t ? 'both' : 'human' })
   res.json({ url })
+})
+
+// Eigene Präsentationsvorlagen aus PowerPoint (server/vorlagen.js). Wege am Dokument, damit sie auch eingebettet gehen;
+// jede Person sieht und ändert nur ihre eigenen.
+const vorlagenLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Das waren viele Dateien auf einmal. Bitte gleich noch einmal.' } })
+const praesentation = (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return null
+  if (docs.kindOf(a.meta) !== 'presenton') { res.status(404).json({ error: 'Nicht gefunden oder kein Zugriff' }); return null }
+  return a
+}
+const vorlagenLog = (req, a, tool) => audit.log(a.who, { tool, doc: a.meta.id, via: req.query.t ? 'embed' : 'web', who: req.query.t ? 'both' : 'human' })
+app.get('/d/:id/vorlagen', cors, (req, res) => {
+  const a = praesentation(req, res); if (!a) return
+  res.set('Cache-Control', 'no-store').json({ vorlagen: vorlagen.liste(a.who), papierkorb: vorlagen.liste(a.who, true) })
+})
+// Datei lesen, noch nichts anlegen: Design zum Ansehen und Anpassen
+app.post('/d/:id/vorlagen/lesen', vorlagenLimit, cors, express.raw({ type: () => true, limit: '40mb' }), async (req, res) => {
+  const a = praesentation(req, res); if (!a) return
+  const buf = mediaBody(req)
+  if (!buf?.length) return res.status(400).json({ error: 'Bitte eine PowerPoint-Datei wählen.' })
+  if (!mediaPlatz(a.who, 2 * 1048576)) return res.status(429).json({ error: 'Heute wurden schon sehr viele Dateien hochgeladen. Bitte morgen weitermachen.' })
+  let name = ''; try { name = decodeURIComponent(String(req.get('x-filename') || req.query.name || '')) } catch {}
+  try { res.set('Cache-Control', 'no-store').json(await designAusPptx(buf, { saveImage: saveMedia, name })) } catch (e) { res.status(400).json({ error: e.message || 'Die Datei ließ sich nicht lesen.' }) }
+})
+app.post('/d/:id/vorlagen', vorlagenLimit, cors, json, (req, res) => {
+  const a = praesentation(req, res); if (!a) return
+  try { const v = vorlagen.anlegen(a.who, req.body || {}); vorlagenLog(req, a, 'vorlage_anlegen'); res.json(v) } catch (e) { res.status(400).json({ error: e.message }) }
+})
+// was: name | weg | zurueck
+app.post('/d/:id/vorlagen/:vorlage', cors, json, (req, res) => {
+  const a = praesentation(req, res); if (!a) return
+  const { was, name } = req.body || {}
+  const v = was === 'name' ? vorlagen.umbenennen(a.who, req.params.vorlage, name) : was === 'weg' ? vorlagen.loeschen(a.who, req.params.vorlage) : was === 'zurueck' ? vorlagen.zurueck(a.who, req.params.vorlage) : null
+  if (!v) return res.status(404).json({ error: 'Diese Vorlage gibt es nicht.' })
+  vorlagenLog(req, a, `vorlage_${was}`)
+  res.json(v)
 })
 
 // Bildsuche bei MUNDO (server/mundo.js). Vorschauen laufen über den Server, damit MUNDO keine IP-Adressen sieht.

@@ -4,6 +4,9 @@ import * as docs from '../../server/docs.js'
 import * as mundo from '../../server/mundo.js'
 import { saveMedia } from '../../server/media.js'
 import * as presenton from '../../server/presenton.js'
+import * as vorlagen from '../../server/vorlagen.js'
+import { designAusPptx } from '../../server/pptxvorlage.js'
+import { SCHRIFTEN } from '../../shared/presenton/eigen.js'
 import { nachweisSetzen } from '../../shared/bildnachweis.js'
 import { farbenFuer } from '../../shared/presenton/einfuegen.js'
 import { themeOf } from '../../shared/presenton/insert.js'
@@ -30,7 +33,7 @@ const ELEMENTE = z.array(z.object({
   fett: z.boolean().optional(), kursiv: z.boolean().optional(), ausrichtung: z.enum(['links', 'mitte', 'rechts']).optional(), senkrecht: z.enum(['oben', 'mitte', 'unten']).optional(),
   rand: z.string().max(9).optional().describe('Randfarbe #RRGGBB'), randbreite: z.number().optional(), url: z.string().max(2000).optional().describe('Bildadresse')
 })).max(MAX_ELEMENTE)
-const hilfe = 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext; Ausnahme: das Feld datum der Vorlage fwu weglassen, „Datum“ zeigt dort immer den heutigen Tag), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse; freie Bilder finden: mundo_suche, dann mundo_bild. Freier Modus: Die Layouts leer und nur_titel lassen die Folie frei, dort (und zusätzlich auf jeder anderen Folie) platzierst du mit elemente Text, Bilder, Formen, Linien und Pfeile nach Koordinaten auf 1280 × 720. Nimm dafür zuerst ein gestaltetes Layout und elemente nur, wenn keins passt, etwa für eine Skizze oder ein Schaubild. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.'
+const hilfe = 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template, eigene Vorlage aus einer PowerPoint-Datei mit presenton_vorlage. Fülle alle Textfelder (sonst bleibt Beispieltext; Ausnahme: das Feld datum der Vorlage fwu weglassen, „Datum“ zeigt dort immer den heutigen Tag), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse; freie Bilder finden: mundo_suche, dann mundo_bild. Freier Modus: Die Layouts leer und nur_titel lassen die Folie frei, dort (und zusätzlich auf jeder anderen Folie) platzierst du mit elemente Text, Bilder, Formen, Linien und Pfeile nach Koordinaten auf 1280 × 720. Nimm dafür zuerst ein gestaltetes Layout und elemente nur, wenn keins passt, etwa für eine Skizze oder ein Schaubild. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.'
 
 export default {
   id: 'presenton', rang: 30, name: 'Präsentation', plural: 'Präsentationen', zeichen: '◩', symbol: 'slides', kurz: 'Fertig gestaltete Vorlagen',
@@ -89,7 +92,7 @@ export default {
     tool('presenton_templates', 'Präsentation: Vorlagen (Designs) auflisten. Mit vorlage: ihre Layouts mit Feldern. Mit vorlage + layout: volles Inhalts-Schema und Beispielinhalt.', {
       vorlage: z.string().max(40).optional(), layout: z.string().max(80).optional()
     }, async ({ vorlage, layout }) => {
-      if (!vorlage) return ok({ vorlagen: presenton.listTemplates(), hinweis: hilfe })
+      if (!vorlage) return ok({ vorlagen: presenton.listTemplates(), eigene_vorlagen: vorlagen.liste(actor), hinweis: hilfe })
       const t = presenton.loadTemplate(vorlage)
       if (!t) return fail(`Vorlage ${vorlage} gibt es nicht. Mögliche: ${presenton.listTemplates().map(x => x.id).join(', ')}`)
       try { return ok(layout ? layoutInfo(t, layout) : templateInfo(t)) } catch (e) { return fail(e.message) }
@@ -118,6 +121,29 @@ export default {
       if (missing.length) return fail(`Diese Icons gibt es nicht: ${missing.join(', ')}. Phosphor-Namen verwenden, z. B. rocket, users, chart-line. Nichts wurde geändert.`)
       const out = await docs.agentPresenton(id, actor, { slides: r.slides, klasse, jubilaeum })
       return ok({ vorlage: out.template, klassifizierung: out.klasse || '', ...jubiOut(out), folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
+    })
+
+    const farbe = z.string().regex(/^#[0-9a-fA-F]{6}$/).optional()
+    tool('presenton_vorlage', 'Eigene Vorlage aus einer PowerPoint-Datei anlegen (Farben, Schriften, Logo, Hintergrund; die Layouts kommen von CollabHub) oder verwalten. Nur deine Person sieht sie in der Auswahl. neu: base64 der .pptx/.potx, bei Bedarf Farben und Schriften überschreiben; danach die id als vorlage bei create oder presenton_template benutzen. umbenennen, loeschen (Papierkorb) und wiederherstellen: mit id.', {
+      aktion: z.enum(['neu', 'umbenennen', 'loeschen', 'wiederherstellen']), id: z.string().max(40).optional(), name: z.string().max(60).optional(),
+      base64: z.string().max(1_950_000).optional().describe('Inhalt der Datei, höchstens etwa 1,4 MB; größere lädt ein Mensch im Editor hoch'),
+      farben: z.object({ haupt: farbe, flaeche: farbe, zweit: farbe, text: farbe, grund: farbe }).optional().describe('#RRGGBB, überschreibt Gefundenes'),
+      schrift_titel: z.enum(Object.keys(SCHRIFTEN)).optional(), schrift_text: z.enum(Object.keys(SCHRIFTEN)).optional()
+    }, async ({ aktion, id, name, base64, farben, schrift_titel: st, schrift_text: sx }) => {
+      if (aktion !== 'neu') {
+        if (aktion === 'umbenennen' && !name) return fail('name angeben.')
+        const v = { umbenennen: () => vorlagen.umbenennen(actor, id, name), loeschen: () => vorlagen.loeschen(actor, id), wiederherstellen: () => vorlagen.zurueck(actor, id) }[aktion]()
+        return v ? ok(v) : fail('Diese eigene Vorlage gibt es nicht. presenton_templates zeigt deine eigenen.')
+      }
+      if (!base64) return fail('base64 mit dem Inhalt der PowerPoint-Datei angeben.')
+      try {
+        const g = await designAusPptx(Buffer.from(base64, 'base64'), { saveImage: saveMedia, name })
+        Object.assign(g.design.farben, Object.fromEntries(Object.entries(farben || {}).filter(([, v]) => v)))
+        if (st) g.design.schrift.titel = st
+        if (sx) g.design.schrift.text = sx
+        const v = vorlagen.anlegen(actor, { name: name || g.name, design: g.design })
+        return ok({ ...v, uebernommen: { farben: g.design.farben, schrift: g.design.schrift, logo: !!g.design.logo, titelbild: !!g.design.titelbild, hintergrundbild: !!g.design.hintergrundbild }, hinweise: g.hinweise, weiter: 'Mit create (kind presenton, vorlage = id) oder presenton_template benutzen.' })
+      } catch (e) { return fail(e.message) }
     })
 
     if (mundo.mundoAn()) {

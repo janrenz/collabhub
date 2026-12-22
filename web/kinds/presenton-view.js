@@ -19,7 +19,7 @@ export async function zeigePraesentation (root, data, { alles = false } = {}) {
   const eng = await import(`${location.origin}/static/presenton-engine/engine.js`)
   eng.bridge.assetBase = `${location.origin}/static/presenton`
   eng.bridge.template = data.template
-  const vorlage = await eng.loadTemplate(data.template)
+  const vorlage = await eng.loadTemplate(data.template).catch(() => ({ fonts: {} })) // gelöschte eigene Vorlage: Folien tragen ihren Inhalt selbst
 
   const bilder = new Map() // Foliennummer -> Promise mit data:-URL
   let kette = Promise.resolve() // nacheinander zeichnen; was gerade gebraucht wird, kommt zuerst

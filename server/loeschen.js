@@ -7,6 +7,7 @@ import path from 'node:path'
 import { db, save, person, DATA_DIR } from './store.js'
 import { deleteDoc } from './docs.js'
 import * as audit from './audit.js'
+import * as vorlagen from './vorlagen.js'
 
 const APPDATA = path.join(DATA_DIR, 'appdata')
 const MEDIA = path.join(DATA_DIR, 'media')
@@ -44,6 +45,7 @@ export function deletePerson (id) {
   for (const key of ['sessions', 'loginLinks', 'codes', 'tokens']) {
     for (const [k, v] of Object.entries(s[key])) if (ids.has(v.personId) || ids.has(v.agentId)) delete s[key][k]
   }
+  vorlagen.vergiss(id)
   for (const a of ids) { delete s.people[a]; merken.forget(a) }
   scrubFiles(ids)
   save()
@@ -85,6 +87,7 @@ export function pruneMedia (graceDays = 7) {
       try { for (const m of fs.readFileSync(path.join(dir, f), 'latin1').matchAll(re)) used.add(m[0]) } catch {}
     }
   }
+  for (const m of vorlagen.medien().matchAll(re)) used.add(m[0]) // Logos und Hintergründe eigener Vorlagen
   const cutoff = Date.now() - graceDays * DAY
   let n = 0
   for (const f of files) {
@@ -119,12 +122,23 @@ export function pruneTrash (days = TRASH_DAYS) {
   return n
 }
 
+// Eigene Vorlagen im Papierkorb: nach der Frist weg, außer eine Präsentation (auch in einer Fassung) nutzt sie noch
+export function pruneVorlagen (days = TRASH_DAYS) {
+  if (!Object.values(db().vorlagen || {}).some(v => v.trashed)) return 0
+  const benutzt = new Set()
+  for (const f of safeList(DOCS)) {
+    // Lässt sich etwas nicht lesen, lieber nichts löschen
+    try { for (const m of fs.readFileSync(path.join(DOCS, f), 'latin1').matchAll(/eigen-[a-f0-9]{32}/g)) benutzt.add(m[0]) } catch { return 0 }
+  }
+  return vorlagen.raeumeAuf(Date.now() - days * DAY, benutzt)
+}
+
 export function housekeeping () {
-  const trash = pruneTrash()
+  const trash = pruneTrash() + pruneVorlagen()
   const links = pruneLinks()
   const media = pruneMedia()
   const log = audit.prune()
-  if (media || log || links || trash) console.log(`Aufräumen: ${trash} Dokumente aus dem Papierkorb, ${media} Bilder, ${log} Protokolleinträge, ${links} abgelaufene Links entfernt`)
+  if (media || log || links || trash) console.log(`Aufräumen: ${trash} Einträge aus dem Papierkorb, ${media} Bilder, ${log} Protokolleinträge, ${links} abgelaufene Links entfernt`)
   return { trash, media, log, links }
 }
 // Einmal kurz nach dem Start, danach täglich

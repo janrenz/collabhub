@@ -764,6 +764,7 @@ export const TOOLS = [
   ['presenton_templates', 'Präsentation: Vorlagen, ihre Layouts und Felder', 'liest'],
   ['presenton_edit', 'Präsentation: Folien mit Layouts der Vorlage anlegen, ändern, verschieben, löschen, Teile frei platzieren (alles oder nichts)', 'ändert'],
   ['presenton_template', 'Präsentation: Vorlage wechseln, Inhalte ziehen mit', 'ändert'],
+  ['presenton_vorlage', 'Präsentation: eigene Vorlage aus einer PowerPoint-Datei anlegen, umbenennen, in den Papierkorb legen', 'ändert'],
   ['board_edit', 'Whiteboard: Formen, Notizen, Texte und Pfeile anlegen, ändern, löschen (alles oder nichts)', 'ändert'],
   ['board_preview', 'Whiteboard als Bild ansehen und prüfen lassen (Text zu groß, Überdeckungen)', 'liest'],
   ['einheit_edit', 'Lerneinheit: Kopf, Abschnitte und Blöcke (36 Typen wie Einstieg, Merksatz, Einfachauswahl, Lückentext) ändern', 'ändert'],
