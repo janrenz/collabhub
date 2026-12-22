@@ -39,5 +39,10 @@ export const FELD = { x: 8, y: 6 } // Rand des weißen Felds
 
 // Die vier Quadrate als HTML (Kopf, Dialog, Folie); das Wort steht immer daneben, deshalb für Vorlesehilfen ausgeblendet
 export const skalaHtml = v => `<span class="skala" aria-hidden="true">${[1, 2, 3, 4].map(n => `<i${n <= stufeOf(v) ? ' class="an"' : ''}></i>`).join('')}</span>`
+// Auf der Folie als SVG: CSS-Rahmen sind mindestens 1 px dick, kleine Folien (Handy, Miniatur) zeigten sonst jedes Quadrat gefüllt
+const { quadrat: Q, luecke: L, strich: S } = MARKE
+const skalaSvg = v => `<svg viewBox="0 0 ${4 * Q + 3 * L} ${Q}" aria-hidden="true">${[0, 1, 2, 3].map(i => i < stufeOf(v)
+  ? `<rect class="an" x="${i * (Q + L)}" y="0" width="${Q}" height="${Q}" fill="currentColor"/>`
+  : `<rect x="${i * (Q + L) + S / 2}" y="${S / 2}" width="${Q - S}" height="${Q - S}" fill="none" stroke="currentColor" stroke-width="${S}"/>`).join('')}</svg>`
 // ton: { farbe, feld } aus tonAus
-export const markeHtml = (v, { x, y }, { farbe, feld }) => stufeOf(v) ? `<div class="klasse-marke${feld ? ' feld' : ''}" style="--mx:${x};--my:${y};color:${farbe}">${skalaHtml(v)}<span>${klasseText(v)}</span></div>` : ''
+export const markeHtml = (v, { x, y }, { farbe, feld }) => stufeOf(v) ? `<div class="klasse-marke${feld ? ' feld' : ''}" style="--mx:${x};--my:${y};color:${farbe}">${skalaSvg(v)}<span>${klasseText(v)}</span></div>` : ''

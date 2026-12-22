@@ -96,7 +96,7 @@ test('Design: Vorlage FWU setzt Farben und lädt Rethink Sans', async ({ person,
   await kdlg.getByRole('button', { name: 'Übernehmen' }).click()
   await expect(chip).toHaveText('Vertraulich')
   await expect(p.locator('.stage .klasse-marke')).toHaveText('Vertraulich')
-  await expect(p.locator('.stage .klasse-marke .skala .an')).toHaveCount(3)
+  await expect(p.locator('.stage .klasse-marke svg .an')).toHaveCount(3)
   await expect(p.locator('.rail .klasse-marke')).toHaveCount(3)
   if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/fwu-vorlage-${colorScheme === 'dark' ? 'dark' : 'light'}.png` })
 })
