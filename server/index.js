@@ -590,7 +590,7 @@ const buzzChannel = (src, { optional = false } = {}) => {
 // ohne channel: alle Kanäle dieser Community
 const sameChannel = (m, c) => m.buzz && m.buzz.relay === c.relay && (!c.channel || m.buzz.channel === c.channel) && !m.trashed
 const buzzDoc = m => ({ id: m.id, channel: m.buzz?.channel, kind: docs.kindOf(m), title: m.title, owner: person(m.owner)?.name || '', updated: new Date(m.updated).toISOString(), url: `${URL_}/d/${m.id}`, thumb: `${URL_}/d/${m.id}/thumb.svg` })
-app.get('/api/buzz/me', needBuzz, (req, res) => res.set('Cache-Control', 'no-store').json({ name: req.actor.name, kind: req.actor.kind, base: URL_ }))
+app.get('/api/buzz/me', needBuzz, (req, res) => res.set('Cache-Control', 'no-store').json({ id: req.actor.id, name: req.actor.name, color: req.actor.color, kind: req.actor.kind, base: URL_ }))
 // Projekt eines Kanals (null, wenn keins oder ohne Mitgliedschaft)
 app.get('/api/buzz/project', needBuzz, (req, res) => {
   let c

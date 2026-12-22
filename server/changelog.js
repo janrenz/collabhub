@@ -5,6 +5,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.40.0', datum: '2026-12-22', titel: 'Präsentationen: sehen, wer auf welcher Folie arbeitet',
+    medien: [
+      { hell: 'folien-anwesenheit-light.webp', dunkel: 'folien-anwesenheit-dark.webp', alt: 'Präsentation „Projektwoche Wasser“: In der Folienleiste zeigen runde Kürzel, dass Mia Sommer auf Folie 2 und Ben Kaya auf Folie 3 ist. Über Folie 2 steht „Mia Sommer bearbeitet diese Folie gerade“ mit dem Knopf „Trotzdem bearbeiten“.' }
+    ],
+    punkte: [
+      ['neu', 'Die Folienleiste zeigt an jeder Folie, wer gerade dort ist, auch Agenten.'],
+      ['neu', 'Ändert jemand eine Folie, ist sie für andere gesperrt, damit ihr euch nicht überschreibt. „Trotzdem bearbeiten“ hebt die Sperre auf. Sie endet 90 Sekunden nach der letzten Änderung oder wenn die Person die Folie verlässt.'],
+      ['behoben', 'Gerade getippter Text auf einer Folie ging verloren, wenn gleichzeitig jemand eine andere Folie änderte.'],
+      ['behoben', 'Rückgängig setzt keine Folie mehr zurück, die gerade jemand anderes bearbeitet.']
+    ]
+  },
+  {
     version: '0.39.0', datum: '2026-12-22', titel: 'Text und Datenbank: ruhiger Kopf, alles Weitere im „…“-Menü',
     medien: [
       { hell: 'kopf-text-light.webp', dunkel: 'kopf-text-dark.webp', alt: 'Elternbrief im Texteditor: oben Titel, Projekt und „Gespeichert“, rechts Kommentare, „Für Agent kopieren“, Teilen und „…“. Darunter die Formatleiste, rechts die Leiste mit den Reitern Kommentare, Teilen und Versionen.' },
