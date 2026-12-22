@@ -46,6 +46,11 @@ test('Eigene Vorlage: PowerPoint hochladen, anpassen, verwenden; Umbenennen, Pap
   const d = await deck(p, url)
   expect(JSON.stringify(d.slides)).toContain('/media/')
   expect(JSON.stringify(d.slides).toUpperCase()).toContain('#0A7A3B')
+  if (test.info().project.name === 'chromium') { // der PDF-Dienst lädt die eigene Vorlage ohne Anmeldung der Person
+    const pdf = await p.request.get(url + '/export.pdf', { timeout: 60_000 })
+    expect(pdf.status()).toBe(200)
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')
+  }
   // Neue Folie bietet die Layouts der eigenen Vorlage; nach Neuladen ist sie noch da
   await p.reload(); await ready(p)
   await expect(p.locator('#pres-tpl option:checked')).toHaveText(alt)

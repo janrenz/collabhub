@@ -19,6 +19,7 @@ Dieses Dokument beschreibt, welche Daten CollabHub speichert, wie lange sie blei
 | Eigene Präsentationsvorlagen (Name, Farben, Schriften, Logo) | `state.json` → `vorlagen` | bis zum Löschen durch die Person (erst Papierkorb, dort `TRASH_DAYS` Tage). Nutzt eine Präsentation die Vorlage noch, bleibt das Design, bis das nicht mehr so ist; bei Kontolöschung verschwinden Name und Besitz sofort |
 | Öffentliche Links | Dokument-Metadaten `pub` | Laufzeit 1, 7 oder 30 Tage oder unbegrenzt; abgelaufene täglich entfernt; jederzeit widerrufbar |
 | Protokoll (wer hat was geändert) | `audit.jsonl` | 365 Tage (`AUDIT_TAGE`, mindestens 30), täglich bereinigt; enthält IDs, keine Inhalte |
+| PDF-Export | nur im Speicher | Einmal-Marke höchstens 3 Minuten, der PDF-Dienst speichert nichts; fertige Projekt-Exporte 10 Minuten |
 | PDF-Druck | nur im Speicher | Einmal-Marke 2 Minuten, der Druckdienst speichert nichts |
 | KI-Aufrufe aus Apps (`/api/llm`) | nicht gespeichert | werden an den konfigurierten KI-Anbieter weitergereicht, nur ein Zähler pro Stunde |
 

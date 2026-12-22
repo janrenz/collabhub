@@ -13,6 +13,7 @@
     "e2e": "node build.mjs && playwright test"
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
     "@e965/xlsx": "^0.20.3",
     "@lezer/highlight": "^1.2.5",
     "@modelcontextprotocol/sdk": "^1.32.3",

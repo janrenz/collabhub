@@ -1807,6 +1807,24 @@ body.druck-seite { color-scheme: light; background: #fff; color: #1f2328; --bg: 
   .druck-seite .md pre { white-space: pre-wrap; overflow-wrap: anywhere; } .druck-seite .md img { max-height: 230mm; } .druck-seite .fn-back { display: none; }
 }
 
+/* PDF-Dienst (server/pdf.js, web/share.js): nur im Druck, Papierformat setzt das Skript */
+@media print {
+  .pdf-seite, .pdf-seite * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.pdf-seite { height: auto; overflow: visible; } .pdf-seite > main.pub { max-width: none; margin: 0; }
+  .pdf-titel { margin: 0 0 6mm; font-size: 18pt; line-height: 1.2; } .pdf-zusatz { font-size: 12pt; color: var(--muted); } .pdf-leer { color: var(--muted); }
+  .pdf-seite table.grid, .pdf-seite table.dbt { min-width: 0; border-collapse: collapse; font-size: 13px; border: 1px solid var(--border); }
+  .pdf-seite :is(.grid, .dbt) :is(th, td) { position: static; min-width: 0; max-width: 340px; height: auto; padding: 5px 9px; border: 1px solid var(--border); text-align: left; vertical-align: top; white-space: normal; overflow: visible; overflow-wrap: anywhere; color: var(--text); font-size: inherit; cursor: auto; }
+  .pdf-seite :is(.grid, .dbt) th { font-weight: 600; background-color: var(--soft); } .pdf-seite :is(.grid, .dbt) .num { text-align: right; white-space: nowrap; }
+  .pdf-seite :is(.grid, .dbt) tr { break-inside: avoid; } .pdf-seite :is(.grid, .dbt) thead { display: table-header-group; }
+  .pdf-block + .pdf-block { break-before: page; } .pdf-teil { margin: 0 0 2mm; font-size: 9pt; color: var(--muted); }
+  .pdf-seite .pub-views { display: block; margin-top: 8mm; } .pdf-seite .pub-view { break-inside: avoid; margin: 0 0 8mm; max-width: 170mm; border: 0; padding: 0; box-shadow: none; }
+  .pdf-seiten { margin-top: 10mm; } .pdf-seiten article { font-size: 11pt; } .pdf-seiten :is(h2, h3) { break-after: avoid; }
+  .pdf-folie { position: relative; width: 1280px; height: 720px; overflow: hidden; break-after: page; break-inside: avoid; container-type: inline-size; } .pdf-folie:last-child { break-after: auto; }
+  .pdf-folie > .slide { width: 100%; height: 100%; aspect-ratio: auto; } .pdf-folie > svg, .pdf-folie > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pdf-deck h1 { margin: 30mm 0 4mm; font-size: 30pt; line-height: 1.15; } .pdf-deck h2 { margin: 14mm 0 3mm; font-size: 14pt; break-after: avoid; } .pdf-angaben { color: var(--muted); font-size: 10pt; }
+  .pdf-deck table { width: 100%; border-collapse: collapse; font-size: 11pt; } .pdf-deck :is(td, th) { padding: 2mm 0; border-bottom: 1px solid var(--border); text-align: left; } .pdf-deck td small { margin-left: 3mm; color: var(--muted); font-size: 9pt; } .pdf-deck .num { text-align: right; width: 20mm; font-variant-numeric: tabular-nums; } .pdf-deck .ord th { padding-top: 6mm; font-size: 10pt; color: var(--muted); font-weight: 600; } .pdf-deck tr { break-inside: avoid; }
+}
+
 /* Handy: Blatt „Format“ im Text-Editor (design/text-ordner-v3) */
 .fmt-mehr { display: none; }
 .tx-einf { flex: none; } .tx-einf > summary { height: 36px; padding: 0 10px; } .tx-einf > .dropdown-menu { min-width: 300px; }

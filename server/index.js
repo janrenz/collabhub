@@ -17,6 +17,7 @@ import * as loeschen from './loeschen.js'
 import { APP_VERSION, COMMIT } from './version.js'
 import * as mundo from './mundo.js'
 import * as einheit from './einheit.js'
+import * as pdf from './pdf.js'
 import { db, save, person, principalOf, humans, createPerson, personByEmail, flush, domainOf, sameDomain, isPeopleAdmin, managedHumans, canManage } from './store.js'
 import * as auth from './auth.js'
 import * as docs from './docs.js'
@@ -117,6 +118,8 @@ app.use((req, res, next) => {
 app.get('/media/:file', mediaRoute)
 // Druckdienst für Lerneinheiten holt die Einheit hier ab (geheimer Pfad, kurzlebige Marke)
 einheit.werkRoutes(app)
+// PDF-Dienst (pdf/) holt die Leseansicht hier ab (Geheimnis im Kopf, kurzlebige Marke)
+pdf.pdfRoutes(app)
 // QR-Codes auf gedruckten Arbeitsblättern führen zurück zur Lerneinheit
 app.get(['/lernen/:id', '/r/:id'], (req, res) => res.redirect(302, `/d/${encodeURIComponent(String(req.params.id).slice(0, 40))}`))
 
@@ -326,7 +329,7 @@ function renderHome (req, res, extra = {}) {
     me,
     docs: homeDocs(me),
     projects: projects.list(me).map(pr => projects.summary(me, pr)),
-    druck: einheit.druckBereit(),
+    
     ...extra
   }))
 }
@@ -420,14 +423,14 @@ app.get('/suche', needLogin, (req, res) => {
       cursor = r.next
     } while (cursor && hits.length < 50 && ++rounds < 10)
   }
-  res.set('Cache-Control', 'no-store').send(pages.searchPage({ me, q, hits: hits.slice(0, 50), more: !!cursor || hits.length > 50, projects: projects.list(me), druck: einheit.druckBereit(), art, von, projekt }))
+  res.set('Cache-Control', 'no-store').send(pages.searchPage({ me, q, hits: hits.slice(0, 50), more: !!cursor || hits.length > 50, projects: projects.list(me),  art, von, projekt }))
 })
 // Weitere Kacheln der Übersicht (seitenweise, gefiltert nach own=mine|shared und kind)
 app.get('/api/docs', needLogin, (req, res) => {
   const me = req.person
   const list = homeDocs(me)
   try {
-    res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, projects: projects.list(me).map(pr => ({ id: pr.id, title: pr.title })), druck: einheit.druckBereit(), own: String(req.query.own || ''), kind: String(req.query.kind || ''), sort: String(req.query.sort || ''), page: String(req.query.page || '1'), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
+    res.set('Cache-Control', 'no-store').json(pages.tilePage({ me, docs: list, projects: projects.list(me).map(pr => ({ id: pr.id, title: pr.title })),  own: String(req.query.own || ''), kind: String(req.query.kind || ''), sort: String(req.query.sort || ''), page: String(req.query.page || '1'), cursor: req.query.cursor ? String(req.query.cursor) : undefined }))
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
 // Suche über alle zugänglichen Artefakte (#1); dieselbe Suche wie das MCP-Werkzeug search
@@ -479,7 +482,7 @@ function renderProject (req, res, pr, extra = {}) {
     channelDocs: isOwner ? ownChannelDocs(me, pr).length : 0,
     skills: skills.ofProject(pr).map(m => { const a = skills.access(me, m); const d = a ? skills.delivery(m) : null; return { id: m.id, title: m.title, name: d ? skillInfo(d.md).name : '', description: d ? skillInfo(d.md).description : '', status: d?.status || 'ungeprueft', access: a, owner: person(m.owner)?.name || '' } }),
     skillChoices: isOwner ? docs.listDocs(me).filter(m => skills.linkable(pr, m) && !(pr.skills || []).includes(m.id)).map(m => ({ id: m.id, title: m.title })) : [],
-    druck: einheit.druckBereit(),
+    
     ...extra
   }))
 }
@@ -609,6 +612,26 @@ app.get('/p/:id/export.zip', needLogin, async (req, res) => {
     audit.log(req.person, { tool: 'export', via: 'web', note: `Projekt ${pr.title} (${z.count} Assets, zip)` })
     res.type('application/zip').set('Cache-Control', 'no-store').set('Content-Disposition', `attachment; filename="projekt.zip"; filename*=UTF-8''${encodeURIComponent(z.name)}.zip`).send(z.data)
   } catch (e) { res.status(e.status || 500).send(pages.message('Export nicht möglich', e.message)) }
+})
+// Ganzes Projekt als ein PDF (pdf) oder als ZIP mit einzelnen PDFs (pdfzip): läuft im Hintergrund, die Seite zeigt den Stand
+app.post('/p/:id/export', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const format = req.body.format === 'pdfzip' ? 'pdfzip' : 'pdf'
+  if (!pdf.pdfBereit()) return res.status(503).send(pages.message('PDF nicht möglich', 'Der PDF-Dienst ist auf diesem Server noch nicht eingerichtet.'))
+  if (!projects.items(req.person, pr).length) return res.status(400).send(pages.message('Noch nichts zu exportieren', 'In diesem Projekt liegt noch kein Asset, das du sehen darfst.'))
+  try {
+    const a = pdf.starte(req.person, pr, format)
+    audit.log(req.person, { tool: 'export', via: 'web', note: `Projekt ${pr.title} (${format})` })
+    res.redirect(303, `/p/${pr.id}/export/${a.id}`)
+  } catch (e) { res.status(e.status || 500).send(pages.message('Export nicht möglich', e.message)) }
+})
+app.get('/p/:id/export/:auftrag', needLogin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const a = pdf.auftrag(req.params.auftrag, req.person, pr)
+  if (!a) return res.status(404).send(pages.message('Export abgelaufen', 'Fertige Exporte liegen nur zehn Minuten bereit. Bitte starte ihn im Projekt noch einmal.'))
+  res.set('Cache-Control', 'no-store')
+  if (!req.query.datei || !a.datei) return res.send(pages.exportStand({ me: req.person, project: pr, auftrag: a }))
+  res.type(a.datei.typ).set('Content-Disposition', `attachment; filename="projekt.${a.format === 'pdf' ? 'pdf' : 'zip'}"; filename*=UTF-8''${encodeURIComponent(a.datei.name)}`).send(a.datei.data)
 })
 // Als Vorlage kopieren: jedes Mitglied darf; die Kopie gehört der kopierenden Person
 app.post('/p/:id/copy', needLogin, form, sameOrigin, (req, res) => {
@@ -751,17 +774,20 @@ app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
   audit.log(req.actor, { tool: 'buzz_create', via: 'buzz', doc: m.id })
   res.status(201).json(buzzDoc(m))
 })
-// Folien als PowerPoint für Plugins (Buzz kann Binärantworten nur ohne Anmeldung laden): JSON mit Base64
-app.get('/api/buzz/docs/:id/export.pptx', needBuzz, async (req, res) => {
-  const meta = docs.getMeta(req.params.id)
-  if (!meta || meta.trashed || !docs.canAccess(req.actor, meta) || docs.kindOf(meta) !== 'slides') return res.status(404).json({ error: 'Nicht gefunden oder kein Zugriff' })
+// Dateien für Plugins (Buzz kann Binärantworten nur ohne Anmeldung laden): JSON mit Base64. PDF für alle Arten, PowerPoint für Folien
+app.get('/api/buzz/docs/:id/export.:fmt', needBuzz, async (req, res) => {
+  const meta = docs.getMeta(req.params.id); const fmt = req.params.fmt
+  if (!meta || meta.trashed || !docs.canAccess(req.actor, meta)) return res.status(404).json({ error: 'Nicht gefunden oder kein Zugriff' })
+  const kind = docs.kindOf(meta)
+  if (!(fmt === 'pdf' ? pdf.kannPdf(kind) : fmt === 'pptx' && kind === 'slides')) return res.status(404).json({ error: 'Dieses Format gibt es hier nicht' })
   try {
-    const chunks = []
-    for await (const c of await slidesio.toPptx(docs.getRoom(meta.id).slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))) chunks.push(Buffer.from(c))
+    let data
+    if (fmt === 'pdf') data = await pdf.assetPdf(meta)
+    else { const chunks = []; for await (const c of await slidesio.toPptx(docs.getRoom(meta.id).slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))) chunks.push(Buffer.from(c)); data = Buffer.concat(chunks) }
     const name = (meta.title || 'Folien').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Folien'
-    audit.log(req.actor, { tool: 'export', doc: meta.id, via: 'buzz', note: 'pptx' })
-    res.set('Cache-Control', 'no-store').json({ name: name + '.pptx', data: Buffer.concat(chunks).toString('base64') })
-  } catch (e) { res.status(500).json({ error: 'Export fehlgeschlagen: ' + e.message }) }
+    audit.log(req.actor, { tool: 'export', doc: meta.id, via: 'buzz', note: fmt })
+    res.set('Cache-Control', 'no-store').json({ name: `${name}.${fmt}`, data: data.toString('base64') })
+  } catch (e) { res.status(e.status || 500).json({ error: 'Export fehlgeschlagen: ' + e.message }) }
 })
 app.post('/api/buzz/members', needBuzz, json, (req, res) => {
   let c
@@ -945,12 +971,13 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const p = plugin(docs.kindOf(meta))
   const fmt = req.params.fmt
-  if (!Object.hasOwn(p.exporte || {}, fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
+  const alsPdf = fmt === 'pdf' && !Object.hasOwn(p.exporte || {}, 'pdf') && pdf.kannPdf(p.id)
+  if (!alsPdf && !Object.hasOwn(p.exporte || {}, fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || p.name).replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || p.name
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
   // Der Export liefert { typ, daten (Text, Puffer oder Datenstrom), kopf?, dateiname?, name?, inline? } oder wirft
   let x
-  try { x = await p.exporte[fmt]({ meta, room: docs.getRoom(meta.id), name, query: req.query }) } catch (e) {
+  try { x = alsPdf ? { typ: 'application/pdf', daten: await pdf.assetPdf(meta) } : await p.exporte[fmt]({ meta, room: docs.getRoom(meta.id), name, query: req.query }) } catch (e) {
     if (!e.titel) console.error(`Export ${p.id}.${fmt}`, e)
     return res.status(e.status || 500).send(pages.message(e.titel || 'Export nicht möglich', e.titel || p.eingebaut ? e.message : 'Der Export ist fehlgeschlagen.'))
   }
@@ -1052,7 +1079,7 @@ app.get('/d/:id', needLogin, (req, res) => {
       ...plugin(docs.kindOf(meta)).editorCfg?.({ meta, me: req.person, owner, editors }),
       plugin: fuerBrowser(docs.kindOf(meta)),
       // „…“-Menü im Kopf: Downloads und Projekte, in die man es legen kann
-      menu: { downloads: pages.downloadsOf(docs.kindOf(meta), einheit.druckBereit()), projekte: projects.list(req.person).filter(p => !p.trashed && p.id !== meta.project && projects.canMove(req.person, meta, p)).map(p => ({ id: p.id, title: p.title })), raus: !!projects.get(meta.project) && projects.canMove(req.person, meta, null) },
+      menu: { downloads: pages.downloadsOf(docs.kindOf(meta)), projekte: projects.list(req.person).filter(p => !p.trashed && p.id !== meta.project && projects.canMove(req.person, meta, p)).map(p => ({ id: p.id, title: p.title })), raus: !!projects.get(meta.project) && projects.canMove(req.person, meta, null) },
       share: {
         owner: owner?.name, team: meta.team,
         // Zugriff über das Projekt (zusätzlich zu den direkt Geteilten); nur wenn man das Projekt sieht
@@ -1301,7 +1328,7 @@ app.post('/d/:id/mundo/:bild', mundoLimit, cors, mundoDa, async (req, res) => {
 // Einbettung (MCP App): wer bin ich, was ist das
 app.get('/api/embed/:id', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
-  res.json({ docId: a.meta.id, kind: docs.kindOf(a.meta), title: a.meta.title, me: { id: a.who.id, name: a.who.name, color: a.who.color }, isOwner: docs.isOwner(a.who, a.meta), policy: policyOf(a.meta), plugin: fuerBrowser(docs.kindOf(a.meta)), menu: { downloads: pages.downloadsOf(docs.kindOf(a.meta), einheit.druckBereit()) } })
+  res.json({ docId: a.meta.id, kind: docs.kindOf(a.meta), title: a.meta.title, me: { id: a.who.id, name: a.who.name, color: a.who.color }, isOwner: docs.isOwner(a.who, a.meta), policy: policyOf(a.meta), plugin: fuerBrowser(docs.kindOf(a.meta)), menu: { downloads: pages.downloadsOf(docs.kindOf(a.meta)) } })
 })
 
 // App-Schnittstelle: Speicher pro Person

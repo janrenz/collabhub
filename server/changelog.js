@@ -16,7 +16,7 @@ export const CHANGELOG = [
     ]
   },
   {
-    version: '0.61.0', datum: '2026-12-22', titel: 'Präsentationen: Folien frei gestalten',
+    version: '0.62.0', datum: '2026-12-22', titel: 'Präsentationen: Folien frei gestalten',
     medien: [{ hell: 'praesentation-frei-light.webp', dunkel: 'praesentation-frei-dark.webp', alt: 'Präsentation mit einer frei gestalteten Folie: Formen, Pfeile und Texte einzeln platziert. Offen ist das Menü „Anordnen“ mit Layout auflösen, Ausrichten und Verteilen.' }],
     punkte: [
       ['neu', 'Jede Vorlage hat jetzt eine leere Folie und „Nur Titel“. Darauf platzierst du Texte, Bilder und Formen, wo du willst.'],
@@ -27,7 +27,7 @@ export const CHANGELOG = [
     ]
   },
   {
-    version: '0.60.0', datum: '2026-12-22', titel: 'Präsentationen: sechs neue Vorlagen, Beispieltexte auf Deutsch',
+    version: '0.61.0', datum: '2026-12-22', titel: 'Präsentationen: sechs neue Vorlagen, Beispieltexte auf Deutsch',
     medien: [{ hell: 'praesentation-vorlagen-light.webp', dunkel: 'praesentation-vorlagen-dark.webp', alt: 'Sechs Folien aus den neuen Vorlagen: Welle in Weiß und Blau, Natur in Grün, Nacht in dunklem Blau, Glut in Schwarz und Orange, Leicht in Hellblau und Klassisch mit Serifenschrift und Grün.' }],
     punkte: [
       ['neu', 'Sechs weitere Vorlagen mit zusammen über 130 Layouts: Welle, Natur, Leicht, Klassisch, Nacht und Glut. Du wählst sie in der Leiste unter „Vorlage“.'],
@@ -36,7 +36,7 @@ export const CHANGELOG = [
     ]
   },
   {
-    version: '0.59.0', datum: '2026-12-22', titel: 'Präsentationen: Bilder bei MUNDO suchen',
+    version: '0.60.0', datum: '2026-12-22', titel: 'Präsentationen: Bilder bei MUNDO suchen',
     medien: [{ hell: 'praesentation-mundo-light.webp', dunkel: 'praesentation-mundo-dark.webp', alt: 'Dialog „Bild einfügen“ mit dem Knopf „Vom Gerät hochladen“, einem Suchfeld für MUNDO und Treffern als Kacheln. Unter jedem Bild stehen Titel, Lizenz und Urheber.' }],
     punkte: [
       ['neu', 'Der Knopf „Bild“ sucht jetzt auch bei MUNDO, der freien Mediathek der Länder. Auch vorhandene Bilder auf der Folie ersetzt du so.'],
@@ -46,13 +46,23 @@ export const CHANGELOG = [
     ]
   },
   {
-    version: '0.58.0', datum: '2026-12-22', titel: 'Präsentationen: Diagramme, Infografiken, Formeln und Icons einfügen',
+    version: '0.59.0', datum: '2026-12-22', titel: 'Präsentationen: Diagramme, Infografiken, Formeln und Icons einfügen',
     medien: [{ hell: 'praesentation-einfuegen-light.webp', dunkel: 'praesentation-einfuegen-dark.webp', alt: 'Dialog „Einfügen“ im Folieneditor mit den Reitern Tabelle, Diagramm, Infografik, Formel und Icon. Offen ist Infografik mit Vorschauen wie Zeitstrahl, Meilensteine und Fahrplan in den Farben der Vorlage.' }],
     punkte: [
       ['neu', 'Der Knopf „Element“ fügt Tabellen, Diagramme, Infografiken, Formeln und Icons auf der Folie ein, gleich in den Farben der Vorlage.'],
       ['neu', 'Über 1500 Icons lassen sich mit deutschen oder englischen Wörtern suchen. Auch vorhandene Icons tauschst du so aus.'],
       ['besser', 'Die Werkzeugleisten und Dialoge für Diagramme, Tabellen, Formen und Bilder sind jetzt deutsch.'],
       ['behoben', 'Formeln erscheinen auch in der Miniatur, beim Präsentieren und im öffentlichen Link.']
+    ]
+  },
+  {
+    version: '0.58.0', datum: '2026-12-22', titel: 'Export: fertige PDFs für alle Arten und ganze Projekte',
+    medien: [{ hell: 'export-projekt.webp', dunkel: 'export-projekt.webp', alt: 'Seiten eines Projekt-PDFs: Deckblatt mit Inhaltsverzeichnis, Text, Tabelle, Folien und Whiteboard' }],
+    punkte: [
+      ['neu', 'Texte, Tabellen, Datenbanken, Folien, Präsentationen, Whiteboards und Skills lassen sich direkt als PDF herunterladen, ohne Druckdialog. Du findest das im „…“-Menü.'],
+      ['neu', 'Ein ganzes Projekt gibt es als ein PDF mit Deckblatt, Inhaltsverzeichnis, Lesezeichen und durchgehenden Seitenzahlen, oder als ZIP mit einzelnen PDFs.'],
+      ['besser', 'Breite Tabellen wählen das passende Papier. Was dann noch nicht passt, wird auf mehrere Seiten verteilt, mit der ersten Spalte vorn. Überschriften wiederholen sich auf jeder Seite.'],
+      ['neu', 'Agenten nennen dir mit „export“ die Download-Links in allen Formaten.']
     ]
   },
   {
