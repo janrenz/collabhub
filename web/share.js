@@ -2,6 +2,7 @@
 import { mdToHtml } from '../shared/markdown.js'
 import DOMPurify from 'dompurify'
 import { clean } from './purify.js'
+import { belebe } from './mdbelebt.js'
 import { renderSlide, chapters } from './kinds/slides.js'
 import { showValue } from '../shared/dbmodel.js'
 import { unitHtml, attach } from './kinds/einheit-view.js'
@@ -20,6 +21,7 @@ const { kind, data = {}, alles = false, druck = false } = payload // alles: frü
 
 function text () {
   root.innerHTML = `<article class="md pub-md">${clean(mdToHtml(data.md || ''))}</article>`
+  return belebe(root, druck ? { dunkel: false } : {})
 }
 
 // Werte aus Auswahl-Spalten als farbige Marke
@@ -121,8 +123,9 @@ async function board () {
   root.replaceChildren(wrap)
 }
 
+let fertig = null // Formeln und Diagramme gezeichnet
 try {
-  const r = ({ text, sheet, slides, db, einheit, board }[kind] || text)()
+  const r = fertig = ({ text, sheet, slides, db, einheit, board }[kind] || text)()
   if (r?.catch) r.catch(e => { root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
 } catch (e) {
   root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>`
@@ -131,6 +134,6 @@ try {
 // Druckansicht: erst drucken, wenn Bilder und Schriften da sind (höchstens 8 Sekunden warten)
 if (druck) {
   document.getElementById('drucken').onclick = () => window.print()
-  const bilder = [...root.querySelectorAll('img')].map(i => i.decode().catch(() => {}))
-  Promise.race([Promise.all([...bilder, document.fonts?.ready]), new Promise(resolve => setTimeout(resolve, 8000))]).then(() => { root.dataset.bereit = '1'; window.print() })
+  const geladen = async () => { await fertig?.catch?.(() => {}); await Promise.all([...[...root.querySelectorAll('img')].map(i => i.decode().catch(() => {})), document.fonts?.ready]) }
+  Promise.race([geladen(), new Promise(resolve => setTimeout(resolve, 8000))]).then(() => { root.dataset.bereit = '1'; window.print() })
 }
