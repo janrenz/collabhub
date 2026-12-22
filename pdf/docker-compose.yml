@@ -8,6 +8,8 @@ services:
     networks:
       hub:
         aliases: [collabhub-pdf]
+    # Dockers DNS löst nur noch Containernamen auf: Anfragen nach externen Namen laufen ins Leere
+    dns: ["127.0.0.1"]
     cap_drop: [ALL]
     cap_add: [NET_ADMIN]
     security_opt: ["no-new-privileges:true"]

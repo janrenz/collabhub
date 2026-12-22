@@ -1,13 +1,18 @@
 import fs from 'node:fs'
 import { PDFDocument, PDFName } from '@cantoo/pdf-lib'
 import { unzipSync } from 'fflate'
-import { test, expect, createDoc, createProject } from './fixtures.mjs'
+import { test, expect, createDoc, createProject, BASE } from './fixtures.mjs'
+import { mcpClient } from '../test/helpers.mjs'
 
 // Der Dienst druckt immer mit Chromium; ein Browser genügt
 test.skip(({ browserName }) => browserName !== 'chromium', 'nur einmal nötig')
 
 const lade = async (page, id) => { const r = await page.request.get(`/d/${id}/export.pdf`); expect(r.status()).toBe(200); expect(r.headers()['content-type']).toBe('application/pdf'); return PDFDocument.load(await r.body()) }
 const id = url => url.split('/').pop()
+const agentKey = async (page, name) => {
+  const html = await (await page.request.post('/keys', { form: { name }, headers: { origin: BASE() } })).text()
+  return /id="neuer-schluessel"[\s\S]*?data-copy="([^"]+)"/.exec(html)[1]
+}
 const mass = p => { const { width, height } = p.getPage(0).getSize(); return [Math.round(width), Math.round(height)] }
 
 test('Jede Art außer App gibt es als fertiges PDF im passenden Format', async ({ person }) => {
@@ -20,6 +25,14 @@ test('Jede Art außer App gibt es als fertiges PDF im passenden Format', async (
   }
   const app = id(await createDoc(p, 'app', 'PDF app'))
   expect((await p.request.get(`/d/${app}/export.pdf`)).status()).toBe(404)
+})
+
+test('Datenbank: lange Texte der Einträge brechen um, statt aus der Seite zu laufen', async ({ person }) => {
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, `PDF ${Date.now()}`))
+  const c = await mcp('create', { kind: 'db', title: `Lang ${Date.now()}`, fields: [{ name: 'Name', type: 'text' }], records: [{ Name: 'Eintrag', _seite: 'Langer Text im Eintrag. '.repeat(400) }] })
+  const pdf = await lade(p, c.json.id)
+  expect(pdf.getPageCount()).toBeGreaterThan(1) // ohne Umbruch stünde alles in einer Zeile auf Seite 1
 })
 
 test('PDF steht im Menü und ersetzt den Druckdialog', async ({ person }) => {
