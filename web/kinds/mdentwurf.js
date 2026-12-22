@@ -43,6 +43,11 @@ export function knapp (cs, s) {
   cs.iterChanges((a, b, c, d, ins) => { const k = kuerze(s.slice(a, b), ins.toString()); if (k.alt || k.neu) out.push({ from: a + k.von, to: a + k.von + k.alt.length, insert: k.neu }) })
   return out
 }
+// Stücke, deren ersetzte Stelle eine fremde Änderung R trifft: Sie passen nicht mehr. Änderungen direkt daneben stören nicht.
+export function getroffen (liste, R, text) {
+  const ch = knapp(R, text)
+  return liste.filter(s => ch.some(c => c.from < s.to && c.to > s.from))
+}
 // Der gemeinsame Text hat sich geändert (r) und/oder eigene Vorschläge sind weg (angenommen, abgelehnt).
 // → { D, text, aenderung: [{ from, to, insert }] am Entwurf }
 export function nachziehen (D, text, entwurf, r, bleibt = () => true) {
