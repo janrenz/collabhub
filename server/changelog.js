@@ -5,10 +5,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    version: '0.52.1', datum: '2026-12-22', titel: 'Vorschläge und Verknüpfungen zuverlässiger',
+    version: '0.53.1', datum: '2026-12-22', titel: 'Vorschläge und Verknüpfungen zuverlässiger',
     punkte: [
       ['behoben', 'Texte: Ändert jemand genau die Stelle, für die du gerade etwas vorschlägst, bleibt dein Vorschlag mit dem Hinweis „Passt nicht mehr“ stehen. Bisher rutschte die fremde Änderung in deinen Vorschlag.'],
       ['behoben', 'Datenbank: Beim Verknüpfen von Assets in einem Eintrag geht der Klick auf einen Treffer nicht mehr verloren, wenn gerade neue Suchergebnisse eintreffen.']
+    ]
+  },
+  {
+    version: '0.53.0', datum: '2026-12-22', titel: 'Buzz: Neue im Kanal bestätigt die Besitzer:in',
+    punkte: [
+      ['neu', 'Meldet das Buzz-Plugin eines Mitglieds neue Personen im Kanal, bekommen sie nicht mehr sofort Zugriff. Sie stehen unter „Teilen“ bzw. bei den Mitgliedern des Projekts als „Warten auf deine Bestätigung“, und du bestätigst sie oder lehnst ab.'],
+      ['neu', 'Am Knopf „Teilen“ und am Reiter „Mitglieder“ siehst du, wie viele warten.'],
+      ['besser', 'Gleicht dein eigenes Plugin ab, gilt wie bisher deine Liste sofort. Andere Mitglieder können niemanden mehr hinzufügen oder entfernen.']
     ]
   },
   {
