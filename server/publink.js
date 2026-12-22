@@ -19,7 +19,8 @@ const scrypt = (pass, salt) => crypto.scryptSync(String(pass), salt, 32).toStrin
 
 export function active (meta) {
   const p = meta?.pub
-  if (!p || !p.token) return null
+  // Im Papierkorb gilt auch der öffentliche Link nicht (#73); nach dem Wiederherstellen wieder
+  if (!p || !p.token || meta.trashed) return null
   if (p.expires && p.expires < now()) return null
   return p
 }

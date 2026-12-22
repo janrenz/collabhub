@@ -1019,8 +1019,14 @@ app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   if (req.body.title) docs.setTitle(meta, String(req.body.title).slice(0, 200))
   audit.log(req.person, { tool: req.body.delete ? 'papierkorb' : req.body.title ? 'rename' : 'share', doc: meta.id, via: 'web' })
   if (req.body.team) meta.team = req.body.team === '1'
-  if (req.body.add) meta.editors = [...new Set([...(meta.editors || []), req.body.add])]
-  if (req.body.remove) meta.editors = (meta.editors || []).filter(e => e !== req.body.remove)
+  // Nur Menschen, die es gibt (#80): keine beliebigen Werte in der Zugriffsliste
+  if (req.body.add) {
+    const p = typeof req.body.add === 'string' && Object.hasOwn(db().people, req.body.add) ? person(req.body.add) : null
+    if (!p || p.kind !== 'human') return res.status(400).send(pages.message('Nicht möglich', 'Diese Person gibt es nicht.'))
+    if (p.id !== meta.owner) meta.editors = [...new Set([...(meta.editors || []), p.id])]
+  }
+  if (req.body.remove) { meta.editors = (meta.editors || []).filter(e => e !== req.body.remove); dropStale() }
+  if (req.body.team === '0') dropStale()
   const back = pages.backPath(req.body.back) // Aktion aus dem „…“-Menü: zurück zur Liste
   if (req.body.delete === '1') { docs.trashDoc(meta.id, req.person); return res.redirect(303, back || '/papierkorb?neu=' + encodeURIComponent(meta.id)) }
   save()
@@ -1309,7 +1315,7 @@ app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
   if (!canManage(me, p)) return res.status(403).send(pages.message('Nicht erlaubt', 'Diese Person verwaltest du nicht.'))
   if (b.block === '1' || b.block === '0') {
     p.blocked = b.block === '1'
-    if (p.blocked) auth.endAllSessions(p.id)
+    if (p.blocked) { auth.endAllSessions(p.id); dropStale() }
     audit.log(me, { tool: p.blocked ? 'person_sperren' : 'person_entsperren', via: 'web', note: p.name })
   } else if (b.orgadmin === '1' || b.orgadmin === '0') {
     if (!me.admin) return res.status(403).send(pages.message('Nicht erlaubt', 'Org-Admins ernennen nur Admins.'))
@@ -1396,9 +1402,16 @@ function upgrade (req, socket, head) {
   const bearer = !token && !origin ? auth.bearerPerson({ get: h => req.headers[h.toLowerCase()] }) : null
   const who = bearer || (token ? (meta && auth.embedPerson(token, meta.id)) : (origin && origin !== new URL(URL_).origin ? null : auth.sessionPerson(cookies.wk_session)))
   if (!who || !meta || !docs.canAccess(who, meta)) return reject(socket)
-  if (m[1] === 'huddle') return hwss.handleUpgrade(req, socket, head, ws => handleHuddle(ws, meta.id, who))
-  wss.handleUpgrade(req, socket, head, ws => docs.handleConnection(ws, meta.id, who, { titel: new URL(req.url, URL_).searchParams.get('titel') === '1' }))
+  // Zugriff gilt nicht nur beim Verbinden (#72): Rechte, Sperre und Einbett-Schlüssel laufend neu prüfen
+  const still = () => { const now = docs.getMeta(meta.id); return !!now && docs.canAccess(person(who.id), now) && (!token || !!auth.embedPerson(token, meta.id)) }
+  const watch = ws => { live.set(ws, still); ws.on('close', () => live.delete(ws)) }
+  if (m[1] === 'huddle') return hwss.handleUpgrade(req, socket, head, ws => { watch(ws); handleHuddle(ws, meta.id, who) })
+  wss.handleUpgrade(req, socket, head, ws => { watch(ws); docs.handleConnection(ws, meta.id, who, { titel: new URL(req.url, URL_).searchParams.get('titel') === '1', still }) })
 }
+// Offene Live-Verbindungen (Dokument und Huddle) mit ihrer Zugriffsprüfung; trennt, wer keinen Zugriff mehr hat
+const live = new Map()
+const dropStale = () => { for (const [ws, ok] of live) if (!ok()) ws.close(docs.NO_ACCESS, 'Kein Zugriff mehr') }
+setInterval(dropStale, Number(process.env.LIVE_CHECK_MS) || 5000).unref()
 server.listen(PORT, () => console.log(`CollabHub auf ${URL_} (Port ${PORT})`))
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { docs.persistAll(); flush(); process.exit(0) })
 // Letzte Rettung: bei einem unerwarteten Fehler erst alles speichern, dann neu starten lassen
