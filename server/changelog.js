@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.54.0', datum: '2026-12-22', titel: 'Hilfe zu allen Modulen und Plugins',
+    medien: [{ hell: 'hilfe-light.webp', dunkel: 'hilfe-dark.webp', alt: 'Hilfeseite mit Karten für Text, Tabelle, Präsentation, Whiteboard, Datenbank, Lerneinheit, Folien, App und Skill.' }],
+    punkte: [
+      ['neu', 'Die Hilfe erklärt jetzt jedes Modul: wofür es gut ist, wie du anfängst, was es kann und wie du es herunterlädst. Dazu gibt es Beispielaufträge für deinen Agenten zum Kopieren.'],
+      ['neu', 'Eigene Seiten zu Projekten, Teilen, Kommentaren, Versionen und Papierkorb.'],
+      ['neu', 'Die Buzz-Plugins sind erklärt: verbinden, Zugriff im Kanal, Tabellen, Tickets, Folien, Whiteboards und Kalender.'],
+      ['neu', 'Im „…“-Menü jedes Assets führt „Hilfe zu …“ direkt zur passenden Seite.'],
+      ['besser', 'Die Anleitungen zum Einbinden von Agenten stehen weiter auf der Hilfeseite, unter den Modulen.']
+    ]
+  },
+  {
     version: '0.53.1', datum: '2026-12-22', titel: 'Vorschläge und Verknüpfungen zuverlässiger',
     punkte: [
       ['behoben', 'Texte: Ändert jemand genau die Stelle, für die du gerade etwas vorschlägst, bleibt dein Vorschlag mit dem Hinweis „Passt nicht mehr“ stehen. Bisher rutschte die fremde Änderung in deinen Vorschlag.'],
