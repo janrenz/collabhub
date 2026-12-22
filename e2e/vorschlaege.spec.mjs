@@ -71,6 +71,8 @@ test('Zwei Personen: eine schlägt vor, die andere schreibt weiter und entscheid
   await modus(b, 'Bearbeiten'); await ist(b, url, soll)
   // geänderte Stelle: Vorschlag passt nicht mehr, nur ablehnen
   await waehle(b, '8:30', true); await b.keyboard.type('10:00'); await b.locator('[data-panel=comments]').click()
+  await a.waitForTimeout(1200) // der offene Entwurf bei A hat sich inzwischen neu gespeichert
+  await expect(ed(a)).toContainText('um 10:00 Uhr'); expect(await ed(a).textContent()).not.toContain('9:00'); await expect(karte(b, '10:00')).toHaveCount(0)
   await expect(karte(b, 'Passt nicht mehr').first().getByRole('button', { name: 'Entfernen' })).toBeVisible(); await expect(karte(b, 'Passt nicht mehr').first().getByRole('button', { name: 'Annehmen' })).toHaveCount(0)
 })
 
