@@ -18,6 +18,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Der Azure-Spiegel der GitHub-Rechner hängt oft minutenlang; direkt bei Ubuntu geht es in unter einer Minute
+      - run: sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt || true
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run e2e
         env:
@@ -42,7 +44,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: docker build -t collabhub-pdf:test pdf
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium # die nötigen Pakete sind auf den GitHub-Rechnern schon da
       - run: npx playwright test e2e/pdf.spec.mjs --project=chromium
         env:
           CI: '1'
