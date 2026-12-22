@@ -6,10 +6,11 @@
 // wechseln aus der Layout-Galerie der Vorlage, Vorlage wechseln, Rasteransicht, Präsentieren mit Referentenansicht,
 // Export als PowerPoint und PDF im Browser, Bilder und Formen einfügen.
 import * as Y from 'yjs'
-import { api, esc } from '../core.js'
+import { api, avatar, esc } from '../core.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
 import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
+import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shared/presenton/presence.js'
 import { insertElement, makeElement, themeOf } from '../../shared/presenton/insert.js'
 
 const LOCAL = 'presenton-local' // Herkunft eigener Transaktionen
@@ -86,6 +87,7 @@ export function mount (ctx) {
         <span class="rsep"></span>
         <label class="pres-tpl small">Vorlage <select id="pres-tpl" aria-label="Vorlage"></select></label>
       </div>`}
+      <div class="pres-lock" id="pres-lock" role="status" hidden></div>
       <div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
       <div class="pres-grid" id="pres-grid" hidden></div>
       <div class="notes-pane"><textarea id="pres-notes" rows="3" aria-label="Sprechernotizen" placeholder="Klicken, um Notizen hinzuzufügen" ${readonly ? 'readonly' : ''}></textarea></div>
@@ -104,6 +106,7 @@ export function mount (ctx) {
   }
   document.addEventListener('pointerdown', commitOutside, true)
   const gridEl = $('#pres-grid')
+  const lockEl = $('#pres-lock')
   const notes = $('#pres-notes')
   const toastEl = $('#pres-toast')
   const tplSel = $('#pres-tpl')
@@ -148,6 +151,86 @@ export function mount (ctx) {
       }
     }, LOCAL)
   }
+  // ---------- Wer ist wo? (flüchtige Awareness, nichts davon wird gespeichert) ----------
+  // Ansehen sperrt nie. Wer eine Folie ändert, meldet edit: true; für andere ist sie dann gesperrt, bis EDIT_IDLE nach der
+  // letzten Änderung, einem Folienwechsel oder dem Verlassen. „Trotzdem bearbeiten“ hebt die Sperre für mich auf.
+  let peers = []
+  let editing = null // Folie, die ich gerade ändere
+  let editTimer = null
+  let focusSent = ''
+  const allowed = new Set() // „Trotzdem bearbeiten“
+  const lockFor = id => (readonly ? null : lockOf(peers, id, { mine: editing, allowed }))
+  const isLocked = id => !!lockFor(id)
+  function publishFocus () {
+    if (editing && editing !== current) { clearTimeout(editTimer); editing = null }
+    const f = current ? { slide: current, ...(editing ? { edit: true } : {}) } : null
+    const key = JSON.stringify(f)
+    if (key === focusSent) return
+    focusSent = key
+    conn.awareness.setLocalStateField('focus', f)
+  }
+  function markEdit (id) {
+    if (readonly || !id || id !== current || isLocked(id)) return
+    editing = id
+    clearTimeout(editTimer)
+    editTimer = setTimeout(() => {
+      // Offenen Text erst übernehmen, dann freigeben (sonst überschreibt er später die Änderungen der anderen)
+      window.dispatchEvent(new Event('presenton:commit-template-v2-inline-text'))
+      setTimeout(() => { clearTimeout(editTimer); editing = null; publishFocus(); applyLock() }, 300)
+    }, EDIT_IDLE)
+    publishFocus()
+  }
+  const lockedToast = id => toast(`${lockFor(id)?.name || 'Jemand'} bearbeitet Folie ${idx(id) + 1} gerade.`)
+  // Tippen auf der Folie zählt als Bearbeiten, noch bevor der Text übernommen ist
+  const onStageInput = e => {
+    if (!stage.isConnected) { document.removeEventListener('focusin', onStageInput, true); document.removeEventListener('input', onStageInput, true); return }
+    const path = e.composedPath()
+    if (path.includes(stage) && inField(path[0])) markEdit(current)
+  }
+  document.addEventListener('focusin', onStageInput, true)
+  document.addEventListener('input', onStageInput, true)
+
+  function facesHtml (id) {
+    const ps = peers.filter(p => p.slide === id)
+    return ps.slice(0, 3).map(p => `<span class="pres-face${p.edit ? ' edit' : ''}">${avatar(p)}</span>`).join('') + (ps.length > 3 ? `<span class="pres-more">+${ps.length - 3}</span>` : '')
+  }
+  const facesText = id => peers.filter(p => p.slide === id).map(p => `${p.name} ${p.edit ? 'bearbeitet' : 'ist hier'}`).join(', ')
+  // Nur die Gesichter tauschen, nicht die Leiste neu bauen (Tastaturfokus und Ziehen bleiben)
+  function renderFaces () {
+    for (const el of [rail, gridEl]) {
+      for (const f of el.querySelectorAll('.pres-faces')) {
+        const id = f.closest('[data-id]').dataset.id
+        const html = facesHtml(id)
+        if (f.innerHTML !== html) f.innerHTML = html
+        const b = f.parentElement.querySelector('.pres-thumb')
+        b.setAttribute('aria-label', [b.dataset.label, facesText(id)].filter(Boolean).join(', '))
+      }
+    }
+  }
+  let lockShown = null
+  function applyLock () {
+    const by = lockFor(current)
+    const key = by ? `${current}|${by.who}|${by.name}` : ''
+    if (key === lockShown) return
+    lockShown = key
+    lockEl.hidden = !by
+    lockEl.innerHTML = by ? `${avatar(by)}<span class="pres-locktext"><b>${esc(by.name)}</b> bearbeitet diese Folie gerade. Damit ihr euch nicht überschreibt, ist sie für dich gesperrt.</span><button type="button" class="btn small" id="pres-anyway">Trotzdem bearbeiten</button>` : ''
+    const anyway = lockEl.querySelector('#pres-anyway')
+    if (anyway) anyway.onclick = () => { allowed.add(current); markEdit(current); applyLock(); work.querySelector('.pres-ri.on .pres-thumb')?.focus() }
+    work.querySelectorAll('.pres-ribbon [data-act="relayout"], .pres-ribbon [data-act="hide"], .pres-ribbon [data-act="del"], .pres-ribbon [data-ins]').forEach(b => { b.disabled = !!by })
+    if (!readonly) notes.readOnly = !!by
+    renderStage()
+  }
+  function readPeers () {
+    const next = peersOf(conn.awareness.getStates(), ydoc.clientID, cfg.me?.id)
+    if (JSON.stringify(next) === JSON.stringify(peers)) return
+    peers = next
+    // Freigabe gilt nur, solange die andere Person wirklich noch bearbeitet
+    for (const id of [...allowed]) if (!peers.some(p => p.slide === id && p.edit)) allowed.delete(id)
+    renderFaces()
+    applyLock()
+  }
+
   // Rückgängig/Wiederholen über Schnappschüsse der Folienliste (shared/presenton/rail.js)
   const history = createHistory()
   function change (fn, kind = 'rail') {
@@ -155,19 +238,24 @@ export function mount (ctx) {
     const before = list()
     const after = fn(plain(before))
     if (!after) return
+    const hit = lockedChange(before, after, isLocked)
+    if (hit) { lockedToast(hit.id); return }
     history.record(before, kind)
     writeAll(after)
+    return true
   }
   function setField (id, key, value, kind = 'edit') {
     if (readonly) return
     const m = findMap(id); if (!m) return
+    if (isLocked(id)) { lockedToast(id); return }
+    markEdit(id)
     history.record(list(), kind)
     ydoc.transact(() => { if (value === undefined || value === '' || value === false) m.delete(key); else m.set(key, plain(value)) }, LOCAL)
   }
   function undo (redo = false) {
     const cur = list()
     const prev = redo ? history.redo(cur) : history.undo(cur)
-    if (prev) { writeAll(prev); if (!find(current)) current = prev[0]?.id || null; renderAll() }
+    if (prev) { writeAll(keepLocked(cur, prev, isLocked)); if (!find(current)) current = prev[0]?.id || null; renderAll() }
   }
   const find = id => list().find(s => s.id === id)
 
@@ -243,8 +331,9 @@ export function mount (ctx) {
     const open = ctx.openComments ? ctx.openComments() : new Map()
     el.innerHTML = all.map((s, i) => `<div class="${cls}${s.id === current ? ' on' : ''}${picked.includes(s.id) && all.length > 1 && picked.length > 1 ? ' picked' : ''}${s.hidden ? ' hid' : ''}" data-id="${esc(s.id)}" draggable="${readonly ? 'false' : 'true'}">
       <span class="pres-nr">${i + 1}</span>
-      <button type="button" class="pres-thumb" data-id="${esc(s.id)}" aria-label="${esc(label(s, i))}" aria-current="${s.id === current ? 'true' : 'false'}"><img alt="" hidden><span class="pres-ph">${esc(slideTexts(s.ui)[0] || s.layout || '')}</span></button>
+      <button type="button" class="pres-thumb" data-id="${esc(s.id)}" data-label="${esc(label(s, i))}" aria-label="${esc([label(s, i), facesText(s.id)].filter(Boolean).join(', '))}" aria-current="${s.id === current ? 'true' : 'false'}"><img alt="" hidden><span class="pres-ph">${esc(slideTexts(s.ui)[0] || s.layout || '')}</span></button>
       ${open.get(`slide:${s.id}`) ? `<span class="pres-cbadge" title="Offene Kommentare">${open.get(`slide:${s.id}`)}</span>` : ''}
+      <span class="pres-faces">${facesHtml(s.id)}</span>
     </div>`).join('') || `<p class="muted small pres-empty">${readonly ? 'Keine Folien.' : 'Noch keine Folien.'}</p>`
     el.querySelectorAll('.pres-thumb').forEach(b => { const s = all.find(x => x.id === b.dataset.id); if (s) fillShot(b.querySelector('img'), s, tid, ratio) })
   }
@@ -297,10 +386,11 @@ export function mount (ctx) {
 
   // ---------- Bühne: Presentons Editor ----------
   let handle = null
-  let handleFor = null // "id|template"
-  let emitted = null // zuletzt selbst gemeldetes Layout (nicht zurückspielen)
+  let handleFor = null // "id|template|bearbeitbar"
+  let shown = null // Layout, das der Editor gerade zeigt (übergeben oder selbst gemeldet)
+  let shownIndex = -1
   let scale = 0.5
-  function teardownStage () { handle?.destroy(); handle = null; handleFor = null; emitted = null }
+  function teardownStage () { handle?.destroy(); handle = null; handleFor = null; shown = null }
   function fit () {
     const r = stageWrap.getBoundingClientRect()
     if (!r.width || !r.height) return scale
@@ -315,10 +405,11 @@ export function mount (ctx) {
     if (find(current)?.id !== s.id) return // inzwischen andere Folie gewählt
     scale = fit()
     stage.style.width = `${SW * scale}px`; stage.style.height = `${SH * scale}px`
-    const key = `${s.id}|${tid}`
+    const edit = !readonly && !isLocked(s.id)
+    const key = `${s.id}|${tid}|${edit}`
     const props = () => ({
-      layout: find(current)?.ui ?? s.ui, template: tid, fonts: t.fonts, external: true, edit: !readonly, scale, slideId: s.id, index: idx(s.id),
-      onChange: readonly ? undefined : l => { emitted = l; const id = s.id; setField(id, 'ui', l, 'edit') }
+      layout: find(current)?.ui ?? s.ui, template: tid, fonts: t.fonts, external: true, edit, scale, slideId: s.id, index: idx(s.id),
+      onChange: !edit ? undefined : l => { shown = l; const id = s.id; setField(id, 'ui', l, 'edit') }
     })
     eng.bridge.template = tid
     if (handleFor !== key) {
@@ -327,12 +418,18 @@ export function mount (ctx) {
       const host = document.createElement('div')
       host.className = 'pres-host'
       stage.append(host)
-      handle = eng.mountSlide(host, props())
+      const p = props()
+      shown = p.layout; shownIndex = p.index
+      handle = eng.mountSlide(host, p)
       handleFor = key
     } else if (handle) {
-      const ui = find(current)?.ui
-      if (ui !== emitted && JSON.stringify(ui) !== JSON.stringify(emitted)) handle.update(props())
-      else handle.update({ ...props(), layout: emitted })
+      // Gleicher Inhalt: Editor in Ruhe lassen. Ein neues Layout-Objekt würde gerade offenen Text verwerfen,
+      // z. B. wenn jemand gleichzeitig eine andere Folie ändert.
+      const p = props()
+      const same = JSON.stringify(p.layout) === JSON.stringify(shown)
+      if (!same || p.index !== shownIndex) handle.update(same ? { ...p, layout: shown } : p)
+      if (!same) shown = p.layout
+      shownIndex = p.index
     }
     notes.value === (s.notes || '') || document.activeElement === notes || (notes.value = s.notes || '')
   }
@@ -341,6 +438,8 @@ export function mount (ctx) {
   notes.addEventListener('input', () => { if (current) setField(current, 'notes', notes.value, 'edit') })
 
   function renderAll () {
+    publishFocus()
+    applyLock()
     renderRail()
     renderGrid()
     renderStage()
@@ -377,6 +476,8 @@ export function mount (ctx) {
       } else {
         const cur = find(current); if (!cur) return close()
         const r = relayout(cur, layoutOf(t, cur.layout), l, { notes: true })
+        if (isLocked(cur.id)) { close(); return lockedToast(cur.id) }
+        markEdit(cur.id)
         change(s => s.map(x => (x.id === cur.id ? { ...r.slide, hidden: cur.hidden } : x)))
         if (r.dropped?.length) toast(`${r.dropped.length} Text(e) passten nicht ins Layout und stehen jetzt in den Notizen.`)
       }
@@ -394,6 +495,8 @@ export function mount (ctx) {
     if (!b.layouts?.length) { toast('Vorlage konnte nicht geladen werden.'); tplSel.value = from; return }
     let dropped = 0
     const before = list()
+    const busySlide = before.find(s => isLocked(s.id))
+    if (busySlide) { toast(`Vorlage jetzt nicht wechselbar: ${lockFor(busySlide.id).name} bearbeitet Folie ${idx(busySlide.id) + 1}.`); tplSel.value = from; return }
     const next = before.map((s, i) => {
       const target = layoutOf(b, s.layout) || b.layouts[Math.min(i === 0 ? 0 : 1, b.layouts.length - 1)]
       const r = relayout(s, layoutOf(a, s.layout), target, { notes: true })
@@ -427,7 +530,7 @@ export function mount (ctx) {
         const t = await tplOf(template())
         const s = find(current); if (!s) return
         setField(current, 'ui', insertElement(s.ui, makeElement(ins, themeOf(t))), 'rail')
-        emitted = null; renderStage()
+        renderStage()
       }
     })
     $('#pres-img').addEventListener('change', async e => {
@@ -441,7 +544,7 @@ export function mount (ctx) {
         const t = await tplOf(template())
         const s = find(id); if (!s) return
         setField(id, 'ui', insertElement(s.ui, makeElement('image', themeOf(t), { url, width: img.width, height: img.height })), 'rail')
-        emitted = null; renderStage(); toast('')
+        renderStage(); toast('')
       } catch (err) { toast(`Bild konnte nicht gespeichert werden: ${err.message}`) }
     })
     tplSel.addEventListener('change', () => switchTemplate(tplSel.value))
@@ -458,7 +561,7 @@ export function mount (ctx) {
     const ids = picked.length ? picked : current ? [current] : []
     if (!ids.length) return
     let at = 0
-    change(s => { const r = deleteSlides(s, ids); at = r.at; return r.slides })
+    if (!change(s => { const r = deleteSlides(s, ids); at = r.at; return r.slides })) return
     const all = list()
     current = all[at]?.id || null; picked = current ? [current] : []; anchor = current
     teardownStage(); renderAll()
@@ -615,7 +718,6 @@ export function mount (ctx) {
     remoteTimer = setTimeout(() => {
       if (current && !find(current)) { current = list()[0]?.id || null; picked = current ? [current] : []; teardownStage() }
       if (!current) current = list()[0]?.id || null
-      emitted = null
       renderAll()
     }, 30)
   })
@@ -644,6 +746,8 @@ export function mount (ctx) {
     picked = current ? [current] : []; anchor = current
     stage.dataset.ready = '1'
     renderAll()
+    conn.awareness.on('change', readPeers)
+    readPeers()
     pump()
   }).catch(err => {
     stage.innerHTML = `<p class="error pres-msg" role="alert">Der Folien-Editor konnte nicht geladen werden: ${esc(err?.message || err)}</p>`
