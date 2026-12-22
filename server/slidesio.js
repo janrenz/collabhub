@@ -7,7 +7,8 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 import { checkZip, publicHost } from './guard.js'
 import { deckToPptx } from './vendor/cf-pptx.js'
 import { localMedia } from './media.js'
-import { normalizeTheme, themeFromOoxml, FONTS } from '../shared/theme.js'
+import { normalizeTheme, themeFromOoxml, themeDate, FONTS } from '../shared/theme.js'
+import { mitDatum, markiert, pptxDatumsfelder } from '../shared/datum.js'
 import { parseTable, parseItems, parseSeries, mix } from '../shared/slidedata.js'
 import { withCharts, CHART_MARK, PPTX_CHARTS } from './pptxchart.js'
 import { kpiOf } from '../shared/analysis.js'
@@ -219,7 +220,8 @@ function fwuFrame (th, logos, layout, nr, ch) {
     if (th.claim) out.push(ftxt(0.44, 0.59, 1.5, 0.8, th.claim, 14, line, th))
     if (logos.logoInv) out.push(fimg(11.72, 0.39, 1.18, 1.18, logos.logoInv, 'Logo'))
     if (logos.logo2) out.push(fimg(0.54, 6.33, 1.07, 0.8, logos.logo2, 'Logo'))
-    if (th.date) out.push(ftxt(10.9, 6.98, 2, 0.3, th.date, 9, line, th, { align: 'right' }))
+    const date = themeDate(th, markiert())
+    if (date) out.push(ftxt(10.9, 6.98, 2, 0.3, date, 9, line, th, { align: 'right' }))
     return out
   }
   if (layout === 'section') {
@@ -276,6 +278,7 @@ async function fwuSlideBlocks (s, th) {
 export async function toPptx (slides, theme = {}) {
   const th = { ...normalizeTheme(theme) }
   th.ff = FONTS[th.font].pptx
+  th.footer = mitDatum(th.footer, markiert())
   const list = slides.length ? slides : [{ layout: 'title', title: '' }]
   const logoSrc = th.logo ? await imageData(th.logo) : null
   const bg = { title: th.titleBg, section: th.sectionBg, end: th.titleBg }
@@ -292,6 +295,7 @@ export async function toPptx (slides, theme = {}) {
   const charts = list.map((s, i) => s.layout === 'chart' && s.chart !== 'kpi' ? { slide: i, data: parseSeries(s.body), type: PPTX_CHARTS.includes(s.chart) ? s.chart : 'bar' } : null).filter(c => c && !c.data.error)
   buf = withCharts(buf, charts, th)
   buf = withTheme(buf, th)
+  buf = Buffer.from(pptxDatumsfelder(new Uint8Array(buf)))
   if (list.some(s => String(s.notes || '').trim())) buf = withNotes(buf, list.map(s => plain(s.notes || '')))
   return Readable.from([buf])
 }

@@ -8,6 +8,7 @@ import { isTask } from '../shared/lehrmodel.js'
 import { orderedElements, bounds } from '../shared/boardmodel.js'
 import { save, DATA_DIR } from './store.js'
 import { normalizeTheme, FONTS } from '../shared/theme.js'
+import { datumEinsetzen, heute } from '../shared/datum.js'
 import { computeAll, display, colName, isErr } from '../shared/formula.js'
 
 const W = 320; const H = 180
@@ -183,9 +184,10 @@ function presentonThumb (slides) {
   const s = (slides || []).find(x => !x.hidden) || slides?.[0]
   if (!s) return svg(`<text x="${W / 2}" y="${H / 2 + 5}" text-anchor="middle" font-size="13" fill="${SOFT}">Leere Präsentation</text>`, PAPER)
   const k = W / 1280
+  const ui = datumEinsetzen(s.ui, heute())
   let out = ''
   const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0)
-  for (const c of Array.isArray(s.ui?.components) ? s.ui.components : []) {
+  for (const c of Array.isArray(ui?.components) ? ui.components : []) {
     const ox = num(c?.position?.x); const oy = num(c?.position?.y)
     for (const e of Array.isArray(c?.elements) ? c.elements : []) {
       if (!e || typeof e !== 'object') continue

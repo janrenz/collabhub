@@ -4,6 +4,7 @@ import PptxGenJS from "pptxgenjs";
 import { captureSlide } from "./capture";
 import { bridge, SLIDE_W, SLIDE_H } from "./editor";
 import { loadTemplate } from "./assets";
+import { pptxDatumsfelder } from "../../shared/datum.js";
 
 const IN = 96; // 1280 px = 13,333 in (LAYOUT_WIDE)
 const inch = (px) => Math.round((px / IN) * 1000) / 1000;
@@ -64,7 +65,9 @@ export async function deckToPptxV2(title, deck, onProgress = () => {}) {
     if (s.notes) slide.addNotes(String(s.notes));
     onProgress(k + 1, slides.length);
   }
-  return await pptx.write({ outputType: "blob" });
+  // automatisches Datum als PowerPoint-Datumsfeld
+  const bytes = pptxDatumsfelder(await pptx.write({ outputType: "uint8array" }));
+  return new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
 }
 
 // ---------- PDF ----------

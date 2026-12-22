@@ -31,6 +31,8 @@ export const PRESETS = {
 }
 // Folienrahmen wie eine PowerPoint-Masterfolie: Raster, Kapitelblock, Logo-Plätze, Fußzeile, Abschlussfolie
 export const MASTERS = { fwu: 'FWU-Master' }
+// Datum der Titelfolie: ohne Angabe automatisch
+export const DATE_MODES = { auto: 'Automatisch (heute)', fest: 'Fester Text', aus: 'Kein Datum' }
 export const DEFAULT_PRESET = 'minze'
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -58,8 +60,13 @@ export function normalizeTheme (t = {}) {
   const line = (v, n) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, n)
   out.claim = line(t.claim ?? base.claim, 60)
   out.date = line(t.date, 30)
+  // ältere Sätze ohne dateMode: eingetragenes Datum bleibt fest, sonst automatisch
+  out.dateMode = Object.hasOwn(DATE_MODES, t.dateMode ?? '') ? t.dateMode : out.date ? 'fest' : 'auto'
   return out
 }
+
+// Datum der Titelfolie; heute = Text für das automatische Datum (shared/datum.js)
+export const themeDate = (th, heute) => (th.dateMode === 'auto' ? heute : th.dateMode === 'fest' ? th.date : '')
 
 // Vorlage wählen: setzt Farben, Schrift und Rahmen, behält Logo, Fußzeile, Nummern
 export const applyPreset = (t, preset) => {

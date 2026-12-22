@@ -5,6 +5,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.43.0', datum: '2026-12-22', titel: 'FWU-Folien zeigen immer das heutige Datum',
+    medien: [
+      { hell: 'fwu-datum-light.webp', dunkel: 'fwu-datum-dark.webp', alt: 'Folien im FWU-Master: Titelfolie mit dem heutigen Datum unten rechts, daneben im Bereich Design die Auswahl „Datum“ mit „Automatisch (heute)“.' }
+    ],
+    punkte: [
+      ['neu', 'Folien im FWU-Master: Das Datum auf der Titelfolie ist immer der heutige Tag. Unter „Design“ kannst du stattdessen festen Text oder kein Datum wählen. Ein schon eingetragenes Datum bleibt, bis du umstellst.'],
+      ['neu', 'Folien: {datum} in der Fußzeile zeigt den heutigen Tag auf jeder Folie.'],
+      ['neu', 'Präsentation mit der Vorlage FWU: Wo bisher der Platzhalter „Datum“ stand, steht jetzt der heutige Tag. Überschreibst du ihn, bleibt dein Text.'],
+      ['neu', 'Im PowerPoint-Export wird daraus ein Datumsfeld, das PowerPoint selbst aktualisiert.']
+    ]
+  },
+  {
     version: '0.42.1', datum: '2026-12-22', titel: 'Kleinigkeiten an Versionen, Menü und Papierkorb',
     punkte: [
       ['besser', 'Versionen von Präsentation, Skill und App: Der Hinweis sagt jetzt, dass du nur den Text siehst und die Gestaltung beim Wiederherstellen erhalten bleibt.'],

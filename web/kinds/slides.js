@@ -12,10 +12,11 @@ import { esc, api } from '../core.js'
 import { parseTable, parseItems, slideChartSvg, EXAMPLES, CHART_TYPES, MAX_ROWS, MAX_COLS } from '../../shared/slidedata.js'
 import { outlineToSlides } from '../../shared/outline.js'
 import { toggleInline, toggleLines, insertLink } from './mdformat.js'
-import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS, MASTERS } from '../../shared/theme.js'
+import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS, MASTERS, DATE_MODES } from '../../shared/theme.js'
 import { normalizeEls, normalizeFmt, fmtStyle, elHtml, newEl, elBox, snap, EL_LABEL, SW, SH, hexOr, MAX_ELS } from '../../shared/slideels.js'
 import { makeRich, caretEnd, RICH, richState, tableToMd } from './richtext.js'
 import { fwuSlide, chapters } from './slidemaster.js'
+import { mitDatum, heute } from '../../shared/datum.js'
 export { chapters }
 
 export const LAYOUTS = [
@@ -58,6 +59,7 @@ const SAMPLE = { title: { body: 'Untertitel' }, text: { body: '- Punkt\n- Punkt\
 // theme: Design des Foliensatzes (wie ein Master); pos: { nr, total } für Foliennummern
 export function renderSlide (s, theme = {}, pos = {}) {
   const th = normalizeTheme(theme)
+  th.footer = mitDatum(th.footer)
   // data-field: welches Feld ein Bereich zeigt (für das Bearbeiten direkt auf der Folie); fmt: Größe/Farbe/Ausrichtung
   const F = f => { const st = fmtStyle(s.fmt, f); return `data-field="${f}"${st ? ` style="${esc(st)}"` : ''}` }
   const T = F('title'); const B = F('body')
@@ -996,7 +998,7 @@ export function mount (ctx) {
       const lg = insp.querySelector('[data-logo]'); if (lg) lg.innerHTML = logoHtml()
       const lg2 = insp.querySelector('[data-logo2]'); if (lg2) lg2.innerHTML = logoHtml('logo2')
       const lgi = insp.querySelector('[data-logoinv]'); if (lgi) lgi.innerHTML = logoHtml('logoInv')
-      if (!!insp.querySelector('[data-master]') !== !!t.master) return renderDesign(true)
+      if (!!insp.querySelector('[data-master]') !== !!t.master || (t.master && !!insp.querySelector('[data-t=date]') !== (t.dateMode === 'fest'))) return renderDesign(true)
       return
     }
     insp.dataset.id = '__design'
@@ -1012,9 +1014,10 @@ export function mount (ctx) {
         <span class="muted">Logo auf Farbflächen (Titel, Kapitel, Abschluss)</span><div data-logoinv>${logoHtml('logoInv')}</div>
         <span class="muted">Zweites Logo (Titelfolie unten links)</span><div data-logo2>${logoHtml('logo2')}</div>
         <label>Zeile oben links (Titelfolie)<input data-t="claim" maxlength="60" value="${esc(t.claim)}"></label>
-        <label>Datum (Titelfolie unten rechts)<input data-t="date" maxlength="30" placeholder="z. B. 20.02.2026" value="${esc(t.date)}"></label>
+        <label>Datum (Titelfolie unten rechts)<select data-t="dateMode">${Object.entries(DATE_MODES).map(([k, l]) => `<option value="${k}"${k === t.dateMode ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        ${t.dateMode === 'fest' ? `<label>Text für das Datum<input data-t="date" maxlength="30" placeholder="z. B. 20.02.2026" value="${esc(t.date)}"></label>` : `<span class="muted">${t.dateMode === 'auto' ? `Zeigt immer den heutigen Tag (${heute()}), auch in PowerPoint.` : 'Die Titelfolie zeigt kein Datum.'}</span>`}
         <span class="muted">Kapitelnummer und Kapiteltext oben links kommen von der letzten Kapitelfolie davor.</span></div>` : ''}
-      <label>Fußzeile<input data-t="footer" maxlength="80" placeholder="z. B. Name der Veranstaltung" value="${esc(t.footer)}"></label>
+      <label>Fußzeile<input data-t="footer" maxlength="80" placeholder="z. B. Name der Veranstaltung" value="${esc(t.footer)}"><span class="muted small">{datum} zeigt den heutigen Tag.</span></label>
       <label class="check"><input type="checkbox" data-t="numbers"${t.numbers ? ' checked' : ''}> Foliennummern</label>
       <label>Übergang beim Präsentieren<select data-t="transition">${Object.entries(TRANSITIONS).map(([k, l]) => `<option value="${k}"${k === t.transition ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
   }
@@ -1128,6 +1131,8 @@ export function mount (ctx) {
     if (tk) {
       conn.ydoc.transact(() => {
         themeMap.set(tk, e.target.type === 'checkbox' ? e.target.checked : e.target.value)
+        // ältere Sätze: Datum gelöscht heißt weiter „fester Text“, nicht plötzlich automatisch
+        if (tk === 'date') themeMap.set('dateMode', 'fest')
         if (tk === 'font' || COLOR_FIELDS.some(([k]) => k === tk)) themeMap.set('preset', 'eigen') // eigene Farben/Schrift
       })
       return

@@ -5,7 +5,7 @@
  "layouts": [
   {
    "id": "titel_orange",
-   "description": "Deckblatt vollflächig orange: Absender, FWU-Logo, 75 Jahre FWU, Überzeile, Titel, Datum.",
+   "description": "Deckblatt vollflächig orange: Absender, FWU-Logo, 75 Jahre FWU, Überzeile, Titel, Datum (weglassen: zeigt immer den heutigen Tag).",
    "components": [
     {
      "id": "hintergrund",
@@ -306,7 +306,7 @@
   },
   {
    "id": "titel_nude",
-   "description": "Deckblatt oder Trenner in Peach mit orangem Titel, z. B. für Unterthemen oder Produkte.",
+   "description": "Deckblatt oder Trenner in Peach mit orangem Titel, z. B. für Unterthemen oder Produkte. Datum weglassen: zeigt immer den heutigen Tag.",
    "components": [
     {
      "id": "hintergrund",
