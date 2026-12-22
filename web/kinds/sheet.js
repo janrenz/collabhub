@@ -1,6 +1,7 @@
 // Tabelle: Raster mit Formeln, live geteilt. Zellen liegen in Y.Map 'cells' ("A1" -> Rohwert).
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../../shared/formula.js'
 import { esc } from '../core.js'
+import { icon } from '../../shared/icons.js'
 import * as Y from 'yjs'
 import { shiftCells, shiftRangeText, sortRange } from '../../shared/sheetops.js'
 import { hiddenRows, distinctValues, isActive, cellText } from '../../shared/sheetfilter.js'
@@ -28,7 +29,7 @@ export function mount (ctx) {
   // Im Schatten-DOM (Buzz-Plugin) meldet document nur den Wirt: Fokus über die eigene Wurzel lesen
   const active = () => work.getRootNode().activeElement ?? document.activeElement
   work.classList.add('sheet-work')
-  work.innerHTML = `<div class="formula-bar"><span class="cell-name" id="cellname">A1</span><input id="fx" placeholder="Wert oder =Formel, z. B. =SUMME(B2:B5) oder =SVERWEIS(…)" aria-label="Zellinhalt" spellcheck="false"></div>
+  work.innerHTML = `<div class="formula-bar"><span class="cell-name" id="cellname">A1</span><span class="fx-z" aria-hidden="true">fx</span><input id="fx" placeholder="Wert oder =Formel, z. B. =SUMME(B2:B5) oder =SVERWEIS(…)" aria-label="Zellinhalt" spellcheck="false"></div>
     <div class="sheet-body"><div class="grid-wrap" id="gridwrap" tabindex="0"><table class="grid" id="grid"></table></div>
     <aside class="views" id="views" hidden aria-label="Auswertungen"></aside></div>`
   const grid = work.querySelector('#grid')
@@ -36,7 +37,18 @@ export function mount (ctx) {
   const fx = work.querySelector('#fx')
   const nameEl = work.querySelector('#cellname')
   const viewsEl = work.querySelector('#views')
-  {
+  const T = s => (ctx.zeile ? ctx.app : ctx.tools).querySelector(s)
+  if (ctx.zeile) {
+    // Kopf der Web-Ansicht (design/redesign-v2, 111 und 112): Downloads stehen im „…“-Menü
+    ctx.zeile.classList.add('unten', 'menues')
+    const ein = (id, ic, titel, text) => `<button type="button" id="${id}">${icon(ic)}<span><b>${titel}</b><small>${text}</small></span></button>`
+    ctx.tools.innerHTML = `<button type="button" class="ibtn" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>${icon('undo')}</button><button type="button" class="ibtn" id="redo" title="Wiederholen (${MOD}${SHIFT}Z)" aria-label="Wiederholen" disabled>${icon('redo')}</button><span class="zsep"></span>
+      <button type="button" class="btn ghost" id="filterbtn" aria-pressed="false" title="Spaltenfilter für die Tabelle um die markierte Zelle (nur in deiner Ansicht)">${icon('filter')}<span class="nur-breit">Filter</span></button>
+      <details class="dropdown" id="structmenu"><summary class="btn ghost" title="Zeilen, Spalten, Sortieren">${icon('layout')}<span class="nur-breit">Zeilen und Spalten</span>${icon('chev', 16)}</summary><div class="dropdown-menu">${STRUCT_MENU}</div></details>
+      <details class="dropdown" id="insmenu"><summary class="btn ghost" title="Einfügen">${icon('plus')}<span class="nur-breit">Einfügen</span>${icon('chev', 16)}</summary><div class="dropdown-menu mzeilen">${ein('addselect', 'select', 'Auswahl', 'Feste Werte für diese Spalte')}${ein('addchart', 'chart', 'Diagramm', 'Balken, Linien oder Kreis')}${ein('addpivot', 'pivot', 'Pivot-Tabelle', 'Werte zusammenfassen')}${ein('addscale', 'scale', 'Farbskala', 'Zahlen nach Größe einfärben')}</div></details>`
+    const ins = T('#insmenu')
+    ins.addEventListener('click', e => { if (e.target.closest('button')) ins.open = false })
+  } else {
     const cfg = ctx.cfg || {}
     const base = cfg.embed ? (cfg.base || '') : ''
     const id = encodeURIComponent(cfg.docId || '')
@@ -81,11 +93,11 @@ export function mount (ctx) {
     const focusMap = new Map()
     for (const p of others) for (const c of p.focus?.cells || []) focusMap.set(c, p)
     let html = '<thead><tr><th class="corner"></th>'
-    for (let c = 0; c < nc; c++) html += rules.has(c) ? `<th class="has-select" title="Auswahl-Spalte: ${esc(rules.get(c).options.map(o => o.text).join(', '))}">${colName(c)}<span aria-hidden="true"> ▾</span></th>` : `<th>${colName(c)}</th>`
+    for (let c = 0; c < nc; c++) html += rules.has(c) ? `<th class="has-select${c === sel[0] ? ' an' : ''}" title="Auswahl-Spalte: ${esc(rules.get(c).options.map(o => o.text).join(', '))}">${colName(c)}<span aria-hidden="true"> ▾</span></th>` : `<th${c === sel[0] ? ' class="an"' : ''}>${colName(c)}</th>`
     html += '</tr></thead><tbody>'
     for (let r = 0; r < nr; r++) {
       if (hidden.has(r)) continue
-      html += `<tr${filter && r === filter.hr ? ' class="filter-head"' : ''}><th${filter && hidden.has(r + 1) ? ' class="gap-below"' : ''}>${r + 1}</th>`
+      html += `<tr${filter && r === filter.hr ? ' class="filter-head"' : ''}><th class="${filter && hidden.has(r + 1) ? 'gap-below' : ''}${r === sel[1] ? ' an' : ''}">${r + 1}</th>`
       for (let c = 0; c < nc; c++) {
         const k = ref(c, r)
         const v = vals[k]
@@ -235,8 +247,8 @@ export function mount (ctx) {
   })
 
   // ---------- Rückgängig, Zeilen/Spalten, Sortieren ----------
-  const undoBtn = ctx.tools.querySelector('#undo')
-  const redoBtn = ctx.tools.querySelector('#redo')
+  const undoBtn = T('#undo')
+  const redoBtn = T('#redo')
   const syncUndo = () => { undoBtn.disabled = !undo.canUndo(); redoBtn.disabled = !undo.canRedo() }
   undo.on('stack-item-added', syncUndo); undo.on('stack-item-popped', syncUndo); undo.on('stack-cleared', syncUndo)
   undoBtn.onclick = () => { undo.undo(); wrap.focus() }
@@ -283,7 +295,7 @@ export function mount (ctx) {
     }
     wrap.focus()
   }
-  const structMenu = ctx.tools.querySelector('#structmenu')
+  const structMenu = T('#structmenu')
   structMenu.addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; structMenu.open = false; structOp(b.dataset.op) })
   // Rechtsklick auf Zelle oder Kopf: dasselbe Menü an der Maus
   const ctxMenu = document.createElement('div')
@@ -325,18 +337,19 @@ export function mount (ctx) {
   })
 
   // ---------- Spaltenfilter (#5) ----------
-  const filterBtn = ctx.tools.querySelector('#filterbtn')
+  const filterBtn = T('#filterbtn')
   const fpop = document.createElement('div')
   fpop.className = 'dropdown-menu filter-pop'
   fpop.setAttribute('role', 'dialog')
   fpop.hidden = true
   work.append(fpop)
   let fcol = null
+  const filterText = t => { (filterBtn.querySelector('span') || filterBtn).textContent = t; filterBtn.setAttribute('aria-label', t) }
   const syncFilterBtn = () => {
     const on = !!filter
     filterBtn.setAttribute('aria-pressed', String(on))
     filterBtn.classList.toggle('on', on)
-    filterBtn.textContent = on ? (isActive(filter) ? `Filter ● ${hidden.size} ausgeblendet` : 'Filter ●') : 'Filter'
+    filterText(on ? (isActive(filter) ? `Filter ● ${hidden.size} ausgeblendet` : 'Filter ●') : 'Filter')
   }
   const closePop = () => { fpop.hidden = true; fcol = null }
   function toggleFilter () {
@@ -345,7 +358,7 @@ export function mount (ctx) {
     const raw = cells.toJSON()
     const b = box()
     const range = b && (b.c1 !== b.c2 || b.r1 !== b.r2) ? b : guessRange(raw, sel[0], sel[1])
-    if (!range) { filterBtn.textContent = 'Erst eine Zelle der Tabelle markieren'; setTimeout(syncFilterBtn, 2000); return }
+    if (!range) { filterText('Erst eine Zelle der Tabelle markieren'); setTimeout(syncFilterBtn, 2000); return }
     filter = { hr: range.r1, c1: range.c1, c2: range.c2, cols: {} }
     saveFilter(); render(); syncFilterBtn(); wrap.focus()
   }
@@ -584,11 +597,11 @@ export function mount (ctx) {
       closeForm(); wrap.focus()
     }
   })
-  ctx.tools.querySelector('#addselect').onclick = () => structOp('select-col')
+  T('#addselect').onclick = () => structOp('select-col')
   document.addEventListener('mousedown', e => {
     const t = e.composedPath?.()[0] ?? e.target
     if (picking && !pick.contains(t)) closePick()
-    if (sf && !sform.contains(t) && t.id !== 'addselect') closeForm()
+    if (sf && !sform.contains(t) && !t.closest?.('#addselect')) closeForm()
   })
   selects.observe(() => { render(); if (picking && !ruleAt(rules, picking.c, picking.r)) closePick() })
 
@@ -649,9 +662,9 @@ export function mount (ctx) {
     renderViews()
     viewsEl.querySelector('[data-f="title"]')?.focus()
   }
-  ctx.tools.querySelector('#addchart').onclick = () => openForm('chart')
-  ctx.tools.querySelector('#addpivot').onclick = () => openForm('pivot')
-  ctx.tools.querySelector('#addscale').onclick = () => openForm('scale')
+  T('#addchart').onclick = () => openForm('chart')
+  T('#addpivot').onclick = () => openForm('pivot')
+  T('#addscale').onclick = () => openForm('scale')
   viewsEl.addEventListener('input', e => {
     const f = e.target.dataset.f; if (!form || !f) return
     form[f] = e.target.value

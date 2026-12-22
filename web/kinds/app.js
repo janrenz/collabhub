@@ -1,5 +1,6 @@
 // App (generisches Artefakt): HTML-Code in Y.Text 'md', läuft abgeschottet im iframe (sandbox ohne same-origin).
 // Schnittstelle in der App: window.collabhub (siehe BRIDGE; window.werkzeuge bleibt als Alias für ältere Apps). Alles läuft über postMessage an diese Seite.
+import { icon } from '../../shared/icons.js'
 import { EditorView, basicSetup } from 'codemirror'
 import { DEFAULT_POLICY, READ_TOOLS, toolBlocked } from '../../shared/policy.js'
 import { html } from '@codemirror/lang-html'
@@ -72,7 +73,8 @@ export function mount (ctx) {
   let frame = runEl.querySelector('#frame')
   const gate = runEl.querySelector('#gate')
   const log = runEl.querySelector('#applog')
-  ctx.tools.innerHTML = `<button class="btn small" id="reload" title="App neu starten">↻</button><a class="btn small" href="${cfg.embed ? (cfg.base || '') : ''}/d/${encodeURIComponent(cfg.docId)}/export.html" target="_blank" rel="noopener" title="App als HTML-Datei herunterladen (ohne gespeicherte Daten), z. B. zum Importieren in einem anderen Konto">↓ HTML</a>`
+  if (ctx.zeile) ctx.tools.innerHTML = `<button type="button" class="btn ghost" id="reload" title="App neu starten">${icon('refresh')}<span class="nur-breit">Neu starten</span></button>`
+  else ctx.tools.innerHTML = `<button class="btn small" id="reload" title="App neu starten">↻</button><a class="btn small" href="${cfg.embed ? (cfg.base || '') : ''}/d/${encodeURIComponent(cfg.docId)}/export.html" target="_blank" rel="noopener" title="App als HTML-Datei herunterladen (ohne gespeicherte Daten), z. B. zum Importieren in einem anderen Konto">↓ HTML</a>`
   const view = new EditorView({
     parent: edEl,
     state: EditorState.create({ doc: ytext.toString(), extensions: [basicSetup, html(), EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'App-Code (HTML)' }), editorTheme, yCollab(ytext, conn.awareness)] })

@@ -34,7 +34,8 @@ test('Tabelle: Auswahl-Spalte festlegen, wählen, ablehnen, umbenennen', async (
   for (const v of ['Status', 'Offen', 'Erledigt']) { await p.keyboard.type(v); await p.keyboard.press('Enter') }
   // Vorhandene Werte sind der Vorschlag
   await cell('B2').click()
-  await p.getByRole('button', { name: '+ Auswahl', exact: true }).click()
+  await p.locator('#insmenu > summary').click()
+  await p.getByRole('button', { name: /^Auswahl/ }).click()
   const form = p.getByRole('dialog', { name: 'Auswahl in Spalte B: Status' })
   await expect(form.getByLabel('Wert 1', { exact: true })).toHaveValue('Offen')
   await form.getByRole('button', { name: '+ Wert' }).click()
@@ -44,7 +45,7 @@ test('Tabelle: Auswahl-Spalte festlegen, wählen, ablehnen, umbenennen', async (
   // Tippen filtert, Eingabe wählt und geht eine Zeile weiter
   await cell('B4').click()
   await p.keyboard.type('arb')
-  await expect(p.getByRole('option')).toHaveText(['In Arbeit'])
+  await expect(p.getByRole('listbox').getByRole('option')).toHaveText(['In Arbeit'])
   await p.keyboard.press('Enter')
   await expect(cell('B4').locator('.db-chip')).toHaveText('In Arbeit')
   await expect(cell('B5')).toHaveClass(/sel/)
@@ -53,7 +54,7 @@ test('Tabelle: Auswahl-Spalte festlegen, wählen, ablehnen, umbenennen', async (
   await p.getByRole('option', { name: 'Erledigt' }).click()
   await expect(cell('B5').locator('.db-chip')).toHaveText('Erledigt')
   await cell('B6').click(); await cell('B6').getByRole('button').click()
-  await expect(p.getByRole('option')).toHaveCount(3)
+  await expect(p.getByRole('listbox').getByRole('option')).toHaveCount(3)
   await p.keyboard.type('Quatsch'); await expect(p.getByText('Kein passender Wert')).toBeVisible()
   await p.keyboard.press('Enter'); await p.keyboard.press('Escape')
   await expect(cell('B6')).toHaveText('')

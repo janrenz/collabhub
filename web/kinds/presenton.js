@@ -7,6 +7,8 @@
 // Export als PowerPoint und PDF im Browser, Bilder und Formen einfügen.
 import * as Y from 'yjs'
 import { api, avatar, esc } from '../core.js'
+import { icon } from '../../shared/icons.js'
+import { praesentierKnopf } from '../kopf.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
 import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
@@ -79,18 +81,20 @@ export function mount (ctx) {
         <div class="rg" role="group" aria-label="Einfügen">
           ${rb('data-ins="text"', 'Textfeld einfügen', `${I.text}<span>Textfeld</span>`)}
           ${rb('data-ins="image"', 'Bild einfügen', `${I.image}<span>Bild</span>`)}
-          ${rb('data-ins="rect"', 'Rechteck einfügen', I.rect)}${rb('data-ins="ellipse"', 'Ellipse einfügen', I.ellipse)}${rb('data-ins="arrow"', 'Pfeil einfügen', I.arrow)}
+          ${ctx.zeile
+            ? `<details class="dropdown" id="formmenu"><summary class="rb" title="Form einfügen" aria-label="Form einfügen">${icon('shape', 18)}<span>Form</span>${icon('chev', 14)}</summary><div class="dropdown-menu shapes">${[['rect', 'Rechteck'], ['ellipse', 'Ellipse'], ['arrow', 'Pfeil']].map(([k, l]) => `<button type="button" class="btn ghost small" data-ins="${k}">${I[k]} ${l}</button>`).join('')}</div></details>`
+            : `${rb('data-ins="rect"', 'Rechteck einfügen', I.rect)}${rb('data-ins="ellipse"', 'Ellipse einfügen', I.ellipse)}${rb('data-ins="arrow"', 'Pfeil einfügen', I.arrow)}`}
           <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" id="pres-img" hidden>
         </div>
         <span class="rsep"></span>
-        <div class="rg">${rb('data-act="dup"', 'Folie duplizieren', I.dup, `${KM}D`)}${rb('data-act="hide"', 'Folie aus-/einblenden', I.hide)}${rb('data-act="del"', 'Folie löschen', I.del, 'Entf')}</div>
+        <div class="rg folie-akt">${rb('data-act="dup"', 'Folie duplizieren', I.dup, `${KM}D`)}${rb('data-act="hide"', 'Folie aus-/einblenden', I.hide)}${rb('data-act="del"', 'Folie löschen', I.del, 'Entf')}</div>
         <span class="rsep"></span>
-        <label class="pres-tpl small">Vorlage <select id="pres-tpl" aria-label="Vorlage"></select></label>
+        <label class="pres-tpl small${ctx.zeile ? ' wahl' : ''}"><span class="muted">Vorlage:</span> <select id="pres-tpl" aria-label="Vorlage"></select></label>
       </div>`}
       <div class="pres-lock" id="pres-lock" role="status" hidden></div>
-      <div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
+      <p class="foliennr muted small" id="foliennr"></p><div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
       <div class="pres-grid" id="pres-grid" hidden></div>
-      <div class="notes-pane"><textarea id="pres-notes" rows="3" aria-label="Sprechernotizen" placeholder="Klicken, um Notizen hinzuzufügen" ${readonly ? 'readonly' : ''}></textarea></div>
+      <div class="notes-pane"><textarea id="pres-notes" rows="3" aria-label="Sprechernotizen" placeholder="${ctx.zeile ? 'Notizen, nur für Vortragende' : 'Klicken, um Notizen hinzuzufügen'}" ${readonly ? 'readonly' : ''}></textarea></div>
     </div>
     <div class="sl-toast" id="pres-toast" role="status" aria-live="polite" hidden></div>`
   const $ = s => work.querySelector(s)
@@ -111,12 +115,27 @@ export function mount (ctx) {
   const toastEl = $('#pres-toast')
   const tplSel = $('#pres-tpl')
 
-  ctx.tools.innerHTML =
-    `<button class="btn small" id="pres-gridbtn" aria-pressed="false" title="Rasteransicht">${I.grid}<span class="sr-only">Rasteransicht</span></button>` +
-    '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button></div></details>' +
-    '<button class="btn small primary" id="pres-present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>' +
-    '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-fromstart">Von Anfang an</button>' +
-    `${cfg.embed ? '' : '<button class="btn ghost small" id="pres-presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button>'}</div></details>`
+  const T = s => (ctx.zeile ? ctx.app : ctx.tools).querySelector(s)
+  const ribbon = $('.pres-ribbon')
+  if (ctx.zeile) {
+    // Kopf der Web-Ansicht (design/redesign-v2, 113): Werkzeuge in der Zeile, Export im „…“-Menü
+    ctx.zeile.classList.add('unten', 'menues')
+    if (ribbon) { ctx.tools.replaceChildren(ribbon); ribbon.querySelector('#pres-add').classList.replace('primary', 'ghost') }
+    ctx.tools.insertAdjacentHTML('beforeend', `<button type="button" class="ibtn" id="pres-gridbtn" aria-pressed="false" title="Rasteransicht" aria-label="Rasteransicht">${icon('grid')}</button>`)
+    ctx.haupt.innerHTML = praesentierKnopf({ start: 'pres-present', anfang: 'pres-fromstart', referent: cfg.embed ? '' : 'pres-presenter' })
+    ctx.haupt.querySelector('[data-start]').onclick = () => ctx.haupt.querySelector('#pres-present').click()
+    const eintrag = (attr, ic, text, cls = '') => `<button type="button" ${attr}${cls ? ` class="${cls}"` : ''}>${icon(ic, 18)}<span>${text}</span></button>`
+    ctx.menue(eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF') +
+      (readonly ? '' : eintrag('data-folie="dup"', 'copy', 'Folie duplizieren', 'nur-schmal') + eintrag('data-folie="hide"', 'eyeoff', 'Folie aus-/einblenden', 'nur-schmal') + eintrag('data-folie="del"', 'trash', 'Folie löschen', 'nur-schmal')))
+    ctx.app.querySelector('#emenu').addEventListener('click', e => { const b = e.target.closest('[data-folie]'); if (b) ribbon.querySelector(`[data-act="${b.dataset.folie}"]`).click() })
+  } else {
+    ctx.tools.innerHTML =
+      `<button class="btn small" id="pres-gridbtn" aria-pressed="false" title="Rasteransicht">${I.grid}<span class="sr-only">Rasteransicht</span></button>` +
+      '<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-pptx">PowerPoint (.pptx)</button><button class="btn ghost small" id="pres-pdf">PDF</button></div></details>' +
+      '<button class="btn small primary" id="pres-present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>' +
+      '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="pres-fromstart">Von Anfang an</button>' +
+      `${cfg.embed ? '' : '<button class="btn ghost small" id="pres-presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button>'}</div></details>`
+  }
 
   function toast (text) {
     toastEl.textContent = text; toastEl.hidden = !text
@@ -217,7 +236,7 @@ export function mount (ctx) {
     lockEl.innerHTML = by ? `${avatar(by)}<span class="pres-locktext"><b>${esc(by.name)}</b> bearbeitet diese Folie gerade. Damit ihr euch nicht überschreibt, ist sie für dich gesperrt.</span><button type="button" class="btn small" id="pres-anyway">Trotzdem bearbeiten</button>` : ''
     const anyway = lockEl.querySelector('#pres-anyway')
     if (anyway) anyway.onclick = () => { allowed.add(current); markEdit(current); applyLock(); work.querySelector('.pres-ri.on .pres-thumb')?.focus() }
-    work.querySelectorAll('.pres-ribbon [data-act="relayout"], .pres-ribbon [data-act="hide"], .pres-ribbon [data-act="del"], .pres-ribbon [data-ins]').forEach(b => { b.disabled = !!by })
+    document.querySelectorAll('.pres-ribbon [data-act="relayout"], .pres-ribbon [data-act="hide"], .pres-ribbon [data-act="del"], .pres-ribbon [data-ins], #emenu [data-folie="hide"], #emenu [data-folie="del"]').forEach(b => { b.disabled = !!by })
     if (!readonly) notes.readOnly = !!by
     renderStage()
   }
@@ -233,6 +252,9 @@ export function mount (ctx) {
 
   // Rückgängig/Wiederholen über Schnappschüsse der Folienliste (shared/presenton/rail.js)
   const history = createHistory()
+  const syncUndo = () => { // sperrt Rückgängig/Wiederholen, wenn es nichts gibt
+    for (const [act, kann] of [['undo', history.canUndo], ['redo', history.canRedo]]) for (const b of document.querySelectorAll(`.pres-ribbon [data-act="${act}"]`)) b.disabled = !kann
+  }
   function change (fn, kind = 'rail') {
     if (readonly) return
     const before = list()
@@ -240,7 +262,7 @@ export function mount (ctx) {
     if (!after) return
     const hit = lockedChange(before, after, isLocked)
     if (hit) { lockedToast(hit.id); return }
-    history.record(before, kind)
+    history.record(before, kind); syncUndo()
     writeAll(after)
     return true
   }
@@ -249,7 +271,7 @@ export function mount (ctx) {
     const m = findMap(id); if (!m) return
     if (isLocked(id)) { lockedToast(id); return }
     markEdit(id)
-    history.record(list(), kind)
+    history.record(list(), kind); syncUndo()
     ydoc.transact(() => { if (value === undefined || value === '' || value === false) m.delete(key); else m.set(key, plain(value)) }, LOCAL)
   }
   function undo (redo = false) {
@@ -337,11 +359,12 @@ export function mount (ctx) {
     </div>`).join('') || `<p class="muted small pres-empty">${readonly ? 'Keine Folien.' : 'Noch keine Folien.'}</p>`
     el.querySelectorAll('.pres-thumb').forEach(b => { const s = all.find(x => x.id === b.dataset.id); if (s) fillShot(b.querySelector('img'), s, tid, ratio) })
   }
-  function renderRail () { thumbs(rail, 0.18, 'pres-ri') }
+  function renderRail () { const n = list().length; $('#foliennr').textContent = n ? `Folie ${Math.max(0, idx(current)) + 1} von ${n}` : ''; thumbs(rail, 0.18, 'pres-ri'); if (ctx.zeile && !readonly && n) rail.insertAdjacentHTML('beforeend', `<button type="button" class="rail-add" data-neu>${icon('plus', 18)}<span>Neue Folie</span></button>`) }
   function renderGrid () { if (grid) thumbs(gridEl, 0.25, 'pres-gi') }
 
   function wireThumbs (el) {
     el.addEventListener('click', e => {
+      if (e.target.closest('[data-neu]')) { openGallery('add', list().length); return }
       const b = e.target.closest('.pres-thumb'); if (!b) return
       select(b.dataset.id, e.shiftKey ? 'range' : (e.metaKey || e.ctrlKey) ? 'toggle' : 'plain')
     })
@@ -378,11 +401,11 @@ export function mount (ctx) {
     stageWrap.hidden = on
     rail.hidden = on
     work.classList.toggle('pres-gridmode', on)
-    ctx.tools.querySelector('#pres-gridbtn').setAttribute('aria-pressed', String(on))
-    ctx.tools.querySelector('#pres-gridbtn').classList.toggle('on', on)
+    T('#pres-gridbtn').setAttribute('aria-pressed', String(on))
+    T('#pres-gridbtn').classList.toggle('on', on)
     if (on) { teardownStage(); renderGrid() } else renderStage()
   }
-  ctx.tools.querySelector('#pres-gridbtn').onclick = () => setGrid(!grid)
+  T('#pres-gridbtn').onclick = () => setGrid(!grid)
 
   // ---------- Bühne: Presentons Editor ----------
   let handle = null
@@ -438,6 +461,7 @@ export function mount (ctx) {
   notes.addEventListener('input', () => { if (current) setField(current, 'notes', notes.value, 'edit') })
 
   function renderAll () {
+    syncUndo()
     publishFocus()
     applyLock()
     renderRail()
@@ -449,7 +473,7 @@ export function mount (ctx) {
   }
 
   // ---------- Layout-Galerie (neue Folie / Layout wechseln) ----------
-  async function openGallery (mode) {
+  async function openGallery (mode, stelle) {
     if (readonly || !eng) return
     const tid = template()
     const t = await tplOf(tid)
@@ -458,18 +482,21 @@ export function mount (ctx) {
     dlg.setAttribute('aria-labelledby', 'pres-gal-h')
     dlg.innerHTML = `<h2 id="pres-gal-h">${mode === 'add' ? 'Neue Folie' : 'Layout wechseln'}</h2>
       <p class="muted small">${mode === 'add' ? 'Layout der Vorlage wählen.' : 'Der Inhalt wird nach Bedeutung ins neue Layout übernommen; was keinen Platz findet, landet in den Notizen.'}</p>
+      ${ctx.zeile && mode !== 'add' ? `<label class="wahl${cfg.embed ? '' : ' nur-schmal-zeile'}"><span class="muted">Vorlage:</span> <select id="pres-tpl2">${tplSel.innerHTML}</select></label>` : ''}
       <div class="pres-gal">${(t.layouts || []).map(l => `<button type="button" class="pres-lay" data-l="${esc(l.id)}" title="${esc(layName(l))}"><span class="pres-layimg"><img alt="" hidden></span><span>${esc(layName(l))}</span></button>`).join('') || '<p class="muted">Diese Vorlage hat keine Layouts.</p>'}</div>
       <div class="row"><span class="spacer"></span><button type="button" class="btn small" id="pres-gal-x">Abbrechen</button></div>`
     work.append(dlg)
     dlg.querySelectorAll('.pres-lay').forEach(b => { const l = layoutOf(t, b.dataset.l); if (l) fillShot(b.querySelector('img'), slideFromLayout(l), tid, 0.2) })
     const close = () => { dlg.close(); dlg.remove() }
     dlg.querySelector('#pres-gal-x').onclick = close
+    const t2 = dlg.querySelector('#pres-tpl2')
+    if (t2) { t2.value = tid; t2.onchange = () => { close(); switchTemplate(t2.value) } }
     dlg.addEventListener('cancel', e => { e.preventDefault(); close() })
     dlg.querySelector('.pres-gal').addEventListener('click', e => {
       const b = e.target.closest('.pres-lay'); if (!b) return
       const l = layoutOf(t, b.dataset.l); if (!l) return
       if (mode === 'add') {
-        const at = current ? idx(current) + 1 : list().length
+        const at = stelle ?? (current ? idx(current) + 1 : list().length)
         const ns = slideFromLayout(l)
         change(s => { s.splice(at, 0, ns); return s })
         current = ns.id; picked = [ns.id]; anchor = ns.id
@@ -503,7 +530,7 @@ export function mount (ctx) {
       dropped += r.dropped?.length || 0
       return { ...r.slide, ...(s.hidden ? { hidden: true } : {}) }
     })
-    history.record(before, 'rail')
+    history.record(before, 'rail'); syncUndo()
     ydoc.transact(() => { ymeta.set('template', to) }, LOCAL)
     writeAll(next)
     teardownStage()
@@ -512,10 +539,9 @@ export function mount (ctx) {
   }
 
   // ---------- Leiste ----------
-  const ribbon = work.querySelector('.pres-ribbon')
   if (ribbon) {
-    ribbon.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault() }) // Auswahl auf der Folie behalten
-    $('#pres-add').onclick = () => openGallery('add')
+    ribbon.addEventListener('mousedown', e => { if (e.target.closest('button, summary')) e.preventDefault() }) // Auswahl auf der Folie behalten
+    ribbon.querySelector('#pres-add').onclick = () => openGallery('add')
     ribbon.addEventListener('click', async e => {
       const a = e.target.closest('[data-act]')?.dataset.act
       if (a === 'undo') undo(false)
@@ -525,7 +551,8 @@ export function mount (ctx) {
       if (a === 'del') remove()
       if (a === 'hide' && current) { const s = find(current); setField(current, 'hidden', !s?.hidden, 'rail'); renderRail() }
       const ins = e.target.closest('[data-ins]')?.dataset.ins
-      if (ins === 'image') $('#pres-img').click()
+      if (ins) ribbon.querySelector('#formmenu')?.removeAttribute('open')
+      if (ins === 'image') ribbon.querySelector('#pres-img').click()
       else if (ins && current) {
         const t = await tplOf(template())
         const s = find(current); if (!s) return
@@ -533,7 +560,7 @@ export function mount (ctx) {
         renderStage()
       }
     })
-    $('#pres-img').addEventListener('change', async e => {
+    ribbon.querySelector('#pres-img').addEventListener('change', async e => {
       const f = e.target.files?.[0]; e.target.value = ''
       if (!f || !current) return
       const id = current
@@ -572,7 +599,7 @@ export function mount (ctx) {
     if (!work.isConnected || document.querySelector('.pres-show') || inField(e.target) || e.target.closest?.('dialog')) return
     if (e.target.closest?.('.pres-stage')) return // Tasten gehören dem Folien-Editor
     const mod = e.metaKey || e.ctrlKey
-    if (e.key === 'F5' || (mod && e.key === 'Enter')) { e.preventDefault(); present(false, e.shiftKey || e.key === 'F5' ? 0 : null); return }
+    if (e.key === 'F5' || (mod && e.key === 'Enter')) { e.preventDefault(); present(false, e.shiftKey ? 0 : null); return }
     if (readonly) return
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(e.shiftKey); return }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undo(true); return }
@@ -594,21 +621,21 @@ export function mount (ctx) {
   // ---------- Export ----------
   const deck = () => ({ template: template(), slides: list().filter(s => !s.hidden) })
   async function exportAs (kind, btn) {
-    ctx.tools.querySelector('.dropdown[open]')?.removeAttribute('open')
+    T('.dropdown[open]')?.removeAttribute('open')
     if (!eng) return
-    const lbl = btn.textContent
+    const beschr = btn.querySelector('span') || btn; const lbl = beschr.textContent
     btn.disabled = true
     try {
       const m = await eng.loadExport()
-      const step = (k, n) => { btn.textContent = `Folie ${k} von ${n} …`; toast(`Exportiere Folie ${k} von ${n} …`) }
+      const step = (k, n) => { beschr.textContent = `Folie ${k} von ${n} …`; toast(`Exportiere Folie ${k} von ${n} …`) }
       const blob = kind === 'pdf' ? await m.deckToPdf(cfg.title, deck(), step) : await m.deckToPptxV2(cfg.title, deck(), step)
       const name = `${m.safeName(cfg.title)}.${kind === 'pdf' ? 'pdf' : 'pptx'}`
       if (cfg.download) await cfg.download(blob, name); else m.download(blob, name)
       toast(`${kind === 'pdf' ? 'PDF' : 'PowerPoint'} heruntergeladen: ${name}`)
-    } catch (err) { toast(`Export fehlgeschlagen: ${err.message}`) } finally { btn.disabled = false; btn.textContent = lbl }
+    } catch (err) { toast(`Export fehlgeschlagen: ${err.message}`) } finally { btn.disabled = false; beschr.textContent = lbl }
   }
-  ctx.tools.querySelector('#pres-pptx').onclick = e => exportAs('pptx', e.currentTarget)
-  ctx.tools.querySelector('#pres-pdf').onclick = e => exportAs('pdf', e.currentTarget)
+  T('#pres-pptx').onclick = e => exportAs('pptx', e.currentTarget)
+  T('#pres-pdf').onclick = e => exportAs('pdf', e.currentTarget)
 
   // ---------- Präsentieren ----------
   // Vollbild mit Folienbildern (Presentons Darstellung); mit Referentenansicht ein zweites Fenster mit aktueller und
@@ -699,9 +726,9 @@ export function mount (ctx) {
     const fsOff = () => { if (!document.fullscreenElement) { document.removeEventListener('fullscreenchange', fsOff); if (ov.isConnected) close() } }
     if (!cfg.embed) ov.requestFullscreen?.().then(() => document.addEventListener('fullscreenchange', fsOff)).catch(() => {})
   }
-  ctx.tools.querySelector('#pres-present').onclick = () => present(false)
-  ctx.tools.querySelector('#pres-fromstart').addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(false, 0) })
-  ctx.tools.querySelector('#pres-presenter')?.addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(true) })
+  T('#pres-present').onclick = () => present(false)
+  T('#pres-fromstart').addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(false, 0) })
+  T('#pres-presenter')?.addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(true) })
 
   // ---------- Kommentare an Folien ----------
   ctx.anchorLabel = a => { const id = String(a).replace(/^slide:/, ''); const i = idx(id); return i >= 0 ? label(find(id), i) : 'Gelöschte Folie' }

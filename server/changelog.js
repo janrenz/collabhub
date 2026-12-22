@@ -5,6 +5,21 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.41.0', datum: '2026-12-22', titel: 'Tabelle, Folien und Whiteboard: derselbe ruhige Kopf',
+    medien: [
+      { hell: 'kopf-folien-light.webp', dunkel: 'kopf-folien-dark.webp', alt: 'Foliensatz „Einführung für die Klassen“: oben Titel, Projekt und „Gespeichert“, rechts Teilen und der grüne Knopf „Präsentieren“. Darunter eine Werkzeugzeile, links die Folien, rechts die Layouts.' },
+      { hell: 'kopf-tabelle-light.webp', dunkel: 'kopf-tabelle-dark.webp', alt: 'Tabelle „Materialliste und Kosten“ mit geöffnetem Menü „Einfügen“: Auswahl, Diagramm, Pivot-Tabelle und Farbskala.' }
+    ],
+    punkte: [
+      ['besser', 'Tabellen, Folien, Präsentationen, Whiteboards, Lerneinheiten, Skills und Apps haben jetzt denselben Kopf wie Texte. Darunter stehen nur die Werkzeuge der jeweiligen Art.'],
+      ['besser', 'Tabelle: Auswahl, Diagramm, Pivot-Tabelle und Farbskala stehen unter „Einfügen“. Rückgängig und Wiederholen sind Knöpfe.'],
+      ['besser', 'Folien: „Präsentieren“ ist der grüne Knopf oben. Daneben wählst du „Von Anfang an“ oder „Mit Referentenansicht“. F5 startet jetzt ab der aktuellen Folie, Umschalt und F5 von vorn.'],
+      ['besser', 'Folien: Schriftwerkzeuge erscheinen erst, wenn Text ausgewählt ist. Rechts ist immer nur eine Leiste offen.'],
+      ['besser', 'Herunterladen (Excel, CSV, PowerPoint, PDF) steht überall im „…“-Menü.'],
+      ['besser', 'Auf dem Handy liegen Formelzeile und Werkzeuge der Tabelle unten, bei Folien siehst du Folie, Notizen und Folienleiste untereinander.']
+    ]
+  },
+  {
     version: '0.40.0', datum: '2026-12-22', titel: 'Präsentationen: sehen, wer auf welcher Folie arbeitet',
     medien: [
       { hell: 'folien-anwesenheit-light.webp', dunkel: 'folien-anwesenheit-dark.webp', alt: 'Präsentation „Projektwoche Wasser“: In der Folienleiste zeigen runde Kürzel, dass Mia Sommer auf Folie 2 und Ben Kaya auf Folie 3 ist. Über Folie 2 steht „Mia Sommer bearbeitet diese Folie gerade“ mit dem Knopf „Trotzdem bearbeiten“.' }

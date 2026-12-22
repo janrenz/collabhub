@@ -65,9 +65,9 @@ export function avatar (u) {
   return `<span class="av${agent ? ' agent' : ''}${agent && u.active ? ' typing' : ''}" style="--c:${esc(u.color)}" title="${esc(title)}">${agent ? '✦' : esc(initials(u.name))}</span>`
 }
 
-// Neuer Kopf (Redesign v1): eine Zeile, Werkzeuge der Art darunter, rechte Leiste mit Reitern.
-// Die übrigen Arten folgen, sobald ihre Ansichten abgenommen sind (design/redesign-v2).
-const NEUER_KOPF = new Set(['text', 'db'])
+// Kopf aller Arten (design/redesign-v1 und -v2): eine Zeile, Werkzeuge der Art darunter, rechte Leiste mit Reitern.
+// Bei Folien und Präsentation ist „Präsentieren“ der Hauptknopf (ctx.haupt), „Teilen“ tritt zurück.
+const PRAESENTIERT = new Set(['slides', 'presenton'])
 const REITER = [['comments', 'Kommentare'], ['share', 'Teilen'], ['versions', 'Versionen']]
 
 function menuHtml (cfg) {
@@ -78,22 +78,23 @@ function menuHtml (cfg) {
     ? `<details class="amenu-sub"><summary>${zeile('folder', cfg.project ? 'In anderes Projekt …' : 'In ein Projekt legen …')}</summary><form method="post" action="/d/${id}/projekt" class="amenu-form"><label class="small muted">Ablegen in <select name="project">${(m.projekte || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}${m.raus ? '<option value="">Ohne Projekt</option>' : ''}${cfg.isOwner ? '<option value="neu">Neues Projekt mit diesem Titel</option>' : ''}</select></label><button class="btn primary small">Verschieben</button></form></details>` : ''
   return `<details class="amenu emenu" id="emenu"><summary class="ibtn" aria-label="Weitere Aktionen" title="Weitere Aktionen">${icon('more', 22)}</summary><div class="amenu-list">
       <button type="button" class="nur-schmal" id="askagent2">${zeile('sparkle', 'Für Agent kopieren')}</button>
+      ${PRAESENTIERT.has(cfg.kind) && !cfg.embed ? `<button type="button" class="nur-schmal" data-oeffne="share">${zeile('share', 'Teilen')}</button>` : ''}
       <button type="button" data-oeffne="versions">${zeile('history', 'Versionen')}</button>
       ${cfg.embed ? '' : `<button type="button" id="huddle-menu" hidden>${zeile('phones', 'Huddle starten')}</button>`}
       <hr><button type="button" id="fullscreen">${zeile('frame', 'Vollbild')}</button>
       <button type="button" id="popout">${zeile('copy', cfg.embed ? 'Im Browser öffnen' : 'In neuem Fenster öffnen')}</button>
-      ${cfg.embed ? '' : `<hr>${(m.downloads || []).map(([f, l]) => `<a href="/d/${id}/export.${esc(f)}" download>${zeile('download', `Herunterladen: ${esc(l)}`)}</a>`).join('')}
-      <form method="post" action="/d/${id}/copy"><button>${zeile('file', 'Duplizieren')}</button></form>${verschieben}
+      <hr id="emenu-dl">${(m.downloads || []).map(([f, l]) => `<a href="${cfg.embed ? esc(cfg.base || '') : ''}/d/${id}/export.${esc(f)}" ${cfg.embed ? 'target="_blank" rel="noopener"' : 'download'}>${zeile('download', `Herunterladen: ${esc(l)}`)}</a>`).join('')}
+      ${cfg.embed ? '' : `<form method="post" action="/d/${id}/copy"><button>${zeile('file', 'Duplizieren')}</button></form>${verschieben}
       ${cfg.isOwner ? `<hr><details class="amenu-sub"><summary class="danger-text">${zeile('trash', 'In den Papierkorb …')}</summary><form method="post" action="/d/${id}/settings" class="amenu-form"><input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger">Ja, in den Papierkorb</button></form></details>` : ''}`}
     </div></details>`
 }
 
-function neuerKopf (cfg, k, views) {
+function kopfHtml (cfg, k, views) {
   const kommentare = `<button type="button" class="btn ghost ek-komm" data-panel="comments" aria-label="Kommentare" title="Kommentare">${icon('chat', 20)}<span id="ccount"></span></button>`
   const sicht = views ? `<div class="seg" role="group" aria-label="Ansicht">${views.map(([v, l]) => `<button type="button" class="btn small" data-view="${v}">${l}</button>`).join('')}</div>` : ''
   const pub = cfg.share?.pub?.url || cfg.share?.pub?.on
   const zurueck = cfg.project ? [`/p/${cfg.project.id}`, `Zum Projekt „${cfg.project.title}“`] : ['/assets', 'Zu den Assets']
-  const kopf = cfg.embed ? '' : `<header class="top doc ekopf">
+  const kopf = cfg.embed ? '' : `<header class="top doc ekopf${PRAESENTIERT.has(cfg.kind) ? ' praes' : ''}">
       ${cfg.popout ? '' : `<a class="ibtn" href="${esc(zurueck[0])}" aria-label="${esc(zurueck[1])}" title="${esc(zurueck[1])}">${icon('back', 22)}</a>`}
       <span class="ek-art" title="${esc(k.label)}">${kindTile(cfg.kind)}</span>
       <div class="ek-titel">${cfg.isOwner ? `<form class="title-form" method="post" action="/d/${esc(cfg.docId)}/settings"><input class="title" name="title" value="${esc(cfg.title)}" aria-label="Titel" maxlength="200"></form>` : `<h1 class="title">${esc(cfg.title)}</h1>`}
@@ -103,13 +104,14 @@ function neuerKopf (cfg, k, views) {
       <button type="button" class="btn huddle-btn" id="huddle-btn" hidden>Huddle</button>
       ${kommentare}
       <button type="button" class="btn ek-agent" id="askagent" title="Kopiert Titel, Link und markierte Stelle für deinen Agenten. Einfügen, Auftrag dazuschreiben, fertig.">${icon('sparkle', 20)}<span data-label>Für Agent kopieren</span></button>
-      <button type="button" class="btn primary ek-teilen" data-panel="share"${pub ? ' title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann"' : ''}>${icon('share', 20)}<span class="ek-text">Teilen</span>${pub ? `<span class="ek-pub">${icon('globe', 16)}<span class="sr-only">, öffentlich</span></span>` : ''}</button>
+      <button type="button" class="btn${PRAESENTIERT.has(cfg.kind) ? '' : ' primary'} ek-teilen" data-panel="share"${pub ? ' title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann"' : ''}>${icon('share', 20)}<span class="ek-text">Teilen</span>${pub ? `<span class="ek-pub">${icon('globe', 16)}<span class="sr-only">, öffentlich</span></span>` : ''}</button>
+      <span class="ek-haupt" id="ek-haupt"></span>
       ${menuHtml(cfg)}
     </header>
     <div class="huddle-bar" id="huddle-bar" hidden></div>`
   return `<div class="app neu">${kopf}
     <div class="ebody"><div class="emain">
-      <div class="ezeile" id="ezeile">${sicht}<div class="tools" id="kind-tools"></div>${cfg.embed ? `<div class="avs" id="presence"></div><span class="ek-stand" id="status"></span>${kommentare}${menuHtml(cfg)}` : ''}</div>
+      <div class="ezeile${cfg.embed ? ' eingebettet' : ''}" id="ezeile">${sicht}<div class="tools" id="kind-tools"></div>${cfg.embed ? `<div class="avs" id="presence"></div><span class="ek-stand" id="status"></span>${kommentare}<span class="ek-haupt" id="ek-haupt"></span>${menuHtml(cfg)}` : ''}</div>
       <div class="work" id="work"></div></div>
       <aside class="side" id="side" aria-label="Kommentare, Teilen und Versionen" hidden>
         <div class="side-reiter"><div role="group" aria-label="Bereich">${REITER.filter(([p]) => !cfg.embed || p !== 'share').map(([p, l]) => `<button type="button" data-reiter="${p}">${l}</button>`).join('')}</div><button type="button" class="ibtn" id="side-zu" aria-label="Leiste schließen">${icon('x', 20)}</button></div>
@@ -124,34 +126,7 @@ function neuerKopf (cfg, k, views) {
 export function shell (root, cfg, conn, { views, narrowView, defaultView } = {}) {
   const k = KINDS[cfg.kind]
   root.innerHTML = ''
-  const neu = NEUER_KOPF.has(cfg.kind)
-  const app = h(neu ? neuerKopf(cfg, k, views) : `<div class="app">
-    <header class="top doc">
-      ${cfg.embed ? '' : cfg.project ? `<a class="btn ghost small" href="/p/${esc(cfg.project.id)}" title="Zum Projekt „${esc(cfg.project.title)}“">←</a><a class="proj-crumb small hide-narrow" href="/p/${esc(cfg.project.id)}">${esc(cfg.project.title)}</a><span class="muted hide-narrow" aria-hidden="true">/</span>` : '<a class="btn ghost small" href="/" title="Zur Übersicht">←</a>'}
-      <span class="kind-art" title="${esc(k.label)}">${kindArt(cfg.kind, 30)}</span>
-      ${cfg.isOwner && !cfg.embed ? `<form class="title-form" method="post" action="/d/${esc(cfg.docId)}/settings"><input class="title" name="title" value="${esc(cfg.title)}" aria-label="Titel"></form>` : `<span class="title">${esc(cfg.title)}</span>`}
-      <div class="spacer"></div>
-      <div class="avs" id="presence"></div>
-      ${cfg.embed ? '' : '<button class="btn small huddle-btn" id="huddle-btn" hidden>Huddle</button>'}
-      <span class="status" id="status" title="Verbindung">●</span>
-      ${views ? `<div class="seg" role="group" aria-label="Ansicht">${views.map(([v, l]) => `<button class="btn small" data-view="${v}">${l}</button>`).join('')}</div>` : ''}
-      <span class="tools" id="kind-tools"></span>
-      <button class="btn small" id="askagent" title="Kopiert Titel, Link und markierte Stelle für deinen Agenten. Einfügen, Auftrag dazuschreiben, fertig.">✦ Für Agent kopieren</button>
-      <button class="btn small" data-panel="comments">Kommentare <span id="ccount"></span></button>
-      <button class="btn small" data-panel="versions">Versionen</button>
-      ${cfg.embed ? '' : (cfg.share?.pub?.url || cfg.share?.pub?.on) ? '<button class="btn small pub-badge" data-panel="share" title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann">Teilen <span aria-label="öffentlich">●</span></button>' : '<button class="btn small" data-panel="share">Teilen</button>'}
-      <button class="btn ghost small" id="fullscreen" title="Vollbild">⤢</button>
-      <button class="btn ghost small" id="popout" title="${cfg.embed ? 'Im Browser öffnen' : 'In eigenem Fenster lösen'}">⧉</button>
-    </header>
-    ${cfg.embed ? '' : '<div class="huddle-bar" id="huddle-bar" hidden></div>'}
-    <div class="work" id="work"></div>
-    <aside class="side" id="side" hidden>
-      ${commentsHtml()}
-      <section data-p="versions" hidden><h3>Versionen</h3><div id="vlist" class="stack"></div>
-        <h3 class="mt">Protokoll</h3><div id="alist" class="stack"></div></section>
-      <section data-p="share" hidden></section>
-    </aside>
-  </div>`)
+  const app = h(kopfHtml(cfg, k, views))
   root.append(app)
   const work = $('#work', app)
   const side = $('#side', app)
@@ -163,18 +138,15 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   let offen = false
   let standTimer = 0
   function stand () {
-    if (!neu) return
     const an = status.dataset.s === 'connected'
     const text = status.dataset.s === 'disconnected' && status.title === 'Dokument zu groß' ? 'Nicht gespeichert: zu groß' : !an ? 'Verbindet …' : offen ? 'Speichert …' : 'Gespeichert'
     if (status.dataset.t === text) return
     status.dataset.t = text
     status.innerHTML = `${text === 'Gespeichert' ? icon('check', 16) : ''}${text}`
   }
-  if (neu) {
-    const pruefe = () => { clearTimeout(standTimer); standTimer = setTimeout(() => { const ws = conn.provider.ws; if (status.dataset.s === 'connected' && ws?.readyState === 1 && !ws.bufferedAmount) offen = false; else pruefe(); stand() }, 600) }
-    conn.ydoc.on('update', (u, origin) => { if (origin === conn.provider) return; offen = true; stand(); pruefe() })
-    stand()
-  }
+  const pruefe = () => { clearTimeout(standTimer); standTimer = setTimeout(() => { const ws = conn.provider.ws; if (status.dataset.s === 'connected' && ws?.readyState === 1 && !ws.bufferedAmount) offen = false; else pruefe(); stand() }, 600) }
+  conn.ydoc.on('update', (u, origin) => { if (origin === conn.provider) return; offen = true; stand(); pruefe() })
+  stand()
   // Server lehnt Änderungen ab, weil das Dokument zu groß ist (Grenze gegen Missbrauch): nicht endlos neu verbinden
   conn.provider.on('connection-close', e => {
     if (e?.code !== 4413) return
@@ -190,10 +162,8 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   const renderPresence = () => {
     const ps = people(conn.awareness, conn.ydoc.clientID)
     for (const p of ps) p.active = p.kind === 'agent'
-    if (neu) {
-      const agents = ps.filter(u => u.kind === 'agent')
-      presenceEl.innerHTML = agents.map(u => `<span class="ek-agentda" title="${esc(u.name)}${u.for ? ` (Agent für ${esc(u.for)})` : ''}">${icon('sparkle', 18)}<span>${esc(u.name)} schreibt</span></span>`).join('') + ps.filter(u => u.kind !== 'agent').slice(0, 5).map(avatar).join('') + (ps.length - agents.length > 5 ? `<span class="muted small">+${ps.length - agents.length - 5}</span>` : '')
-    } else presenceEl.innerHTML = ps.map(avatar).join('') + ps.filter(u => u.kind === 'agent').map(u => `<span class="typing-label" style="--c:${esc(u.color)}">${esc(u.name)} arbeitet…</span>`).join('')
+    const agents = ps.filter(u => u.kind === 'agent')
+    presenceEl.innerHTML = agents.map(u => `<span class="ek-agentda" title="${esc(u.name)}${u.for ? ` (Agent für ${esc(u.for)})` : ''}">${icon('sparkle', 18)}<span>${esc(u.name)} schreibt</span></span>`).join('') + ps.filter(u => u.kind !== 'agent').slice(0, 5).map(avatar).join('') + (ps.length - agents.length > 5 ? `<span class="muted small">+${ps.length - agents.length - 5}</span>` : '')
     for (const fn of presenceListeners) fn(ps)
   }
   conn.awareness.on('change', renderPresence)
@@ -205,7 +175,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     panel = panel === p ? null : p
     side.hidden = !panel
     for (const s of side.querySelectorAll('[data-p]')) s.hidden = s.dataset.p !== panel
-    for (const b of app.querySelectorAll('[data-panel]')) { b.classList.toggle('on', b.dataset.panel === panel); if (neu) b.setAttribute('aria-expanded', String(b.dataset.panel === panel)) }
+    for (const b of app.querySelectorAll('[data-panel]')) { b.classList.toggle('on', b.dataset.panel === panel); b.setAttribute('aria-expanded', String(b.dataset.panel === panel)) }
     for (const b of side.querySelectorAll('[data-reiter]')) b.setAttribute('aria-pressed', String(b.dataset.reiter === panel))
     if (panel === 'versions') loadVersions()
     if (panel === 'comments') renderComments()
@@ -213,23 +183,28 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   }
   for (const b of app.querySelectorAll('[data-panel]')) b.onclick = () => openPanel(b.dataset.panel)
   ctx.openPanel = openPanel
-  if (neu) {
-    ctx.zeile = $('#ezeile', app)
-    for (const b of side.querySelectorAll('[data-reiter]')) b.onclick = () => { if (panel !== b.dataset.reiter) openPanel(b.dataset.reiter) }
-    const zu = () => { const von = panel; if (!panel) return; openPanel(panel); (app.querySelector(`[data-panel="${von}"]`) || $('#emenu > summary', app))?.focus() }
-    $('#side-zu', app).onclick = zu
-    side.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); zu() } })
-    const menu = $('#emenu', app)
-    for (const b of menu.querySelectorAll('[data-oeffne]')) b.onclick = () => { if (panel !== b.dataset.oeffne) openPanel(b.dataset.oeffne) }
-    menu.addEventListener('click', e => { if (e.target.closest('.amenu-list > button, .amenu-list > a')) menu.open = false })
-    // Safari gibt angeklickten Knöpfen keinen Fokus: Escape kommt dann am body an
-    document.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.target !== document.body) return; if (menu.open) menu.open = false; else zu() })
-    document.addEventListener('pointerdown', e => { if (menu.open && !menu.contains(e.target)) menu.open = false })
-    menu.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus() } })
-  }
+  ctx.zeile = $('#ezeile', app)
+  // Plätze für die Art: Hauptknopf im Kopf (eingebettet: in der Zeile) und eigene Einträge im „…“-Menü
+  ctx.haupt = $('#ek-haupt', app)
+  ctx.menue = html => { $('#emenu-dl', app).insertAdjacentHTML('afterend', html) }
+  for (const b of side.querySelectorAll('[data-reiter]')) b.onclick = () => { if (panel !== b.dataset.reiter) openPanel(b.dataset.reiter) }
+  const zu = () => { const von = panel; if (!panel) return; openPanel(panel); (app.querySelector(`[data-panel="${von}"]`) || $('#emenu > summary', app))?.focus() }
+  $('#side-zu', app).onclick = zu
+  ctx.schliesse = () => { if (panel) openPanel(panel) }
+  side.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); zu() } })
+  const menu = $('#emenu', app)
+  for (const b of menu.querySelectorAll('[data-oeffne]')) b.onclick = () => { if (panel !== b.dataset.oeffne) openPanel(b.dataset.oeffne) }
+  menu.addEventListener('click', e => { if (e.target.closest('.amenu-list > button:not([data-offen]), .amenu-list > a')) menu.open = false })
+  // Safari gibt angeklickten Knöpfen keinen Fokus: Escape kommt dann am body an
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.target !== document.body) return; const auf = [...menues()]; if (auf.length) { for (const d of auf) d.open = false } else zu() })
+  // Alle Menüs in Kopf und Werkzeugzeile: Klick daneben oder Escape schließt, es ist immer nur eins offen
+  const menues = () => app.querySelectorAll('.ekopf details[open], .ezeile details[open]')
+  document.addEventListener('pointerdown', e => { for (const d of menues()) if (!d.contains(e.target)) d.open = false })
+  for (const el of app.querySelectorAll('.ekopf, .ezeile')) el.addEventListener('keydown', e => { const d = e.target.closest('.dropdown[open]'); if (e.key === 'Escape' && d) { e.stopPropagation(); d.open = false; d.querySelector('summary').focus() } })
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus() } })
 
   // Kommentare und „Für Agent kopieren“ (web/comments.js, auch in eingebetteten Ansichten)
-  const comments = mountComments(side, ctx, { isOpen: () => panel === 'comments', open: p => { if (panel !== p) openPanel(p) }, onCount: n => { $('#ccount', app).textContent = n ? (neu ? String(n) : `(${n})`) : ''; if (neu) $('[data-panel=comments]', app).setAttribute('aria-label', n ? `Kommentare, ${n} offen` : 'Kommentare') } })
+  const comments = mountComments(side, ctx, { isOpen: () => panel === 'comments', open: p => { if (panel !== p) openPanel(p) }, onCount: n => { $('#ccount', app).textContent = n ? String(n) : ''; $('[data-panel=comments]', app).setAttribute('aria-label', n ? `Kommentare, ${n} offen` : 'Kommentare') } })
   const renderComments = comments.render
   const askBtn = $('#askagent', app)
   for (const b of [askBtn, $('#askagent2', app)].filter(Boolean)) {
@@ -332,20 +307,17 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     const viaHtml = via ? `<div class="share-via"><h4 class="small">Über Projekt <a href="/p/${esc(via.id)}">„${esc(via.title)}“</a></h4>
         ${via.team ? '<p class="small">Das Projekt ist für alle im Team geöffnet.</p>' : `<div class="share-people">${(via.people || []).map(p => `<span class="share-person">${avatar(p)} ${esc(p.name)}</span>`).join('')}</div>`}
         <p class="muted small">Mitglieder des Projekts (und ihre Agenten) können es öffnen und bearbeiten. Änderst du die Mitglieder, ändert sich das hier mit.</p></div>` : ''
-    // Im neuen Kopf liegen Papierkorb und Kopieren im „…“-Menü
-    const papier = neu ? '' : `<form method="post" action="${action}" id="delform"><input type="hidden" name="delete" value="1"><button class="btn danger small" id="delbtn">In den Papierkorb</button></form><p class="muted small">Im Papierkorb bleibt es 30 Tage wiederherstellbar.</p>`
     s.innerHTML = `<h3>Teilen</h3><p class="small">Besitzer:in: ${esc(sh.owner)}</p>` + viaHtml + (cfg.isOwner
       ? `<form method="post" action="${action}" class="stack"><input type="hidden" name="team" value="${sh.team ? '0' : '1'}">
           <label class="check"><input type="checkbox" ${sh.team ? 'checked' : ''} class="autosubmit"> Für alle im Team</label></form>
         ${via ? `<h4 class="small share-direct-h">Direkt geteilt${(sh.editors || []).length ? '' : ' <span class="muted">(noch niemand)</span>'}</h4><p class="muted small">Auch Personen außerhalb des Projekts; sie behalten den Zugriff, wenn das Asset das Projekt verlässt.</p>` : ''}
         <div class="stack">${(sh.editors || []).map(e => `<form method="post" action="${action}" class="row">${avatar(e)} ${esc(e.name)}${via ? ' <span class="badge small">direkt</span>' : ''}<span class="spacer"></span><input type="hidden" name="remove" value="${esc(e.id)}"><button class="btn ghost small">Entfernen</button></form>`).join('')}</div>
         ${(sh.candidates || []).length ? `<form method="post" action="${action}" class="row" id="addform"><select name="add" aria-label="Person"></select><button class="btn small">Hinzufügen</button></form>${sh.candidates.some(p => !p.own) ? `<label class="check small"><input type="checkbox" id="alldomains"> Auch andere Domains (${sh.candidates.filter(p => !p.own).length})</label>` : ''}` : ''}
-        <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>
-        ${papier}`
+        <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>`
       : `<p class="muted small">${sh.team ? 'Für alle im Team sichtbar.' : 'Mit dir geteilt.'}</p>`) +
       publicSection(sh) +
       (cfg.kind === 'app' ? appRights() : '') +
-      (neu ? `<button type="button" class="btn wide mt" id="mitlink">${icon('link', 18)} <span data-label>Link für Mitglieder kopieren</span></button>` : `<form method="post" action="/d/${esc(cfg.docId)}/copy" class="stack mt"><h3>Als Vorlage nutzen</h3><p class="muted small">Legt eine eigene Kopie an, die dir gehört. Bei Apps wird nur der Code kopiert, nicht die gespeicherten Daten.</p><button class="btn small">Als Vorlage kopieren</button></form>`)
+      `<button type="button" class="btn wide mt" id="mitlink">${icon('link', 18)} <span data-label>Link für Mitglieder kopieren</span></button>`
     const ml = $('#mitlink', s)
     if (ml) ml.onclick = () => ctx.copyText(`${cfg.base || location.origin}/d/${cfg.docId}`, ml, 'Link kopiert ✓')
     // Vorschläge: standardmäßig nur Personen aus der eigenen Domain (#2)
@@ -402,15 +374,15 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   if (views) {
     const narrow = matchMedia('(max-width: 760px)')
     // Eigener Schlüssel: der alte wurde auch ohne eigene Wahl gespeichert
-    const key = neu ? `hub.ansicht.${cfg.kind}` : `wk.view.${cfg.kind}`
+    const key = `hub.ansicht.${cfg.kind}`
     let mode = store.get(key) || defaultView || views[1]?.[0] || views[0][0]
     if (!views.some(([v]) => v === mode)) mode = views[0][0]
-    const set = (v, merken = !neu) => {
+    const set = (v, merken = false) => {
       mode = v
       if (merken) store.set(key, v)
       const eff = narrow.matches && v === 'split' ? (narrowView || views[0][0]) : v
       work.dataset.view = eff
-      for (const b of app.querySelectorAll('.seg [data-view]')) { b.classList.toggle('on', b.dataset.view === (neu ? eff : v)); b.setAttribute('aria-pressed', String(b.dataset.view === (neu ? eff : v))) }
+      for (const b of app.querySelectorAll('.seg [data-view]')) { b.classList.toggle('on', b.dataset.view === eff); b.setAttribute('aria-pressed', String(b.dataset.view === eff)) }
       ctx.onView?.(eff)
     }
     for (const b of app.querySelectorAll('.seg [data-view]')) b.onclick = () => set(b.dataset.view, true)

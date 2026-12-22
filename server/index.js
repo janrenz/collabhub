@@ -1164,7 +1164,7 @@ app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '12mb' }),
 // Einbettung (MCP App): wer bin ich, was ist das
 app.get('/api/embed/:id', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
-  res.json({ docId: a.meta.id, kind: docs.kindOf(a.meta), title: a.meta.title, me: { id: a.who.id, name: a.who.name, color: a.who.color }, isOwner: docs.isOwner(a.who, a.meta), policy: policyOf(a.meta) })
+  res.json({ docId: a.meta.id, kind: docs.kindOf(a.meta), title: a.meta.title, me: { id: a.who.id, name: a.who.name, color: a.who.color }, isOwner: docs.isOwner(a.who, a.meta), policy: policyOf(a.meta), menu: { downloads: pages.downloadsOf(docs.kindOf(a.meta), einheit.druckBereit()) } })
 })
 
 // App-Schnittstelle: Speicher pro Person
