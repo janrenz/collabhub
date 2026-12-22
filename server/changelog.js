@@ -5,11 +5,19 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    version: '0.53.0', datum: '2026-12-22', titel: 'Neu: Arten sind Plugins',
+    version: '0.54.0', datum: '2026-12-22', titel: 'Neu: Arten sind Plugins',
     punkte: [
       ['neu', 'Text, Tabelle, Whiteboard und alle anderen Arten sind jetzt Plugins. Alle bisherigen sind eingeschaltet.'],
       ['neu', 'Admins schalten Arten unter „Plugins“ im Konto-Menü aus und wieder ein. Vorhandene Assets bleiben erhalten und lassen sich weiter bearbeiten.'],
       ['neu', 'Eigene Arten lassen sich als Plugin ergänzen, mit Editor, Werkzeugen für Agenten, Import, Export und öffentlicher Ansicht. Anleitung und Beispiel liegen im Repository.']
+    ]
+  },
+  {
+    version: '0.53.0', datum: '2026-12-22', titel: 'Buzz: Neue im Kanal bestätigt die Besitzer:in',
+    punkte: [
+      ['neu', 'Meldet das Buzz-Plugin eines Mitglieds neue Personen im Kanal, bekommen sie nicht mehr sofort Zugriff. Sie stehen unter „Teilen“ bzw. bei den Mitgliedern des Projekts als „Warten auf deine Bestätigung“, und du bestätigst sie oder lehnst ab.'],
+      ['neu', 'Am Knopf „Teilen“ und am Reiter „Mitglieder“ siehst du, wie viele warten.'],
+      ['besser', 'Gleicht dein eigenes Plugin ab, gilt wie bisher deine Liste sofort. Andere Mitglieder können niemanden mehr hinzufügen oder entfernen.']
     ]
   },
   {

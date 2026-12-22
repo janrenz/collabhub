@@ -1,6 +1,7 @@
 // Löschkonzept (docs/LOESCHKONZEPT.md): was beim Löschen eines Dokuments oder Kontos mitgeht
 // und was regelmäßig automatisch aufgeräumt wird.
 import * as merken from './merken.js'
+import * as warten from './warten.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { db, save, person, DATA_DIR } from './store.js'
@@ -32,11 +33,13 @@ export function deletePerson (id) {
     if (m.owner === id) { deleteDocFully(m.id); docs++; continue }
     if ((m.editors || []).includes(id)) m.editors = m.editors.filter(e => e !== id)
     if (m.pub && ids.has(m.pub.by)) delete m.pub.by
+    warten.forget(m, ids)
   }
   // Projekte: eigene verschwinden (übrige Assets anderer bleiben lose erhalten), in fremden fällt die Mitgliedschaft weg
   for (const pr of Object.values(s.projects || {})) {
     if (pr.owner === id) { for (const m of Object.values(s.docs)) if (m.project === pr.id) delete m.project; delete s.projects[pr.id]; continue }
     if ((pr.members || []).includes(id)) pr.members = pr.members.filter(e => e !== id)
+    warten.forget(pr, ids)
   }
   for (const key of ['sessions', 'loginLinks', 'codes', 'tokens']) {
     for (const [k, v] of Object.entries(s[key])) if (ids.has(v.personId) || ids.has(v.agentId)) delete s[key][k]

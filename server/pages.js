@@ -299,7 +299,7 @@ export function projectsPage ({ me, projects = [] }) {
 }
 
 // Projektseite mit Reitern: Assets, Skills, Mitglieder, Einstellungen (nur für die besitzende Person)
-export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null, verschoben = null, pinned = false, owner, members = [], items = [], loose = [], candidates = [], isOwner = false, channelDocs = 0, error = '', druck = false, skills = [], skillChoices = [] }) {
+export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null, verschoben = null, pinned = false, owner, members = [], items = [], loose = [], candidates = [], waiting = [], isOwner = false, channelDocs = 0, error = '', druck = false, skills = [], skillChoices = [] }) {
   const url = `/p/${esc(pr.id)}`
   const people = [owner, ...members].filter(Boolean)
   const alle = pr.folders || []
@@ -332,7 +332,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
   <dialog id="pordnerweg" class="dlg schmal" aria-labelledby="pordnerweg-t" aria-describedby="pordnerweg-d"><h2 id="pordnerweg-t">Ordner löschen?</h2><p id="pordnerweg-d"></p><form method="post" data-o="${url}/o/"><input type="hidden" name="delete" value="1"><div class="dlg-ende"><button type="button" class="btn" data-zu autofocus>Abbrechen</button><button class="btn danger">${icon('trash', 18)} Ordner löschen</button></div></form></dialog>
   ${ordner ? `<dialog id="pauswahl" class="dlg schmal blatt" aria-labelledby="pauswahl-t"><div class="dlg-kopf"><h2 id="pauswahl-t">Assets auswählen</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
     <form method="post" action="${url}/ablegen"><input type="hidden" name="ordner" value="${esc(ordner.id)}"><input type="hidden" name="von" value="${esc(ordner.id)}"><fieldset class="pwahl"><legend class="muted small">Sie ziehen in den Ordner „${esc(ordner.title)}“ um.</legend>${items.filter(d => d.folder !== ordner.id).map(d => { const f = alle.find(x => x.id === d.folder); return `<label><input type="checkbox" name="doc" value="${esc(d.id)}">${kindTile(d.kind || 'text')}<span>${esc(d.title)}<small>${artOf(d.kind)[1]}${f ? `, aus „${esc(f.title)}“` : ''}</small></span></label>` }).join('')}</fieldset><div class="dlg-ende"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button class="btn primary">Verschieben</button></div></form></dialog>` : ''}`
-  const tabs = [['assets', '', 'Assets', items.length], ['skills', '/skills', 'Skills', skills.length], ['mitglieder', '/mitglieder', 'Mitglieder', people.length], ...(isOwner ? [['einstellungen', '/einstellungen', 'Einstellungen']] : [])]
+  const tabs = [['assets', '', 'Assets', items.length], ['skills', '/skills', 'Skills', skills.length], ['mitglieder', '/mitglieder', 'Mitglieder', people.length, waiting.length], ...(isOwner ? [['einstellungen', '/einstellungen', 'Einstellungen']] : [])]
   const settings = `${url}/settings`
   const body = {
     assets: () => {
@@ -362,6 +362,8 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
     },
     mitglieder: () => `${isOwner && candidates.length ? `<form class="inline" method="post" action="${settings}"><select name="add" aria-label="Person hinzufügen">${candidates.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.domain ? ` (${esc(p.domain)})` : ''}</option>`).join('')}</select><button class="btn">${icon('plus', 18)} Hinzufügen</button></form>` : ''}
     <p class="muted small">Mitglieder können alle Assets dieses Projekts öffnen und bearbeiten, auch mit ihren Agenten.${isOwner ? '' : ` Verwaltet von ${esc(owner?.name || '')}.`}</p>
+    ${isOwner && waiting.length ? `<section class="pwartet" aria-labelledby="pwartet-h"><h2 id="pwartet-h">Warten auf deine Bestätigung</h2><p class="muted small">Über Buzz gemeldet, noch ohne Zugriff auf das Projekt. Bestätige nur, wen du kennst.</p>
+    <ul class="plist">${waiting.map(w => `<li>${avatar(w)} <span class="plist-wer"><b>${esc(w.name)}</b><span class="muted small">${w.by ? `Gemeldet von ${esc(w.by)}` : 'Über Buzz gemeldet'}</span></span><form method="post" action="${settings}"><input type="hidden" name="bestaetigen" value="${esc(w.id)}"><button class="btn" aria-label="${esc(w.name)} bestätigen">Bestätigen</button></form><form method="post" action="${settings}"><input type="hidden" name="ablehnen" value="${esc(w.id)}"><button class="btn ghost" aria-label="${esc(w.name)} ablehnen">Ablehnen</button></form></li>`).join('')}</ul></section>` : ''}
     <ul class="plist">${people.map(p => `<li>${avatar(p)} <span class="plist-wer"><b>${esc(p.name)}</b><span class="muted small">${p.id === pr.owner ? 'Besitzt das Projekt' : 'Mitglied'}</span></span>${p.id !== pr.owner && isOwner ? `<form method="post" action="${settings}"><input type="hidden" name="remove" value="${esc(p.id)}"><button class="btn ghost" aria-label="${esc(p.name)} entfernen">Entfernen</button></form>` : ''}</li>`).join('')}</ul>
     ${isOwner || pr.team ? `<div class="schalter"><div><b id="team-l">Für alle im Team öffnen</b><p class="muted small">${pr.team ? 'An. Alle im Team können hinein und mitarbeiten.' : 'Aus. Nur die Mitglieder oben kommen hinein.'}</p></div>${isOwner ? `<form method="post" action="${settings}"><input type="hidden" name="team" value="${pr.team ? '0' : '1'}"><button class="switch" role="switch" aria-checked="${pr.team ? 'true' : 'false'}" aria-labelledby="team-l"></button></form>` : ''}</div>` : ''}`,
     einstellungen: () => `<div class="eins"><div><h2>Name und Beschreibung</h2><p class="muted small">Sehen alle Mitglieder auf der Projektseite.</p></div>
@@ -388,7 +390,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
         ${isOwner ? `<hr><a href="${url}/einstellungen">Einstellungen</a>` : ''}</div></details>
     </div>
   </div>
-  <nav class="reiter" aria-label="Bereiche des Projekts">${tabs.map(([id, path, label, n]) => `<a href="${url}${path}"${cur1(id === now)}>${label}${n === undefined ? '' : ` <span class="n">${n}</span>`}</a>`).join('')}</nav>
+  <nav class="reiter" aria-label="Bereiche des Projekts">${tabs.map(([id, path, label, n, wartet]) => `<a href="${url}${path}"${cur1(id === now)}>${label}${n === undefined ? '' : ` <span class="n">${n}</span>`}${wartet ? ` <span class="wartet-n">+${wartet}<span class="sr-only"> ${wartet === 1 ? 'wartet' : 'warten'} auf Bestätigung</span></span>` : ''}</a>`).join('')}</nav>
   ${error ? `<p class="error small" role="alert">${esc(error)}</p>` : ''}
   <section class="reiter-inhalt" aria-label="${tabs.find(t => t[0] === now)?.[2] || 'Einstellungen'}">${body[now]()}</section>
 </main>${MENU_SCRIPT}`)

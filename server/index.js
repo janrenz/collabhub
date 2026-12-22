@@ -21,6 +21,7 @@ import * as auth from './auth.js'
 import * as docs from './docs.js'
 import * as projects from './projects.js'
 import * as merken from './merken.js'
+import * as warten from './warten.js'
 import * as projectio from './projectio.js'
 import { buildServer } from './mcp.js'
 import * as agentguide from './agentguide.js'
@@ -460,6 +461,7 @@ function renderProject (req, res, pr, extra = {}) {
   const loose = docs.listDocs(me).filter(m => !m.project && docs.isOwner(me, m) && sichtbar(m)).map(m => ({ ...m, kind: docs.kindOf(m) }))
   res.set('Cache-Control', 'no-store').send(pages.projectPage({
     me, project: pr, pinned: merken.isPinned(me.id, pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner,
+    waiting: isOwner ? warten.view(pr).filter(w => !(pr.members || []).includes(w.id) && w.id !== pr.owner) : [],
     candidates: isOwner ? projects.candidates(pr).map(p => ({ id: p.id, name: p.name, domain: sameDomain(me, p) ? '' : domainOf(p) })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : [],
     channelDocs: isOwner ? ownChannelDocs(me, pr).length : 0,
     skills: skills.ofProject(pr).map(m => { const a = skills.access(me, m); const d = a ? skills.delivery(m) : null; return { id: m.id, title: m.title, name: d ? skillInfo(d.md).name : '', description: d ? skillInfo(d.md).description : '', status: d?.status || 'ungeprueft', access: a, owner: person(m.owner)?.name || '' } }),
@@ -613,7 +615,7 @@ app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
   if (!projects.isOwner(req.person, pr)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das Projekt ändern.'))
   const b = req.body
-  const tab = b.add || b.remove || b.team !== undefined ? '/mitglieder' : b.adopt === '1' ? '' : '/einstellungen'
+  const tab = b.add || b.remove || b.bestaetigen || b.ablehnen || b.team !== undefined ? '/mitglieder' : b.adopt === '1' ? '' : '/einstellungen'
   const back = err => res.redirect(303, `/p/${pr.id}${tab}${err ? `?fehler=${encodeURIComponent(err)}` : ''}`)
   if (b.delete === '1') {
     projects.trash(req.person, pr)
@@ -622,7 +624,10 @@ app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   }
   if (b.title !== undefined || b.description !== undefined) projects.update(pr, { title: b.title, description: b.description })
   if (b.team === '1' || b.team === '0') projects.update(pr, { team: b.team === '1' })
-  if (b.add) { const p = person(String(b.add)); if (!p || p.kind !== 'human') return back('Diese Person gibt es nicht.'); projects.addMember(pr, p.id) }
+  if (b.add) { const p = person(String(b.add)); if (!p || p.kind !== 'human') return back('Diese Person gibt es nicht.'); projects.addMember(pr, p.id); warten.take(pr, p.id) }
+  // Wartende aus dem Buzz-Abgleich (#79)
+  if (typeof b.bestaetigen === 'string') { const w = warten.take(pr, b.bestaetigen); if (w) { projects.addMember(pr, w.id); audit.log(req.person, { tool: 'zugriff_bestaetigt', via: 'web', note: `Projekt ${pr.title}` }) } }
+  if (typeof b.ablehnen === 'string' && warten.decline(pr, b.ablehnen)) audit.log(req.person, { tool: 'zugriff_abgelehnt', via: 'web', note: `Projekt ${pr.title}` })
   if (b.remove) projects.removeMember(pr, String(b.remove))
   if (b.unlink === '1') { delete pr.buzz; save() }
   if (b.relay || b.channel) {
@@ -640,8 +645,8 @@ app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
 
 // ---------- Buzz-Kanäle (Buzz-Plugins, Bearer nt_ für Menschen oder wk_ für Agenten) ----------
 // Ein Dokument gehört zu höchstens einem Kanal (meta.buzz). Zugriff bleibt CollabHub-Zugriff:
-// Das Plugin eines Mitglieds mit Zugriff gleicht die Kanalmitglieder als editors ab (/api/buzz/members):
-// Mitglieder fügen hinzu, entfernen kann nur die Besitzer:in.
+// Das Plugin eines Mitglieds mit Zugriff meldet die Kanalmitglieder (/api/buzz/members): Die Liste der Besitzer:in gilt,
+// was andere melden, wartet auf ihre Bestätigung (warten.js).
 const buzzActor = req => {
   const p = auth.bearerPerson(req)
   if (p) return p
@@ -755,20 +760,31 @@ app.post('/api/buzz/members', needBuzz, json, (req, res) => {
     const p = principalOf(person(auth.nostrLinkOf(k)?.personId))
     p ? people.add(p.id) : unlinked.push(k)
   }
-  let changed = 0
+  let changed = 0; let waiting = 0; let touched = false
+  const by = principalOf(req.actor)?.id
+  const pr = projects.byChannel(c)
   for (const m of Object.values(db().docs)) {
     if (!sameChannel(m, c) || !docs.canAccess(req.actor, m)) continue
-    // Der Server kann die gemeldete Liste nicht prüfen (#79): Wer nur Zugriff hat, fügt hinzu;
-    // entfernen darf allein die Besitzer:in (ihr Abgleich setzt die Liste genau auf die Kanalmitglieder).
-    const base = docs.isOwner(req.actor, m) ? [] : (m.editors || [])
-    const next = [...new Set([...base, ...people])].filter(id => id !== m.owner).sort()
-    if (JSON.stringify(next) !== JSON.stringify([...(m.editors || [])].sort())) { m.editors = next; changed++ }
+    // Der Server kann die gemeldete Liste nicht prüfen (#79). Besitzer:in: ihre Liste gilt genau.
+    // Alle anderen: Neue warten, bis die Besitzer:in bestätigt (warten.js); entfernt wird dabei niemand.
+    if (docs.isOwner(req.actor, m)) {
+      const next = [...people].filter(id => id !== m.owner).sort()
+      if (JSON.stringify(next) !== JSON.stringify([...(m.editors || [])].sort())) { m.editors = next; changed++ }
+      if (warten.clear(m)) touched = true
+    } else if (!(pr && m.project === pr.id)) {
+      // Liegt das Dokument im Projekt des Kanals, entscheidet die Bestätigung am Projekt
+      waiting += warten.propose(m, [...people].filter(id => !docs.canAccess(person(id), m)), by)
+    }
   }
-  // Projekt des Kanals: Kanalmitglieder = Projektmitglieder; auch hier entfernt nur die Besitzer:in
-  const pr = projects.byChannel(c)
-  const project = !!pr && projects.canSee(req.actor, pr) && projects.setMembers(pr, projects.isOwner(req.actor, pr) ? [...people] : [...(pr.members || []), ...people])
-  if (changed || project) { save(); audit.log(req.actor, { tool: 'buzz_members', via: 'buzz', note: `${changed} Dokumente${project ? ', Projekt ' + pr.title : ''}, ${people.size} Personen` }) }
-  res.json({ changed, project: !!project, linked: people.size, unlinked })
+  // Projekt des Kanals: Kanalmitglieder = Projektmitglieder, nach derselben Regel
+  let project = false
+  if (pr && projects.canSee(req.actor, pr)) {
+    if (projects.isOwner(req.actor, pr)) { project = projects.setMembers(pr, [...people]); if (warten.clear(pr)) touched = true } else if (!pr.team) waiting += warten.propose(pr, [...people].filter(id => id !== pr.owner && !(pr.members || []).includes(id)), by)
+  }
+  if (changed || project || waiting || touched) save()
+  if (changed || project || waiting) audit.log(req.actor, { tool: 'buzz_members', via: 'buzz', note: `${changed} Dokumente${project ? ', Projekt ' + pr.title : ''}, ${people.size} Personen${waiting ? `, ${waiting} warten auf Bestätigung` : ''}` })
+  // waiting: so viele warten neu auf die Bestätigung durch die Besitzer:in
+  res.json({ changed, project: !!project, linked: people.size, unlinked, waiting })
 })
 
 // Akteur für API-Aufrufe: Browser-Sitzung oder Einbett-Schlüssel (MCP App, nur für dieses Dokument)
@@ -1023,6 +1039,8 @@ app.get('/d/:id', needLogin, (req, res) => {
         // Zugriff über das Projekt (zusätzlich zu den direkt Geteilten); nur wenn man das Projekt sieht
         via: (() => { const pr = projects.get(meta.project); if (!pr || pr.trashed || !projects.canSee(req.person, pr)) return null; const ppl = [pr.owner, ...(pr.members || [])].map(person).filter(Boolean); return { id: pr.id, title: pr.title, team: !!pr.team, people: ppl.map(p => ({ id: p.id, name: p.name, color: p.color, kind: p.kind })) } })(),
         editors: editors.map(e => ({ id: e.id, name: e.name, color: e.color, kind: e.kind })),
+        // Aus dem Buzz-Abgleich gemeldet, noch ohne Zugriff: sieht und entscheidet nur die besitzende Person
+        waiting: docs.isOwner(req.person, meta) ? warten.view(meta).filter(w => !docs.canAccess(person(w.id), meta)) : [],
         // Vorschläge zuerst aus der eigenen E-Mail-Domain (#2); andere Domains nur auf Wunsch
         candidates: humans().filter(p => p.id !== owner?.id && !editors.some(e => e.id === p.id))
           .map(p => ({ id: p.id, name: p.name, own: sameDomain(req.person, p), domain: domainOf(p) || '' }))
@@ -1039,13 +1057,17 @@ app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.isOwner(req.person, meta)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das ändern.'))
   if (req.body.title) docs.setTitle(meta, String(req.body.title).slice(0, 200))
-  audit.log(req.person, { tool: req.body.delete ? 'papierkorb' : req.body.title ? 'rename' : 'share', doc: meta.id, via: 'web' })
+  audit.log(req.person, { tool: req.body.delete ? 'papierkorb' : req.body.title ? 'rename' : req.body.bestaetigen ? 'zugriff_bestaetigt' : req.body.ablehnen ? 'zugriff_abgelehnt' : 'share', doc: meta.id, via: 'web' })
   if (req.body.team) meta.team = req.body.team === '1'
+  // Wartende aus dem Buzz-Abgleich (#79): bestätigen gibt Zugriff, ablehnen merkt sich die Entscheidung
+  if (typeof req.body.bestaetigen === 'string') { const w = warten.take(meta, req.body.bestaetigen); if (w && w.id !== meta.owner) meta.editors = [...new Set([...(meta.editors || []), w.id])] }
+  if (typeof req.body.ablehnen === 'string') warten.decline(meta, req.body.ablehnen)
   // Nur Menschen, die es gibt (#80): keine beliebigen Werte in der Zugriffsliste
   if (req.body.add) {
     const p = typeof req.body.add === 'string' && Object.hasOwn(db().people, req.body.add) ? person(req.body.add) : null
     if (!p || p.kind !== 'human') return res.status(400).send(pages.message('Nicht möglich', 'Diese Person gibt es nicht.'))
     if (p.id !== meta.owner) meta.editors = [...new Set([...(meta.editors || []), p.id])]
+    warten.take(meta, p.id)
   }
   if (req.body.remove) { meta.editors = (meta.editors || []).filter(e => e !== req.body.remove); dropStale() }
   if (req.body.team === '0') dropStale()

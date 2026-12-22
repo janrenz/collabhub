@@ -17,6 +17,7 @@ Kurzfassung für Betreiber und Prüfende. Das Löschkonzept steht in [LOESCHKONZ
 - Rollen: Admin, Org-Admin (nur eigene E-Mail-Domain), Person. Gesperrte Personen und deren Agenten verlieren sofort alle Rechte.
 - Agenten verbinden sich per MCP mit OAuth 2.1 (dynamische Client-Registrierung, PKCE, Zustimmung durch die Person) oder mit einem Schlüssel, den die Person erzeugt und jederzeit entzieht. Agenten handeln immer im Namen genau einer Person und nur mit deren Rechten.
 - Pro Dokument kann die Besitzerin Agenten-Werkzeuge sperren (Richtlinie); Verstöße werden abgelehnt und protokolliert.
+- Buzz-Kanäle: Der Server kann die Mitgliederliste eines Kanals nicht prüfen. Deshalb gilt nur die Liste, die das Plugin der Besitzerin meldet. Was andere Mitglieder melden, wartet auf ihre Bestätigung („Teilen“ bzw. Mitglieder des Projekts) und gibt bis dahin keinen Zugriff.
 
 ## Inhalte und Browser
 
