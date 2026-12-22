@@ -26,6 +26,7 @@ Kurzfassung für Betreiber und Prüfende. Das Löschkonzept steht in [LOESCHKONZ
 - Öffentliche Links sind lesend, optional mit Passcode und Ablaufdatum; Apps sind nicht öffentlich teilbar. Interne Hinweise (z. B. Lehrkraft-Blöcke) werden serverseitig entfernt.
 - Hochgeladene Bilder werden nach Inhalt benannt, mit `Content-Security-Policy: default-src 'none'` und `nosniff` ausgeliefert.
 - Content-Security-Policy auch für die Seiten selbst: Skripte nur vom eigenen Server oder mit einem Nonce je Anfrage, keine Inline-Handler, `object-src 'none'`, `base-uri 'none'`. Die E2E-Tests schlagen bei jedem CSP-Verstoß fehl.
+- Alle persönlichen Antworten (Seiten, Exporte, Schnittstellen) tragen `Cache-Control: no-store` oder `private`, damit kein CDN oder Proxy sie speichert und ohne Anmeldung weitergibt. Der Server setzt das als Voreinstellung; nur öffentliche Dateien weichen davon ab. Tests prüfen das für jedes Exportformat.
 - Markdown-Vorschauen laufen durch DOMPurify mit strenger Einstellung: kein `<style>`, keine Formulare, Knöpfe, iframes oder `style`-Attribute, Checkboxen nur deaktiviert.
 - Nutzereingaben werden serverseitig escaped; Importe (xlsx, pptx, YAML) haben Größen- und Mengengrenzen. Office-Dateien werden vor dem Entpacken auf ihre entpackte Größe geprüft (höchstens 200 MB, 5000 Einträge), damit Zip-Bomben den Server nicht lahmlegen.
 - Bilder für den PowerPoint-Export holt der Server nur von öffentlichen https-Adressen, ohne Weiterleitungen; private, lokale und Metadaten-Netze sind gesperrt (SSRF).

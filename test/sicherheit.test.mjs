@@ -69,3 +69,11 @@ test('KI-Proxy nimmt nur Text-Nachrichten in Grenzen an', async () => {
     assert.equal((await call({ messages: Array.from({ length: 10 }, () => ({ role: 'user', content: 'x'.repeat(19000) })) })).status, 413)
   } finally { await s2.stop() }
 })
+
+test('Persönliche Antworten landen in keinem Zwischenspeicher, öffentliche Dateien schon', async () => {
+  const cc = async (p, wer = me) => (await wer.req(p)).headers.get('cache-control') || ''
+  for (const p of ['/', '/agenten', '/hilfe', '/d/gibtsnicht/export.pdf', '/d/gibtsnicht/versions', '/api/gibtsnicht.pdf']) assert.match(await cc(p), /no-store/, p)
+  const ohne = await fetch(srv.base + '/d/gibtsnicht/export.pdf', { redirect: 'manual' })
+  assert.match(ohne.headers.get('cache-control') || '', /no-store/)
+  assert.match(await cc('/llms.txt'), /public/)
+})
