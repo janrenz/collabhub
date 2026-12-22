@@ -103,7 +103,11 @@ export function mount (ctx) {
       }
       html += '</tr>'
     }
+    // WebKit verliert beim Austauschen des Rasters teils die Scrollposition
+    const { scrollLeft, scrollTop } = wrap
     grid.innerHTML = html + '</tbody>'
+    if (wrap.scrollLeft !== scrollLeft) wrap.scrollLeft = scrollLeft
+    if (wrap.scrollTop !== scrollTop) wrap.scrollTop = scrollTop
     if (editing) placeEditor()
     syncBar()
   }

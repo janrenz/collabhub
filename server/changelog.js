@@ -12,7 +12,8 @@ export const CHANGELOG = [
       ['neu', 'Andere Eingaben lehnt die Spalte ab, Formeln bleiben erlaubt. Was schon in der Spalte stand oder eingefügt wird und nicht passt, bleibt stehen und ist markiert.'],
       ['neu', 'Benennst du einen Wert um, ändern sich die Zellen mit.'],
       ['neu', 'Excel: Auswahllisten kommen beim Import mit und sind im Export echte Dropdowns.'],
-      ['neu', 'Agenten legen Auswahl-Spalten mit sheet_select an und können in ihnen nur die festgelegten Werte setzen.']
+      ['neu', 'Agenten legen Auswahl-Spalten mit sheet_select an und können in ihnen nur die festgelegten Werte setzen.'],
+      ['behoben', 'In Safari und Buzz sprang eine zur Seite gescrollte Tabelle beim Tippen oder Klicken manchmal zurück zu Spalte A.']
     ]
   },
   {
