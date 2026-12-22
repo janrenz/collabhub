@@ -95,12 +95,12 @@ function kopfHtml (cfg, k, views) {
   const kommentare = `<button type="button" class="btn ghost ek-komm" data-panel="comments" aria-label="Kommentare" title="Kommentare">${icon('chat', 20)}<span id="ccount"></span></button>`
   const sicht = views ? `<div class="seg" role="group" aria-label="Ansicht">${views.map(([v, l]) => `<button type="button" class="btn small" data-view="${v}">${l}</button>`).join('')}</div>` : ''
   const pub = cfg.share?.pub?.url || cfg.share?.pub?.on
-  const zurueck = cfg.project ? [`/p/${cfg.project.id}`, `Zum Projekt „${cfg.project.title}“`] : ['/assets', 'Zu den Assets']
+  const zurueck = cfg.project?.ordner ? [`/p/${cfg.project.id}/o/${cfg.project.ordner.id}`, `Zum Ordner „${cfg.project.ordner.title}“`] : cfg.project ? [`/p/${cfg.project.id}`, `Zum Projekt „${cfg.project.title}“`] : ['/assets', 'Zu den Assets']
   const kopf = cfg.embed ? '' : `<header class="top doc ekopf${PRAESENTIERT.has(cfg.kind) ? ' praes' : ''}">
       ${cfg.popout ? '' : `<a class="ibtn" href="${esc(zurueck[0])}" aria-label="${esc(zurueck[1])}" title="${esc(zurueck[1])}">${icon('back', 22)}</a>`}
       <span class="ek-art" title="${esc(k.label)}">${kindTile(cfg.kind)}</span>
       <div class="ek-titel">${cfg.isOwner ? `<form class="title-form" method="post" action="/d/${esc(cfg.docId)}/settings"><input class="title" name="title" value="${esc(cfg.title)}" aria-label="Titel" maxlength="200"></form>` : `<h1 class="title">${esc(cfg.title)}</h1>`}
-        <div class="ek-unter">${cfg.project ? `<a class="proj-crumb" href="/p/${esc(cfg.project.id)}">${esc(cfg.project.title)}</a>` : ''}<span class="ek-stand" id="status"></span></div></div>
+        <div class="ek-unter">${cfg.project ? `<a class="proj-crumb" href="/p/${esc(cfg.project.id)}">${esc(cfg.project.title)}</a>${cfg.project.ordner ? `<a class="ord-crumb" href="/p/${esc(cfg.project.id)}/o/${esc(cfg.project.ordner.id)}">${esc(cfg.project.ordner.title)}</a>` : ''}` : ''}<span class="ek-stand" id="status"></span></div></div>
       <span class="ek-klasse" id="ek-klasse"></span>
       <div class="spacer"></div>
       <div class="avs" id="presence"></div>

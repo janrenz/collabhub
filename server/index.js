@@ -394,7 +394,7 @@ app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
   const pr = req.body.projekt ? projects.get(String(req.body.projekt)) : null
   if (req.body.projekt && !(pr && projects.canSee(req.person, pr))) return res.status(404).send(pages.message('Nicht gefunden', 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.'))
   const m = docs.createDoc(req.person, t, !given && (kind === 'text' || kind === 'sheet') ? '' : starterFor(kind, t), kind)
-  if (pr) projects.move(m, pr)
+  if (pr) projects.move(m, pr, projects.folder(pr, req.body.ordner))
   res.redirect(`/d/${m.id}${given ? '' : '?neu=1'}`)
 })
 
@@ -415,7 +415,7 @@ const ownChannelDocs = (me, pr) => pr.buzz ? Object.values(db().docs).filter(m =
 function renderProject (req, res, pr, extra = {}) {
   const me = req.person
   const isOwner = projects.isOwner(me, pr)
-  const items = projects.items(me, pr).map(m => ({ ...m, kind: docs.kindOf(m), ownerName: person(m.owner)?.name, here: docs.presence(m.id), canRemove: projects.canMove(me, m, null) }))
+  const items = projects.items(me, pr).map(m => ({ ...m, folder: projects.folderOf(pr, m)?.id || '', kind: docs.kindOf(m), ownerName: person(m.owner)?.name, here: docs.presence(m.id), canRemove: projects.canMove(me, m, null) }))
   const loose = docs.listDocs(me).filter(m => !m.project && docs.isOwner(me, m) && docs.kindOf(m) !== 'skill').map(m => ({ ...m, kind: docs.kindOf(m) }))
   res.set('Cache-Control', 'no-store').send(pages.projectPage({
     me, project: pr, pinned: merken.isPinned(me.id, pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner,
@@ -427,7 +427,62 @@ function renderProject (req, res, pr, extra = {}) {
     ...extra
   }))
 }
-app.get('/p/:id', needLogin, (req, res) => { const pr = projectFor(req, res); if (!pr) return; merken.visit(req.person.id, 'p', pr.id); renderProject(req, res, pr, { error: String(req.query.fehler || '').slice(0, 200) }) })
+// Nach dem Verschieben: Meldung, was jetzt wo liegt (?verschoben=ID)
+const verschoben = (req, pr) => { const m = req.query.verschoben && docs.getMeta(String(req.query.verschoben)); return m && !m.trashed && m.project === pr.id && docs.canAccess(req.person, m) ? { title: m.title, ordner: projects.folderOf(pr, m) } : null }
+app.get('/p/:id', needLogin, (req, res) => { const pr = projectFor(req, res); if (!pr) return; merken.visit(req.person.id, 'p', pr.id); renderProject(req, res, pr, { error: String(req.query.fehler || '').slice(0, 200), verschoben: verschoben(req, pr) }) })
+// Ordner im Projekt: eigene Adresse; jedes Mitglied darf anlegen, umbenennen, sortieren, auflösen (Rechte ändern sich nie)
+const ordnerPfad = (pr, f) => `/p/${pr.id}${f ? `/o/${f.id}` : ''}`
+const mitFehler = (pfad, e) => `${pfad}?fehler=${encodeURIComponent(e.message)}`
+app.get('/p/:id/o/:fid', needLogin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const f = projects.folder(pr, req.params.fid)
+  if (!f) return res.redirect(302, `/p/${pr.id}?fehler=${encodeURIComponent('Diesen Ordner gibt es nicht mehr. Seine Assets liegen direkt im Projekt.')}`)
+  merken.visit(req.person.id, 'p', pr.id)
+  renderProject(req, res, pr, { ordner: f, error: String(req.query.fehler || '').slice(0, 200), verschoben: verschoben(req, pr) })
+})
+app.post('/p/:id/ordner', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  let f
+  try { f = projects.addFolder(pr, req.body.title) } catch (e) { return res.redirect(303, mitFehler(`/p/${pr.id}`, e)) }
+  audit.log(req.person, { tool: 'project_folder', via: 'web', note: `${pr.title}: Ordner ${f.title} angelegt` })
+  res.redirect(303, `/p/${pr.id}#ordner-${f.id}`)
+})
+app.post('/p/:id/o/:fid', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const f = projects.folder(pr, req.params.fid); const b = req.body
+  if (typeof b.vor === 'string') return res.sendStatus(f && projects.placeFolder(pr, f, b.vor) ? 204 : 409)
+  if (!f) return res.redirect(303, `/p/${pr.id}`)
+  if (b.delete === '1') {
+    projects.removeFolder(pr, f)
+    audit.log(req.person, { tool: 'project_folder', via: 'web', note: `${pr.title}: Ordner ${f.title} gelöscht` })
+    return res.redirect(303, `/p/${pr.id}`)
+  }
+  if (b.dir === 'up' || b.dir === 'down') {
+    const all = projects.folders(pr); const i = all.indexOf(f)
+    if (b.dir === 'up' ? i > 0 : i < all.length - 1) projects.placeFolder(pr, f, b.dir === 'up' ? all[i - 1].id : all[i + 2]?.id || '')
+    return res.redirect(303, `/p/${pr.id}`)
+  }
+  const back = b.back === 'projekt' ? `/p/${pr.id}` : ordnerPfad(pr, f)
+  try { projects.renameFolder(pr, f, b.title) } catch (e) { return res.redirect(303, mitFehler(back, e)) }
+  audit.log(req.person, { tool: 'project_folder', via: 'web', note: `${pr.title}: Ordner heißt jetzt ${f.title}` })
+  res.redirect(303, back)
+})
+// Assets des Projekts in einen Ordner legen: ordner = ID, 'neu' (mit title) oder leer (direkt ins Projekt)
+app.post('/p/:id/ablegen', needLogin, form, sameOrigin, (req, res) => {
+  const pr = projectFor(req, res); if (!pr) return
+  const ids = [].concat(req.body.doc || []).map(String).slice(0, 500)
+  const metas = projects.items(req.person, pr).filter(m => ids.includes(m.id))
+  const von = projects.folder(pr, String(req.body.von || '')); const back = ordnerPfad(pr, von)
+  const want = String(req.body.ordner || '')
+  let f = null
+  try {
+    if (!metas.length) throw new Error('Bitte wähle mindestens ein Asset aus.')
+    f = want === 'neu' ? projects.addFolder(pr, req.body.title) : projects.folder(pr, want)
+    if (want && !f) throw new Error('Diesen Ordner gibt es nicht mehr.')
+  } catch (e) { return res.redirect(303, mitFehler(back, e)) }
+  if (projects.setFolder(pr, metas, f)) audit.log(req.person, { tool: 'project_folder', doc: metas.length === 1 ? metas[0].id : undefined, via: 'web', note: `${pr.title}: ${metas.length} ${metas.length === 1 ? 'Asset' : 'Assets'} nach ${f?.title || 'oberste Ebene'}` })
+  res.redirect(303, `${back}${metas.length === 1 && f !== von ? `?verschoben=${metas[0].id}` : ''}`)
+})
 for (const reiter of ['skills', 'mitglieder', 'einstellungen']) {
   app.get(`/p/:id/${reiter}`, needLogin, (req, res) => {
     const pr = projectFor(req, res); if (!pr) return
@@ -460,7 +515,7 @@ app.post('/p/:id/docs', needLogin, form, sameOrigin, (req, res) => {
   const t = String(req.body.title || '').trim().slice(0, 200) || 'Ohne Titel'
   const kind = docs.KINDS[req.body.kind] && req.body.kind !== 'skill' ? req.body.kind : 'text'
   const m = docs.createDoc(req.person, t, starterFor(kind, t), kind)
-  projects.move(m, pr)
+  projects.move(m, pr, projects.folder(pr, req.body.ordner))
   res.redirect(303, `/d/${m.id}`)
 })
 // Rechte-Vorschau: ändert sich, wer Zugriff hat, erst eine Bestätigungsseite zeigen (dasselbe Formular mit bestaetigt=1)
@@ -474,12 +529,12 @@ function needsConfirm (req, res, meta, pr, action, fields, cancel) {
 }
 app.post('/p/:id/add', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
-  const meta = docs.getMeta(String(req.body.doc || ''))
+  const meta = docs.getMeta(String(req.body.doc || '')); const f = projects.folder(pr, req.body.ordner)
   if (!meta || meta.project || !projects.canMove(req.person, meta, pr)) return res.redirect(303, `/p/${pr.id}?fehler=${encodeURIComponent('Nur eigene Artefakte, die noch in keinem Projekt liegen, lassen sich hinzufügen.')}`)
-  if (needsConfirm(req, res, meta, pr, `/p/${pr.id}/add`, { doc: meta.id }, `/p/${pr.id}`)) return
-  projects.move(meta, pr)
+  if (needsConfirm(req, res, meta, pr, `/p/${pr.id}/add`, { doc: meta.id, ...(f ? { ordner: f.id } : {}) }, ordnerPfad(pr, f))) return
+  projects.move(meta, pr, f)
   audit.log(req.person, { tool: 'project_add', doc: meta.id, via: 'web', note: pr.title })
-  res.redirect(303, `/p/${pr.id}`)
+  res.redirect(303, ordnerPfad(pr, f))
 })
 app.post('/p/:id/remove', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
@@ -511,7 +566,7 @@ app.post('/p/:id/move', needLogin, form, sameOrigin, (req, res) => {
   // Ziehen: vor = ID des Assets, vor dem es stehen soll (leer = ans Ende); Menü: dir = up | down
   if (typeof req.body.vor === 'string') return res.sendStatus(projects.place(req.person, pr, String(req.body.doc || ''), req.body.vor) ? 204 : 409)
   projects.reorder(req.person, pr, String(req.body.doc || ''), req.body.dir === 'up' ? -1 : 1)
-  res.redirect(303, `/p/${pr.id}`)
+  res.redirect(303, ordnerPfad(pr, projects.folder(pr, req.body.ordner)))
 })
 app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
@@ -884,7 +939,7 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
   const ziel = String(req.get('x-projekt') || '').slice(0, 40)
   const zielPr = ziel ? projects.get(ziel) : null
   if (ziel && !(zielPr && projects.canSee(req.person, zielPr))) return res.status(404).json({ error: 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.' })
-  const ablegen = m => { if (zielPr) projects.move(m, zielPr); return m }
+  const ablegen = m => { if (zielPr) projects.move(m, zielPr, projects.folder(zielPr, String(req.get('x-ordner') || ''))); return m }
   // Skill aus einem ZIP mit SKILL.md
   if (/\.(zip|skill)$/i.test(filename)) {
     let r
@@ -989,7 +1044,7 @@ app.get('/d/:id', needLogin, (req, res) => {
       policy: policyOf(meta),
       buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)
       // Projekt (nur wenn man es sieht): Zurück-Pfeil und Brotkrume führen dorthin
-      ...(() => { const pr = projects.get(meta.project); return pr && projects.canSee(req.person, pr) ? { project: { id: pr.id, title: pr.title } } : {} })(),
+      ...(() => { const pr = projects.get(meta.project); return pr && projects.canSee(req.person, pr) ? { project: { id: pr.id, title: pr.title, ...(projects.folderOf(pr, meta) ? { ordner: { id: meta.folder, title: projects.folderOf(pr, meta).title } } : {}) } } : {} })(),
       // Datenbank: wen man im Feld Person auswählen kann (wer Zugriff hat)
       ...(docs.kindOf(meta) === 'einheit' ? { druck: einheit.druckBereit() } : {}),
       ...(docs.kindOf(meta) === 'skill' ? { skill: skillState(req.person, meta) } : {}),

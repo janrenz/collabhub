@@ -222,7 +222,14 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   })
   const withUi = { _meta: { ui: { resourceUri: UI }, 'ui/resourceUri': UI } }
   // Projekt eines Dokuments, nur wenn actor es sieht
-  const projectRef = m => { const pr = projects.get(m.project); return pr && projects.canSee(actor, pr) ? { id: pr.id, titel: pr.title } : null }
+  const ordnerOut = f => ({ id: f.id, name: f.title })
+  // Ordner per ID oder Name; wirft, wenn es ihn nicht gibt
+  const needFolder = (pr, want) => {
+    const f = projects.folder(pr, want) || projects.folders(pr).find(x => x.title.toLowerCase() === String(want).trim().toLowerCase())
+    if (!f) throw new Error(`Ordner „${want}“ gibt es in „${pr.title}“ nicht. ${projects.folders(pr).length ? `Vorhanden: ${projects.folders(pr).map(x => x.title).join(', ')}.` : 'Das Projekt hat noch keine Ordner.'} Anlegen mit project_folder.`)
+    return f
+  }
+  const projectRef = m => { const pr = projects.get(m.project); return pr && projects.canSee(actor, pr) ? { id: pr.id, titel: pr.title, ...(projects.folderOf(pr, m) ? { ordner: ordnerOut(projects.folderOf(pr, m)) } : {}) } : null }
   const needProject = id => {
     const pr = projects.get(id)
     if (!pr || !projects.canSee(actor, pr)) throw new Error(`Projekt ${id} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
@@ -277,10 +284,13 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     vorlage: z.string().max(40).optional().describe('presenton: Vorlage (Design), siehe presenton_templates; Standard general'),
     folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, notes}], content in der Form des Layouts (presenton_templates)'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)'),
-    projekt: z.string().max(40).optional().describe('Direkt in diesem Projekt anlegen (ID aus project_list); alle Mitglieder können dann mitarbeiten')
-  }, async ({ kind, title, markdown, cells, auswahl, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle, projekt }) => {
+    projekt: z.string().max(40).optional().describe('Direkt in diesem Projekt anlegen (ID aus project_list); alle Mitglieder können dann mitarbeiten'),
+    ordner: z.string().max(80).optional().describe('Mit projekt: in diesen Ordner des Projekts legen (ID oder Name)')
+  }, async ({ kind, title, markdown, cells, auswahl, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle, projekt, ordner }) => {
     const pr = projekt ? projects.get(projekt) : null
     if (projekt && (!pr || !projects.canSee(actor, pr))) return fail(`Projekt ${projekt} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
+    if (ordner && !pr) return fail('ordner geht nur zusammen mit projekt.')
+    const zielOrdner = ordner ? needFolder(pr, ordner) : null
     if (kind === 'slides' && !slides?.length && gliederung) slides = outlineToSlides(gliederung)
     let initial = ''
     if (kind === 'einheit') {
@@ -334,7 +344,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     const meta = docs.createDoc(actor, title, initial, kind)
     if (fuer_alle) { meta.team = true; save() }
-    if (pr) projects.move(meta, pr)
+    if (pr) projects.move(meta, pr, zielOrdner)
     if (kind === 'db') {
       const room = docs.getRoom(meta.id); const names = docs.personNames(); const d = JSON.parse(initial)
       for (const f of d.fields.filter(f => f.type === 'person')) for (const r of Object.values(d.records)) if (r[f.id] && names[r[f.id]]) room.dbpeople.set(r[f.id], names[r[f.id]])
@@ -1026,17 +1036,17 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   tool('project_list', 'Listet Projekte, in denen die Person, für die du arbeitest, Mitglied ist. Ein Projekt hält mehrere Artefakte (Assets) zusammen; alle Mitglieder dürfen an alle Assets.', {}, async () =>
     ok({ projekte: projects.list(actor).map(projectOut) }))
 
-  tool('project_get', 'Liest ein Projekt mit allen Assets in ihrer Reihenfolge: je Asset ID, Art, Titel, Link und Kurzinhalt (die ersten Zeichen als Text). Gut, um mit einem Aufruf den ganzen Kontext zu bekommen; Einzelheiten dann mit read.', {
+  tool('project_get', 'Liest ein Projekt mit seinen Ordnern und allen Assets in ihrer Reihenfolge: je Asset ID, Ordner, Art, Titel, Link und Kurzinhalt (die ersten Zeichen als Text). Gut, um mit einem Aufruf den ganzen Kontext zu bekommen; Einzelheiten dann mit read.', {
     id: z.string().max(40), kurz: z.number().int().min(0).max(4000).optional().describe('Zeichen Kurzinhalt je Asset (Standard 400, 0 = keiner)')
   }, async ({ id, kurz = 400 }) => {
     const pr = needProject(id)
     const assets = projects.items(actor, pr).map(m => {
       let text = ''
       if (kurz) { try { text = docs.docText(docs.getRoom(m.id)).replace(/\s+/g, ' ').trim() } catch {} }
-      return { id: m.id, art: docs.kindOf(m), titel: m.title, besitzer: person(m.owner)?.name, geaendert: new Date(m.updated).toISOString(), link: link(m.id), ...(kurz ? { kurz: text.length > kurz ? text.slice(0, kurz) + ' …' : text } : {}) }
+      return { id: m.id, art: docs.kindOf(m), titel: m.title, ...(projects.folderOf(pr, m) ? { ordner: ordnerOut(projects.folderOf(pr, m)) } : {}), besitzer: person(m.owner)?.name, geaendert: new Date(m.updated).toISOString(), link: link(m.id), ...(kurz ? { kurz: text.length > kurz ? text.slice(0, kurz) + ' …' : text } : {}) }
     })
     const sk = skills.ofProject(pr).map(m => { const a = skills.access(actor, m); const d = a ? skills.delivery(m) : null; const info = d ? skillInfo(d.md) : {}; return { id: m.id, name: info.name || m.title, description: info.description || '', status: d?.status || 'ungeprueft', nutzbar: !!a } })
-    return ok({ ...projectOut(pr), assets, skills: sk })
+    return ok({ ...projectOut(pr), ordner: projects.folders(pr).map(f => ({ ...ordnerOut(f), assets: assets.filter(a => a.ordner?.id === f.id).length })), assets, skills: sk })
   })
 
   tool('project_skill', 'Verknüpft einen Skill mit einem Projekt oder löst ihn (nur die Besitzer:in des Projekts). Verknüpfbar sind eigene Skills und solche, die für alle im Team geteilt sind. Mitglieder bekommen verknüpfte Skills nur lesend und nur in der geprüften Fassung (skill_list, skill_get).', {
@@ -1076,16 +1086,40 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok(projectOut(pr))
   })
 
-  tool('project_add', 'Legt ein Artefakt in ein Projekt (projekt = ID) oder nimmt es heraus (projekt weglassen). Hineinlegen: nur eigene Artefakte der Person, für die du arbeitest, und nur in Projekte, in denen sie Mitglied ist; ein Artefakt liegt in höchstens einem Projekt. Herausnehmen löscht nichts.', {
-    id: z.string().max(40), projekt: z.string().max(40).optional()
-  }, async ({ id, projekt }) => {
+  tool('project_add', 'Legt ein Artefakt in ein Projekt (projekt = ID) oder nimmt es heraus (projekt weglassen). Hineinlegen: nur eigene Artefakte der Person, für die du arbeitest, und nur in Projekte, in denen sie Mitglied ist; ein Artefakt liegt in höchstens einem Projekt. Herausnehmen löscht nichts. In einen Ordner desselben Projekts: project_folder.', {
+    id: z.string().max(40), projekt: z.string().max(40).optional(), ordner: z.string().max(80).optional().describe('Mit projekt: Ordner darin (ID oder Name)')
+  }, async ({ id, projekt, ordner }) => {
     const meta = need(id)
     const pr = projekt ? needProject(projekt) : null
+    if (ordner && !pr) return fail('ordner geht nur zusammen mit projekt.')
+    const f = ordner ? needFolder(pr, ordner) : null
+    if (f && meta.project === pr.id) projects.setFolder(pr, [meta], f)
     if (pr && meta.project === pr.id) return ok({ id, projekt: projectRef(meta) })
     if (pr && meta.project) return fail(`„${meta.title}“ liegt schon in einem anderen Projekt. Erst herausnehmen (project_add ohne projekt).`)
     if (!projects.canMove(actor, meta, pr)) return fail(pr ? 'Nur eigene Artefakte lassen sich in ein Projekt legen.' : 'Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')
-    projects.move(meta, pr)
+    projects.move(meta, pr, f)
     return ok({ id, titel: meta.title, projekt: projectRef(meta) })
+  })
+
+  tool('project_folder', 'Ordner in einem Projekt (eine Ebene, keine Ordner in Ordnern). anlegen (name, optional gleich assets hineinlegen), umbenennen (ordner, name), hineinlegen (ordner, assets), herausnehmen (assets liegen danach direkt im Projekt), loeschen (nur der Ordner, seine Assets bleiben im Projekt). Rechte ändern sich dadurch nie.', {
+    id: z.string().max(40).describe('Projekt-ID'), aktion: z.enum(['anlegen', 'umbenennen', 'hineinlegen', 'herausnehmen', 'loeschen']),
+    ordner: z.string().max(80).optional().describe('ID oder Name des Ordners'), name: z.string().max(80).optional().describe('Neuer Name'),
+    assets: z.array(z.string().max(40)).max(200).optional().describe('IDs von Assets dieses Projekts')
+  }, async ({ id, aktion, ordner, name, assets = [] }) => {
+    const pr = needProject(id)
+    const drin = projects.items(actor, pr)
+    const fehlt = assets.filter(a => !drin.some(m => m.id === a))
+    if (fehlt.length) return fail(`Nicht in diesem Projekt: ${fehlt.join(', ')}. Erst mit project_add hineinlegen. Nichts wurde geändert.`)
+    if (['hineinlegen', 'herausnehmen'].includes(aktion) && !assets.length) return fail('assets fehlt (IDs der Assets).')
+    if (['umbenennen', 'hineinlegen', 'loeschen'].includes(aktion) && !ordner) return fail('ordner fehlt (ID oder Name).')
+    const metas = drin.filter(m => assets.includes(m.id))
+    let f = null
+    if (aktion === 'anlegen') f = projects.addFolder(pr, name)
+    else if (aktion !== 'herausnehmen') f = needFolder(pr, ordner)
+    if (aktion === 'umbenennen') projects.renameFolder(pr, f, name)
+    if (aktion === 'loeschen') { const n = projects.removeFolder(pr, f); return ok({ geloescht: f.title, assets_jetzt_direkt_im_projekt: n }) }
+    if (metas.length) projects.setFolder(pr, metas, f)
+    return ok({ projekt: pr.id, ordner: projects.folders(pr).map(x => ({ ...ordnerOut(x), assets: drin.filter(m => projects.folderOf(pr, m) === x).length })), ...(f ? { link: `${plink(pr.id)}/o/${f.id}` } : {}) })
   })
 
   tool('project_copy', 'Kopiert ein Projekt als Vorlage (Blaupause): neues Projekt mit Kopien aller Assets, die du siehst, in derselben Reihenfolge. Besitzer ist die Person, für die du arbeitest; Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.', {

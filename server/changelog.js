@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.47.0', datum: '2026-12-22', titel: 'Neu: Ordner in Projekten',
+    medien: [{ hell: 'ordner-light.webp', dunkel: 'ordner-dark.webp', alt: 'Projektseite mit den Ordnern „Stationen“ und „Für die Eltern“ über den Assets, darunter „Asset hinzufügen“ und „Ordner anlegen“.' }],
+    punkte: [
+      ['neu', 'Projekte haben jetzt Ordner. Assets ziehst du hinein oder verschiebst sie über „… › Verschieben nach“, auch am Handy.'],
+      ['neu', 'Löschst du einen Ordner, bleiben seine Assets erhalten und liegen danach direkt im Projekt.'],
+      ['neu', 'Agenten legen Ordner an und sortieren Assets ein. Im ZIP-Export und in Kopien bleiben die Ordner erhalten.']
+    ]
+  },
+  {
     version: '0.46.0', datum: '2026-12-22', titel: 'Texte: Bilder, Aufgaben, Word und PDF',
     medien: [
       { hell: 'text-alltag-light.webp', dunkel: 'text-alltag-dark.webp', alt: 'Text-Editor mit Schreiben und Vorschau nebeneinander: Aufgaben zum Abhaken, eine Tabelle und Fußnoten.' },
