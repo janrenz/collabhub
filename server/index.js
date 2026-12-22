@@ -624,7 +624,8 @@ app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
 
 // ---------- Buzz-Kanäle (Buzz-Plugins, Bearer nt_ für Menschen oder wk_ für Agenten) ----------
 // Ein Dokument gehört zu höchstens einem Kanal (meta.buzz). Zugriff bleibt CollabHub-Zugriff:
-// Das Plugin eines Mitglieds mit Zugriff gleicht die Kanalmitglieder als editors ab (/api/buzz/members).
+// Das Plugin eines Mitglieds mit Zugriff gleicht die Kanalmitglieder als editors ab (/api/buzz/members):
+// Mitglieder fügen hinzu, entfernen kann nur die Besitzer:in.
 const buzzActor = req => {
   const p = auth.bearerPerson(req)
   if (p) return p
@@ -743,12 +744,15 @@ app.post('/api/buzz/members', needBuzz, json, (req, res) => {
   let changed = 0
   for (const m of Object.values(db().docs)) {
     if (!sameChannel(m, c) || !docs.canAccess(req.actor, m)) continue
-    const next = [...people].filter(id => id !== m.owner).sort()
+    // Der Server kann die gemeldete Liste nicht prüfen (#79): Wer nur Zugriff hat, fügt hinzu;
+    // entfernen darf allein die Besitzer:in (ihr Abgleich setzt die Liste genau auf die Kanalmitglieder).
+    const base = docs.isOwner(req.actor, m) ? [] : (m.editors || [])
+    const next = [...new Set([...base, ...people])].filter(id => id !== m.owner).sort()
     if (JSON.stringify(next) !== JSON.stringify([...(m.editors || [])].sort())) { m.editors = next; changed++ }
   }
-  // Projekt des Kanals: Kanalmitglieder = Projektmitglieder (wie bei den Dokumenten: wer Zugriff hat, gleicht ab)
+  // Projekt des Kanals: Kanalmitglieder = Projektmitglieder; auch hier entfernt nur die Besitzer:in
   const pr = projects.byChannel(c)
-  const project = !!pr && projects.canSee(req.actor, pr) && projects.setMembers(pr, [...people])
+  const project = !!pr && projects.canSee(req.actor, pr) && projects.setMembers(pr, projects.isOwner(req.actor, pr) ? [...people] : [...(pr.members || []), ...people])
   if (changed || project) { save(); audit.log(req.actor, { tool: 'buzz_members', via: 'buzz', note: `${changed} Dokumente${project ? ', Projekt ' + pr.title : ''}, ${people.size} Personen` }) }
   res.json({ changed, project: !!project, linked: people.size, unlinked })
 })
