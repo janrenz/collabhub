@@ -81,11 +81,16 @@ export function loadTemplate(id: string): Promise<Template> {
 }
 
 let fontIndex: Promise<Record<string, { file: string; weight: string; style: string }[]>> | null = null;
+const fonts = () => fontIndex ??= getJson(`${bridge.assetBase}/fonts.json`).then((j) => j.families ?? {}).catch(() => { fontIndex = null; return {}; });
+/** Liefert CollabHub diese Schriftdatei aus? Presentons Liste nennt mehr Stärken, als wir mitgeben. */
+export async function hatSchrift(url: string): Promise<boolean> {
+  const alle = Object.values(await fonts()).flat();
+  return !alle.length || alle.some((f) => decodeURI(url) === `${bridge.assetBase}/${f.file}`);
+}
 const loadedFaces = new Set<string>();
 /** Schriften per FontFace(ArrayBuffer) registrieren – unterliegt nicht font-src. */
 export async function loadFonts(families: string[]) {
-  fontIndex ??= getJson(`${bridge.assetBase}/fonts.json`).then((j) => j.families ?? {}).catch(() => ({}));
-  const idx = await fontIndex;
+  const idx = await fonts();
   const jobs: Promise<unknown>[] = [];
   for (const fam of new Set(families)) {
     const list = idx[fam] ?? [];

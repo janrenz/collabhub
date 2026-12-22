@@ -1,7 +1,7 @@
 // Schriften für Presentons Editor ohne @font-face-URLs: Buzz' CSP (font-src fällt auf default-src 'self' zurück)
 // blockiert fremde und blob:-Adressen. Wir laden die Datei über die Host-Anfrage (getBytes) und registrieren
 // sie als FontFace(ArrayBuffer); das unterliegt nicht font-src. Ersetzt per Build-Patch ensureFontOptionLoaded.
-import { getBytes } from "../assets";
+import { getBytes, hatSchrift } from "../assets";
 import { resolveFontUrl } from "./api";
 
 type Face = { sourceUrl: string; style?: string; weight?: string | number };
@@ -32,7 +32,9 @@ export function presLoadFontOption(o: Option): Promise<void> | null {
       const key = `${family}|${url}|${face.style ?? "normal"}|${weight}`;
       let p = loaded.get(key);
       if (!p) {
-        p = getBytes(url).then(async (b) => {
+        p = hatSchrift(url).then(async (da) => {
+          if (!da) return;
+          const b = await getBytes(url);
           const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
           const ff = new FontFace(family, buf, { style: String(face.style ?? "normal"), weight });
           await ff.load();

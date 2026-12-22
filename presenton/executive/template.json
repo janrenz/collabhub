@@ -1198,7 +1198,7 @@
               },
               "runs": [
                 {
-                  "text": "SMART TASK \nMANAGEMENT PLATFORM",
+                  "text": "AUFGABEN\nGEMEINSAM PLANEN",
                   "font": {
                     "size": 106.67,
                     "family": "Anton",
@@ -1238,7 +1238,7 @@
               },
               "runs": [
                 {
-                  "text": "Organize Work. Improve Collaboration. Achieve More.",
+                  "text": "Arbeit ordnen. Besser zusammenarbeiten. Mehr erreichen.",
                   "font": {
                     "size": 24,
                     "family": "Montserrat Semi-Bold",
@@ -1288,7 +1288,7 @@
               },
               "runs": [
                 {
-                  "text": "System Framework for\nSmart Task Management Platform",
+                  "text": "So ist das System\naufgebaut",
                   "font": {
                     "size": 52,
                     "family": "Anton",
@@ -1332,7 +1332,7 @@
               },
               "runs": [
                 {
-                  "text": "Organizations achieve faster project completion, improved communication, better resource allocation, and increased productivity.",
+                  "text": "Teams schließen Projekte schneller ab, sprechen sich besser ab und verteilen die Arbeit gleichmäßiger.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -1382,7 +1382,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Progress Number of completed tasks compared to assigned tasks.",
+                  "text": "Fortschritt: erledigte Aufgaben im Vergleich zu allen Aufgaben",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -1422,7 +1422,7 @@
               },
               "runs": [
                 {
-                  "text": "Feedback from users highlights how the Digital Learning Platform improves accessibility, engagement, and the overall learning experience.",
+                  "text": "Rückmeldungen zeigen: Der Zugang ist einfacher geworden, und mehr Menschen machen mit.",
                   "font": {
                     "size": 17.8,
                     "family": "Montserrat Medium",
@@ -1473,7 +1473,7 @@
               },
               "runs": [
                 {
-                  "text": "Performance Chart Monthly Task Completion Trend",
+                  "text": "Erledigte Aufgaben pro Monat",
                   "font": {
                     "size": 46,
                     "family": "Anton",
@@ -1516,7 +1516,7 @@
               },
               "runs": [
                 {
-                  "text": "The chart demonstrates continuous growth in completed tasks as adoption of the platform increases, indicating improved productivity and team performance.",
+                  "text": "Die Zahl der erledigten Aufgaben steigt von Monat zu Monat. Immer mehr Teams arbeiten mit dem Werkzeug.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -1566,7 +1566,7 @@
               },
               "runs": [
                 {
-                  "text": "Chart emote work and digital transformation continue to expand.",
+                  "text": "Digitales Arbeiten nimmt weiter zu",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -1607,7 +1607,7 @@
               },
               "runs": [
                 {
-                  "text": "The company managed over 500 weekly tasks using spreadsheets and emails,resulting in delays\nand communication issues.",
+                  "text": "Über 500 Aufgaben pro Woche liefen über Tabellen und E-Mails.\nDas führte zu Verzögerungen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -1657,7 +1657,7 @@
               },
               "runs": [
                 {
-                  "text": "Productivity Growth Analysis ",
+                  "text": "Analyse: ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1671,7 +1671,7 @@
                   }
                 },
                 {
-                  "text": "Performance Trend ",
+                  "text": "Entwicklung ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1685,7 +1685,7 @@
                   }
                 },
                 {
-                  "text": "of Task Completion",
+                  "text": "der erledigten Aufgaben",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1728,7 +1728,7 @@
               },
               "runs": [
                 {
-                  "text": "The following chart illustrates the monthly growth in completed tasks over a six-month period after implementing the Smart Task Management Platform. It demonstrates how the platform improves productivity, enhances collaboration",
+                  "text": "Das Diagramm zeigt die erledigten Aufgaben in den ersten sechs Monaten nach der Einführung. Die Werte steigen, weil Zuständigkeiten klar sind und weniger Rückfragen nötig werden.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -1777,7 +1777,7 @@
               },
               "runs": [
                 {
-                  "text": "The ",
+                  "text": "Das ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1791,7 +1791,7 @@
                   }
                 },
                 {
-                  "text": "consistent Growth",
+                  "text": "stetige Wachstum",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1805,7 +1805,7 @@
                   }
                 },
                 {
-                  "text": " reflects the positive improve accountability",
+                  "text": " zeigt: Klare Aufgaben helfen",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1849,7 +1849,7 @@
               },
               "runs": [
                 {
-                  "text": "Overall, the platform enables organizations to complete projects more efficiently while maintaining high levels of team performance and operational effectiveness.",
+                  "text": "Insgesamt schließen Teams ihre Projekte schneller ab und halten dabei die Qualität hoch.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -1900,7 +1900,7 @@
               },
               "runs": [
                 {
-                  "text": "Implementation ",
+                  "text": "Umsetzung ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1914,7 +1914,7 @@
                   }
                 },
                 {
-                  "text": "Plan Manage Weekly",
+                  "text": "Aufgaben der Woche",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1928,7 +1928,7 @@
                   }
                 },
                 {
-                  "text": " Tasks",
+                  "text": " planen",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -1972,7 +1972,7 @@
               },
               "runs": [
                 {
-                  "text": "By reducing manual effort, improving communication, and enabling informed decision-making, the platform helps organizations deliver projects on time, optimize resources, and achieve sustainable business growth.",
+                  "text": "Weniger Handarbeit und klare Absprachen helfen Teams, Projekte rechtzeitig abzuschließen und Mittel gut einzusetzen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -2022,7 +2022,7 @@
               },
               "runs": [
                 {
-                  "text": "Project Management Workflow",
+                  "text": "Ablauf eines Projekts",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -2062,7 +2062,7 @@
               },
               "runs": [
                 {
-                  "text": "After all tasks are completed and approved, the project is finalized, archived, and stored for future reference and performance analysis.",
+                  "text": "Sind alle Aufgaben erledigt und freigegeben, wird das Projekt abgeschlossen und für später abgelegt.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -2111,7 +2111,7 @@
               },
               "runs": [
                 {
-                  "text": "Goal Develop a ",
+                  "text": "Unser Ziel: ein ",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -2125,7 +2125,7 @@
                   }
                 },
                 {
-                  "text": "smart platform ",
+                  "text": "einfaches Werkzeug, ",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -2139,7 +2139,7 @@
                   }
                 },
                 {
-                  "text": "that simplifies",
+                  "text": "das Arbeit abnimmt",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -2182,7 +2182,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Task Management Platform by presenting its purpose, vision, and importance. It provides the audience\nwith a clear understanding of what the platform.",
+                  "text": "Hier steht, was das Projekt erreichen soll und warum es wichtig ist.\nZwei kurze Sätze reichen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -2238,7 +2238,7 @@
               },
               "runs": [
                 {
-                  "text": "Presented by",
+                  "text": "Vorgestellt von",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -2277,7 +2277,7 @@
               },
               "runs": [
                 {
-                  "text": "Your Name",
+                  "text": "Vorname Nachname",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Bold",
@@ -2326,7 +2326,7 @@
               },
               "runs": [
                 {
-                  "text": "Date",
+                  "text": "Datum",
                   "font": {
                     "size": 12.44,
                     "family": "Montserrat",
@@ -2365,7 +2365,7 @@
               },
               "runs": [
                 {
-                  "text": "22 December 2030",
+                  "text": "22. Dezember 2030",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -2420,7 +2420,7 @@
               },
               "runs": [
                 {
-                  "text": "AGENDA",
+                  "text": "ABLAUF",
                   "font": {
                     "size": 97.78,
                     "family": "Anton",
@@ -2469,7 +2469,7 @@
               },
               "runs": [
                 {
-                  "text": "What is a ",
+                  "text": "Was ist ein ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -2483,7 +2483,7 @@
                   }
                 },
                 {
-                  "text": "Smart Task Management",
+                  "text": "gemeinsames Werkzeug",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -2497,7 +2497,7 @@
                   }
                 },
                 {
-                  "text": " Platform ?",
+                  "text": " für Aufgaben?",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -2551,7 +2551,7 @@
               },
               "runs": [
                 {
-                  "text": "Project Team",
+                  "text": "Projektteam",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -2631,7 +2631,7 @@
                       }
                     },
                     {
-                      "text": "Introduction",
+                      "text": "Einführung",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Medium",
@@ -2710,7 +2710,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Page",
+                      "text": "Seite",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Bold",
@@ -2799,7 +2799,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -2890,7 +2890,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Page",
+                      "text": "Seite",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Bold",
@@ -2979,7 +2979,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -3067,7 +3067,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -3155,7 +3155,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -3242,7 +3242,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -3302,7 +3302,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -3390,7 +3390,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -3478,7 +3478,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -3565,7 +3565,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -3625,7 +3625,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -3711,7 +3711,7 @@
               },
               "runs": [
                 {
-                  "text": "Page ",
+                  "text": "Seite ",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -3778,7 +3778,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -3866,7 +3866,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -3953,7 +3953,7 @@
               },
               "runs": [
                 {
-                  "text": "Page ",
+                  "text": "Seite ",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4020,7 +4020,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -4107,7 +4107,7 @@
               },
               "runs": [
                 {
-                  "text": "Page ",
+                  "text": "Seite ",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4174,7 +4174,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4261,7 +4261,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4321,7 +4321,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4420,7 +4420,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Page",
+                      "text": "Seite",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Bold",
@@ -4511,7 +4511,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4598,7 +4598,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -4658,7 +4658,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4746,7 +4746,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4834,7 +4834,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -4922,7 +4922,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -5009,7 +5009,7 @@
               },
               "runs": [
                 {
-                  "text": "Page ",
+                  "text": "Seite ",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -5076,7 +5076,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -5371,7 +5371,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Task demonstrates the measurable",
+                  "text": "Worum es in diesem Abschnitt geht",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -5414,7 +5414,7 @@
               },
               "runs": [
                 {
-                  "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque molestie nisl eu sem tristique, sit amet convallis ex aliquam.",
+                  "text": "Hier steht ein kurzer Text zum Thema. Zwei Sätze reichen, um den Zusammenhang zu erklären.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat",
@@ -5462,7 +5462,7 @@
               },
               "runs": [
                 {
-                  "text": "Problems Faced by Organizations",
+                  "text": "Vor diesen Problemen stehen Teams",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -5502,7 +5502,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Task Management Platform by presenting its purpose, vision, and importance. It provides the audience with a clear understanding of what the platform.",
+                  "text": "Aufgaben liegen verstreut in Listen und Postfächern. Oft ist unklar, wer zuständig ist und was als Nächstes kommt.",
                   "font": {
                     "size": 17.8,
                     "family": "Montserrat Medium",
@@ -5552,7 +5552,7 @@
               },
               "runs": [
                 {
-                  "text": "Comparison between",
+                  "text": "Vergleich",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -5591,7 +5591,7 @@
               },
               "runs": [
                 {
-                  "text": "Traditional vs Smart Platform",
+                  "text": "Bisher und künftig",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -5631,7 +5631,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Task Management Platform by presenting its purpose, vision, and importance. It provides the audience with a clear ares understanding of what the platform.",
+                  "text": "Links steht, wie die Arbeit bisher abläuft, rechts, was sich ändert. So ist der Unterschied auf einen Blick zu sehen.",
                   "font": {
                     "size": 18,
                     "family": "Montserrat Medium",
@@ -5681,7 +5681,7 @@
               },
               "runs": [
                 {
-                  "text": "Growth Opportunities as business Growth",
+                  "text": "Wo wir weiter wachsen können",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -5724,7 +5724,7 @@
               },
               "runs": [
                 {
-                  "text": "Organizations achieve faster project completion, improved communication, better resource allocation, and increased productivity.",
+                  "text": "Teams schließen Projekte schneller ab, sprechen sich besser ab und verteilen die Arbeit gleichmäßiger.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -5775,7 +5775,7 @@
               },
               "runs": [
                 {
-                  "text": "Metrics Opportunities as business Growth",
+                  "text": "Kennzahlen im Überblick",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -5819,7 +5819,7 @@
               },
               "runs": [
                 {
-                  "text": "Professionals spend 31 hours a month in meetings yet retain almost nothing earenthing actionable from those conversations.",
+                  "text": "Viele Stunden im Monat gehen in Besprechungen verloren, aus denen keine Aufgaben entstehen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -5869,7 +5869,7 @@
               },
               "runs": [
                 {
-                  "text": "Growth Opportunities\nfaster project delivery",
+                  "text": "Projekte schneller\nabschließen",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -5910,7 +5910,7 @@
               },
               "runs": [
                 {
-                  "text": "Feedback from users highlights how the Digital Learning Platform improves accessibility, engagement, and the overall learning experience.",
+                  "text": "Rückmeldungen zeigen: Der Zugang ist einfacher geworden, und mehr Menschen machen mit.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -5960,7 +5960,7 @@
               },
               "runs": [
                 {
-                  "text": "Chart Title Projects complet successfully each month.",
+                  "text": "Projekte pro Monat",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -6001,7 +6001,7 @@
               },
               "runs": [
                 {
-                  "text": "This metric provides insights into overall project progress, team performance, and the effectiveness of task management processes.",
+                  "text": "Das Diagramm zeigt den Fortschritt der Projekte und die Auslastung des Teams.",
                   "font": {
                     "size": 17.8,
                     "family": "Montserrat Medium",
@@ -6050,7 +6050,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Analysis mprove collaboration and operational efficiency.",
+                  "text": "Besser zusammenarbeiten, einfacher planen",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -6090,7 +6090,7 @@
               },
               "runs": [
                 {
-                  "text": "It empowers teams to work smarter through automation, real-time collaboration, intelligent analytics, and secure cloud infrastructure.",
+                  "text": "Teams arbeiten gleichzeitig am selben Stand. Routine läuft automatisch, Auswertungen sind sofort da.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -6140,7 +6140,7 @@
               },
               "runs": [
                 {
-                  "text": "The company managed ",
+                  "text": "Das Team bearbeitet ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -6154,7 +6154,7 @@
                   }
                 },
                 {
-                  "text": "over 500 ",
+                  "text": "über 500 ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -6168,7 +6168,7 @@
                   }
                 },
                 {
-                  "text": "weekly tasks",
+                  "text": "Aufgaben pro Woche",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -6212,7 +6212,7 @@
               },
               "runs": [
                 {
-                  "text": "A university implemented the Digital Learning Platform to improve online education, simplify course management, and enhance student engagement.",
+                  "text": "Eine Hochschule hat das Werkzeug eingeführt, um Kurse einfacher zu organisieren und Studierende besser einzubinden.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -6262,7 +6262,7 @@
               },
               "runs": [
                 {
-                  "text": "Pricing",
+                  "text": "Preise",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -6303,7 +6303,7 @@
               },
               "runs": [
                 {
-                  "text": "Every digital platform faces potential risks that may impact its experience. Identifying these risks early helps imp, secure, and continuous operation.",
+                  "text": "Hier steht, für wen sich welches Angebot eignet und worin sich die Stufen unterscheiden.",
                   "font": {
                     "size": 18,
                     "family": "Montserrat Medium",
@@ -6353,7 +6353,7 @@
               },
               "runs": [
                 {
-                  "text": "Project Breakdown\nthat maintains features\n& functionalities",
+                  "text": "Das Projekt\nin einzelnen\nPhasen",
                   "font": {
                     "size": 51,
                     "family": "Anton",
@@ -6394,7 +6394,7 @@
               },
               "runs": [
                 {
-                  "text": "It empowers teams to work smarter through automation, real-time collaboration, intelligent analytics, and secure cloud infrastructure.",
+                  "text": "Teams arbeiten gleichzeitig am selben Stand. Routine läuft automatisch, Auswertungen sind sofort da.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -6445,7 +6445,7 @@
               },
               "runs": [
                 {
-                  "text": "Summary",
+                  "text": "Zusammenfassung",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -6489,7 +6489,7 @@
               },
               "runs": [
                 {
-                  "text": "The Digital Learning Platform provides a modern, secure, and accessible solution for online education. By combining interactive learning tools.",
+                  "text": "Hier steht das Wichtigste in zwei Sätzen: Was haben wir erreicht und was folgt daraus?",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -6538,7 +6538,7 @@
               },
               "runs": [
                 {
-                  "text": "Identifying ",
+                  "text": "Mögliche ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -6552,7 +6552,7 @@
                   }
                 },
                 {
-                  "text": "Potential Risks",
+                  "text": "Risiken erkennen",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -6595,7 +6595,7 @@
               },
               "runs": [
                 {
-                  "text": "Every software project faces technical, operational, and business challenges that may affect its performance, security, or successful implementation. Conducting a risk assessment helps identify these potential effective mitigation",
+                  "text": "Jedes Projekt hat technische und organisatorische Risiken. Wer sie früh benennt, kann rechtzeitig gegensteuern. Hier stehen die wichtigsten Risiken und die geplanten Maßnahmen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -6646,7 +6646,7 @@
               },
               "runs": [
                 {
-                  "text": "Any questions ?",
+                  "text": "Noch Fragen?",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -6690,7 +6690,7 @@
               },
               "runs": [
                 {
-                  "text": "The Digital Learning Platform provides a modern, secure, and accessible solution for online education. By combining interactive learning tools.",
+                  "text": "Hier steht das Wichtigste in zwei Sätzen: Was haben wir erreicht und was folgt daraus?",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -6934,7 +6934,7 @@
                   },
                   "runs": [
                     {
-                      "text": "A Smart Task Management Platform is a digital workspace that helps individuals, teams, and organizations organize their work efficiently. Instead of using spreadsheets, sticky notes, or multiple communication tools, the platform centralizes everything into one place.",
+                      "text": "An einem Ort sammeln alle ihre Aufgaben, Termine und Absprachen. Tabellen, Notizzettel und lange E-Mail-Verläufe werden überflüssig, weil jede Person sofort sieht, was ansteht und wer daran arbeitet.",
                       "font": {
                         "size": 17.78,
                         "family": "Montserrat",
@@ -6968,7 +6968,7 @@
                   },
                   "runs": [
                     {
-                      "text": "The system enables users to create tasks, assign responsibilities, monitor progress, set priorities, receive reminders, collaborate with teammates, and analyze project performance.",
+                      "text": "Teams legen Aufgaben an, verteilen Zuständigkeiten, setzen Prioritäten und sehen den Fortschritt. Erinnerungen helfen, Termine einzuhalten.",
                       "font": {
                         "size": 17.78,
                         "family": "Montserrat",
@@ -7109,7 +7109,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Project Overview",
+                            "text": "Das Projekt im Überblick",
                             "font": {
                               "size": 21.3,
                               "family": "Montserrat Semi-Bold",
@@ -7148,7 +7148,7 @@
                         },
                         "runs": [
                           {
-                            "text": "It provides the audience with a clear understanding of what the platforms’ developed, and how it addresses the growing need for efficient task",
+                            "text": "Hier steht, wie das Projekt entstanden ist und welchen Bedarf es im Alltag deckt.",
                             "font": {
                               "size": 12.4,
                               "family": "Montserrat",
@@ -7242,7 +7242,7 @@
                           },
                           "runs": [
                             {
-                              "text": "Marketing",
+                              "text": "Kommunikation",
                               "font": {
                                 "size": 21.3,
                                 "family": "Montserrat Bold",
@@ -7277,7 +7277,7 @@
                           },
                           "runs": [
                             {
-                              "text": "Without proper is a analytics and reporting tools, educators cannot easily identify are learning trends, measure outcomes.",
+                              "text": "Ohne Auswertung bleibt offen, was wirkt. Kennzahlen machen Entwicklungen früh sichtbar.",
                               "font": {
                                 "size": 14.2,
                                 "family": "Montserrat",
@@ -7381,7 +7381,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Marketing",
+                            "text": "Kommunikation",
                             "font": {
                               "size": 21.33,
                               "family": "Montserrat Bold",
@@ -7421,7 +7421,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Without proper is a analytics and reporting tools, educators cannot easily identify are learning trends, measure outcomes.",
+                            "text": "Ohne Auswertung bleibt offen, was wirkt. Kennzahlen machen Entwicklungen früh sichtbar.",
                             "font": {
                               "size": 14.22,
                               "family": "Montserrat",
@@ -7523,7 +7523,7 @@
                         },
                         "runs": [
                           {
-                            "text": "$10",
+                            "text": "+10 %",
                             "font": {
                               "size": 50,
                               "family": "Montserrat Bold",
@@ -7558,7 +7558,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Monthly completed tasks increase consistently, indicating continuous improvement in team performance.",
+                            "text": "Jeden Monat werden mehr Aufgaben fertig. Das Team wird Schritt für Schritt besser.",
                             "font": {
                               "size": 12.5,
                               "family": "Montserrat",
@@ -7625,7 +7625,7 @@
               },
               "runs": [
                 {
-                  "text": "Our Solution Smart Task Management Platform",
+                  "text": "Unsere Lösung: alle Aufgaben an einem Ort",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -7685,7 +7685,7 @@
               },
               "runs": [
                 {
-                  "text": "The proposed platform provides an all-in-one digital solution where users can manage projects, tasks, deadlines, communication, and analytics from a single dashboard.",
+                  "text": "Projekte, Aufgaben, Termine und Auswertungen stehen in einer gemeinsamen Übersicht. Alle arbeiten auf demselben Stand.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -7801,7 +7801,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Centralized Learning",
+                            "text": "Alles an einem Ort",
                             "font": {
                               "size": 21.33,
                               "family": "Montserrat Semi-Bold",
@@ -7841,7 +7841,7 @@
                         },
                         "runs": [
                           {
-                            "text": "All tasks, projects, deadlines, and team activities are managed from one unified dashboard. This eliminates the need to switch between multiple applications",
+                            "text": "Aufgaben, Projekte und Termine liegen in einer Übersicht. Das ständige Wechseln zwischen Programmen entfällt.",
                             "font": {
                               "size": 12.44,
                               "family": "Montserrat",
@@ -7953,7 +7953,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Productivity Rate",
+                          "text": "Erledigte Aufgaben",
                           "font": {
                             "size": 21.33,
                             "family": "Montserrat Bold",
@@ -7992,7 +7992,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Productivity Rate measures the percentage of tasks are completed within their assigned deadlines.",
+                          "text": "Der Wert zeigt, wie viele Aufgaben rechtzeitig fertig werden.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat",
@@ -8131,7 +8131,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Requirement Analysis",
+                            "text": "Anforderungen klären",
                             "font": {
                               "size": 21.33,
                               "family": "Montserrat Semi-Bold",
@@ -8171,7 +8171,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Software bugs, compatibility issues, or system errors may affect the platform's performance and user experience.",
+                            "text": "Hier steht, was in dieser Phase geschieht und welches Ergebnis am Ende vorliegt.",
                             "font": {
                               "size": 14.22,
                               "family": "Montserrat",
@@ -8275,7 +8275,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Intelligent Task & Project Management",
+                          "text": "Aufgaben und Projekte planen",
                           "font": {
                             "size": 21.33,
                             "family": "Montserrat Semi-Bold",
@@ -8315,7 +8315,7 @@
                       },
                       "runs": [
                         {
-                          "text": "The platform centralizes task planning, assignment, and tracking to improve collaboration and ensure timely project completion.",
+                          "text": "Planen, verteilen, verfolgen: Alles geschieht an einem Ort, damit Projekte rechtzeitig fertig werden.",
                           "font": {
                             "size": 17.78,
                             "family": "Montserrat",
@@ -8469,7 +8469,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Presentation Layer",
+                      "text": "Oberfläche",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Bold",
@@ -8510,7 +8510,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem Ipsum is simply dummy typesetting industry.",
+                      "text": "Hier steht ein kurzer Satz zur Ebene.",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Medium",
@@ -8550,7 +8550,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Application Layer",
+                      "text": "Anwendung",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Bold",
@@ -8591,7 +8591,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem Ipsum is simply dummy typesetting industry.",
+                      "text": "Hier steht ein kurzer Satz zur Ebene.",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Medium",
@@ -8632,7 +8632,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Database Layer",
+                      "text": "Datenbank",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Bold",
@@ -8673,7 +8673,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem Ipsum is simply dummy typesetting industry.",
+                      "text": "Hier steht ein kurzer Satz zur Ebene.",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Medium",
@@ -8713,7 +8713,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Cloud Infrastructure",
+                      "text": "Betrieb",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Bold",
@@ -8754,7 +8754,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem Ipsum is simply dummy typesetting industry.",
+                      "text": "Hier steht ein kurzer Satz zur Ebene.",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Medium",
@@ -8835,7 +8835,7 @@
               },
               "runs": [
                 {
-                  "text": "Traditional Learning",
+                  "text": "Bisher",
                   "font": {
                     "size": 25,
                     "family": "Montserrat Semi-Bold",
@@ -8907,7 +8907,7 @@
               },
               "runs": [
                 {
-                  "text": "Digital Learning Platform",
+                  "text": "Künftig",
                   "font": {
                     "size": 25,
                     "family": "Montserrat Semi-Bold",
@@ -9067,7 +9067,7 @@
                       },
                       "runs": [
                         {
-                          "text": "User Management",
+                          "text": "Konten und Rollen",
                           "font": {
                             "size": 21.3,
                             "family": "Montserrat Bold",
@@ -9106,7 +9106,7 @@
                       },
                       "runs": [
                         {
-                          "text": "User Management ensures secure access to the platform by providing user authentication and role-based permissions.",
+                          "text": "Alle melden sich sicher an und sehen nur, was für ihre Rolle vorgesehen ist.",
                           "font": {
                             "size": 14.2,
                             "family": "Montserrat",
@@ -9184,7 +9184,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Limited to classrooms and fixed schedules Limited to classrooms and fixed schedules",
+                      "text": "Feste Zeiten und feste Orte, wenig Raum für eigene Wege",
                       "font": {
                         "size": 14.2,
                         "family": "Montserrat",
@@ -9252,7 +9252,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Limited to classrooms and fixed schedules Limited to classrooms and fixed schedules",
+                      "text": "Feste Zeiten und feste Orte, wenig Raum für eigene Wege",
                       "font": {
                         "size": 14.2,
                         "family": "Montserrat",
@@ -9313,7 +9313,7 @@
               ],
               "series": [
                 {
-                  "name": "Metric",
+                  "name": "Kennzahl",
                   "values": [
                     8,
                     18,
@@ -9417,7 +9417,7 @@
                       },
                       "runs": [
                         {
-                          "text": "11K+",
+                          "text": "11.000+",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -9457,7 +9457,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Productivity Rate measures the percentage of tasks that is completed within their assigned deadlines. It helps evaluat how efficiently.",
+                          "text": "Der Wert zeigt, wie viele Aufgaben rechtzeitig fertig werden. Er hilft, die Planung zu verbessern.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat",
@@ -9556,7 +9556,7 @@
                   },
                   "runs": [
                     {
-                      "text": "3.2M",
+                      "text": "3,2 Mio.",
                       "font": {
                         "size": 31.1,
                         "family": "Montserrat Bold",
@@ -9597,7 +9597,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem ipsum dolor sit amet,\nconsectetur adipiscing.",
+                      "text": "Hier steht ein kurzer\nSatz zur Zahl.",
                       "font": {
                         "size": 10.67,
                         "family": "Montserrat Medium",
@@ -9662,7 +9662,7 @@
                   },
                   "runs": [
                     {
-                      "text": "3.2M",
+                      "text": "3,2 Mio.",
                       "font": {
                         "size": 31.1,
                         "family": "Montserrat Bold",
@@ -9703,7 +9703,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem ipsum dolor sit amet,\nconsectetur adipiscing.",
+                      "text": "Hier steht ein kurzer\nSatz zur Zahl.",
                       "font": {
                         "size": 10.67,
                         "family": "Montserrat Medium",
@@ -9768,7 +9768,7 @@
                   },
                   "runs": [
                     {
-                      "text": "3.2M",
+                      "text": "3,2 Mio.",
                       "font": {
                         "size": 31.1,
                         "family": "Montserrat Bold",
@@ -9808,7 +9808,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem ipsum dolor sit amet,\nconsectetur adipiscing.",
+                      "text": "Hier steht ein kurzer\nSatz zur Zahl.",
                       "font": {
                         "size": 10.67,
                         "family": "Montserrat Medium",
@@ -9916,7 +9916,7 @@
                       },
                       "runs": [
                         {
-                          "text": "20%",
+                          "text": "20 %",
                           "font": {
                             "size": 70,
                             "family": "Montserrat Bold",
@@ -9956,7 +9956,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Lorem Ipsum",
+                          "text": "Stichwort",
                           "font": {
                             "size": 22.3,
                             "family": "Montserrat Bold",
@@ -9995,7 +9995,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Lorem Ipsum is simply dummy\ntypesetting industry.",
+                          "text": "Hier steht ein kurzer\nSatz dazu.",
                           "font": {
                             "size": 14.9,
                             "family": "Montserrat",
@@ -10052,14 +10052,14 @@
               "x_axis": false,
               "y_axis": false,
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing",
-                "Hr"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation",
+                "Personal"
               ],
               "series": [
                 {
-                  "name": "Share",
+                  "name": "Anteil",
                   "values": [
                     55,
                     25,
@@ -10100,13 +10100,13 @@
                 "#8653EF"
               ],
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation"
               ],
               "series": [
                 {
-                  "name": "Tasks",
+                  "name": "Aufgaben",
                   "values": [
                     58,
                     27,
@@ -10158,7 +10158,7 @@
               },
               "runs": [
                 {
-                  "text": "Essential Functionalities ",
+                  "text": "Wichtige Funktionen ",
                   "font": {
                     "size": 55,
                     "family": "Anton",
@@ -10172,7 +10172,7 @@
                   }
                 },
                 {
-                  "text": "for Efficient Task Planning \nand Team Collaboration",
+                  "text": "für Planung \nund Zusammenarbeit",
                   "font": {
                     "size": 55,
                     "family": "Anton",
@@ -10231,7 +10231,7 @@
               },
               "runs": [
                 {
-                  "text": "The Smart Task Management Platform combines secure user management, intelligent task organization, real-time collaboration, automated notifications, interactive dashboards, and advanced analytics into a single integrated solution.",
+                  "text": "Zugänge, Aufgaben, Benachrichtigungen und Auswertungen greifen ineinander. Alle arbeiten gleichzeitig am selben Stand und sehen Änderungen sofort.",
                   "font": {
                     "size": 17.8,
                     "family": "Montserrat Medium",
@@ -10326,14 +10326,14 @@
                         "#8F84BE"
                       ],
                       "categories": [
-                        "Sales",
-                        "Finance",
-                        "Marketing",
-                        "Hr"
+                        "Vertrieb",
+                        "Finanzen",
+                        "Kommunikation",
+                        "Personal"
                       ],
                       "series": [
                         {
-                          "name": "Share",
+                          "name": "Anteil",
                           "values": [
                             55,
                             25,
@@ -10371,7 +10371,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Digital Marketing",
+                          "text": "Digitale Kommunikation",
                           "font": {
                             "size": 21.33,
                             "family": "Montserrat Bold",
@@ -10410,7 +10410,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Without proper is a analytics and reporting tools, educators cannot easily identify are learning trends, measure outcomes. Lorem Ipsum is dummy typesetting industry.",
+                          "text": "Ohne Auswertung bleibt offen, was wirkt. Kennzahlen machen Entwicklungen früh sichtbar und helfen bei Entscheidungen.",
                           "font": {
                             "size": 12.44,
                             "family": "Montserrat",
@@ -10469,14 +10469,14 @@
               "y_axis": true,
               "axis_color": "#333333",
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing",
-                "HR"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation",
+                "Personal"
               ],
               "series": [
                 {
-                  "name": "Value",
+                  "name": "Wert",
                   "values": [
                     78,
                     60,
@@ -10578,7 +10578,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Marketing",
+                                "text": "Kommunikation",
                                 "font": {
                                   "size": 21.33,
                                   "family": "Montserrat Bold",
@@ -10613,7 +10613,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Without proper is a analytics and reporting tools, educators cannot easily identify.",
+                                "text": "Ohne Auswertung bleibt offen, welche Maßnahmen wirken.",
                                 "font": {
                                   "size": 14.22,
                                   "family": "Montserrat",
@@ -10693,7 +10693,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Marketing",
+                                "text": "Kommunikation",
                                 "font": {
                                   "size": 21.33,
                                   "family": "Montserrat Bold",
@@ -10728,7 +10728,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Without proper is a analytics and reporting tools, educators cannot easily identify.",
+                                "text": "Ohne Auswertung bleibt offen, welche Maßnahmen wirken.",
                                 "font": {
                                   "size": 14.22,
                                   "family": "Montserrat",
@@ -10793,14 +10793,14 @@
                 "#6454A0"
               ],
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing",
-                "HR"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation",
+                "Personal"
               ],
               "series": [
                 {
-                  "name": "Share",
+                  "name": "Anteil",
                   "values": [
                     55,
                     25,
@@ -10854,7 +10854,7 @@
               },
               "runs": [
                 {
-                  "text": "The chart steady ",
+                  "text": "Die Zahl der ",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -10868,7 +10868,7 @@
                   }
                 },
                 {
-                  "text": "increase in \nthe number of",
+                  "text": "erledigten\nAufgaben ",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -10882,7 +10882,7 @@
                   }
                 },
                 {
-                  "text": " tasks",
+                  "text": "steigt",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -11109,7 +11109,7 @@
               },
               "runs": [
                 {
-                  "text": "The consistent growth also reflects the positive impact of task assignment, real-time progress tracking, and timely notifications.",
+                  "text": "Klare Zuständigkeiten und rechtzeitige Hinweise tragen zum stetigen Anstieg bei.",
                   "font": {
                     "size": 18,
                     "family": "Montserrat Medium",
@@ -11227,7 +11227,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Better Resource\nUtilization",
+                          "text": "Arbeit besser\nverteilen",
                           "font": {
                             "size": 21.33,
                             "family": "Montserrat Bold",
@@ -11266,7 +11266,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Managers can allocate workloads more efficiently based on project progress.",
+                          "text": "Leitungen verteilen Aufgaben passend zum Stand des Projekts.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat",
@@ -11351,7 +11351,7 @@
               },
               "runs": [
                 {
-                  "text": "Team Market",
+                  "text": "Ausgangslage",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -11391,7 +11391,7 @@
               },
               "runs": [
                 {
-                  "text": "Managing daily tasks and team collaboration has become increasingly challenging as projects grow in complexity. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque molestie nisl eu sem tristique, sit amet convallis ex aliquam. Maecenas varius lectus hendrerit augue blandit, ut posuere erat aliquam. Praesent auctor tellus eget nisl blandit, at varius purus elementum.",
+                  "text": "Je größer ein Projekt wird, desto schwieriger ist es, den Überblick zu behalten. Hier steht, wie der Alltag heute aussieht, welche Schritte viel Zeit kosten und wo Absprachen fehlen. Danach folgt, was sich ändern soll und wer davon profitiert. Ein Beispiel aus der Praxis macht den Bedarf anschaulich.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat",
@@ -11440,14 +11440,14 @@
               "y_axis": true,
               "axis_color": "#333333",
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing",
-                "HR"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation",
+                "Personal"
               ],
               "series": [
                 {
-                  "name": "Value",
+                  "name": "Wert",
                   "values": [
                     78,
                     60,
@@ -11565,7 +11565,7 @@
               },
               "runs": [
                 {
-                  "text": "The Smart Task Management Platform has significantly improved our team's productivity. Real-time tracking and automated reminders have helped us complete projects on time.",
+                  "text": "„Seit wir Aufgaben gemeinsam planen, halten wir Termine besser ein. Erinnerungen und der aktuelle Stand helfen uns jeden Tag.“",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Medium",
@@ -11770,7 +11770,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Lorem ipsum",
+                          "text": "Kurzer Text",
                           "font": {
                             "size": 17.78,
                             "family": "Montserrat Bold",
@@ -11810,7 +11810,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Project Manager",
+                          "text": "Projektleitung",
                           "font": {
                             "size": 12.44,
                             "family": "Montserrat",
@@ -11898,7 +11898,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Planning",
+                          "text": "Planung",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -11938,7 +11938,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -11988,7 +11988,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Design",
+                          "text": "Entwurf",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -12028,7 +12028,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -12078,7 +12078,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Development",
+                          "text": "Entwicklung",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -12118,7 +12118,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -12168,7 +12168,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Deployment",
+                          "text": "Einführung",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -12208,7 +12208,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -12258,7 +12258,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Maintenance",
+                          "text": "Betrieb",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -12298,7 +12298,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -12671,7 +12671,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Project Setup",
+                          "text": "Projekt anlegen",
                           "font": {
                             "size": 21.32,
                             "family": "Montserrat Semi-Bold",
@@ -12710,7 +12710,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Users log in, create or join a project, define project details and deadlines, and assign roles .",
+                          "text": "Projekt anlegen, Ziele und Termine eintragen, Rollen verteilen.",
                           "font": {
                             "size": 12.44,
                             "family": "Montserrat",
@@ -12819,7 +12819,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Free",
+                          "text": "Kostenlos",
                           "font": {
                             "size": 25,
                             "family": "Montserrat Bold",
@@ -12860,7 +12860,7 @@
                       },
                       "runs": [
                         {
-                          "text": "$0",
+                          "text": "0 €",
                           "font": {
                             "size": 49,
                             "family": "Montserrat Semi-Bold",
@@ -12897,22 +12897,22 @@
                       "items": [
                         [
                           {
-                            "text": "· Access to essential courses"
+                            "text": "· Zugang zu Grundkursen"
                           }
                         ],
                         [
                           {
-                            "text": "· Limited learning materials"
+                            "text": "· Ausgewählte Materialien"
                           }
                         ],
                         [
                           {
-                            "text": "· Community support"
+                            "text": "· Hilfe im Forum"
                           }
                         ],
                         [
                           {
-                            "text": "· Progress tracking"
+                            "text": "· Eigener Fortschritt"
                           }
                         ]
                       ],
@@ -13046,7 +13046,7 @@
                       },
                       "runs": [
                         {
-                          "text": "$9.99",
+                          "text": "9,99 €",
                           "font": {
                             "size": 49,
                             "family": "Montserrat Semi-Bold",
@@ -13083,22 +13083,22 @@
                       "items": [
                         [
                           {
-                            "text": "· Unlimited course access"
+                            "text": "· Alle Kurse"
                           }
                         ],
                         [
                           {
-                            "text": "· Downloadable resources"
+                            "text": "· Materialien zum Laden"
                           }
                         ],
                         [
                           {
-                            "text": "· Online quizzes"
+                            "text": "· Quiz und Übungen"
                           }
                         ],
                         [
                           {
-                            "text": "· Certificate of completion"
+                            "text": "· Teilnahmebestätigung"
                           }
                         ]
                       ],
@@ -13157,7 +13157,7 @@
               },
               "runs": [
                 {
-                  "text": "Next Steps",
+                  "text": "Nächste Schritte",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -13197,7 +13197,7 @@
               },
               "runs": [
                 {
-                  "text": "A university implemented the Digital Learning Platform improve online education, simplify course management, and enhance student engagement.",
+                  "text": "Hier steht, was als Nächstes ansteht, wer dafür zuständig ist und bis wann es fertig sein soll.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -13358,7 +13358,7 @@
               },
               "runs": [
                 {
-                  "text": "Technical Challenges",
+                  "text": "Technische Hürden",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -13399,7 +13399,7 @@
               },
               "runs": [
                 {
-                  "text": "Unexpected hardware failures or cybe loss of important without proper backups. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque non elit mauris. Cras euismod, metus ac finibus finibus, felis dui suscipit.",
+                  "text": "Geräte können ausfallen, Schnittstellen sich ändern. Regelmäßige Sicherungen und Tests verringern die Folgen. Zuständig ist das Technikteam.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Medium",
@@ -13456,7 +13456,7 @@
               },
               "runs": [
                 {
-                  "text": "Data Security Risk",
+                  "text": "Datenschutz",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -13497,7 +13497,7 @@
               },
               "runs": [
                 {
-                  "text": "Sensitive user information may be exposed if proper security are not implemented. Quisque non elit mauris. Cras euismod, metus ac finibus finibus, felis dui suscipit purus, a maximus leo ligula at dolor. Morbi et malesuada purus.",
+                  "text": "Persönliche Daten brauchen besonderen Schutz. Zugriffe sind auf das Nötige beschränkt, Daten werden verschlüsselt. Einmal im Jahr prüfen wir alle Berechtigungen.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Medium",
@@ -13548,7 +13548,7 @@
               },
               "runs": [
                 {
-                  "text": "Data Loss",
+                  "text": "Datenverlust",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -13588,7 +13588,7 @@
               },
               "runs": [
                 {
-                  "text": "Unexpected hardware failures or cybe loss of important without proper backups.Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque non elit mauris. Cras euismod, metus ac finibus finibus, felis dui suscipit purus, a maximus leo ligula at dolor. Morbi et malesuada purus.",
+                  "text": "Ohne Sicherung können Ergebnisse verloren gehen. Deshalb sichern wir täglich und üben die Wiederherstellung. Hier steht außerdem, wer im Notfall informiert wird und wie lange die Wiederherstellung dauert.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Medium",
@@ -13813,7 +13813,7 @@
               },
               "runs": [
                 {
-                  "text": "Increase Efficiency",
+                  "text": "Zeit gewinnen",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -13852,7 +13852,7 @@
               },
               "runs": [
                 {
-                  "text": "Streamline task management to help teams complete work faster and more effectively.",
+                  "text": "Klare Abläufe helfen Teams, schneller fertig zu werden.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -13891,7 +13891,7 @@
               },
               "runs": [
                 {
-                  "text": "Reduce Manual Work",
+                  "text": "Weniger Handarbeit",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -13930,7 +13930,7 @@
               },
               "runs": [
                 {
-                  "text": "Automate repetitive tasks to save time and minimize human errors.",
+                  "text": "Wiederkehrende Schritte laufen automatisch, Fehler werden seltener.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -13969,7 +13969,7 @@
               },
               "runs": [
                 {
-                  "text": "Improve Collaboration",
+                  "text": "Besser zusammenarbeiten",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -14008,7 +14008,7 @@
               },
               "runs": [
                 {
-                  "text": "Enable seamless communication and teamwork that through a centralized platform.",
+                  "text": "Absprachen und Aufgaben stehen an einem gemeinsamen Ort.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -14047,7 +14047,7 @@
               },
               "runs": [
                 {
-                  "text": "Communication",
+                  "text": "Kommunikation",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -14086,7 +14086,7 @@
               },
               "runs": [
                 {
-                  "text": "Use reminders and notifications to ensure tasks are completed on time. Lorem ipsum dolor sit amet.",
+                  "text": "Hinweise und Erinnerungen helfen, Termine einzuhalten.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -14253,7 +14253,7 @@
               },
               "runs": [
                 {
-                  "text": "SMART TASK \nMANAGEMENT PLATFORM",
+                  "text": "AUFGABEN\nGEMEINSAM PLANEN",
                   "font": {
                     "size": 106.67,
                     "family": "Anton",
@@ -14293,7 +14293,7 @@
               },
               "runs": [
                 {
-                  "text": "Organize Work. Improve Collaboration. Achieve More.",
+                  "text": "Arbeit ordnen. Besser zusammenarbeiten. Mehr erreichen.",
                   "font": {
                     "size": 24,
                     "family": "Montserrat Semi-Bold",
@@ -14343,7 +14343,7 @@
               },
               "runs": [
                 {
-                  "text": "Presented by",
+                  "text": "Vorgestellt von",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -14382,7 +14382,7 @@
               },
               "runs": [
                 {
-                  "text": "Your Name",
+                  "text": "Vorname Nachname",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Bold",
@@ -14431,7 +14431,7 @@
               },
               "runs": [
                 {
-                  "text": "Date",
+                  "text": "Datum",
                   "font": {
                     "size": 12.44,
                     "family": "Montserrat",
@@ -14470,7 +14470,7 @@
               },
               "runs": [
                 {
-                  "text": "22 December 2030",
+                  "text": "22. Dezember 2030",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -14603,7 +14603,7 @@
               },
               "runs": [
                 {
-                  "text": "AGENDA",
+                  "text": "ABLAUF",
                   "font": {
                     "size": 97.78,
                     "family": "Anton",
@@ -14675,7 +14675,7 @@
                       }
                     },
                     {
-                      "text": "Introduction",
+                      "text": "Einführung",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Medium",
@@ -14748,7 +14748,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Page",
+                      "text": "Seite",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Bold",
@@ -14916,7 +14916,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Task demonstrates the measurable",
+                  "text": "Worum es in diesem Abschnitt geht",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -14959,7 +14959,7 @@
               },
               "runs": [
                 {
-                  "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque molestie nisl eu sem tristique, sit amet convallis ex aliquam.",
+                  "text": "Hier steht ein kurzer Text zum Thema. Zwei Sätze reichen, um den Zusammenhang zu erklären.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat",
@@ -15040,7 +15040,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -15179,7 +15179,7 @@
               },
               "runs": [
                 {
-                  "text": "What is a ",
+                  "text": "Was ist ein ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -15193,7 +15193,7 @@
                   }
                 },
                 {
-                  "text": "Smart Task Management",
+                  "text": "gemeinsames Werkzeug",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -15207,7 +15207,7 @@
                   }
                 },
                 {
-                  "text": " Platform ?",
+                  "text": " für Aufgaben?",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -15267,7 +15267,7 @@
                   },
                   "runs": [
                     {
-                      "text": "A Smart Task Management Platform is a digital workspace that helps individuals, teams, and organizations organize their work efficiently. Instead of using spreadsheets, sticky notes, or multiple communication tools, the platform centralizes everything into one place.",
+                      "text": "An einem Ort sammeln alle ihre Aufgaben, Termine und Absprachen. Tabellen, Notizzettel und lange E-Mail-Verläufe werden überflüssig, weil jede Person sofort sieht, was ansteht und wer daran arbeitet.",
                       "font": {
                         "size": 17.78,
                         "family": "Montserrat",
@@ -15301,7 +15301,7 @@
                   },
                   "runs": [
                     {
-                      "text": "The system enables users to create tasks, assign responsibilities, monitor progress, set priorities, receive reminders, collaborate with teammates, and analyze project performance.",
+                      "text": "Teams legen Aufgaben an, verteilen Zuständigkeiten, setzen Prioritäten und sehen den Fortschritt. Erinnerungen helfen, Termine einzuhalten.",
                       "font": {
                         "size": 17.78,
                         "family": "Montserrat",
@@ -15403,7 +15403,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Page",
+                      "text": "Seite",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Bold",
@@ -15497,7 +15497,7 @@
               },
               "runs": [
                 {
-                  "text": "Problems Faced by Organizations",
+                  "text": "Vor diesen Problemen stehen Teams",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -15537,7 +15537,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Task Management Platform by presenting its purpose, vision, and importance. It provides the audience with a clear understanding of what the platform.",
+                  "text": "Aufgaben liegen verstreut in Listen und Postfächern. Oft ist unklar, wer zuständig ist und was als Nächstes kommt.",
                   "font": {
                     "size": 17.8,
                     "family": "Montserrat Medium",
@@ -15668,7 +15668,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Project Overview",
+                            "text": "Das Projekt im Überblick",
                             "font": {
                               "size": 21.3,
                               "family": "Montserrat Semi-Bold",
@@ -15707,7 +15707,7 @@
                         },
                         "runs": [
                           {
-                            "text": "It provides the audience with a clear understanding of what the platforms’ developed, and how it addresses the growing need for efficient task",
+                            "text": "Hier steht, wie das Projekt entstanden ist und welchen Bedarf es im Alltag deckt.",
                             "font": {
                               "size": 12.4,
                               "family": "Montserrat",
@@ -15766,7 +15766,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -15933,7 +15933,7 @@
               },
               "runs": [
                 {
-                  "text": "Our Solution Smart Task Management Platform",
+                  "text": "Unsere Lösung: alle Aufgaben an einem Ort",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -15987,7 +15987,7 @@
               },
               "runs": [
                 {
-                  "text": "The proposed platform provides an all-in-one digital solution where users can manage projects, tasks, deadlines, communication, and analytics from a single dashboard.",
+                  "text": "Projekte, Aufgaben, Termine und Auswertungen stehen in einer gemeinsamen Übersicht. Alle arbeiten auf demselben Stand.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -16097,7 +16097,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Centralized Learning",
+                            "text": "Alles an einem Ort",
                             "font": {
                               "size": 21.33,
                               "family": "Montserrat Semi-Bold",
@@ -16137,7 +16137,7 @@
                         },
                         "runs": [
                           {
-                            "text": "All tasks, projects, deadlines, and team activities are managed from one unified dashboard. This eliminates the need to switch between multiple applications",
+                            "text": "Aufgaben, Projekte und Termine liegen in einer Übersicht. Das ständige Wechseln zwischen Programmen entfällt.",
                             "font": {
                               "size": 12.44,
                               "family": "Montserrat",
@@ -16196,7 +16196,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -16424,7 +16424,7 @@
               },
               "runs": [
                 {
-                  "text": "System Framework for\nSmart Task Management Platform",
+                  "text": "So ist das System\naufgebaut",
                   "font": {
                     "size": 52,
                     "family": "Anton",
@@ -16468,7 +16468,7 @@
               },
               "runs": [
                 {
-                  "text": "Organizations achieve faster project completion, improved communication, better resource allocation, and increased productivity.",
+                  "text": "Teams schließen Projekte schneller ab, sprechen sich besser ab und verteilen die Arbeit gleichmäßiger.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -16609,7 +16609,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Presentation Layer",
+                      "text": "Oberfläche",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Bold",
@@ -16650,7 +16650,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem Ipsum is simply dummy typesetting industry.",
+                      "text": "Hier steht ein kurzer Satz zur Ebene.",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Medium",
@@ -16690,7 +16690,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Application Layer",
+                      "text": "Anwendung",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Bold",
@@ -16731,7 +16731,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem Ipsum is simply dummy typesetting industry.",
+                      "text": "Hier steht ein kurzer Satz zur Ebene.",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Medium",
@@ -16772,7 +16772,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Database Layer",
+                      "text": "Datenbank",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Bold",
@@ -16813,7 +16813,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem Ipsum is simply dummy typesetting industry.",
+                      "text": "Hier steht ein kurzer Satz zur Ebene.",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Medium",
@@ -16853,7 +16853,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Cloud Infrastructure",
+                      "text": "Betrieb",
                       "font": {
                         "size": 21.33,
                         "family": "Montserrat Bold",
@@ -16894,7 +16894,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem Ipsum is simply dummy typesetting industry.",
+                      "text": "Hier steht ein kurzer Satz zur Ebene.",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Medium",
@@ -16947,7 +16947,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -17041,7 +17041,7 @@
               },
               "runs": [
                 {
-                  "text": "Comparison between",
+                  "text": "Vergleich",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -17080,7 +17080,7 @@
               },
               "runs": [
                 {
-                  "text": "Traditional vs Smart Platform",
+                  "text": "Bisher und künftig",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -17120,7 +17120,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Task Management Platform by presenting its purpose, vision, and importance. It provides the audience with a clear ares understanding of what the platform.",
+                  "text": "Links steht, wie die Arbeit bisher abläuft, rechts, was sich ändert. So ist der Unterschied auf einen Blick zu sehen.",
                   "font": {
                     "size": 18,
                     "family": "Montserrat Medium",
@@ -17169,7 +17169,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -17251,7 +17251,7 @@
               },
               "runs": [
                 {
-                  "text": "Traditional Learning",
+                  "text": "Bisher",
                   "font": {
                     "size": 25,
                     "family": "Montserrat Semi-Bold",
@@ -17323,7 +17323,7 @@
               },
               "runs": [
                 {
-                  "text": "Digital Learning Platform",
+                  "text": "Künftig",
                   "font": {
                     "size": 25,
                     "family": "Montserrat Semi-Bold",
@@ -17388,7 +17388,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Limited to classrooms and fixed schedules Limited to classrooms and fixed schedules",
+                      "text": "Feste Zeiten und feste Orte, wenig Raum für eigene Wege",
                       "font": {
                         "size": 14.2,
                         "family": "Montserrat",
@@ -17456,7 +17456,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Limited to classrooms and fixed schedules Limited to classrooms and fixed schedules",
+                      "text": "Feste Zeiten und feste Orte, wenig Raum für eigene Wege",
                       "font": {
                         "size": 14.2,
                         "family": "Montserrat",
@@ -17543,7 +17543,7 @@
               },
               "runs": [
                 {
-                  "text": "Growth Opportunities as business Growth",
+                  "text": "Wo wir weiter wachsen können",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -17586,7 +17586,7 @@
               },
               "runs": [
                 {
-                  "text": "Organizations achieve faster project completion, improved communication, better resource allocation, and increased productivity.",
+                  "text": "Teams schließen Projekte schneller ab, sprechen sich besser ab und verteilen die Arbeit gleichmäßiger.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -17689,7 +17689,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Productivity Rate",
+                          "text": "Erledigte Aufgaben",
                           "font": {
                             "size": 21.33,
                             "family": "Montserrat Bold",
@@ -17728,7 +17728,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Productivity Rate measures the percentage of tasks are completed within their assigned deadlines.",
+                          "text": "Der Wert zeigt, wie viele Aufgaben rechtzeitig fertig werden.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat",
@@ -17784,7 +17784,7 @@
               ],
               "series": [
                 {
-                  "name": "Metric",
+                  "name": "Kennzahl",
                   "values": [
                     8,
                     18,
@@ -17835,7 +17835,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -17930,7 +17930,7 @@
               },
               "runs": [
                 {
-                  "text": "Metrics Opportunities as business Growth",
+                  "text": "Kennzahlen im Überblick",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -17974,7 +17974,7 @@
               },
               "runs": [
                 {
-                  "text": "Professionals spend 31 hours a month in meetings yet retain almost nothing earenthing actionable from those conversations.",
+                  "text": "Viele Stunden im Monat gehen in Besprechungen verloren, aus denen keine Aufgaben entstehen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -18071,7 +18071,7 @@
                       },
                       "runs": [
                         {
-                          "text": "11K+",
+                          "text": "11.000+",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -18111,7 +18111,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Productivity Rate measures the percentage of tasks that is completed within their assigned deadlines. It helps evaluat how efficiently.",
+                          "text": "Der Wert zeigt, wie viele Aufgaben rechtzeitig fertig werden. Er hilft, die Planung zu verbessern.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat",
@@ -18200,7 +18200,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -18355,7 +18355,7 @@
               },
               "runs": [
                 {
-                  "text": "Growth Opportunities\nfaster project delivery",
+                  "text": "Projekte schneller\nabschließen",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -18396,7 +18396,7 @@
               },
               "runs": [
                 {
-                  "text": "Feedback from users highlights how the Digital Learning Platform improves accessibility, engagement, and the overall learning experience.",
+                  "text": "Rückmeldungen zeigen: Der Zugang ist einfacher geworden, und mehr Menschen machen mit.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -18482,7 +18482,7 @@
                   },
                   "runs": [
                     {
-                      "text": "3.2M",
+                      "text": "3,2 Mio.",
                       "font": {
                         "size": 31.1,
                         "family": "Montserrat Bold",
@@ -18523,7 +18523,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem ipsum dolor sit amet,\nconsectetur adipiscing.",
+                      "text": "Hier steht ein kurzer\nSatz zur Zahl.",
                       "font": {
                         "size": 10.67,
                         "family": "Montserrat Medium",
@@ -18588,7 +18588,7 @@
                   },
                   "runs": [
                     {
-                      "text": "3.2M",
+                      "text": "3,2 Mio.",
                       "font": {
                         "size": 31.1,
                         "family": "Montserrat Bold",
@@ -18629,7 +18629,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem ipsum dolor sit amet,\nconsectetur adipiscing.",
+                      "text": "Hier steht ein kurzer\nSatz zur Zahl.",
                       "font": {
                         "size": 10.67,
                         "family": "Montserrat Medium",
@@ -18694,7 +18694,7 @@
                   },
                   "runs": [
                     {
-                      "text": "3.2M",
+                      "text": "3,2 Mio.",
                       "font": {
                         "size": 31.1,
                         "family": "Montserrat Bold",
@@ -18734,7 +18734,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Lorem ipsum dolor sit amet,\nconsectetur adipiscing.",
+                      "text": "Hier steht ein kurzer\nSatz zur Zahl.",
                       "font": {
                         "size": 10.67,
                         "family": "Montserrat Medium",
@@ -18787,7 +18787,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -18881,7 +18881,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Progress Number of completed tasks compared to assigned tasks.",
+                  "text": "Fortschritt: erledigte Aufgaben im Vergleich zu allen Aufgaben",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -18921,7 +18921,7 @@
               },
               "runs": [
                 {
-                  "text": "Feedback from users highlights how the Digital Learning Platform improves accessibility, engagement, and the overall learning experience.",
+                  "text": "Rückmeldungen zeigen: Der Zugang ist einfacher geworden, und mehr Menschen machen mit.",
                   "font": {
                     "size": 17.8,
                     "family": "Montserrat Medium",
@@ -18970,7 +18970,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -19079,7 +19079,7 @@
                       },
                       "runs": [
                         {
-                          "text": "20%",
+                          "text": "20 %",
                           "font": {
                             "size": 70,
                             "family": "Montserrat Bold",
@@ -19119,7 +19119,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Lorem Ipsum",
+                          "text": "Stichwort",
                           "font": {
                             "size": 22.3,
                             "family": "Montserrat Bold",
@@ -19158,7 +19158,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Lorem Ipsum is simply dummy\ntypesetting industry.",
+                          "text": "Hier steht ein kurzer\nSatz dazu.",
                           "font": {
                             "size": 14.9,
                             "family": "Montserrat",
@@ -19279,7 +19279,7 @@
               },
               "runs": [
                 {
-                  "text": "Chart Title Projects complet successfully each month.",
+                  "text": "Projekte pro Monat",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -19320,7 +19320,7 @@
               },
               "runs": [
                 {
-                  "text": "This metric provides insights into overall project progress, team performance, and the effectiveness of task management processes.",
+                  "text": "Das Diagramm zeigt den Fortschritt der Projekte und die Auslastung des Teams.",
                   "font": {
                     "size": 17.8,
                     "family": "Montserrat Medium",
@@ -19405,7 +19405,7 @@
                           },
                           "runs": [
                             {
-                              "text": "Marketing",
+                              "text": "Kommunikation",
                               "font": {
                                 "size": 21.3,
                                 "family": "Montserrat Bold",
@@ -19440,7 +19440,7 @@
                           },
                           "runs": [
                             {
-                              "text": "Without proper is a analytics and reporting tools, educators cannot easily identify are learning trends, measure outcomes.",
+                              "text": "Ohne Auswertung bleibt offen, was wirkt. Kennzahlen machen Entwicklungen früh sichtbar.",
                               "font": {
                                 "size": 14.2,
                                 "family": "Montserrat",
@@ -19499,14 +19499,14 @@
               "x_axis": false,
               "y_axis": false,
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing",
-                "Hr"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation",
+                "Personal"
               ],
               "series": [
                 {
-                  "name": "Share",
+                  "name": "Anteil",
                   "values": [
                     55,
                     25,
@@ -19554,7 +19554,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -19648,7 +19648,7 @@
               },
               "runs": [
                 {
-                  "text": "Essential Functionalities ",
+                  "text": "Wichtige Funktionen ",
                   "font": {
                     "size": 55,
                     "family": "Anton",
@@ -19662,7 +19662,7 @@
                   }
                 },
                 {
-                  "text": "for Efficient Task Planning \nand Team Collaboration",
+                  "text": "für Planung \nund Zusammenarbeit",
                   "font": {
                     "size": 55,
                     "family": "Anton",
@@ -19715,7 +19715,7 @@
               },
               "runs": [
                 {
-                  "text": "The Smart Task Management Platform combines secure user management, intelligent task organization, real-time collaboration, automated notifications, interactive dashboards, and advanced analytics into a single integrated solution.",
+                  "text": "Zugänge, Aufgaben, Benachrichtigungen und Auswertungen greifen ineinander. Alle arbeiten gleichzeitig am selben Stand und sehen Änderungen sofort.",
                   "font": {
                     "size": 17.8,
                     "family": "Montserrat Medium",
@@ -19763,7 +19763,7 @@
               },
               "runs": [
                 {
-                  "text": "Page ",
+                  "text": "Seite ",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -19940,7 +19940,7 @@
                       },
                       "runs": [
                         {
-                          "text": "User Management",
+                          "text": "Konten und Rollen",
                           "font": {
                             "size": 21.3,
                             "family": "Montserrat Bold",
@@ -19979,7 +19979,7 @@
                       },
                       "runs": [
                         {
-                          "text": "User Management ensures secure access to the platform by providing user authentication and role-based permissions.",
+                          "text": "Alle melden sich sicher an und sehen nur, was für ihre Rolle vorgesehen ist.",
                           "font": {
                             "size": 14.2,
                             "family": "Montserrat",
@@ -20043,7 +20043,7 @@
               },
               "runs": [
                 {
-                  "text": "Performance Chart Monthly Task Completion Trend",
+                  "text": "Erledigte Aufgaben pro Monat",
                   "font": {
                     "size": 46,
                     "family": "Anton",
@@ -20086,7 +20086,7 @@
               },
               "runs": [
                 {
-                  "text": "The chart demonstrates continuous growth in completed tasks as adoption of the platform increases, indicating improved productivity and team performance.",
+                  "text": "Die Zahl der erledigten Aufgaben steigt von Monat zu Monat. Immer mehr Teams arbeiten mit dem Werkzeug.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -20175,14 +20175,14 @@
                         "#8F84BE"
                       ],
                       "categories": [
-                        "Sales",
-                        "Finance",
-                        "Marketing",
-                        "Hr"
+                        "Vertrieb",
+                        "Finanzen",
+                        "Kommunikation",
+                        "Personal"
                       ],
                       "series": [
                         {
-                          "name": "Share",
+                          "name": "Anteil",
                           "values": [
                             55,
                             25,
@@ -20220,7 +20220,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Digital Marketing",
+                          "text": "Digitale Kommunikation",
                           "font": {
                             "size": 21.33,
                             "family": "Montserrat Bold",
@@ -20259,7 +20259,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Without proper is a analytics and reporting tools, educators cannot easily identify are learning trends, measure outcomes. Lorem Ipsum is dummy typesetting industry.",
+                          "text": "Ohne Auswertung bleibt offen, was wirkt. Kennzahlen machen Entwicklungen früh sichtbar und helfen bei Entscheidungen.",
                           "font": {
                             "size": 12.44,
                             "family": "Montserrat",
@@ -20317,7 +20317,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -20455,7 +20455,7 @@
               },
               "runs": [
                 {
-                  "text": "Chart emote work and digital transformation continue to expand.",
+                  "text": "Digitales Arbeiten nimmt weiter zu",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -20496,7 +20496,7 @@
               },
               "runs": [
                 {
-                  "text": "The company managed over 500 weekly tasks using spreadsheets and emails,resulting in delays\nand communication issues.",
+                  "text": "Über 500 Aufgaben pro Woche liefen über Tabellen und E-Mails.\nDas führte zu Verzögerungen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -20541,14 +20541,14 @@
               "y_axis": true,
               "axis_color": "#333333",
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing",
-                "HR"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation",
+                "Personal"
               ],
               "series": [
                 {
-                  "name": "Value",
+                  "name": "Wert",
                   "values": [
                     78,
                     60,
@@ -20640,7 +20640,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Marketing",
+                            "text": "Kommunikation",
                             "font": {
                               "size": 21.33,
                               "family": "Montserrat Bold",
@@ -20680,7 +20680,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Without proper is a analytics and reporting tools, educators cannot easily identify are learning trends, measure outcomes.",
+                            "text": "Ohne Auswertung bleibt offen, was wirkt. Kennzahlen machen Entwicklungen früh sichtbar.",
                             "font": {
                               "size": 14.22,
                               "family": "Montserrat",
@@ -20740,7 +20740,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -20878,7 +20878,7 @@
               },
               "runs": [
                 {
-                  "text": "Productivity Growth Analysis ",
+                  "text": "Analyse: ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -20892,7 +20892,7 @@
                   }
                 },
                 {
-                  "text": "Performance Trend ",
+                  "text": "Entwicklung ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -20906,7 +20906,7 @@
                   }
                 },
                 {
-                  "text": "of Task Completion",
+                  "text": "der erledigten Aufgaben",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -20949,7 +20949,7 @@
               },
               "runs": [
                 {
-                  "text": "The following chart illustrates the monthly growth in completed tasks over a six-month period after implementing the Smart Task Management Platform. It demonstrates how the platform improves productivity, enhances collaboration",
+                  "text": "Das Diagramm zeigt die erledigten Aufgaben in den ersten sechs Monaten nach der Einführung. Die Werte steigen, weil Zuständigkeiten klar sind und weniger Rückfragen nötig werden.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -21045,7 +21045,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Marketing",
+                                "text": "Kommunikation",
                                 "font": {
                                   "size": 21.33,
                                   "family": "Montserrat Bold",
@@ -21080,7 +21080,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Without proper is a analytics and reporting tools, educators cannot easily identify.",
+                                "text": "Ohne Auswertung bleibt offen, welche Maßnahmen wirken.",
                                 "font": {
                                   "size": 14.22,
                                   "family": "Montserrat",
@@ -21160,7 +21160,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Marketing",
+                                "text": "Kommunikation",
                                 "font": {
                                   "size": 21.33,
                                   "family": "Montserrat Bold",
@@ -21195,7 +21195,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Without proper is a analytics and reporting tools, educators cannot easily identify.",
+                                "text": "Ohne Auswertung bleibt offen, welche Maßnahmen wirken.",
                                 "font": {
                                   "size": 14.22,
                                   "family": "Montserrat",
@@ -21254,14 +21254,14 @@
                 "#6454A0"
               ],
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing",
-                "HR"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation",
+                "Personal"
               ],
               "series": [
                 {
-                  "name": "Share",
+                  "name": "Anteil",
                   "values": [
                     55,
                     25,
@@ -21309,7 +21309,7 @@
               },
               "runs": [
                 {
-                  "text": "Page ",
+                  "text": "Seite ",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -21381,7 +21381,7 @@
               },
               "runs": [
                 {
-                  "text": "The chart steady ",
+                  "text": "Die Zahl der ",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -21395,7 +21395,7 @@
                   }
                 },
                 {
-                  "text": "increase in \nthe number of",
+                  "text": "erledigten\nAufgaben ",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -21409,7 +21409,7 @@
                   }
                 },
                 {
-                  "text": " tasks",
+                  "text": "steigt",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -21612,7 +21612,7 @@
               },
               "runs": [
                 {
-                  "text": "The consistent growth also reflects the positive impact of task assignment, real-time progress tracking, and timely notifications.",
+                  "text": "Klare Zuständigkeiten und rechtzeitige Hinweise tragen zum stetigen Anstieg bei.",
                   "font": {
                     "size": 18,
                     "family": "Montserrat Medium",
@@ -21655,13 +21655,13 @@
                 "#8653EF"
               ],
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation"
               ],
               "series": [
                 {
-                  "name": "Tasks",
+                  "name": "Aufgaben",
                   "values": [
                     58,
                     27,
@@ -21707,7 +21707,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -21837,7 +21837,7 @@
                         },
                         "runs": [
                           {
-                            "text": "$10",
+                            "text": "+10 %",
                             "font": {
                               "size": 50,
                               "family": "Montserrat Bold",
@@ -21872,7 +21872,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Monthly completed tasks increase consistently, indicating continuous improvement in team performance.",
+                            "text": "Jeden Monat werden mehr Aufgaben fertig. Das Team wird Schritt für Schritt besser.",
                             "font": {
                               "size": 12.5,
                               "family": "Montserrat",
@@ -21937,7 +21937,7 @@
               },
               "runs": [
                 {
-                  "text": "The ",
+                  "text": "Das ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -21951,7 +21951,7 @@
                   }
                 },
                 {
-                  "text": "consistent Growth",
+                  "text": "stetige Wachstum",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -21965,7 +21965,7 @@
                   }
                 },
                 {
-                  "text": " reflects the positive improve accountability",
+                  "text": " zeigt: Klare Aufgaben helfen",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -22009,7 +22009,7 @@
               },
               "runs": [
                 {
-                  "text": "Overall, the platform enables organizations to complete projects more efficiently while maintaining high levels of team performance and operational effectiveness.",
+                  "text": "Insgesamt schließen Teams ihre Projekte schneller ab und halten dabei die Qualität hoch.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -22121,7 +22121,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Better Resource\nUtilization",
+                          "text": "Arbeit besser\nverteilen",
                           "font": {
                             "size": 21.33,
                             "family": "Montserrat Bold",
@@ -22160,7 +22160,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Managers can allocate workloads more efficiently based on project progress.",
+                          "text": "Leitungen verteilen Aufgaben passend zum Stand des Projekts.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat",
@@ -22217,7 +22217,7 @@
               },
               "runs": [
                 {
-                  "text": "Page ",
+                  "text": "Seite ",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -22349,7 +22349,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Analysis mprove collaboration and operational efficiency.",
+                  "text": "Besser zusammenarbeiten, einfacher planen",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -22389,7 +22389,7 @@
               },
               "runs": [
                 {
-                  "text": "It empowers teams to work smarter through automation, real-time collaboration, intelligent analytics, and secure cloud infrastructure.",
+                  "text": "Teams arbeiten gleichzeitig am selben Stand. Routine läuft automatisch, Auswertungen sind sofort da.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -22460,7 +22460,7 @@
               },
               "runs": [
                 {
-                  "text": "Team Market",
+                  "text": "Ausgangslage",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -22500,7 +22500,7 @@
               },
               "runs": [
                 {
-                  "text": "Managing daily tasks and team collaboration has become increasingly challenging as projects grow in complexity. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque molestie nisl eu sem tristique, sit amet convallis ex aliquam. Maecenas varius lectus hendrerit augue blandit, ut posuere erat aliquam. Praesent auctor tellus eget nisl blandit, at varius purus elementum.",
+                  "text": "Je größer ein Projekt wird, desto schwieriger ist es, den Überblick zu behalten. Hier steht, wie der Alltag heute aussieht, welche Schritte viel Zeit kosten und wo Absprachen fehlen. Danach folgt, was sich ändern soll und wer davon profitiert. Ein Beispiel aus der Praxis macht den Bedarf anschaulich.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat",
@@ -22543,14 +22543,14 @@
               "y_axis": true,
               "axis_color": "#333333",
               "categories": [
-                "Sales",
-                "Finance",
-                "Marketing",
-                "HR"
+                "Vertrieb",
+                "Finanzen",
+                "Kommunikation",
+                "Personal"
               ],
               "series": [
                 {
-                  "name": "Value",
+                  "name": "Wert",
                   "values": [
                     78,
                     60,
@@ -22600,7 +22600,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -22783,7 +22783,7 @@
               },
               "runs": [
                 {
-                  "text": "The Smart Task Management Platform has significantly improved our team's productivity. Real-time tracking and automated reminders have helped us complete projects on time.",
+                  "text": "„Seit wir Aufgaben gemeinsam planen, halten wir Termine besser ein. Erinnerungen und der aktuelle Stand helfen uns jeden Tag.“",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Medium",
@@ -22859,7 +22859,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -22965,7 +22965,7 @@
               },
               "runs": [
                 {
-                  "text": "The company managed ",
+                  "text": "Das Team bearbeitet ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -22979,7 +22979,7 @@
                   }
                 },
                 {
-                  "text": "over 500 ",
+                  "text": "über 500 ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -22993,7 +22993,7 @@
                   }
                 },
                 {
-                  "text": "weekly tasks",
+                  "text": "Aufgaben pro Woche",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -23037,7 +23037,7 @@
               },
               "runs": [
                 {
-                  "text": "A university implemented the Digital Learning Platform to improve online education, simplify course management, and enhance student engagement.",
+                  "text": "Eine Hochschule hat das Werkzeug eingeführt, um Kurse einfacher zu organisieren und Studierende besser einzubinden.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -23121,7 +23121,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -23216,7 +23216,7 @@
               },
               "runs": [
                 {
-                  "text": "Project Team",
+                  "text": "Projektteam",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -23382,7 +23382,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Lorem ipsum",
+                          "text": "Kurzer Text",
                           "font": {
                             "size": 17.78,
                             "family": "Montserrat Bold",
@@ -23422,7 +23422,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Project Manager",
+                          "text": "Projektleitung",
                           "font": {
                             "size": 12.44,
                             "family": "Montserrat",
@@ -23491,7 +23491,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Page",
+                      "text": "Seite",
                       "font": {
                         "size": 14.22,
                         "family": "Montserrat Bold",
@@ -23723,7 +23723,7 @@
               },
               "runs": [
                 {
-                  "text": "Implementation ",
+                  "text": "Umsetzung ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -23737,7 +23737,7 @@
                   }
                 },
                 {
-                  "text": "Plan Manage Weekly",
+                  "text": "Aufgaben der Woche",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -23751,7 +23751,7 @@
                   }
                 },
                 {
-                  "text": " Tasks",
+                  "text": " planen",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -23795,7 +23795,7 @@
               },
               "runs": [
                 {
-                  "text": "By reducing manual effort, improving communication, and enabling informed decision-making, the platform helps organizations deliver projects on time, optimize resources, and achieve sustainable business growth.",
+                  "text": "Weniger Handarbeit und klare Absprachen helfen Teams, Projekte rechtzeitig abzuschließen und Mittel gut einzusetzen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -23869,7 +23869,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Planning",
+                          "text": "Planung",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -23909,7 +23909,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -23959,7 +23959,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Design",
+                          "text": "Entwurf",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -23999,7 +23999,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -24049,7 +24049,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Development",
+                          "text": "Entwicklung",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -24089,7 +24089,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -24139,7 +24139,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Deployment",
+                          "text": "Einführung",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -24179,7 +24179,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -24229,7 +24229,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Maintenance",
+                          "text": "Betrieb",
                           "font": {
                             "size": 24.88,
                             "family": "Montserrat Bold",
@@ -24269,7 +24269,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Define project goals, gather requirements, identify stakeholders, and establish the project timeline.",
+                          "text": "Ziele festlegen, Anforderungen sammeln, Beteiligte einbinden und den Zeitplan aufstellen.",
                           "font": {
                             "size": 14.22,
                             "family": "Montserrat Medium",
@@ -24575,7 +24575,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -24669,7 +24669,7 @@
               },
               "runs": [
                 {
-                  "text": "Pricing",
+                  "text": "Preise",
                   "font": {
                     "size": 56,
                     "family": "Anton",
@@ -24710,7 +24710,7 @@
               },
               "runs": [
                 {
-                  "text": "Every digital platform faces potential risks that may impact its experience. Identifying these risks early helps imp, secure, and continuous operation.",
+                  "text": "Hier steht, für wen sich welches Angebot eignet und worin sich die Stufen unterscheiden.",
                   "font": {
                     "size": 18,
                     "family": "Montserrat Medium",
@@ -24809,7 +24809,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Free",
+                          "text": "Kostenlos",
                           "font": {
                             "size": 25,
                             "family": "Montserrat Bold",
@@ -24850,7 +24850,7 @@
                       },
                       "runs": [
                         {
-                          "text": "$0",
+                          "text": "0 €",
                           "font": {
                             "size": 49,
                             "family": "Montserrat Semi-Bold",
@@ -24887,22 +24887,22 @@
                       "items": [
                         [
                           {
-                            "text": "· Access to essential courses"
+                            "text": "· Zugang zu Grundkursen"
                           }
                         ],
                         [
                           {
-                            "text": "· Limited learning materials"
+                            "text": "· Ausgewählte Materialien"
                           }
                         ],
                         [
                           {
-                            "text": "· Community support"
+                            "text": "· Hilfe im Forum"
                           }
                         ],
                         [
                           {
-                            "text": "· Progress tracking"
+                            "text": "· Eigener Fortschritt"
                           }
                         ]
                       ],
@@ -25036,7 +25036,7 @@
                       },
                       "runs": [
                         {
-                          "text": "$9.99",
+                          "text": "9,99 €",
                           "font": {
                             "size": 49,
                             "family": "Montserrat Semi-Bold",
@@ -25073,22 +25073,22 @@
                       "items": [
                         [
                           {
-                            "text": "· Unlimited course access"
+                            "text": "· Alle Kurse"
                           }
                         ],
                         [
                           {
-                            "text": "· Downloadable resources"
+                            "text": "· Materialien zum Laden"
                           }
                         ],
                         [
                           {
-                            "text": "· Online quizzes"
+                            "text": "· Quiz und Übungen"
                           }
                         ],
                         [
                           {
-                            "text": "· Certificate of completion"
+                            "text": "· Teilnahmebestätigung"
                           }
                         ]
                       ],
@@ -25140,7 +25140,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.2,
                     "family": "Montserrat Bold",
@@ -25250,7 +25250,7 @@
               },
               "runs": [
                 {
-                  "text": "Project Breakdown\nthat maintains features\n& functionalities",
+                  "text": "Das Projekt\nin einzelnen\nPhasen",
                   "font": {
                     "size": 51,
                     "family": "Anton",
@@ -25291,7 +25291,7 @@
               },
               "runs": [
                 {
-                  "text": "It empowers teams to work smarter through automation, real-time collaboration, intelligent analytics, and secure cloud infrastructure.",
+                  "text": "Teams arbeiten gleichzeitig am selben Stand. Routine läuft automatisch, Auswertungen sind sofort da.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -25426,7 +25426,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Requirement Analysis",
+                            "text": "Anforderungen klären",
                             "font": {
                               "size": 21.33,
                               "family": "Montserrat Semi-Bold",
@@ -25466,7 +25466,7 @@
                         },
                         "runs": [
                           {
-                            "text": "Software bugs, compatibility issues, or system errors may affect the platform's performance and user experience.",
+                            "text": "Hier steht, was in dieser Phase geschieht und welches Ergebnis am Ende vorliegt.",
                             "font": {
                               "size": 14.22,
                               "family": "Montserrat",
@@ -25525,7 +25525,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -25695,7 +25695,7 @@
               },
               "runs": [
                 {
-                  "text": "Next Steps",
+                  "text": "Nächste Schritte",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -25735,7 +25735,7 @@
               },
               "runs": [
                 {
-                  "text": "A university implemented the Digital Learning Platform improve online education, simplify course management, and enhance student engagement.",
+                  "text": "Hier steht, was als Nächstes ansteht, wer dafür zuständig ist und bis wann es fertig sein soll.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -25785,7 +25785,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -25907,7 +25907,7 @@
               },
               "runs": [
                 {
-                  "text": "Summary",
+                  "text": "Zusammenfassung",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -25951,7 +25951,7 @@
               },
               "runs": [
                 {
-                  "text": "The Digital Learning Platform provides a modern, secure, and accessible solution for online education. By combining interactive learning tools.",
+                  "text": "Hier steht das Wichtigste in zwei Sätzen: Was haben wir erreicht und was folgt daraus?",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -26046,7 +26046,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Intelligent Task & Project Management",
+                          "text": "Aufgaben und Projekte planen",
                           "font": {
                             "size": 21.33,
                             "family": "Montserrat Semi-Bold",
@@ -26086,7 +26086,7 @@
                       },
                       "runs": [
                         {
-                          "text": "The platform centralizes task planning, assignment, and tracking to improve collaboration and ensure timely project completion.",
+                          "text": "Planen, verteilen, verfolgen: Alles geschieht an einem Ort, damit Projekte rechtzeitig fertig werden.",
                           "font": {
                             "size": 17.78,
                             "family": "Montserrat",
@@ -26143,7 +26143,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -26237,7 +26237,7 @@
               },
               "runs": [
                 {
-                  "text": "Project Management Workflow",
+                  "text": "Ablauf eines Projekts",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -26277,7 +26277,7 @@
               },
               "runs": [
                 {
-                  "text": "After all tasks are completed and approved, the project is finalized, archived, and stored for future reference and performance analysis.",
+                  "text": "Sind alle Aufgaben erledigt und freigegeben, wird das Projekt abgeschlossen und für später abgelegt.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -26394,7 +26394,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Project Setup",
+                          "text": "Projekt anlegen",
                           "font": {
                             "size": 21.32,
                             "family": "Montserrat Semi-Bold",
@@ -26433,7 +26433,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Users log in, create or join a project, define project details and deadlines, and assign roles .",
+                          "text": "Projekt anlegen, Ziele und Termine eintragen, Rollen verteilen.",
                           "font": {
                             "size": 12.44,
                             "family": "Montserrat",
@@ -26487,7 +26487,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -26714,7 +26714,7 @@
               },
               "runs": [
                 {
-                  "text": "Identifying ",
+                  "text": "Mögliche ",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -26728,7 +26728,7 @@
                   }
                 },
                 {
-                  "text": "Potential Risks",
+                  "text": "Risiken erkennen",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -26771,7 +26771,7 @@
               },
               "runs": [
                 {
-                  "text": "Every software project faces technical, operational, and business challenges that may affect its performance, security, or successful implementation. Conducting a risk assessment helps identify these potential effective mitigation",
+                  "text": "Jedes Projekt hat technische und organisatorische Risiken. Wer sie früh benennt, kann rechtzeitig gegensteuern. Hier stehen die wichtigsten Risiken und die geplanten Maßnahmen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -26920,7 +26920,7 @@
               },
               "runs": [
                 {
-                  "text": "Technical Challenges",
+                  "text": "Technische Hürden",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -26961,7 +26961,7 @@
               },
               "runs": [
                 {
-                  "text": "Unexpected hardware failures or cybe loss of important without proper backups. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque non elit mauris. Cras euismod, metus ac finibus finibus, felis dui suscipit.",
+                  "text": "Geräte können ausfallen, Schnittstellen sich ändern. Regelmäßige Sicherungen und Tests verringern die Folgen. Zuständig ist das Technikteam.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Medium",
@@ -27012,7 +27012,7 @@
               },
               "runs": [
                 {
-                  "text": "Data Security Risk",
+                  "text": "Datenschutz",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -27053,7 +27053,7 @@
               },
               "runs": [
                 {
-                  "text": "Sensitive user information may be exposed if proper security are not implemented. Quisque non elit mauris. Cras euismod, metus ac finibus finibus, felis dui suscipit purus, a maximus leo ligula at dolor. Morbi et malesuada purus.",
+                  "text": "Persönliche Daten brauchen besonderen Schutz. Zugriffe sind auf das Nötige beschränkt, Daten werden verschlüsselt. Einmal im Jahr prüfen wir alle Berechtigungen.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Medium",
@@ -27104,7 +27104,7 @@
               },
               "runs": [
                 {
-                  "text": "Data Loss",
+                  "text": "Datenverlust",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -27144,7 +27144,7 @@
               },
               "runs": [
                 {
-                  "text": "Unexpected hardware failures or cybe loss of important without proper backups.Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque non elit mauris. Cras euismod, metus ac finibus finibus, felis dui suscipit purus, a maximus leo ligula at dolor. Morbi et malesuada purus.",
+                  "text": "Ohne Sicherung können Ergebnisse verloren gehen. Deshalb sichern wir täglich und üben die Wiederherstellung. Hier steht außerdem, wer im Notfall informiert wird und wie lange die Wiederherstellung dauert.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Medium",
@@ -27193,7 +27193,7 @@
               },
               "runs": [
                 {
-                  "text": "Page ",
+                  "text": "Seite ",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -27343,7 +27343,7 @@
               },
               "runs": [
                 {
-                  "text": "Goal Develop a ",
+                  "text": "Unser Ziel: ein ",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -27357,7 +27357,7 @@
                   }
                 },
                 {
-                  "text": "smart platform ",
+                  "text": "einfaches Werkzeug, ",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -27371,7 +27371,7 @@
                   }
                 },
                 {
-                  "text": "that simplifies",
+                  "text": "das Arbeit abnimmt",
                   "font": {
                     "size": 48,
                     "family": "Anton",
@@ -27414,7 +27414,7 @@
               },
               "runs": [
                 {
-                  "text": "Smart Task Management Platform by presenting its purpose, vision, and importance. It provides the audience\nwith a clear understanding of what the platform.",
+                  "text": "Hier steht, was das Projekt erreichen soll und warum es wichtig ist.\nZwei kurze Sätze reichen.",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",
@@ -27633,7 +27633,7 @@
               },
               "runs": [
                 {
-                  "text": "Increase Efficiency",
+                  "text": "Zeit gewinnen",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -27672,7 +27672,7 @@
               },
               "runs": [
                 {
-                  "text": "Streamline task management to help teams complete work faster and more effectively.",
+                  "text": "Klare Abläufe helfen Teams, schneller fertig zu werden.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -27711,7 +27711,7 @@
               },
               "runs": [
                 {
-                  "text": "Reduce Manual Work",
+                  "text": "Weniger Handarbeit",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -27750,7 +27750,7 @@
               },
               "runs": [
                 {
-                  "text": "Automate repetitive tasks to save time and minimize human errors.",
+                  "text": "Wiederkehrende Schritte laufen automatisch, Fehler werden seltener.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -27789,7 +27789,7 @@
               },
               "runs": [
                 {
-                  "text": "Improve Collaboration",
+                  "text": "Besser zusammenarbeiten",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -27828,7 +27828,7 @@
               },
               "runs": [
                 {
-                  "text": "Enable seamless communication and teamwork that through a centralized platform.",
+                  "text": "Absprachen und Aufgaben stehen an einem gemeinsamen Ort.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -27867,7 +27867,7 @@
               },
               "runs": [
                 {
-                  "text": "Communication",
+                  "text": "Kommunikation",
                   "font": {
                     "size": 21.33,
                     "family": "Montserrat Bold",
@@ -27906,7 +27906,7 @@
               },
               "runs": [
                 {
-                  "text": "Use reminders and notifications to ensure tasks are completed on time. Lorem ipsum dolor sit amet.",
+                  "text": "Hinweise und Erinnerungen helfen, Termine einzuhalten.",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat",
@@ -27955,7 +27955,7 @@
               },
               "runs": [
                 {
-                  "text": "Page",
+                  "text": "Seite",
                   "font": {
                     "size": 14.22,
                     "family": "Montserrat Bold",
@@ -28094,7 +28094,7 @@
               },
               "runs": [
                 {
-                  "text": "Any questions ?",
+                  "text": "Noch Fragen?",
                   "font": {
                     "size": 55.99,
                     "family": "Anton",
@@ -28138,7 +28138,7 @@
               },
               "runs": [
                 {
-                  "text": "The Digital Learning Platform provides a modern, secure, and accessible solution for online education. By combining interactive learning tools.",
+                  "text": "Hier steht das Wichtigste in zwei Sätzen: Was haben wir erreicht und was folgt daraus?",
                   "font": {
                     "size": 17.78,
                     "family": "Montserrat Medium",

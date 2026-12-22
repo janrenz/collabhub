@@ -487,7 +487,7 @@
               },
               "runs": [
                 {
-                  "text": "Product Overview",
+                  "text": "Überblick",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -553,7 +553,7 @@
               },
               "runs": [
                 {
-                  "text": "Our product offers customizable dashboards for real-time reporting and data-driven decisions. It integrates with third-party tools to enhance operations and scales with business growth for improved efficiency.",
+                  "text": "Hier steht, worum es geht: Was ist geplant, für wen ist es gedacht und welchen Nutzen bringt es? Zwei bis drei kurze Sätze reichen. Einzelheiten folgen auf den nächsten Folien.",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -674,7 +674,7 @@
                   },
                   "runs": [
                     {
-                      "text": "JD",
+                      "text": "VN",
                       "font": {
                         "size": 16,
                         "family": "Poppins",
@@ -714,7 +714,7 @@
                   },
                   "runs": [
                     {
-                      "text": "John Doe",
+                      "text": "Vorname Nachname",
                       "font": {
                         "size": 20,
                         "family": "Poppins",
@@ -755,7 +755,7 @@
                   },
                   "runs": [
                     {
-                      "text": "December 2025",
+                      "text": "Dezember 2026",
                       "font": {
                         "size": 16,
                         "family": "Poppins",
@@ -809,7 +809,7 @@
               },
               "runs": [
                 {
-                  "text": "Product Overview",
+                  "text": "Überblick",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -878,7 +878,7 @@
               },
               "runs": [
                 {
-                  "text": "Our product offers customizable dashboards for real-time reporting and data-driven decisions. It integrates with third-party tools to enhance operations and scales with business growth for improved efficiency.",
+                  "text": "Hier steht, worum es geht: Was ist geplant, für wen ist es gedacht und welchen Nutzen bringt es? Zwei bis drei kurze Sätze reichen. Einzelheiten folgen auf den nächsten Folien.",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -940,7 +940,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Our Team Members",
+                      "text": "Unser Team",
                       "font": {
                         "size": 60,
                         "family": "Poppins",
@@ -1003,7 +1003,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Ginyard International Co. is a leading provider of innovative digital solutions tailored for businesses. Our mission is to empower organizations to achieve their goals through cutting-edge technology and strategic partnerships.",
+                      "text": "Hier steht, wer hinter dem Vorhaben steht: Welche Erfahrungen bringt das Team mit, wie arbeitet es zusammen und wofür ist es verantwortlich?",
                       "font": {
                         "size": 18,
                         "family": "Poppins",
@@ -1351,7 +1351,7 @@
               },
               "runs": [
                 {
-                  "text": "Solutions",
+                  "text": "Lösungen",
                   "font": {
                     "size": 72,
                     "family": "Poppins",
@@ -1526,7 +1526,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Custom Software",
+                          "text": "Eigene Software",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -1566,7 +1566,7 @@
                       },
                       "runs": [
                         {
-                          "text": "We create tailored software to optimize processes and boost efficiency.",
+                          "text": "Wir entwickeln Software, die Abläufe vereinfacht und Zeit spart.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -1660,7 +1660,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Digital Consulting",
+                          "text": "Beratung",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -1700,7 +1700,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Our consultants guide organizations in leveraging the latest technologies.",
+                          "text": "Wir begleiten Teams bei der Auswahl und Einführung neuer Werkzeuge.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -1794,7 +1794,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Support Services",
+                          "text": "Unterstützung",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -1834,7 +1834,7 @@
                       },
                       "runs": [
                         {
-                          "text": "We provide ongoing support to help businesses adapt and maintain performance.",
+                          "text": "Wir helfen im Alltag weiter und halten alles auf dem neuesten Stand.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -1928,7 +1928,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Scalable Marketing",
+                          "text": "Kommunikation",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -1968,7 +1968,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Our data-driven strategies help businesses expand their reach and engagement.",
+                          "text": "Wir erreichen die richtigen Menschen und werten die Ergebnisse aus.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -2104,7 +2104,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Total Addressable Market",
+                          "text": "Gesamter Markt",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -2144,7 +2144,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Companies can use TAM to plan future expansion and investment.",
+                          "text": "Alle, für die das Angebot grundsätzlich infrage kommt.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -2248,7 +2248,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Serviceable Available Market",
+                          "text": "Erreichbarer Markt",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -2288,7 +2288,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Indicates more measurable market segments for sales efforts.",
+                          "text": "Alle, die wir mit unserem Angebot erreichen können.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -2392,7 +2392,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Serviceable Obtainable Market",
+                          "text": "Angestrebter Anteil",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -2432,7 +2432,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Help companies plan development strategies according to the market.",
+                          "text": "Alle, die wir in den ersten Jahren gewinnen wollen.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -2883,7 +2883,7 @@
               },
               "runs": [
                 {
-                  "text": "Businesses face challenges with outdated technology and rising costs, limiting efficiency and growth in competitive markets.",
+                  "text": "Veraltete Technik und steigende Kosten bremsen die Arbeit. Für Neues bleibt kaum Zeit.",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -3002,7 +3002,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Inefficiency",
+                          "text": "Umwege",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -3068,7 +3068,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Businesses struggle to find digital tools that meet their needs, causing operational slowdowns.",
+                          "text": "Passende digitale Werkzeuge fehlen. Vieles wird doppelt oder von Hand erledigt.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -3174,7 +3174,7 @@
                       },
                       "runs": [
                         {
-                          "text": "High Costs",
+                          "text": "Hohe Kosten",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -3240,7 +3240,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Outdated systems increase expenses, while small businesses struggle to expand their market reach.",
+                          "text": "Alte Systeme verursachen Ausgaben, die an anderer Stelle fehlen.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -3366,7 +3366,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Customer Insights",
+                          "text": "Umfrage",
                           "font": {
                             "size": 24,
                             "family": "Poppins",
@@ -3406,7 +3406,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Surveys reveal that 78% of businesses are planning to invest in digital solutions, with 85% preferring customized approaches.",
+                          "text": "78 % der Befragten planen, in digitale Lösungen zu investieren. 85 % wünschen sich ein angepasstes Angebot.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -3500,7 +3500,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Pilot Program Success",
+                          "text": "Erfolgreicher Pilot",
                           "font": {
                             "size": 24,
                             "family": "Poppins",
@@ -3540,7 +3540,7 @@
                       },
                       "runs": [
                         {
-                          "text": "The survey revealed that 78% of businesses plan to invest in digital solutions, and 85% prefer a tailored approach.",
+                          "text": "Der Pilot hat gezeigt: Die Lösung funktioniert im Alltag, und die Beteiligten wollen sie weiter nutzen.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -3634,7 +3634,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Pilot Program Success",
+                          "text": "Erfolgreicher Pilot",
                           "font": {
                             "size": 24,
                             "family": "Poppins",
@@ -3674,7 +3674,7 @@
                       },
                       "runs": [
                         {
-                          "text": "The survey revealed that 78% of businesses plan to invest in digital solutions, and 85% prefer a tailored approach.",
+                          "text": "Der Pilot hat gezeigt: Die Lösung funktioniert im Alltag, und die Beteiligten wollen sie weiter nutzen.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -3768,7 +3768,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Pilot Program Success",
+                          "text": "Erfolgreicher Pilot",
                           "font": {
                             "size": 24,
                             "family": "Poppins",
@@ -3808,7 +3808,7 @@
                       },
                       "runs": [
                         {
-                          "text": "The survey revealed that 78% of businesses plan to invest in digital solutions, and 85% prefer a tailored approach.",
+                          "text": "Der Pilot hat gezeigt: Die Lösung funktioniert im Alltag, und die Beteiligten wollen sie weiter nutzen.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -4153,7 +4153,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Solution",
+                          "text": "Lösung",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -4346,7 +4346,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Product Overview",
+                          "text": "Überblick",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -4538,7 +4538,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Market Size",
+                          "text": "Marktgröße",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -4730,7 +4730,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Market Validation",
+                          "text": "Bestätigter Bedarf",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -4922,7 +4922,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Company Traction",
+                          "text": "Bisherige Erfolge",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -5114,7 +5114,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Product Performance",
+                          "text": "Ergebnisse",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -5306,7 +5306,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Business Model",
+                          "text": "Geschäftsmodell",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -5498,7 +5498,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Competitive Advantage",
+                          "text": "Unsere Stärken",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -5690,7 +5690,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Team Member",
+                          "text": "Team",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -5909,7 +5909,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Juliana Silva",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -5949,7 +5949,7 @@
                       },
                       "runs": [
                         {
-                          "text": "CEO",
+                          "text": "Leitung",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -5989,7 +5989,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Strategic leader with 15+ years experience in digital transformation and business growth.",
+                          "text": "Verantwortet die Strategie und vertritt das Vorhaben nach außen.",
                           "font": {
                             "size": 12,
                             "family": "Poppins",
@@ -6100,7 +6100,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Daniel Gallego",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -6140,7 +6140,7 @@
                       },
                       "runs": [
                         {
-                          "text": "CTO",
+                          "text": "Technik",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -6180,7 +6180,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Technology expert specializing in scalable solutions and innovative software architecture.",
+                          "text": "Plant die technische Umsetzung und sorgt für einen sicheren Betrieb.",
                           "font": {
                             "size": 12,
                             "family": "Poppins",
@@ -6291,7 +6291,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Ketut Susilo",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -6331,7 +6331,7 @@
                       },
                       "runs": [
                         {
-                          "text": "COO",
+                          "text": "Organisation",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -6371,7 +6371,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Operations leader focused on efficiency, process optimization, and team development.",
+                          "text": "Koordiniert Abläufe, Termine und die Zusammenarbeit im Team.",
                           "font": {
                             "size": 12,
                             "family": "Poppins",
@@ -6482,7 +6482,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Anna Robertson",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -6522,7 +6522,7 @@
                       },
                       "runs": [
                         {
-                          "text": "CMO",
+                          "text": "Kommunikation",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -6562,7 +6562,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Marketing strategist with expertise in brand development and customer engagement.",
+                          "text": "Informiert alle Beteiligten und hält den Kontakt zu Partnern.",
                           "font": {
                             "size": 12,
                             "family": "Poppins",
@@ -6626,7 +6626,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Size",
+                  "text": "Marktgröße",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -6667,7 +6667,7 @@
               },
               "runs": [
                 {
-                  "text": "Businesses face challenges with outdated technology and rising costs, limiting efficiency and growth in competitive markets.",
+                  "text": "Veraltete Technik und steigende Kosten bremsen die Arbeit. Für Neues bleibt kaum Zeit.",
                   "font": {
                     "size": 16,
                     "family": "Poppins",
@@ -6718,7 +6718,7 @@
               },
               "runs": [
                 {
-                  "text": "Competitive Advantage",
+                  "text": "Unsere Stärken",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -6758,7 +6758,7 @@
               },
               "runs": [
                 {
-                  "text": "Ginyard International Co. stands out by offering custom digital solutions tailored to client needs, alongside long-term support to ensure lasting relationships and continuous adaptation.",
+                  "text": "Wir richten Lösungen am Bedarf aus und begleiten sie langfristig. So entstehen verlässliche Partnerschaften, und Anpassungen sind jederzeit möglich.",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -6860,7 +6860,7 @@
               ],
               "series": [
                 {
-                  "name": "Comparison values",
+                  "name": "Vergleich",
                   "values": [
                     5,
                     5,
@@ -6965,7 +6965,7 @@
                   "alignment": "center",
                   "runs": [
                     {
-                      "text": "Company"
+                      "text": "Anbieter"
                     }
                   ]
                 },
@@ -6985,7 +6985,7 @@
                   "alignment": "center",
                   "runs": [
                     {
-                      "text": "Revenue"
+                      "text": "Umsatz"
                     }
                   ]
                 },
@@ -7005,7 +7005,7 @@
                   "alignment": "center",
                   "runs": [
                     {
-                      "text": "Growth"
+                      "text": "Wachstum"
                     }
                   ]
                 },
@@ -7025,7 +7025,7 @@
                   "alignment": "center",
                   "runs": [
                     {
-                      "text": "Market Share"
+                      "text": "Marktanteil"
                     }
                   ]
                 }
@@ -7040,7 +7040,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "Company A"
+                        "text": "Anbieter A"
                       }
                     ],
                     "font": {
@@ -7060,7 +7060,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "$2.5M"
+                        "text": "2,5 Mio. €"
                       }
                     ],
                     "font": {
@@ -7080,7 +7080,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "15%"
+                        "text": "15 %"
                       }
                     ],
                     "font": {
@@ -7100,7 +7100,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "25%"
+                        "text": "25 %"
                       }
                     ],
                     "font": {
@@ -7122,7 +7122,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "Company B"
+                        "text": "Anbieter B"
                       }
                     ],
                     "font": {
@@ -7142,7 +7142,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "$1.8M"
+                        "text": "1,8 Mio. €"
                       }
                     ],
                     "font": {
@@ -7162,7 +7162,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "12%"
+                        "text": "12 %"
                       }
                     ],
                     "font": {
@@ -7182,7 +7182,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "18%"
+                        "text": "18 %"
                       }
                     ],
                     "font": {
@@ -7204,7 +7204,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "Company C"
+                        "text": "Anbieter C"
                       }
                     ],
                     "font": {
@@ -7224,7 +7224,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "$3.2M"
+                        "text": "3,2 Mio. €"
                       }
                     ],
                     "font": {
@@ -7244,7 +7244,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "20%"
+                        "text": "20 %"
                       }
                     ],
                     "font": {
@@ -7264,7 +7264,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "32%"
+                        "text": "32 %"
                       }
                     ],
                     "font": {
@@ -7286,7 +7286,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "Our Company"
+                        "text": "Wir"
                       }
                     ],
                     "font": {
@@ -7306,7 +7306,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "$1.2M"
+                        "text": "1,2 Mio. €"
                       }
                     ],
                     "font": {
@@ -7326,7 +7326,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "35%"
+                        "text": "35 %"
                       }
                     ],
                     "font": {
@@ -7346,7 +7346,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "12%"
+                        "text": "12 %"
                       }
                     ],
                     "font": {
@@ -7556,7 +7556,7 @@
               },
               "runs": [
                 {
-                  "text": "Company Traction",
+                  "text": "Bisherige Erfolge",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -7606,7 +7606,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Validation",
+                  "text": "Bestätigter Bedarf",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -7682,7 +7682,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Comparison",
+                  "text": "Marktvergleich",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -7759,7 +7759,7 @@
               },
               "runs": [
                 {
-                  "text": "Table of Contents",
+                  "text": "Inhalt",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -7933,7 +7933,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Larana Inc. has successfully built a diverse client base, gaining trust across industries.",
+                          "text": "Wir arbeiten mit Partnern aus vielen Bereichen vertrauensvoll zusammen.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -8061,7 +8061,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Delivering over 200 projects, Larana Inc. consistently meets evolving client needs.",
+                          "text": "Über 200 Projekte sind abgeschlossen, viele davon mit Folgeauftrag.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -8112,7 +8112,7 @@
                       },
                       "runs": [
                         {
-                          "text": "95%",
+                          "text": "95 %",
                           "font": {
                             "size": 60,
                             "family": "Poppins",
@@ -8189,7 +8189,7 @@
                       },
                       "runs": [
                         {
-                          "text": "With a strong focus on customer success, Larana Inc. has a 95% satisfaction rate.",
+                          "text": "95 % der Befragten sind mit der Zusammenarbeit zufrieden.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -8275,7 +8275,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Satisfied Clients",
+                          "text": "Zufriedene Kunden",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -8369,7 +8369,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Client Retention Rate",
+                          "text": "Anteil Stammkunden",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -8409,7 +8409,7 @@
                       },
                       "runs": [
                         {
-                          "text": "95%",
+                          "text": "95 %",
                           "font": {
                             "size": 48,
                             "family": "Poppins",
@@ -8474,7 +8474,7 @@
               },
               "runs": [
                 {
-                  "text": "Words of Wisdom",
+                  "text": "Zitat",
                   "font": {
                     "size": 48,
                     "family": "Poppins",
@@ -8558,7 +8558,7 @@
               },
               "runs": [
                 {
-                  "text": "\"Success is not final, failure is not fatal: it is the courage to continue that counts. The future belongs to those who believe in the beauty of their dreams.\"",
+                  "text": "„Hier steht ein Zitat, das die wichtigste Aussage der Präsentation auf den Punkt bringt.“",
                   "font": {
                     "size": 30,
                     "family": "Poppins",
@@ -8617,7 +8617,7 @@
               },
               "runs": [
                 {
-                  "text": "Winston Churchill",
+                  "text": "Name der Person",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -8686,7 +8686,7 @@
               },
               "runs": [
                 {
-                  "text": "This comparison shows our competitive position in the market. While we currently have a smaller market share, our growth rate significantly exceeds competitors, indicating strong potential for future expansion.",
+                  "text": "Der Vergleich zeigt unsere Position im Markt. Unser Anteil ist noch klein, wir wachsen aber deutlich schneller als die anderen Anbieter.",
                   "font": {
                     "size": 16,
                     "family": "Poppins",
@@ -8852,7 +8852,7 @@
               },
               "runs": [
                 {
-                  "text": "Product Overview",
+                  "text": "Überblick",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -8918,7 +8918,7 @@
               },
               "runs": [
                 {
-                  "text": "Our product offers customizable dashboards for real-time reporting and data-driven decisions. It integrates with third-party tools to enhance operations and scales with business growth for improved efficiency.",
+                  "text": "Hier steht, worum es geht: Was ist geplant, für wen ist es gedacht und welchen Nutzen bringt es? Zwei bis drei kurze Sätze reichen. Einzelheiten folgen auf den nächsten Folien.",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -9039,7 +9039,7 @@
                   },
                   "runs": [
                     {
-                      "text": "JD",
+                      "text": "VN",
                       "font": {
                         "size": 16,
                         "family": "Poppins",
@@ -9079,7 +9079,7 @@
                   },
                   "runs": [
                     {
-                      "text": "John Doe",
+                      "text": "Vorname Nachname",
                       "font": {
                         "size": 20,
                         "family": "Poppins",
@@ -9120,7 +9120,7 @@
                   },
                   "runs": [
                     {
-                      "text": "December 2025",
+                      "text": "Dezember 2026",
                       "font": {
                         "size": 16,
                         "family": "Poppins",
@@ -9290,7 +9290,7 @@
               },
               "runs": [
                 {
-                  "text": "Product Overview",
+                  "text": "Überblick",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -9359,7 +9359,7 @@
               },
               "runs": [
                 {
-                  "text": "Our product offers customizable dashboards for real-time reporting and data-driven decisions. It integrates with third-party tools to enhance operations and scales with business growth for improved efficiency.",
+                  "text": "Hier steht, worum es geht: Was ist geplant, für wen ist es gedacht und welchen Nutzen bringt es? Zwei bis drei kurze Sätze reichen. Einzelheiten folgen auf den nächsten Folien.",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -9521,7 +9521,7 @@
               },
               "runs": [
                 {
-                  "text": "Solutions",
+                  "text": "Lösungen",
                   "font": {
                     "size": 72,
                     "family": "Poppins",
@@ -9640,7 +9640,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Custom Software",
+                          "text": "Eigene Software",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -9680,7 +9680,7 @@
                       },
                       "runs": [
                         {
-                          "text": "We create tailored software to optimize processes and boost efficiency.",
+                          "text": "Wir entwickeln Software, die Abläufe vereinfacht und Zeit spart.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -9774,7 +9774,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Digital Consulting",
+                          "text": "Beratung",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -9814,7 +9814,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Our consultants guide organizations in leveraging the latest technologies.",
+                          "text": "Wir begleiten Teams bei der Auswahl und Einführung neuer Werkzeuge.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -9908,7 +9908,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Support Services",
+                          "text": "Unterstützung",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -9948,7 +9948,7 @@
                       },
                       "runs": [
                         {
-                          "text": "We provide ongoing support to help businesses adapt and maintain performance.",
+                          "text": "Wir helfen im Alltag weiter und halten alles auf dem neuesten Stand.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -10042,7 +10042,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Scalable Marketing",
+                          "text": "Kommunikation",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -10082,7 +10082,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Our data-driven strategies help businesses expand their reach and engagement.",
+                          "text": "Wir erreichen die richtigen Menschen und werten die Ergebnisse aus.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -10408,7 +10408,7 @@
               },
               "runs": [
                 {
-                  "text": "Businesses face challenges with outdated technology and rising costs, limiting efficiency and growth in competitive markets.",
+                  "text": "Veraltete Technik und steigende Kosten bremsen die Arbeit. Für Neues bleibt kaum Zeit.",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -10527,7 +10527,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Inefficiency",
+                          "text": "Umwege",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -10593,7 +10593,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Businesses struggle to find digital tools that meet their needs, causing operational slowdowns.",
+                          "text": "Passende digitale Werkzeuge fehlen. Vieles wird doppelt oder von Hand erledigt.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -10699,7 +10699,7 @@
                       },
                       "runs": [
                         {
-                          "text": "High Costs",
+                          "text": "Hohe Kosten",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -10765,7 +10765,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Outdated systems increase expenses, while small businesses struggle to expand their market reach.",
+                          "text": "Alte Systeme verursachen Ausgaben, die an anderer Stelle fehlen.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -10865,7 +10865,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Size",
+                  "text": "Marktgröße",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -10906,7 +10906,7 @@
               },
               "runs": [
                 {
-                  "text": "Businesses face challenges with outdated technology and rising costs, limiting efficiency and growth in competitive markets.",
+                  "text": "Veraltete Technik und steigende Kosten bremsen die Arbeit. Für Neues bleibt kaum Zeit.",
                   "font": {
                     "size": 16,
                     "family": "Poppins",
@@ -11003,7 +11003,7 @@
               ],
               "series": [
                 {
-                  "name": "Comparison values",
+                  "name": "Vergleich",
                   "values": [
                     5,
                     5,
@@ -11129,7 +11129,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Total Addressable Market",
+                          "text": "Gesamter Markt",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -11169,7 +11169,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Companies can use TAM to plan future expansion and investment.",
+                          "text": "Alle, für die das Angebot grundsätzlich infrage kommt.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -11273,7 +11273,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Serviceable Available Market",
+                          "text": "Erreichbarer Markt",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -11313,7 +11313,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Indicates more measurable market segments for sales efforts.",
+                          "text": "Alle, die wir mit unserem Angebot erreichen können.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -11417,7 +11417,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Serviceable Obtainable Market",
+                          "text": "Angestrebter Anteil",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -11457,7 +11457,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Help companies plan development strategies according to the market.",
+                          "text": "Alle, die wir in den ersten Jahren gewinnen wollen.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -11591,7 +11591,7 @@
               },
               "runs": [
                 {
-                  "text": "Company Traction",
+                  "text": "Bisherige Erfolge",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -11742,7 +11742,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Larana Inc. has successfully built a diverse client base, gaining trust across industries.",
+                          "text": "Wir arbeiten mit Partnern aus vielen Bereichen vertrauensvoll zusammen.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -11870,7 +11870,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Delivering over 200 projects, Larana Inc. consistently meets evolving client needs.",
+                          "text": "Über 200 Projekte sind abgeschlossen, viele davon mit Folgeauftrag.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -11921,7 +11921,7 @@
                       },
                       "runs": [
                         {
-                          "text": "95%",
+                          "text": "95 %",
                           "font": {
                             "size": 60,
                             "family": "Poppins",
@@ -11998,7 +11998,7 @@
                       },
                       "runs": [
                         {
-                          "text": "With a strong focus on customer success, Larana Inc. has a 95% satisfaction rate.",
+                          "text": "95 % der Befragten sind mit der Zusammenarbeit zufrieden.",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -12207,7 +12207,7 @@
               },
               "runs": [
                 {
-                  "text": "Competitive Advantage",
+                  "text": "Unsere Stärken",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -12247,7 +12247,7 @@
               },
               "runs": [
                 {
-                  "text": "Ginyard International Co. stands out by offering custom digital solutions tailored to client needs, alongside long-term support to ensure lasting relationships and continuous adaptation.",
+                  "text": "Wir richten Lösungen am Bedarf aus und begleiten sie langfristig. So entstehen verlässliche Partnerschaften, und Anpassungen sind jederzeit möglich.",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -12324,7 +12324,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Satisfied Clients",
+                          "text": "Zufriedene Kunden",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -12418,7 +12418,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Client Retention Rate",
+                          "text": "Anteil Stammkunden",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -12458,7 +12458,7 @@
                       },
                       "runs": [
                         {
-                          "text": "95%",
+                          "text": "95 %",
                           "font": {
                             "size": 48,
                             "family": "Poppins",
@@ -12576,7 +12576,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Validation",
+                  "text": "Bestätigter Bedarf",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -12756,7 +12756,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Customer Insights",
+                          "text": "Umfrage",
                           "font": {
                             "size": 24,
                             "family": "Poppins",
@@ -12796,7 +12796,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Surveys reveal that 78% of businesses are planning to invest in digital solutions, with 85% preferring customized approaches.",
+                          "text": "78 % der Befragten planen, in digitale Lösungen zu investieren. 85 % wünschen sich ein angepasstes Angebot.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -12890,7 +12890,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Pilot Program Success",
+                          "text": "Erfolgreicher Pilot",
                           "font": {
                             "size": 24,
                             "family": "Poppins",
@@ -12930,7 +12930,7 @@
                       },
                       "runs": [
                         {
-                          "text": "The survey revealed that 78% of businesses plan to invest in digital solutions, and 85% prefer a tailored approach.",
+                          "text": "Der Pilot hat gezeigt: Die Lösung funktioniert im Alltag, und die Beteiligten wollen sie weiter nutzen.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -13024,7 +13024,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Pilot Program Success",
+                          "text": "Erfolgreicher Pilot",
                           "font": {
                             "size": 24,
                             "family": "Poppins",
@@ -13064,7 +13064,7 @@
                       },
                       "runs": [
                         {
-                          "text": "The survey revealed that 78% of businesses plan to invest in digital solutions, and 85% prefer a tailored approach.",
+                          "text": "Der Pilot hat gezeigt: Die Lösung funktioniert im Alltag, und die Beteiligten wollen sie weiter nutzen.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -13158,7 +13158,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Pilot Program Success",
+                          "text": "Erfolgreicher Pilot",
                           "font": {
                             "size": 24,
                             "family": "Poppins",
@@ -13198,7 +13198,7 @@
                       },
                       "runs": [
                         {
-                          "text": "The survey revealed that 78% of businesses plan to invest in digital solutions, and 85% prefer a tailored approach.",
+                          "text": "Der Pilot hat gezeigt: Die Lösung funktioniert im Alltag, und die Beteiligten wollen sie weiter nutzen.",
                           "font": {
                             "size": 16,
                             "family": "Poppins",
@@ -13461,7 +13461,7 @@
               },
               "runs": [
                 {
-                  "text": "Words of Wisdom",
+                  "text": "Zitat",
                   "font": {
                     "size": 48,
                     "family": "Poppins",
@@ -13545,7 +13545,7 @@
               },
               "runs": [
                 {
-                  "text": "\"Success is not final, failure is not fatal: it is the courage to continue that counts. The future belongs to those who believe in the beauty of their dreams.\"",
+                  "text": "„Hier steht ein Zitat, das die wichtigste Aussage der Präsentation auf den Punkt bringt.“",
                   "font": {
                     "size": 30,
                     "family": "Poppins",
@@ -13604,7 +13604,7 @@
               },
               "runs": [
                 {
-                  "text": "Winston Churchill",
+                  "text": "Name der Person",
                   "font": {
                     "size": 18,
                     "family": "Poppins",
@@ -13752,7 +13752,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Comparison",
+                  "text": "Marktvergleich",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -13885,7 +13885,7 @@
                   "alignment": "center",
                   "runs": [
                     {
-                      "text": "Company"
+                      "text": "Anbieter"
                     }
                   ]
                 },
@@ -13905,7 +13905,7 @@
                   "alignment": "center",
                   "runs": [
                     {
-                      "text": "Revenue"
+                      "text": "Umsatz"
                     }
                   ]
                 },
@@ -13925,7 +13925,7 @@
                   "alignment": "center",
                   "runs": [
                     {
-                      "text": "Growth"
+                      "text": "Wachstum"
                     }
                   ]
                 },
@@ -13945,7 +13945,7 @@
                   "alignment": "center",
                   "runs": [
                     {
-                      "text": "Market Share"
+                      "text": "Marktanteil"
                     }
                   ]
                 }
@@ -13960,7 +13960,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "Company A"
+                        "text": "Anbieter A"
                       }
                     ],
                     "font": {
@@ -13980,7 +13980,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "$2.5M"
+                        "text": "2,5 Mio. €"
                       }
                     ],
                     "font": {
@@ -14000,7 +14000,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "15%"
+                        "text": "15 %"
                       }
                     ],
                     "font": {
@@ -14020,7 +14020,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "25%"
+                        "text": "25 %"
                       }
                     ],
                     "font": {
@@ -14042,7 +14042,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "Company B"
+                        "text": "Anbieter B"
                       }
                     ],
                     "font": {
@@ -14062,7 +14062,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "$1.8M"
+                        "text": "1,8 Mio. €"
                       }
                     ],
                     "font": {
@@ -14082,7 +14082,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "12%"
+                        "text": "12 %"
                       }
                     ],
                     "font": {
@@ -14102,7 +14102,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "18%"
+                        "text": "18 %"
                       }
                     ],
                     "font": {
@@ -14124,7 +14124,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "Company C"
+                        "text": "Anbieter C"
                       }
                     ],
                     "font": {
@@ -14144,7 +14144,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "$3.2M"
+                        "text": "3,2 Mio. €"
                       }
                     ],
                     "font": {
@@ -14164,7 +14164,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "20%"
+                        "text": "20 %"
                       }
                     ],
                     "font": {
@@ -14184,7 +14184,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "32%"
+                        "text": "32 %"
                       }
                     ],
                     "font": {
@@ -14206,7 +14206,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "Our Company"
+                        "text": "Wir"
                       }
                     ],
                     "font": {
@@ -14226,7 +14226,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "$1.2M"
+                        "text": "1,2 Mio. €"
                       }
                     ],
                     "font": {
@@ -14246,7 +14246,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "35%"
+                        "text": "35 %"
                       }
                     ],
                     "font": {
@@ -14266,7 +14266,7 @@
                     "alignment": "center",
                     "runs": [
                       {
-                        "text": "12%"
+                        "text": "12 %"
                       }
                     ],
                     "font": {
@@ -14321,7 +14321,7 @@
               },
               "runs": [
                 {
-                  "text": "This comparison shows our competitive position in the market. While we currently have a smaller market share, our growth rate significantly exceeds competitors, indicating strong potential for future expansion.",
+                  "text": "Der Vergleich zeigt unsere Position im Markt. Unser Anteil ist noch klein, wir wachsen aber deutlich schneller als die anderen Anbieter.",
                   "font": {
                     "size": 16,
                     "family": "Poppins",
@@ -14414,7 +14414,7 @@
               },
               "runs": [
                 {
-                  "text": "Table of Contents",
+                  "text": "Inhalt",
                   "font": {
                     "size": 60,
                     "family": "Poppins",
@@ -14769,7 +14769,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Solution",
+                          "text": "Lösung",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -14962,7 +14962,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Product Overview",
+                          "text": "Überblick",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -15154,7 +15154,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Market Size",
+                          "text": "Marktgröße",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -15346,7 +15346,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Market Validation",
+                          "text": "Bestätigter Bedarf",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -15538,7 +15538,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Company Traction",
+                          "text": "Bisherige Erfolge",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -15730,7 +15730,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Product Performance",
+                          "text": "Ergebnisse",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -15922,7 +15922,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Business Model",
+                          "text": "Geschäftsmodell",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -16114,7 +16114,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Competitive Advantage",
+                          "text": "Unsere Stärken",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -16306,7 +16306,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Team Member",
+                          "text": "Team",
                           "font": {
                             "size": 20,
                             "family": "Poppins",
@@ -16510,7 +16510,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Our Team Members",
+                      "text": "Unser Team",
                       "font": {
                         "size": 60,
                         "family": "Poppins",
@@ -16573,7 +16573,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Ginyard International Co. is a leading provider of innovative digital solutions tailored for businesses. Our mission is to empower organizations to achieve their goals through cutting-edge technology and strategic partnerships.",
+                      "text": "Hier steht, wer hinter dem Vorhaben steht: Welche Erfahrungen bringt das Team mit, wie arbeitet es zusammen und wofür ist es verantwortlich?",
                       "font": {
                         "size": 18,
                         "family": "Poppins",
@@ -16713,7 +16713,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Juliana Silva",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -16753,7 +16753,7 @@
                       },
                       "runs": [
                         {
-                          "text": "CEO",
+                          "text": "Leitung",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -16793,7 +16793,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Strategic leader with 15+ years experience in digital transformation and business growth.",
+                          "text": "Verantwortet die Strategie und vertritt das Vorhaben nach außen.",
                           "font": {
                             "size": 12,
                             "family": "Poppins",
@@ -16904,7 +16904,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Daniel Gallego",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -16944,7 +16944,7 @@
                       },
                       "runs": [
                         {
-                          "text": "CTO",
+                          "text": "Technik",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -16984,7 +16984,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Technology expert specializing in scalable solutions and innovative software architecture.",
+                          "text": "Plant die technische Umsetzung und sorgt für einen sicheren Betrieb.",
                           "font": {
                             "size": 12,
                             "family": "Poppins",
@@ -17095,7 +17095,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Ketut Susilo",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -17135,7 +17135,7 @@
                       },
                       "runs": [
                         {
-                          "text": "COO",
+                          "text": "Organisation",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -17175,7 +17175,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Operations leader focused on efficiency, process optimization, and team development.",
+                          "text": "Koordiniert Abläufe, Termine und die Zusammenarbeit im Team.",
                           "font": {
                             "size": 12,
                             "family": "Poppins",
@@ -17286,7 +17286,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Anna Robertson",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Poppins",
@@ -17326,7 +17326,7 @@
                       },
                       "runs": [
                         {
-                          "text": "CMO",
+                          "text": "Kommunikation",
                           "font": {
                             "size": 14,
                             "family": "Poppins",
@@ -17366,7 +17366,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Marketing strategist with expertise in brand development and customer engagement.",
+                          "text": "Informiert alle Beteiligten und hält den Kontakt zu Partnern.",
                           "font": {
                             "size": 12,
                             "family": "Poppins",

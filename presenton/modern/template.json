@@ -279,7 +279,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Pitch Deck",
+                      "text": "Präsentation",
                       "font": {
                         "size": 48,
                         "family": "Montserrat",
@@ -357,7 +357,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Add a short subtitle or description here. Add a short subtitle or description here. Add a short subtitle or description here. Add a short subtitle or description here.",
+                      "text": "Hier steht ein kurzer Untertitel. Er sagt in ein bis zwei Sätzen, worum es geht und an wen sich die Präsentation richtet.",
                       "font": {
                         "size": 18,
                         "family": "Montserrat",
@@ -493,7 +493,7 @@
                       },
                       "runs": [
                         {
-                          "text": "JD",
+                          "text": "VN",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -539,7 +539,7 @@
                         },
                         "runs": [
                           {
-                            "text": "John Doe",
+                            "text": "Vorname Nachname",
                             "font": {
                               "size": 16,
                               "family": "Montserrat",
@@ -577,7 +577,7 @@
                         },
                         "runs": [
                           {
-                            "text": "December 2025",
+                            "text": "Dezember 2026",
                             "font": {
                               "size": 14,
                               "family": "Montserrat",
@@ -978,7 +978,7 @@
               },
               "runs": [
                 {
-                  "text": "Businesses struggle",
+                  "text": "Wo es hakt",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -1016,7 +1016,7 @@
               },
               "runs": [
                 {
-                  "text": "Show that we offer a solution that solves the problems previously described and identified. Make sure that the solutions we offer uphold the values of effectiveness, efficiency, and are highly relevant to the market situation and society is here and what is hsd sdksdf klfdslkf lkflkfsldkf.",
+                  "text": "Hier steht, wie die Lösung das beschriebene Problem angeht. Wichtig sind drei Fragen: Was ändert sich, wer hat etwas davon und woran erkennen wir den Erfolg?",
                   "font": {
                     "size": 18,
                     "family": "Montserrat",
@@ -1101,7 +1101,7 @@
               },
               "runs": [
                 {
-                  "text": "A problem needs to be discussed further and in detail because this problem is the main foundation in the initial development of a product, service, and decision making. Without a well-defined problem, it will have an impact on a job that is unfocused, unmanaged, and less relevant.",
+                  "text": "Hier steht das Problem im Überblick. Wer ist betroffen, wie oft tritt es auf und welche Folgen hat es? Ein klar beschriebenes Problem ist die Grundlage für alle weiteren Entscheidungen.",
                   "font": {
                     "size": 18,
                     "family": "Montserrat",
@@ -1148,7 +1148,7 @@
               },
               "runs": [
                 {
-                  "text": "Data Table or Chart",
+                  "text": "Tabelle oder Diagramm",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -1185,7 +1185,7 @@
               },
               "runs": [
                 {
-                  "text": "Present structured information in a flexible table or visualize it with a chart.",
+                  "text": "Zeige Zahlen übersichtlich als Tabelle oder anschaulich als Diagramm.",
                   "font": {
                     "size": 16,
                     "family": "Montserrat",
@@ -1245,7 +1245,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Image With Description",
+                      "text": "Bild mit Text",
                       "font": {
                         "size": 48,
                         "family": "Montserrat",
@@ -1284,7 +1284,7 @@
                   },
                   "runs": [
                     {
-                      "text": "In the presentation session, the background/introduction can be filled with information that is arranged systematically and effectively with respect to an interesting topic to be used as material for discussion at the opening of the presentation session. The introduction can provide a general overview for those who are listening to your presentation so that the key words on the topic of discussion are emphasized during this background/introductory presentation session.",
+                      "text": "Hier steht der Text zum Bild. Er führt in das Thema ein und erklärt, was auf dem Bild zu sehen ist. Beschreibe kurz den Hintergrund, nenne die wichtigsten Begriffe und leite dann zum nächsten Abschnitt über. Wenige kurze Sätze wirken besser als ein langer Absatz.",
                       "font": {
                         "size": 18,
                         "family": "Montserrat",
@@ -1422,7 +1422,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Market",
+                          "text": "Markt",
                           "font": {
                             "size": 18,
                             "family": "Montserrat",
@@ -1490,7 +1490,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Innovative and widely accepted.",
+                          "text": "Neu und gut angenommen.",
                           "font": {
                             "size": 12,
                             "family": "Montserrat",
@@ -1592,7 +1592,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Industry",
+                          "text": "Branche",
                           "font": {
                             "size": 18,
                             "family": "Montserrat",
@@ -1660,7 +1660,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Based on sound market decisions.",
+                          "text": "Auf solider Grundlage geplant.",
                           "font": {
                             "size": 12,
                             "family": "Montserrat",
@@ -1792,7 +1792,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Inefficiency",
+                          "text": "Umwege",
                           "font": {
                             "size": 20,
                             "family": "Montserrat",
@@ -1828,7 +1828,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Businesses struggle to find digital tools that meet their needs, causing operational slowdowns.",
+                          "text": "Passende digitale Werkzeuge fehlen. Vieles wird doppelt oder von Hand erledigt.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -1924,7 +1924,7 @@
                       },
                       "runs": [
                         {
-                          "text": "High Costs",
+                          "text": "Hohe Kosten",
                           "font": {
                             "size": 20,
                             "family": "Montserrat",
@@ -1960,7 +1960,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Outdated systems increase expenses, while small businesses struggle to expand their market reach.",
+                          "text": "Alte Systeme verursachen Ausgaben, die an anderer Stelle fehlen.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -2056,7 +2056,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Inefficiency",
+                          "text": "Umwege",
                           "font": {
                             "size": 20,
                             "family": "Montserrat",
@@ -2092,7 +2092,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Businesses struggle to find digital tools that meet their needs, causing operational slowdowns.",
+                          "text": "Passende digitale Werkzeuge fehlen. Vieles wird doppelt oder von Hand erledigt.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -2188,7 +2188,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Inefficiency",
+                          "text": "Umwege",
                           "font": {
                             "size": 20,
                             "family": "Montserrat",
@@ -2224,7 +2224,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Businesses struggle to find digital tools that meet their needs, causing operational slowdowns.",
+                          "text": "Passende digitale Werkzeuge fehlen. Vieles wird doppelt oder von Hand erledigt.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -2454,7 +2454,7 @@
               ],
               "x_axis": true,
               "y_axis": true,
-              "x_axis_title": "value",
+              "x_axis_title": "Wert",
               "axis_color": "#6B7280",
               "categories": [
                 "A",
@@ -2464,7 +2464,7 @@
               ],
               "series": [
                 {
-                  "name": "value",
+                  "name": "Wert",
                   "values": [
                     60,
                     42,
@@ -2559,7 +2559,7 @@
               ],
               "series": [
                 {
-                  "name": "Artificial Intelligence",
+                  "name": "KI",
                   "values": [
                     5,
                     10,
@@ -2568,7 +2568,7 @@
                   ]
                 },
                 {
-                  "name": "Internet of Things",
+                  "name": "Vernetzte Geräte",
                   "values": [
                     10,
                     20,
@@ -2577,7 +2577,7 @@
                   ]
                 },
                 {
-                  "name": "Other Technology",
+                  "name": "Andere Technik",
                   "values": [
                     8,
                     15,
@@ -2633,7 +2633,7 @@
               },
               "runs": [
                 {
-                  "text": "Company Traction",
+                  "text": "Bisherige Erfolge",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -2682,7 +2682,7 @@
               },
               "runs": [
                 {
-                  "text": "Product Overview",
+                  "text": "Überblick",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -2731,7 +2731,7 @@
               },
               "runs": [
                 {
-                  "text": "Our\nTeam",
+                  "text": "Unser\nTeam",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -2781,7 +2781,7 @@
               },
               "runs": [
                 {
-                  "text": "Table Of Contents",
+                  "text": "Inhalt",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -2834,7 +2834,7 @@
               },
               "runs": [
                 {
-                  "text": "Traction is a period where the company is feeling momentum during its development period. If traction momentum is not harnessed, sales figures can decline and the customer base can shrink. In general, companies will judge success by the amount of revenue and new customers they receive.",
+                  "text": "Hier steht, was bisher erreicht wurde. Nenne die wichtigsten Zahlen und ordne sie ein: Wie haben sie sich entwickelt, was war der Grund dafür und was folgt daraus für die nächsten Monate?",
                   "font": {
                     "size": 16,
                     "family": "Montserrat",
@@ -2922,7 +2922,7 @@
                   "alignment": "left",
                   "runs": [
                     {
-                      "text": "Metric",
+                      "text": "Kennzahl",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -2942,7 +2942,7 @@
                   "alignment": "left",
                   "runs": [
                     {
-                      "text": "Value",
+                      "text": "Wert",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -2965,7 +2965,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Users",
+                        "text": "Personen",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -2985,7 +2985,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "10K+",
+                        "text": "10.000+",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3007,7 +3007,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Revenue",
+                        "text": "Umsatz",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3027,7 +3027,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "$1.2M",
+                        "text": "1,2 Mio. €",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3049,7 +3049,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Satisfaction",
+                        "text": "Zufriedenheit",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3069,7 +3069,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "95%",
+                        "text": "95 %",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3091,7 +3091,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Users",
+                        "text": "Personen",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3111,7 +3111,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "10K+",
+                        "text": "10.000+",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3133,7 +3133,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Revenue",
+                        "text": "Umsatz",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3153,7 +3153,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "$1.2M",
+                        "text": "1,2 Mio. €",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3175,7 +3175,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Satisfaction",
+                        "text": "Zufriedenheit",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3195,7 +3195,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "95%",
+                        "text": "95 %",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3217,7 +3217,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Users",
+                        "text": "Personen",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3237,7 +3237,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "10K+",
+                        "text": "10.000+",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3259,7 +3259,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Users",
+                        "text": "Personen",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3279,7 +3279,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "10K+",
+                        "text": "10.000+",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3301,7 +3301,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Users",
+                        "text": "Personen",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3321,7 +3321,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "10K+",
+                        "text": "10.000+",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3343,7 +3343,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Users",
+                        "text": "Personen",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3363,7 +3363,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "10K+",
+                        "text": "10.000+",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -3907,7 +3907,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Internet of Things",
+                      "text": "Vernetzte Geräte",
                       "font": {
                         "size": 20,
                         "family": "Montserrat",
@@ -3943,7 +3943,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Detail and explain each product. Our examination of community and market issues increases with additional products/services.",
+                      "text": "Beschreibe das Angebot in ein bis zwei Sätzen: Was kann es und wem hilft es?",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -3979,7 +3979,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Analytics Dashboard",
+                      "text": "Auswertungen",
                       "font": {
                         "size": 20,
                         "family": "Montserrat",
@@ -4016,7 +4016,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Our alternate product category is available. Our products must work together to solve social and economic issues.",
+                      "text": "Nenne den wichtigsten Unterschied zu den anderen Angeboten.",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -4178,7 +4178,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Mobile App Suite",
+                      "text": "Mobile Apps",
                       "font": {
                         "size": 20,
                         "family": "Montserrat",
@@ -4214,7 +4214,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Our alternate product category is available. Our products must work together to solve social and economic issues.",
+                      "text": "Nenne den wichtigsten Unterschied zu den anderen Angeboten.",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -4250,7 +4250,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Smart Home Platform",
+                      "text": "Gebäudetechnik",
                       "font": {
                         "size": 20,
                         "family": "Montserrat",
@@ -4287,7 +4287,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Our alternate product category is available. Our products must work together to solve social and economic issues.",
+                      "text": "Nenne den wichtigsten Unterschied zu den anderen Angeboten.",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -4453,7 +4453,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Sarah Johnson",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Montserrat",
@@ -4491,7 +4491,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Strategic leader with 15+ years experience in technology and business development. Former VP at Fortune 500 company.",
+                          "text": "Verantwortet Strategie und Entwicklung. Viele Jahre Erfahrung in Technik und Leitung.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -4621,7 +4621,7 @@
                       },
                       "runs": [
                         {
-                          "text": "David Kim",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Montserrat",
@@ -4659,7 +4659,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Product strategist focused on user experience and market-driven solutions. Former product manager at leading tech companies.",
+                          "text": "Verantwortet das Angebot und achtet darauf, dass es im Alltag wirklich hilft.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -4722,7 +4722,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Size",
+                  "text": "Marktgröße",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -4822,7 +4822,7 @@
               },
               "runs": [
                 {
-                  "text": "Market size is the total amount of all sales and customers that can be seen directly by stakeholders. This technique is usually calculated at the end of the year, the market size can be used by companies to determine the potential of their market and business in the future. This is very useful, especially for new companies that will offer services to those who are interested in our services.",
+                  "text": "Hier steht, wie groß der mögliche Bedarf ist. Erkläre, woher die Zahlen stammen und wie sie berechnet wurden. Die drei Werte rechts gehen vom gesamten Markt über den erreichbaren Teil bis zum eigenen Ziel. So wird deutlich, welches Potenzial das Vorhaben hat.",
                   "font": {
                     "size": 14,
                     "family": "Montserrat",
@@ -4930,7 +4930,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Total Available Market (TAM)",
+                          "text": "Gesamter Markt",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -4967,7 +4967,7 @@
                       },
                       "runs": [
                         {
-                          "text": "1.4 Billion",
+                          "text": "1,4 Milliarden",
                           "font": {
                             "size": 24,
                             "family": "Montserrat",
@@ -5004,7 +5004,7 @@
                       },
                       "runs": [
                         {
-                          "text": "In the TAM Section, we can fill in the potential of any person who can buy an offer or the maximum amount of revenue a business can earn by selling their offer.",
+                          "text": "Alle, für die das Angebot grundsätzlich infrage kommt, unabhängig von Region, Technik oder Budget.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -5084,7 +5084,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Serviceable Available Market (SAM)",
+                          "text": "Erreichbarer Markt",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -5121,7 +5121,7 @@
                       },
                       "runs": [
                         {
-                          "text": "194 Million",
+                          "text": "194 Millionen",
                           "font": {
                             "size": 24,
                             "family": "Montserrat",
@@ -5158,7 +5158,7 @@
                       },
                       "runs": [
                         {
-                          "text": "It is a part of TAM that has the potential to become a target market for the company by considering the type of product, technology available and geographical conditions.",
+                          "text": "Der Teil des Marktes, den wir mit unserem Angebot, unserer Technik und in unserer Region erreichen können.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -5340,7 +5340,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 1",
+                                "text": "Abschnitt 1",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -5372,7 +5372,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -5522,7 +5522,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 2",
+                                "text": "Abschnitt 2",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -5554,7 +5554,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -5704,7 +5704,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 3",
+                                "text": "Abschnitt 3",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -5736,7 +5736,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -5886,7 +5886,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 4",
+                                "text": "Abschnitt 4",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -5918,7 +5918,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -6068,7 +6068,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 5",
+                                "text": "Abschnitt 5",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -6100,7 +6100,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -6250,7 +6250,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 6",
+                                "text": "Abschnitt 6",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -6282,7 +6282,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -6432,7 +6432,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 7",
+                                "text": "Abschnitt 7",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -6464,7 +6464,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -6614,7 +6614,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 8",
+                                "text": "Abschnitt 8",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -6646,7 +6646,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -6796,7 +6796,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 9",
+                                "text": "Abschnitt 9",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -6828,7 +6828,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -6978,7 +6978,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 10",
+                                "text": "Abschnitt 10",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -7010,7 +7010,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -7129,7 +7129,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Pitch Deck",
+                      "text": "Präsentation",
                       "font": {
                         "size": 48,
                         "family": "Montserrat",
@@ -7207,7 +7207,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Add a short subtitle or description here. Add a short subtitle or description here. Add a short subtitle or description here. Add a short subtitle or description here.",
+                      "text": "Hier steht ein kurzer Untertitel. Er sagt in ein bis zwei Sätzen, worum es geht und an wen sich die Präsentation richtet.",
                       "font": {
                         "size": 18,
                         "family": "Montserrat",
@@ -7337,7 +7337,7 @@
                       },
                       "runs": [
                         {
-                          "text": "JD",
+                          "text": "VN",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -7383,7 +7383,7 @@
                         },
                         "runs": [
                           {
-                            "text": "John Doe",
+                            "text": "Vorname Nachname",
                             "font": {
                               "size": 16,
                               "family": "Montserrat",
@@ -7421,7 +7421,7 @@
                         },
                         "runs": [
                           {
-                            "text": "December 2025",
+                            "text": "Dezember 2026",
                             "font": {
                               "size": 14,
                               "family": "Montserrat",
@@ -7597,7 +7597,7 @@
               },
               "runs": [
                 {
-                  "text": "Businesses struggle",
+                  "text": "Wo es hakt",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -7635,7 +7635,7 @@
               },
               "runs": [
                 {
-                  "text": "Show that we offer a solution that solves the problems previously described and identified. Make sure that the solutions we offer uphold the values of effectiveness, efficiency, and are highly relevant to the market situation and society is here and what is hsd sdksdf klfdslkf lkflkfsldkf.",
+                  "text": "Hier steht, wie die Lösung das beschriebene Problem angeht. Wichtig sind drei Fragen: Was ändert sich, wer hat etwas davon und woran erkennen wir den Erfolg?",
                   "font": {
                     "size": 18,
                     "family": "Montserrat",
@@ -7761,7 +7761,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Market",
+                          "text": "Markt",
                           "font": {
                             "size": 18,
                             "family": "Montserrat",
@@ -7829,7 +7829,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Innovative and widely accepted.",
+                          "text": "Neu und gut angenommen.",
                           "font": {
                             "size": 12,
                             "family": "Montserrat",
@@ -7931,7 +7931,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Industry",
+                          "text": "Branche",
                           "font": {
                             "size": 18,
                             "family": "Montserrat",
@@ -7999,7 +7999,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Based on sound market decisions.",
+                          "text": "Auf solider Grundlage geplant.",
                           "font": {
                             "size": 12,
                             "family": "Montserrat",
@@ -8135,7 +8135,7 @@
               },
               "runs": [
                 {
-                  "text": "A problem needs to be discussed further and in detail because this problem is the main foundation in the initial development of a product, service, and decision making. Without a well-defined problem, it will have an impact on a job that is unfocused, unmanaged, and less relevant.",
+                  "text": "Hier steht das Problem im Überblick. Wer ist betroffen, wie oft tritt es auf und welche Folgen hat es? Ein klar beschriebenes Problem ist die Grundlage für alle weiteren Entscheidungen.",
                   "font": {
                     "size": 18,
                     "family": "Montserrat",
@@ -8254,7 +8254,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Inefficiency",
+                          "text": "Umwege",
                           "font": {
                             "size": 20,
                             "family": "Montserrat",
@@ -8290,7 +8290,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Businesses struggle to find digital tools that meet their needs, causing operational slowdowns.",
+                          "text": "Passende digitale Werkzeuge fehlen. Vieles wird doppelt oder von Hand erledigt.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -8386,7 +8386,7 @@
                       },
                       "runs": [
                         {
-                          "text": "High Costs",
+                          "text": "Hohe Kosten",
                           "font": {
                             "size": 20,
                             "family": "Montserrat",
@@ -8422,7 +8422,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Outdated systems increase expenses, while small businesses struggle to expand their market reach.",
+                          "text": "Alte Systeme verursachen Ausgaben, die an anderer Stelle fehlen.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -8518,7 +8518,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Inefficiency",
+                          "text": "Umwege",
                           "font": {
                             "size": 20,
                             "family": "Montserrat",
@@ -8554,7 +8554,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Businesses struggle to find digital tools that meet their needs, causing operational slowdowns.",
+                          "text": "Passende digitale Werkzeuge fehlen. Vieles wird doppelt oder von Hand erledigt.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -8650,7 +8650,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Inefficiency",
+                          "text": "Umwege",
                           "font": {
                             "size": 20,
                             "family": "Montserrat",
@@ -8686,7 +8686,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Businesses struggle to find digital tools that meet their needs, causing operational slowdowns.",
+                          "text": "Passende digitale Werkzeuge fehlen. Vieles wird doppelt oder von Hand erledigt.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -8865,7 +8865,7 @@
               },
               "runs": [
                 {
-                  "text": "Data Table or Chart",
+                  "text": "Tabelle oder Diagramm",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -8902,7 +8902,7 @@
               },
               "runs": [
                 {
-                  "text": "Present structured information in a flexible table or visualize it with a chart.",
+                  "text": "Zeige Zahlen übersichtlich als Tabelle oder anschaulich als Diagramm.",
                   "font": {
                     "size": 16,
                     "family": "Montserrat",
@@ -8984,7 +8984,7 @@
               ],
               "x_axis": true,
               "y_axis": true,
-              "x_axis_title": "value",
+              "x_axis_title": "Wert",
               "axis_color": "#6B7280",
               "categories": [
                 "A",
@@ -8994,7 +8994,7 @@
               ],
               "series": [
                 {
-                  "name": "value",
+                  "name": "Wert",
                   "values": [
                     60,
                     42,
@@ -9121,7 +9121,7 @@
               },
               "runs": [
                 {
-                  "text": "Company Traction",
+                  "text": "Bisherige Erfolge",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -9215,7 +9215,7 @@
               ],
               "series": [
                 {
-                  "name": "Artificial Intelligence",
+                  "name": "KI",
                   "values": [
                     5,
                     10,
@@ -9224,7 +9224,7 @@
                   ]
                 },
                 {
-                  "name": "Internet of Things",
+                  "name": "Vernetzte Geräte",
                   "values": [
                     10,
                     20,
@@ -9233,7 +9233,7 @@
                   ]
                 },
                 {
-                  "name": "Other Technology",
+                  "name": "Andere Technik",
                   "values": [
                     8,
                     15,
@@ -9282,7 +9282,7 @@
               },
               "runs": [
                 {
-                  "text": "Traction is a period where the company is feeling momentum during its development period. If traction momentum is not harnessed, sales figures can decline and the customer base can shrink. In general, companies will judge success by the amount of revenue and new customers they receive.",
+                  "text": "Hier steht, was bisher erreicht wurde. Nenne die wichtigsten Zahlen und ordne sie ein: Wie haben sie sich entwickelt, was war der Grund dafür und was folgt daraus für die nächsten Monate?",
                   "font": {
                     "size": 16,
                     "family": "Montserrat",
@@ -9328,7 +9328,7 @@
                   "alignment": "left",
                   "runs": [
                     {
-                      "text": "Metric",
+                      "text": "Kennzahl",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -9353,7 +9353,7 @@
                   "alignment": "left",
                   "runs": [
                     {
-                      "text": "Value",
+                      "text": "Wert",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -9377,7 +9377,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Users",
+                        "text": "Personen",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9397,7 +9397,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "10K+",
+                        "text": "10.000+",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9419,7 +9419,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Revenue",
+                        "text": "Umsatz",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9439,7 +9439,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "$1.2M",
+                        "text": "1,2 Mio. €",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9461,7 +9461,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Satisfaction",
+                        "text": "Zufriedenheit",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9481,7 +9481,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "95%",
+                        "text": "95 %",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9503,7 +9503,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Users",
+                        "text": "Personen",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9523,7 +9523,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "10K+",
+                        "text": "10.000+",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9545,7 +9545,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Revenue",
+                        "text": "Umsatz",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9565,7 +9565,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "$1.2M",
+                        "text": "1,2 Mio. €",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9587,7 +9587,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "Satisfaction",
+                        "text": "Zufriedenheit",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9607,7 +9607,7 @@
                     "alignment": "left",
                     "runs": [
                       {
-                        "text": "95%",
+                        "text": "95 %",
                         "font": {
                           "size": 14,
                           "family": "Montserrat",
@@ -9741,7 +9741,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Image With Description",
+                      "text": "Bild mit Text",
                       "font": {
                         "size": 48,
                         "family": "Montserrat",
@@ -9780,7 +9780,7 @@
                   },
                   "runs": [
                     {
-                      "text": "In the presentation session, the background/introduction can be filled with information that is arranged systematically and effectively with respect to an interesting topic to be used as material for discussion at the opening of the presentation session. The introduction can provide a general overview for those who are listening to your presentation so that the key words on the topic of discussion are emphasized during this background/introductory presentation session.",
+                      "text": "Hier steht der Text zum Bild. Er führt in das Thema ein und erklärt, was auf dem Bild zu sehen ist. Beschreibe kurz den Hintergrund, nenne die wichtigsten Begriffe und leite dann zum nächsten Abschnitt über. Wenige kurze Sätze wirken besser als ein langer Absatz.",
                       "font": {
                         "size": 18,
                         "family": "Montserrat",
@@ -9876,7 +9876,7 @@
               },
               "runs": [
                 {
-                  "text": "Product Overview",
+                  "text": "Überblick",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -10042,7 +10042,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Internet of Things",
+                      "text": "Vernetzte Geräte",
                       "font": {
                         "size": 20,
                         "family": "Montserrat",
@@ -10078,7 +10078,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Detail and explain each product. Our examination of community and market issues increases with additional products/services.",
+                      "text": "Beschreibe das Angebot in ein bis zwei Sätzen: Was kann es und wem hilft es?",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -10114,7 +10114,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Analytics Dashboard",
+                      "text": "Auswertungen",
                       "font": {
                         "size": 20,
                         "family": "Montserrat",
@@ -10151,7 +10151,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Our alternate product category is available. Our products must work together to solve social and economic issues.",
+                      "text": "Nenne den wichtigsten Unterschied zu den anderen Angeboten.",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -10313,7 +10313,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Mobile App Suite",
+                      "text": "Mobile Apps",
                       "font": {
                         "size": 20,
                         "family": "Montserrat",
@@ -10349,7 +10349,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Our alternate product category is available. Our products must work together to solve social and economic issues.",
+                      "text": "Nenne den wichtigsten Unterschied zu den anderen Angeboten.",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -10385,7 +10385,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Smart Home Platform",
+                      "text": "Gebäudetechnik",
                       "font": {
                         "size": 20,
                         "family": "Montserrat",
@@ -10422,7 +10422,7 @@
                   },
                   "runs": [
                     {
-                      "text": "Our alternate product category is available. Our products must work together to solve social and economic issues.",
+                      "text": "Nenne den wichtigsten Unterschied zu den anderen Angeboten.",
                       "font": {
                         "size": 14,
                         "family": "Montserrat",
@@ -10596,7 +10596,7 @@
               },
               "runs": [
                 {
-                  "text": "Our\nTeam",
+                  "text": "Unser\nTeam",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -10752,7 +10752,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Sarah Johnson",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Montserrat",
@@ -10790,7 +10790,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Strategic leader with 15+ years experience in technology and business development. Former VP at Fortune 500 company.",
+                          "text": "Verantwortet Strategie und Entwicklung. Viele Jahre Erfahrung in Technik und Leitung.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -10920,7 +10920,7 @@
                       },
                       "runs": [
                         {
-                          "text": "David Kim",
+                          "text": "Vorname Nachname",
                           "font": {
                             "size": 18,
                             "family": "Montserrat",
@@ -10958,7 +10958,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Product strategist focused on user experience and market-driven solutions. Former product manager at leading tech companies.",
+                          "text": "Verantwortet das Angebot und achtet darauf, dass es im Alltag wirklich hilft.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -11058,7 +11058,7 @@
               },
               "runs": [
                 {
-                  "text": "Market Size",
+                  "text": "Marktgröße",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -11158,7 +11158,7 @@
               },
               "runs": [
                 {
-                  "text": "Market size is the total amount of all sales and customers that can be seen directly by stakeholders. This technique is usually calculated at the end of the year, the market size can be used by companies to determine the potential of their market and business in the future. This is very useful, especially for new companies that will offer services to those who are interested in our services.",
+                  "text": "Hier steht, wie groß der mögliche Bedarf ist. Erkläre, woher die Zahlen stammen und wie sie berechnet wurden. Die drei Werte rechts gehen vom gesamten Markt über den erreichbaren Teil bis zum eigenen Ziel. So wird deutlich, welches Potenzial das Vorhaben hat.",
                   "font": {
                     "size": 14,
                     "family": "Montserrat",
@@ -11260,7 +11260,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Total Available Market (TAM)",
+                          "text": "Gesamter Markt",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -11297,7 +11297,7 @@
                       },
                       "runs": [
                         {
-                          "text": "1.4 Billion",
+                          "text": "1,4 Milliarden",
                           "font": {
                             "size": 24,
                             "family": "Montserrat",
@@ -11334,7 +11334,7 @@
                       },
                       "runs": [
                         {
-                          "text": "In the TAM Section, we can fill in the potential of any person who can buy an offer or the maximum amount of revenue a business can earn by selling their offer.",
+                          "text": "Alle, für die das Angebot grundsätzlich infrage kommt, unabhängig von Region, Technik oder Budget.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -11414,7 +11414,7 @@
                       },
                       "runs": [
                         {
-                          "text": "Serviceable Available Market (SAM)",
+                          "text": "Erreichbarer Markt",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -11451,7 +11451,7 @@
                       },
                       "runs": [
                         {
-                          "text": "194 Million",
+                          "text": "194 Millionen",
                           "font": {
                             "size": 24,
                             "family": "Montserrat",
@@ -11488,7 +11488,7 @@
                       },
                       "runs": [
                         {
-                          "text": "It is a part of TAM that has the potential to become a target market for the company by considering the type of product, technology available and geographical conditions.",
+                          "text": "Der Teil des Marktes, den wir mit unserem Angebot, unserer Technik und in unserer Region erreichen können.",
                           "font": {
                             "size": 14,
                             "family": "Montserrat",
@@ -11588,7 +11588,7 @@
               },
               "runs": [
                 {
-                  "text": "Table Of Contents",
+                  "text": "Inhalt",
                   "font": {
                     "size": 48,
                     "family": "Montserrat",
@@ -11755,7 +11755,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 1",
+                                "text": "Abschnitt 1",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -11787,7 +11787,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -11937,7 +11937,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 2",
+                                "text": "Abschnitt 2",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -11969,7 +11969,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -12119,7 +12119,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 3",
+                                "text": "Abschnitt 3",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -12151,7 +12151,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -12301,7 +12301,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 4",
+                                "text": "Abschnitt 4",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -12333,7 +12333,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -12483,7 +12483,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 5",
+                                "text": "Abschnitt 5",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -12515,7 +12515,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -12665,7 +12665,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 6",
+                                "text": "Abschnitt 6",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -12697,7 +12697,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -12847,7 +12847,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 7",
+                                "text": "Abschnitt 7",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -12879,7 +12879,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -13029,7 +13029,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 8",
+                                "text": "Abschnitt 8",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -13061,7 +13061,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -13211,7 +13211,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 9",
+                                "text": "Abschnitt 9",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -13243,7 +13243,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -13393,7 +13393,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Section 10",
+                                "text": "Abschnitt 10",
                                 "font": {
                                   "size": 18,
                                   "family": "Montserrat",
@@ -13425,7 +13425,7 @@
                             },
                             "runs": [
                               {
-                                "text": "Brief description for this section.",
+                                "text": "Kurze Beschreibung des Abschnitts.",
                                 "font": {
                                   "size": 14,
                                   "family": "Montserrat",
@@ -13518,9 +13518,9 @@
           "max_length": 80,
           "runs": [
             {
-              "text": "New text",
+              "text": "Neuer Text",
               "font": {
-                "family": "Inter",
+                "family": "Montserrat",
                 "size": 28,
                 "color": "#111111",
                 "bold": true

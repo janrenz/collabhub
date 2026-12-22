@@ -34,7 +34,7 @@ const MODULE = [
   },
   {
     id: 'praesentation', art: 'presenton', name: 'Präsentation', kurz: 'Fertig gestaltete Vorlagen, du füllst nur den Inhalt',
-    wofuer: 'Für Vorträge, die schnell gut aussehen sollen. Du wählst eine Vorlage, jede bringt rund 14 Layouts mit. Wer jede Folie frei gestalten will, nimmt „Folien“.',
+    wofuer: 'Für Vorträge, die schnell gut aussehen sollen. Du wählst eine von elf Vorlagen, jede bringt 9 bis 32 Layouts mit. Wer jede Folie frei gestalten will, nimmt „Folien“.',
     bild: 'hilfe-praesentation', alt: 'Präsentation mit Vorlage: links die Folienleiste, in der Mitte die Folie, darunter die Notizen, oben der Knopf Präsentieren.',
     start: ['**Neu → Präsentation** wählen, dann in der Leiste die **Vorlage**.', '**Neue Folie** öffnet die Layouts der Vorlage, etwa Titel, Karten, Kennzahlen, Zeitstrahl oder Diagramm.', 'Text direkt auf der Folie anklicken und überschreiben.'],
     teile: [

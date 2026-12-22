@@ -11,7 +11,12 @@ im Browser, das Buzz-Plugin „Folien“ und die MCP-Werkzeuge `presenton_*` nut
 | `_shared/images/` | Platzhalterbilder |
 | `_shared/fonts/` | Schriften der Vorlagen |
 
-Vorlagen: `general`, `modern`, `executive`, `fwu`, `petrol`.
+Vorlagen: `general`, `modern`, `executive`, `momentum` (Welle), `verdant` (Natur), `swift` (Leicht), `standard` (Klassisch),
+`editorial` (Nacht), `dynamic` (Glut), dazu `fwu` und `petrol`. Namen in der Auswahl: `index.json`.
+
+Beispieltexte, Diagrammbeschriftungen und Zahlen der Presenton-Vorlagen übersetzt `node scripts/presenton-vorlagen.mjs`
+(Texte in `scripts/presenton-vorlagen.de.json`). Wer eine weitere Vorlage übernimmt: Ordner kopieren, in `index.json` und
+bei neuen Schriften in `fonts.json` eintragen, Skript ausführen, große Bilder auf 1920 Pixel Breite verkleinern.
 
 `fwu/template.json` wird mit `python3 scripts/fwu.py` erzeugt (FWU-Corporate-Design nach dem Master aus
 [FWU-DE/claude-skills](https://github.com/FWU-DE/claude-skills), `fwu-design`): Rethink Sans, Nummern in JetBrains Mono, Orange #FE7235, Peach,
@@ -24,5 +29,5 @@ bekommt je Foliensatz die Adresse des eigenen Logos (sonst bleibt es leer).
 ## Herkunft und Lizenz
 
 Vorlagen, Icons und Platzhalter stammen aus [Presenton](https://github.com/presenton/presenton) (Apache 2.0,
-siehe `LICENSE-presenton` und `NOTICE-presenton`), Commit d4b7a80. Die Schriften (auch Rethink Sans und JetBrains Mono) stehen unter der SIL Open Font
-License ihrer Autor:innen.
+siehe `LICENSE-presenton` und `NOTICE-presenton`), Commit d4b7a80. Texte und Platzhalterbild sind angepasst, große Bilder verkleinert. Die Schriften (auch Rethink Sans und JetBrains Mono) stehen unter der SIL Open Font
+License ihrer Autor:innen, Tinos (© Google) unter Apache 2.0.
