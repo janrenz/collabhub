@@ -9,7 +9,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40 # der Ubuntu-Paketserver braucht für die Browser-Pakete manchmal 15 Minuten statt einer
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
