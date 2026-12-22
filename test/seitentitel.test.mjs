@@ -10,7 +10,7 @@ after(() => srv?.stop())
 const titel = async (p, req = s.req) => { const html = await (await req(p)).text(); return /<title>([^<]*)<\/title>/.exec(html)?.[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&') }
 
 test('Seiten: Bereich und „CollabHub“', async () => {
-  const soll = { '/?start=1': 'Start', '/assets': 'Assets', '/assets?von=shared': 'Mit mir geteilt', '/suche': 'Suche', '/suche?q=Wasser': '„Wasser“ · Suche', '/projekte': 'Projekte', '/agenten': 'Agenten', '/skills': 'Skills', '/protokoll': 'Protokoll', '/papierkorb': 'Papierkorb', '/personen': 'Personen', '/hilfe': 'Einbinden &amp; Hilfe', '/neu': 'Was ist neu', '/sicherheit': 'Sicherheit und Löschung', '/einrichten': 'Mit deinem Agenten einrichten', '/d/gibtesnicht': 'Nicht gefunden' }
+  const soll = { '/?start=1': 'Start', '/assets': 'Assets', '/assets?von=shared': 'Mit mir geteilt', '/suche': 'Suche', '/suche?q=Wasser': '„Wasser“ · Suche', '/projekte': 'Projekte', '/agenten': 'Agenten', '/skills': 'Skills', '/protokoll': 'Protokoll', '/papierkorb': 'Papierkorb', '/personen': 'Personen', '/hilfe': 'Hilfe', '/hilfe/tabelle': 'Tabelle · Hilfe', '/neu': 'Was ist neu', '/sicherheit': 'Sicherheit und Löschung', '/einrichten': 'Mit deinem Agenten einrichten', '/d/gibtesnicht': 'Nicht gefunden' }
   for (const [p, t] of Object.entries(soll)) assert.equal(await titel(p), `${t.replace('&amp;', '&')} · CollabHub`, p)
   assert.equal(await titel('/login', p => fetch(srv.base + p)), 'Anmelden · CollabHub')
 })

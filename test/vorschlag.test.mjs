@@ -46,6 +46,19 @@ test('MCP: suggest legt an, read zeigt sie, der Text bleibt', async () => {
     assert.equal((await mcp('read', { id })).json.offene_vorschlaege.length, 1)
   } finally { await srv.stop() }
 })
+test('Fremde Änderung an der ersetzten Stelle: Vorschlag passt nicht mehr und übernimmt nichts davon', () => {
+  const text = 'uns um 8:30 Uhr'; const D = ChangeSet.of([{ from: 4, to: 11, insert: 'erst gegen 9:00' }], text.length)
+  const entwurf = E.wende(D, text); const st = E.stuecke(D, text, entwurf)
+  const trifft = c => E.getroffen(st, ChangeSet.of([c], text.length), text).length
+  assert.equal(trifft({ from: 7, to: 11, insert: '10:00' }), 1); assert.equal(trifft({ from: 6, insert: 'x' }), 1)
+  assert.equal(trifft({ from: 0, to: 3, insert: 'euch' }), 0); assert.equal(trifft({ from: 11, insert: ' bis 9' }), 0); assert.equal(trifft({ from: 12, to: 15 }), 0)
+  assert.equal(trifft({ from: 0, to: 15, insert: 'euch um 8:30 Uhr' }), 0, 'alles neu geschrieben, Stelle gleich')
+  const R = ChangeSet.of([{ from: 7, to: 11, insert: '10:00' }], text.length); const n = E.nachziehen(D, text, entwurf, R, () => false)
+  assert.equal(E.wende(ChangeSet.of(n.aenderung, entwurf.length), entwurf), 'uns um 10:00 Uhr'); assert.ok(n.D.empty)
+  const d = neu('uns um 10:00 Uhr') // schon geändert, der Vorschlag war noch nicht gespeichert
+  V.halteFest(d, { id: 'x', from: 4, to: 12, alt: 'um 8:30', neu: 'erst gegen 9:00' }, ich)
+  const [v] = V.liste(d); assert.deepEqual([v.alt, v.neu, v.passt], ['um 8:30', 'erst gegen 9:00', false]); assert.deepEqual(V.nimmAn(d, ['x']), [])
+})
 test('Entwurf: Stücke mit ganzen Wörtern, auch zufällig zusammengesetzt', () => {
   const md = 'Wir treffen uns um 8:15 Uhr im Haus. Bitte beachten!'
   const D = ChangeSet.of([{ from: 21, to: 23, insert: '30' }, { from: 32, to: 33, insert: 'ä' }, { from: 35, insert: 'er' }, { from: 36, to: 52 }], md.length)
