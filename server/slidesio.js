@@ -409,7 +409,7 @@ function shapes (xml) {
 const asMd = (paras, bullets) => paras.map(p => (bullets && !p.noBullet) || p.marked ? `${'  '.repeat(p.lvl)}- ${p.text}` : p.text).join('\n')
 
 // Tabellen (a:tbl) als Markdown-Tabelle
-const mdZelle = t => String(t).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|').trim()
+const mdZelle = t => String(t).replace(/\s*\n\s*/g, ' ').trim().split('|').join('\\|')
 const mdTabelle = zeilen => { const n = Math.max(...zeilen.map(z => z.length)); const voll = z => `| ${Array.from({ length: n }, (_, i) => mdZelle(z[i] ?? '') || ' ').join(' | ')} |`; return [voll(zeilen[0]), `| ${Array(n).fill('---').join(' | ')} |`, ...zeilen.slice(1).map(voll)].join('\n') }
 function tabellenAus (xml) {
   return (xml.match(/<a:tbl>[\s\S]*?<\/a:tbl>/g) || []).map(t => (t.match(/<a:tr\b[\s\S]*?<\/a:tr>/g) || []).map(r => (r.match(/<a:tc\b(?:[^>]*\/>|[\s\S]*?<\/a:tc>)/g) || []).map(c => paragraphs(c).map(p => p.text).join(' ')))).filter(z => z.length && z.some(r => r.length)).map(mdTabelle)

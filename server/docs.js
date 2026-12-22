@@ -164,7 +164,7 @@ export function deleteDoc (id) {
   sperren.delete(id)
   // auch Sicherungen vor einer Umstellung und beiseitegelegte beschädigte Dateien
   for (const f of sicherungen(id)) fs.rmSync(path.join(DOCS, f), { force: true })
-  for (const f of [`${id}.bin`, `${id}.versions.json`]) fs.rmSync(path.join(DOCS, f), { force: true })
+  for (const f of [datei(id), versionsFile(id)]) fs.rmSync(f, { force: true })
   fs.rmSync(path.join(DATA_DIR, 'appshots', `${String(id).replace(/[^a-z0-9]/gi, '')}.json`), { force: true })
   delete db().docs[id]
   save()
@@ -175,9 +175,13 @@ export class Gesperrt extends Error {
   constructor (grund, text) { super(text); this.name = 'Gesperrt'; this.grund = grund; this.status = 503; this.titel = grund === NEU ? 'Neueres Format' : 'Nicht lesbar' }
 }
 const sperren = new Map() // id -> Gesperrt
-const datei = id => path.join(DOCS, `${id}.bin`)
-const sicherungen = id => { try { return fs.readdirSync(DOCS).filter(f => f.startsWith(`${id}.`) && /\.(defekt|vor-format)-[\d-]+\.bin$/.test(f)) } catch { return [] } }
-const sperre = (id, grund, text) => { const e = new Gesperrt(grund, text); if (!sperren.has(id)) console.error(`Dokument ${id} gesperrt (${grund}):`, text); sperren.set(id, e); return e }
+// Pfade und Protokollzeilen nur mit der Kennung aus dem eigenen Register, nie mit der aus der Anfrage
+const KENNUNG = /^[a-f0-9]{8,40}$/
+const kennung = id => { const k = getMeta(id)?.id; return typeof k === 'string' && KENNUNG.test(k) ? k : LEER }
+const LEER = '-' // zu keiner Datei
+const datei = (id, endung = 'bin') => path.join(DOCS, `${kennung(id)}.${endung}`)
+const sicherungen = id => { const k = kennung(id); if (k === LEER) return []; try { return fs.readdirSync(DOCS).filter(f => f.startsWith(`${k}.`) && /\.(defekt|vor-format)-[\d-]+\.bin$/.test(f)) } catch { return [] } }
+const sperre = (id, grund, text) => { const e = new Gesperrt(grund, text); if (!sperren.has(id)) console.error('Dokument %s gesperrt (%s): %s', kennung(id), grund, text); sperren.set(id, e); return e }
 
 // Liest die gespeicherte Datei in doc. Rückgabe: Größe, 0 = noch keine Datei. Wirft, wenn der Inhalt nicht vollständig lesbar ist.
 function liesDatei (id, doc) {
@@ -200,7 +204,7 @@ export function repariere (id, actor) {
   const e = gesperrt(id)
   const ver = versions(id).at(-1)
   if (e?.grund !== 'beschaedigt' || !ver || (ver.format || 1) > formatVon(plugin(kindOf(getMeta(id))))) return false
-  try { fs.renameSync(datei(id), path.join(DOCS, `${id}.defekt-${now()}.bin`)) } catch (x) { if (x.code !== 'ENOENT') throw x }
+  try { fs.renameSync(datei(id), datei(id, `defekt-${now()}.bin`)) } catch (x) { if (x.code !== 'ENOENT') throw x }
   sperren.delete(id)
   const room = getRoom(id) // füllt sich ohne Datei aus der letzten Fassung
   persist(room)
@@ -218,7 +222,7 @@ function stelleUm (id, meta, room) {
     room.doc.transact(() => { for (const s of schritte) s.raum?.(room) }, 'format')
     const neu = Y.encodeStateAsUpdate(room.doc)
     // Erst jetzt, nach dem Gelingen, die alte Datei sichern und ersetzen
-    if (fs.existsSync(datei(id))) fs.copyFileSync(datei(id), path.join(DOCS, `${id}.vor-format-${ziel}-${now()}.bin`))
+    if (fs.existsSync(datei(id))) fs.copyFileSync(datei(id), datei(id, `vor-format-${ziel}-${now()}.bin`))
     schreibeSicher(datei(id), neu)
   }
   meta.format = ziel
@@ -234,7 +238,7 @@ export function getRoom (id) {
   if (meta && kindOf(meta) !== FEHLT && (meta.format || 1) > formatVon(plugin(kindOf(meta)))) throw sperre(id, NEU, 'Dieser Inhalt wurde mit einer neueren Version von CollabHub gespeichert. Er bleibt unverändert, bis der Server aktualisiert ist.')
   const doc = new Y.Doc({ gc: true })
   let size = 0
-  try { size = liesDatei(id, doc) } catch (e) { doc.destroy(); console.error(`Laden von ${id}:`, e.message); throw sperre(id, 'beschaedigt', 'Die gespeicherte Datei ist beschädigt. Sie wird nicht überschrieben.') }
+  try { size = liesDatei(id, doc) } catch (e) { doc.destroy(); console.error('Laden von %s: %s', kennung(id), e.message); throw sperre(id, 'beschaedigt', 'Die gespeicherte Datei ist beschädigt. Sie wird nicht überschrieben.') }
   const awareness = new awarenessProtocol.Awareness(doc)
   awareness.setLocalState(null)
   room = {
@@ -266,7 +270,7 @@ export function getRoom (id) {
     if (letzte?.text && (letzte.format || 1) <= formatVon(plugin(room.kind))) { restoreContent(room, letzte.text, 'format', letzte.format); meta.format = formatVon(plugin(room.kind)) }
     if (meta && room.kind !== FEHLT) stelleUm(id, meta, room)
   } catch (e) {
-    awareness.destroy(); doc.destroy(); console.error(`Umstellen von ${id}:`, e.message)
+    awareness.destroy(); doc.destroy(); console.error('Umstellen von %s: %s', kennung(id), e.message)
     throw sperre(id, 'umstellung', 'Das Umstellen auf das neue Format hat nicht geklappt. Die gespeicherte Datei ist unverändert.')
   }
   rooms.set(id, room)
@@ -331,14 +335,14 @@ export function setTitle (meta, title) {
 }
 
 // ---------- Versionen ----------
-const versionsFile = id => path.join(DOCS, `${id}.versions.json`)
+const versionsFile = id => datei(id, 'versions.json')
 export function versions (id) {
   let roh
   try { roh = fs.readFileSync(versionsFile(id), 'utf8') } catch { return [] }
   try { return JSON.parse(roh) } catch (e) {
     // Beschädigte Fassungsliste beiseitelegen, damit die nächste Fassung sie nicht überschreibt
-    console.error(`Fassungen von ${id} nicht lesbar:`, e.message)
-    try { fs.renameSync(versionsFile(id), path.join(DOCS, `${id}.defekt-${now()}.bin`)) } catch {}
+    console.error('Fassungen von %s nicht lesbar: %s', kennung(id), e.message)
+    try { fs.renameSync(versionsFile(id), datei(id, `defekt-${now()}.bin`)) } catch {}
     return []
   }
 }
@@ -619,7 +623,6 @@ export function presence (docId) {
 }
 
 // Inhalt zum Anschauen (Vorschaubilder), ohne einen Raum dauerhaft zu laden
-const LEER = '-' // keine Datei mit diesem Namen
 export function peek (id) {
   const live = rooms.get(id)
   // doc: Yjs-Dokument für eigene Plugins (nur lesen, nur während des Aufrufs)

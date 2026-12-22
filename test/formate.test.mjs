@@ -120,6 +120,7 @@ test('PowerPoint: Tabellen und Diagramme kommen als Daten in der Präsentation a
   const srv = await startServer({ frisch: true })
   try {
     const a = await session(srv); const mcp = mcpClient(srv, await a.agentKey())
+    process.env.DATA_DIR = srv.dir // slidesio lädt den Speicher mit: nie in den echten Datenordner
     const { toPptx } = await import('../server/slidesio.js')
     const teile = []; for await (const c of await toPptx([{ layout: 'title', title: 'Start' }, { layout: 'chart', title: 'Nutzung', chart: 'line', body: 'Jan: 12\nFeb: 1.234,5' }], {})) teile.push(Buffer.from(c))
     const zip = unzipSync(new Uint8Array(Buffer.concat(teile)))
@@ -198,6 +199,12 @@ const lauf = (dir, code, env = {}) => {
   const m = /ERGEBNIS(.*)/.exec(r.stdout); assert.ok(m, r.stderr + r.stdout); return JSON.parse(m[1])
 }
 const ordner = () => fs.mkdtempSync(path.join(os.tmpdir(), 'collabhub-format-'))
+
+test('Kennungen aus der Anfrage führen zu keiner Datei', () => {
+  const dir = ordner(); fs.mkdirSync(path.join(dir, 'docs'), { recursive: true }); fs.writeFileSync(path.join(dir, 'geheim.versions.json'), '[{"v":1,"text":"x"}]')
+  assert.deepEqual(lauf(dir, "return [docs.versions('../geheim'), docs.gesperrt('../geheim'), docs.peek('../state').text, docs.repariere('../geheim', me)]"), [[], null, '', false])
+  fs.rmSync(dir, { recursive: true })
+})
 
 test('Beschädigte Datei: gesperrt statt überschrieben, aus der letzten Fassung wiederherstellbar', () => {
   for (const kaputt of [b => Buffer.from([9, 9, 9, 255, 255]), b => b.subarray(0, Math.floor(b.length / 2)), () => Buffer.alloc(0)]) {

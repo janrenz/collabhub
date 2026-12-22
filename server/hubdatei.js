@@ -46,13 +46,13 @@ export function lies (buf) {
   const format = Number(d.artFormat) || 1
   if (format > formatVon(p)) throw new Error(`„${p.name}“ ist auf diesem Server älter als die Datei.`)
   if (Buffer.byteLength(d.inhalt) > MAX_DOC_BYTES) throw new Error('Der Inhalt ist zu groß.')
-  const neu = {}; let fehlt = 0
+  const neu = new Map(); let fehlt = 0
   // Name und Adresse eines Bilds bestimmt der Inhalt (Hash), nicht die Datei
   for (const [name, b64] of Object.entries(d.bilder && typeof d.bilder === 'object' ? d.bilder : {})) {
     if (!new RegExp(`^${DATEI}$`).test(name) || typeof b64 !== 'string') continue
-    neu[name] = saveMedia(Buffer.from(b64, 'base64'), name.split('.').pop())
+    neu.set(name, saveMedia(Buffer.from(b64, 'base64'), name.split('.').pop()))
   }
-  const zurueck = text => text.replace(new RegExp(`${MARKE}(${DATEI})`, 'g'), (alles, name) => { if (!neu[name]) fehlt++; return neu[name] || '' })
+  const zurueck = text => text.replace(new RegExp(`${MARKE}(${DATEI})`, 'g'), (alles, name) => { const url = neu.get(name); if (!url) fehlt++; return url || '' })
   const inhalt = zurueck(d.inhalt)
   const zusatz = d.zusatz && typeof d.zusatz === 'object' ? JSON.parse(zurueck(JSON.stringify(d.zusatz))) : null
   return { art: p, titel: String(d.titel || 'Import').slice(0, 200), inhalt, format, zusatz, hinweise: fehlt ? [`${fehlt} ${fehlt === 1 ? 'Bild fehlt' : 'Bilder fehlen'} in der Datei.`] : [] }
