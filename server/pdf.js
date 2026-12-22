@@ -15,7 +15,7 @@ const PDF_URL = (process.env.PDF_URL || '').replace(/\/$/, '')
 const SECRET = process.env.PDF_SECRET || ''
 export const pdfBereit = () => !!(PDF_URL && SECRET.length >= 24)
 const TTL = 180_000
-const marken = new Map() // Marke -> { titel, kind, web, data, bis }
+const marken = new Map() // Marke -> { titel, kind, web, data, bilder, bis }
 const fehler = (text, status) => Object.assign(new Error(text), { status, titel: 'PDF nicht möglich' })
 const gleich = (a, b) => { const h = x => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)) }
 const fege = () => { const t = Date.now(); for (const [k, v] of marken) if (v.bis < t) marken.delete(k) }
@@ -26,11 +26,14 @@ const ansichtVon = p => (p.pdfAnsicht || p.oeffentlich)?.bind(p)
 const eigenes = p => Object.hasOwn(p.exporte || {}, 'pdf')
 export const kannPdf = kind => { const p = plugin(kind); return eigenes(p) ? !p.pdfBereit || p.pdfBereit() : pdfBereit() && !!ansichtVon(p) }
 
+// Bildadressen, die im Inhalt stehen: Nur die holt der Server für den Dienst, keine beliebigen
+const bildAdressen = data => new Set((JSON.stringify(data).match(/https:\/\/[^\s"'<>\\)]+/g) || []).flatMap(u => { try { const x = new URL(u); x.hash = ''; return [x.href] } catch { return [] } }))
+
 async function drucke ({ titel, kind, web, data, fuss = '' }) {
   if (!pdfBereit()) throw fehler('Der PDF-Dienst ist auf diesem Server noch nicht eingerichtet.', 503)
   fege()
   const marke = crypto.randomBytes(24).toString('base64url')
-  marken.set(marke, { titel, kind, web, data, bis: Date.now() + TTL })
+  marken.set(marke, { titel, kind, web, data, bilder: bildAdressen(data), bis: Date.now() + TTL })
   try {
     let r
     try { r = await fetch(PDF_URL + '/pdf', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pdf-dienst': SECRET }, body: JSON.stringify({ marke, fuss }), signal: AbortSignal.timeout(TTL - 10_000) }) } catch { throw fehler('Der PDF-Dienst ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.', 502) }
@@ -64,7 +67,9 @@ export function pdfRoutes (app) {
   app.get('/pdf-ansicht/:marke', tor, (req, res) => res.send(pages.pdfView(req.auftrag)))
   // Bilder von außen: der Dienst hat kein Netz, geholt wird hier (nur öffentliche https-Adressen, SSRF-Schutz)
   app.get('/pdf-ansicht/:marke/bild', tor, async (req, res) => {
-    const r = await publicGet(String(req.query.u || ''), { timeout: 8000, maxBytes: 15_000_000 }).catch(() => null)
+    let u; try { u = new URL(String(req.query.u || '')); u.hash = '' } catch {}
+    if (!u || !req.auftrag.bilder.has(u.href)) return res.status(404).end()
+    const r = await publicGet(u.href, { timeout: 8000, maxBytes: 15_000_000 }).catch(() => null)
     if (!r || r.status < 200 || r.status > 299 || !/^image\/(png|jpeg|gif|webp|avif|svg\+xml)$/.test(r.type)) return res.status(404).end()
     res.type(r.type).set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" }).send(r.body)
   })
