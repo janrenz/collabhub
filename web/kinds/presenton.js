@@ -8,8 +8,9 @@
 import * as Y from 'yjs'
 import { api, avatar, esc } from '../core.js'
 import { icon } from '../../shared/icons.js'
-import { praesentierKnopf } from '../kopf.js'
+import { praesentierKnopf, klasseChip } from '../kopf.js'
 import { cleanSlide, slideFromLayout, newSlideId, slideTexts, TEMPLATE_ID, DEFAULT_TEMPLATE } from '../../shared/presenton/model.js'
+import { klasseOf, klasseText, markeHtml, platzPresenton, MARKE } from '../../shared/klassifizierung.js'
 import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
 import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shared/presenton/presence.js'
@@ -92,7 +93,7 @@ export function mount (ctx) {
         <label class="pres-tpl small${ctx.zeile ? ' wahl' : ''}"><span class="muted">Vorlage:</span> <select id="pres-tpl" aria-label="Vorlage"></select></label>
       </div>`}
       <div class="pres-lock" id="pres-lock" role="status" hidden></div>
-      <p class="foliennr muted small" id="foliennr"></p><div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
+      <div class="folienzeile"><p class="foliennr muted small" id="foliennr"></p></div><div class="pres-stagewrap" id="pres-stagewrap"><div class="pres-stage" id="pres-stage"><p class="muted pres-msg" role="status">Folien werden geladen …</p></div></div>
       <div class="pres-grid" id="pres-grid" hidden></div>
       <div class="notes-pane"><textarea id="pres-notes" rows="3" aria-label="Sprechernotizen" placeholder="${ctx.zeile ? 'Notizen, nur für Vortragende' : 'Klicken, um Notizen hinzuzufügen'}" ${readonly ? 'readonly' : ''}></textarea></div>
     </div>
@@ -137,6 +138,8 @@ export function mount (ctx) {
       `${cfg.embed ? '' : '<button class="btn ghost small" id="pres-presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button>'}</div></details>`
   }
 
+  const stufe = klasseChip(ctx, { hole: () => ymeta.get('klasse'), nurLesen: readonly, setze: v => { ydoc.transact(() => ymeta.set('klasse', v), LOCAL); renderAll() } })
+
   function toast (text) {
     toastEl.textContent = text; toastEl.hidden = !text
     clearTimeout(toastEl._t)
@@ -144,6 +147,7 @@ export function mount (ctx) {
   }
 
   // ---------- Modell ----------
+  const klasse = () => klasseOf(ymeta.get('klasse'))
   const template = () => (TEMPLATE_ID.test(ymeta.get('template') || '') ? ymeta.get('template') : DEFAULT_TEMPLATE)
   const toPlain = m => ({ id: m.get('id'), layout: m.get('layout'), ui: m.get('ui'), ...(m.get('notes') ? { notes: m.get('notes') } : {}), ...(m.get('hidden') ? { hidden: true } : {}) })
   const list = () => yslides.toArray().map(toPlain)
@@ -303,11 +307,11 @@ export function mount (ctx) {
   const shots = new Map() // Schlüssel -> data:-URL
   const queue = []
   let busy = false
-  const sig = (s, tid) => `${tid}|${s.id}|${JSON.stringify(s.ui)}`
+  const sig = (s, tid) => `${tid}|${klasse()}|${s.id}|${JSON.stringify(s.ui)}`
   function shot (s, tid, ratio = 0.3) {
     const key = `${ratio}|${sig(s, tid)}`
     if (shots.has(key)) return Promise.resolve(shots.get(key))
-    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve }); pump() })
+    return new Promise(resolve => { queue.push({ s, tid, ratio, key, resolve, klasse: klasse() }); pump() })
   }
   async function pump () {
     if (busy || !eng) return
@@ -319,7 +323,7 @@ export function mount (ctx) {
         try {
           const t = await tplOf(job.tid)
           eng.bridge.template = job.tid
-          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
+          const cap = await eng.captureSlide({ layout: job.s.ui, template: job.tid, fonts: t.fonts, external: true, klasse: job.klasse, slideId: `shot-${job.s.id}`, index: 0 }, { pixelRatio: job.ratio, type: 'image/jpeg' })
           if (shots.size > 600) shots.clear()
           shots.set(job.key, cap.image)
           job.resolve(cap.image)
@@ -419,6 +423,25 @@ export function mount (ctx) {
     if (!r.width || !r.height) return scale
     return Math.max(0.1, Math.min((r.width - 32) / SW, (r.height - 32) / SH))
   }
+  // Klassifizierung über der Folie (im Editor als eigenes Element, damit offener Text unberührt bleibt). Die Farbe
+  // richtet sich nach dem Hintergrund, deshalb wird sie nachgezogen, sobald die Folie (und ihre Bilder) gemalt ist.
+  let markeZeit = 0
+  let markeTon = { farbe: MARKE.farbe, feld: false }
+  function zeigeMarke (runde = 0) {
+    clearTimeout(markeZeit)
+    let m = stage.querySelector('.klasse-marke')
+    const s = find(current)
+    if (!s || !klasse()) { m?.remove(); return }
+    const platz = platzPresenton(template(), s.ui?.id)
+    const ton = eng.markeTon(stage, platz)
+    if (ton) markeTon = ton
+    m?.remove()
+    stage.insertAdjacentHTML('beforeend', markeHtml(klasse(), platz, markeTon))
+    m = stage.querySelector('.klasse-marke')
+    m.style.setProperty('--k', `${scale}px`)
+    if (!ton) m.style.visibility = 'hidden'
+    if (runde < 5) markeZeit = setTimeout(() => { if (stage.isConnected) zeigeMarke(runde + 1) }, [60, 200, 500, 1200, 3000][runde])
+  }
   async function renderStage () {
     if (!eng || grid) return
     const s = find(current)
@@ -454,6 +477,7 @@ export function mount (ctx) {
       if (!same) shown = p.layout
       shownIndex = p.index
     }
+    zeigeMarke()
     notes.value === (s.notes || '') || document.activeElement === notes || (notes.value = s.notes || '')
   }
   new ResizeObserver(() => { if (handle && Math.abs(fit() - scale) > 0.01) { const id = current; handleFor = null; teardownStage(); current = id; renderStage() } }).observe(stageWrap)
@@ -461,6 +485,7 @@ export function mount (ctx) {
   notes.addEventListener('input', () => { if (current) setField(current, 'notes', notes.value, 'edit') })
 
   function renderAll () {
+    stufe.zeige()
     syncUndo()
     publishFocus()
     applyLock()
@@ -619,7 +644,7 @@ export function mount (ctx) {
   document.addEventListener('keydown', onKey)
 
   // ---------- Export ----------
-  const deck = () => ({ template: template(), slides: list().filter(s => !s.hidden) })
+  const deck = () => ({ template: template(), klasse: klasse(), slides: list().filter(s => !s.hidden) })
   async function exportAs (kind, btn) {
     T('.dropdown[open]')?.removeAttribute('open')
     if (!eng) return
@@ -658,7 +683,7 @@ export function mount (ctx) {
       i = Math.max(0, Math.min(i, n - 1))
       const s = v[i]
       if (!s) { ov.innerHTML = '<p class="pres-end">Keine sichtbaren Folien.</p>'; return }
-      ov.innerHTML = `<img class="pres-slideimg" alt="${esc(label(s, idx(s.id)))}" hidden><p class="pres-wait">Folie wird vorbereitet …</p><div class="pres-pnr">${i + 1} / ${n}</div>${blank ? `<div class="pres-blank ${blank}"></div>` : ''}`
+      ov.innerHTML = `<img class="pres-slideimg" alt="${esc([label(s, idx(s.id)), klasseText(klasse())].filter(Boolean).join(', '))}" hidden><p class="pres-wait">Folie wird vorbereitet …</p><div class="pres-pnr">${i + 1} / ${n}</div>${blank ? `<div class="pres-blank ${blank}"></div>` : ''}`
       const want = s.id
       const src = await big(s)
       const img = ov.querySelector('.pres-slideimg')
@@ -686,14 +711,14 @@ export function mount (ctx) {
     }
     const onRemote = () => show()
     const close = () => {
-      document.removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', fsOff); yslides.unobserveDeep(onRemote); clearInterval(tick); ov.remove()
+      document.removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', fsOff); yslides.unobserveDeep(onRemote); ymeta.unobserve(onRemote); clearInterval(tick); ov.remove()
       if (pw && !pw.closed) pw.close()
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
       const id = vis()[i]?.id; if (id) select(id)
     }
     ov.onclick = e => go(e.clientX > innerWidth / 3 ? 1 : -1)
     document.addEventListener('keydown', key)
-    yslides.observeDeep(onRemote)
+    yslides.observeDeep(onRemote); ymeta.observe(onRemote)
     if (withPresenter) {
       pw = window.open('', 'collabhub-referent', 'width=1100,height=720')
       if (pw) {
@@ -748,7 +773,7 @@ export function mount (ctx) {
       renderAll()
     }, 30)
   })
-  ymeta.observe((ev, tr) => { if (tr.origin !== LOCAL) { teardownStage(); renderAll() } })
+  ymeta.observe((ev, tr) => { if (tr.origin !== LOCAL) { if (ev.keysChanged.has('template')) teardownStage(); renderAll() } })
 
   // ---------- Start ----------
   const synced = new Promise(resolve => {

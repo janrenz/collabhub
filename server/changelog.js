@@ -5,6 +5,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.44.0', datum: '2026-12-22', titel: 'Folien und Präsentationen klassifizieren',
+    medien: [
+      { hell: 'klassifizierung-light.webp', dunkel: 'klassifizierung-dark.webp', alt: 'Titelfolie im FWU-Design: unten links die Skala aus vier Quadraten, drei davon gefüllt, darunter „Vertraulich“. Oben neben dem Titel steht dieselbe Stufe als Knopf.' },
+      { hell: 'klassifizierung-auswahl-light.webp', dunkel: 'klassifizierung-auswahl-dark.webp', alt: 'Dialog „Klassifizierung“: fünf Möglichkeiten mit kurzer Erklärung und Skala aus vier Quadraten.' }
+    ],
+    punkte: [
+      ['neu', 'Foliensätze kennzeichnen: Öffentlich, Intern, Vertraulich oder Streng vertraulich, wie für ISO 27001 üblich. Unten links auf jeder Folie steht das Wort mit einer Skala aus vier Quadraten, auch beim Präsentieren, in PowerPoint und PDF.'],
+      ['neu', 'Die Stufe siehst und änderst du oben neben dem Titel, in Folien und Präsentationen gleich. Es ist nur eine Kennzeichnung: Wer den Satz öffnen darf, regelst du weiter unter „Teilen“.'],
+      ['neu', 'Agenten sehen die Stufe und setzen sie mit slides_theme oder presenton_edit (klasse).']
+    ]
+  },
+  {
     version: '0.43.0', datum: '2026-12-22', titel: 'FWU-Folien zeigen immer das heutige Datum',
     medien: [
       { hell: 'fwu-datum-light.webp', dunkel: 'fwu-datum-dark.webp', alt: 'Folien im FWU-Master: Titelfolie mit dem heutigen Datum unten rechts, daneben im Bereich Design die Auswahl „Datum“ mit „Automatisch (heute)“.' }

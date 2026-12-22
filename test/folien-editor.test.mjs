@@ -173,6 +173,12 @@ test('FWU-Master: PowerPoint im Raster der Vorlage (Punktlinien, Kapitelnummer, 
   assert.match(strFromU8(f2['ppt/slides/slide1.xml']), feld)
   const fuss = strFromU8(f2[`ppt/slides/slide${n - 1}.xml`])
   assert.match(fuss, feld); assert.match(fuss, />Stand </); assert.match(fuss, />, Stg AIS</); assert.doesNotMatch(fuss, /\u2060/)
+  // Klassifizierung: auf jeder Folie, unbekannte Stufe wird abgelehnt
+  assert.equal((await call('slides_theme', { id, klasse: 'geheim' })).isError, true)
+  assert.equal((await call('slides_theme', { id, klasse: 'streng' })).json.design.klasse, 'streng')
+  const f3 = unzipSync(new Uint8Array(await (await s.req(`/d/${id}/export.pptx`)).arrayBuffer()))
+  for (let i = 1; i <= n; i++) assert.match(strFromU8(f3[`ppt/slides/slide${i}.xml`]), />Streng vertraulich</)
+  assert.doesNotMatch(sec, /vertraulich/)
   assert.match(sec, />01</, 'große Kapitelnummer')
   assert.match(sec, /FE7235/i, 'orange Kapitelfolie')
   assert.match(txt, /custDash/, 'Punktlinien des Rasters')

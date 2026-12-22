@@ -85,6 +85,10 @@ test('Präsentation: im Browser anlegen hat Titelfolie, MCP liest und ändert, S
   assert.equal(r.json.art, 'presenton')
   assert.equal(r.json.vorlage, 'general')
   assert.equal(r.json.folien.length, 1)
+  // Klassifizierung ohne ops setzen; bleibt beim Vorlagenwechsel
+  r = await mcp('presenton_edit', { id, klasse: 'intern' })
+  assert.equal(r.isError, false, r.text); assert.equal(r.json.klassifizierung, 'intern')
+  assert.equal((await mcp('presenton_edit', { id })).isError, true)
   r = await mcp('presenton_template', { id, vorlage: 'fwu' })
   assert.ok(!r.isError, r.text)
   assert.equal(r.json.vorlage, 'fwu')
@@ -99,6 +103,7 @@ test('Präsentation: im Browser anlegen hat Titelfolie, MCP liest und ändert, S
   const ex = await s.req(`/d/${id}/export.json`)
   assert.equal(ex.status, 200)
   const deck = await ex.json()
+  assert.equal(deck.klasse, 'intern')
   assert.equal(deck.template, 'fwu'); assert.equal(deck.slides.length, 3)
   const c = await mcp('comment', { id, text: 'Quelle?', slide: '3' })
   assert.ok(!c.isError, c.text)

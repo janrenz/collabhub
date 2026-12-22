@@ -4,7 +4,7 @@
 // zum Verschieben und Skalieren mit Hilfslinien, Folienleiste mit „+“, Mehrfachauswahl, Kopieren/Einfügen,
 // Ausblenden und Kontextmenü, Notizen unter der Folie.
 import { icon } from '../../shared/icons.js'
-import { praesentierKnopf } from '../kopf.js'
+import { praesentierKnopf, klasseChip, klasseInhalt } from '../kopf.js'
 import * as Y from 'yjs'
 import { marked } from 'marked'
 import { clean } from '../purify.js'
@@ -12,10 +12,11 @@ import { esc, api } from '../core.js'
 import { parseTable, parseItems, slideChartSvg, EXAMPLES, CHART_TYPES, MAX_ROWS, MAX_COLS } from '../../shared/slidedata.js'
 import { outlineToSlides } from '../../shared/outline.js'
 import { toggleInline, toggleLines, insertLink } from './mdformat.js'
-import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS, MASTERS, DATE_MODES } from '../../shared/theme.js'
+import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS, MASTERS, DATE_MODES, markeTon } from '../../shared/theme.js'
 import { normalizeEls, normalizeFmt, fmtStyle, elHtml, newEl, elBox, snap, EL_LABEL, SW, SH, hexOr, MAX_ELS } from '../../shared/slideels.js'
 import { makeRich, caretEnd, RICH, richState, tableToMd } from './richtext.js'
 import { fwuSlide, chapters } from './slidemaster.js'
+import { FUSS_NEBEN_MARKE, markeHtml, platzFolien } from '../../shared/klassifizierung.js'
 import { mitDatum, heute } from '../../shared/datum.js'
 export { chapters }
 
@@ -93,15 +94,17 @@ export function renderSlide (s, theme = {}, pos = {}) {
   }
   const fg = s.layout === 'title' || s.layout === 'end' ? th.titleFg : s.layout === 'section' ? th.sectionFg : th.fg
   const els = normalizeEls(s.els)
+  const platz = platzFolien(th, s.layout)
+  const marke = markeHtml(th.klasse, platz, markeTon(th, s.layout, els))
   const layer = els.length ? `<div class="els">${els.map(e => elHtml(e, { md, esc, accent: th.accent, fg })).join('')}</div>` : ''
   // Master-Rahmen (z. B. FWU): eigenes Raster, Logo-Plätze, Kapitelblock, Fußzeile und Nummer statt der allgemeinen
   if (th.master === 'fwu') {
     const m = fwuSlide(s, th, pos, inner, { esc, md, F, safeUrl })
-    return `<div class="slide m-fwu l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="fm" aria-hidden="true">${m.frame}</div><div class="slide-in">${m.inner}</div>${layer}</div>`
+    return `<div class="slide m-fwu l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="fm" aria-hidden="true">${m.frame}</div><div class="slide-in">${m.inner}</div>${layer}${marke}</div>`
   }
   const logo = th.logo && safeUrl(th.logo) ? `<img class="slide-logo pos-${th.logoPos}" src="${esc(safeUrl(th.logo))}" alt="">` : ''
-  const foot = th.footer || (th.numbers && pos.nr) ? `<div class="slide-foot"><span>${esc(th.footer)}</span>${th.numbers && pos.nr ? `<span class="slide-nr">${pos.nr}${pos.total ? ` / ${pos.total}` : ''}</span>` : ''}</div>` : ''
-  return `<div class="slide l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="slide-in">${inner}</div>${layer}${logo}${foot}</div>`
+  const foot = th.footer || (th.numbers && pos.nr) ? `<div class="slide-foot${th.klasse ? ' neben' : ''}"${th.klasse ? ` style="--fl:${(platz.x + FUSS_NEBEN_MARKE) / 12.8}cqw"` : ''}><span>${esc(th.footer)}</span>${th.numbers && pos.nr ? `<span class="slide-nr">${pos.nr}${pos.total ? ` / ${pos.total}` : ''}</span>` : ''}</div>` : ''
+  return `<div class="slide l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="slide-in">${inner}</div>${layer}${logo}${foot}${marke}</div>`
 }
 
 // Kleine Symbole (SVG, currentColor) für die Leiste
@@ -162,7 +165,7 @@ export function mount (ctx) {
           ${gruppe('listmenu', 'Liste und Einzug', I.bullet, rb('data-rich="bullet"', 'Aufzählung', I.bullet) + rb('data-rich="number"', 'Nummerierung', I.number) + rb('data-rich="outdent"', 'Einzug verkleinern', I.outdent, `${SHK}Tab`) + rb('data-rich="indent"', 'Einzug vergrößern', I.indent, 'Tab'))}${rb('data-rich="link"', 'Link', I.link, `${KM}K`)}
         </div>
       </div>
-      <p class="foliennr muted small" id="foliennr"></p><div class="stage-wrap" id="stagewrap"><div class="stage" id="stage"></div></div>
+      <div class="folienzeile"><p class="foliennr muted small" id="foliennr"></p></div><div class="stage-wrap" id="stagewrap"><div class="stage" id="stage"></div></div>
       <div class="notes-pane"><textarea id="slnotes" rows="3" aria-label="Sprechernotizen" placeholder="${ctx.zeile ? 'Notizen, nur für Vortragende' : 'Klicken, um Notizen hinzuzufügen'}"></textarea></div>
     </div>
     <div class="inspector" id="insp"></div>
@@ -199,6 +202,8 @@ export function mount (ctx) {
       `<button class="btn small primary" id="present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>` +
       `${cfg.embed ? '' : '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="fromstart">Von Anfang an</button><button class="btn ghost small" id="presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button></div></details>'}`
   }
+
+  const klasse = klasseChip(ctx, { hole: () => themeMap.get('klasse'), setze: v => { step(); themeMap.set('klasse', v); step() } })
 
   let current = null // aktive Folie
   let picked = [] // Mehrfachauswahl in der Leiste (enthält current)
@@ -994,6 +999,7 @@ export function mount (ctx) {
         if (el.type === 'checkbox') el.checked = !!v; else if (el.value !== String(v ?? '')) el.value = v ?? ''
       }
       for (const b of insp.querySelectorAll('[data-preset]')) b.classList.toggle('on', b.dataset.preset === t.preset)
+      const kl = insp.querySelector('[data-act=klasse]'); if (kl) kl.innerHTML = klasseInhalt(t.klasse)
       const w = insp.querySelector('[data-warn]'); if (w) w.innerHTML = warnHtml()
       const lg = insp.querySelector('[data-logo]'); if (lg) lg.innerHTML = logoHtml()
       const lg2 = insp.querySelector('[data-logo2]'); if (lg2) lg2.innerHTML = logoHtml('logo2')
@@ -1017,6 +1023,7 @@ export function mount (ctx) {
         <label>Datum (Titelfolie unten rechts)<select data-t="dateMode">${Object.entries(DATE_MODES).map(([k, l]) => `<option value="${k}"${k === t.dateMode ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
         ${t.dateMode === 'fest' ? `<label>Text für das Datum<input data-t="date" maxlength="30" placeholder="z. B. 20.02.2026" value="${esc(t.date)}"></label>` : `<span class="muted">${t.dateMode === 'auto' ? `Zeigt immer den heutigen Tag (${heute()}), auch in PowerPoint.` : 'Die Titelfolie zeigt kein Datum.'}</span>`}
         <span class="muted">Kapitelnummer und Kapiteltext oben links kommen von der letzten Kapitelfolie davor.</span></div>` : ''}
+      <div class="stack small"><b>Klassifizierung</b><button type="button" class="klasse-chip" data-act="klasse" aria-haspopup="dialog">${klasseInhalt(t.klasse)}</button></div>
       <label>Fußzeile<input data-t="footer" maxlength="80" placeholder="z. B. Name der Veranstaltung" value="${esc(t.footer)}"><span class="muted small">{datum} zeigt den heutigen Tag.</span></label>
       <label class="check"><input type="checkbox" data-t="numbers"${t.numbers ? ' checked' : ''}> Foliennummern</label>
       <label>Übergang beim Präsentieren<select data-t="transition">${Object.entries(TRANSITIONS).map(([k, l]) => `<option value="${k}"${k === t.transition ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
@@ -1072,7 +1079,7 @@ export function mount (ctx) {
     fillSheets(m)
   }
   // (große Zahl in Textfarbe: in der winzigen Vorschau wäre die Akzentfarbe zu kontrastarm)
-  const layoutMini = v => renderSlide({ layout: v, title: v === 'number' ? '87 %' : v === 'quote' ? 'Quelle' : LNAME[v], body: EXAMPLES[v] || SAMPLE[v]?.body || '', body2: SAMPLE[v]?.body2 || '', ...(v === 'number' ? { fmt: { title: { color: theme.fg } } } : {}) }, theme)
+  const layoutMini = v => renderSlide({ layout: v, title: v === 'number' ? '87 %' : v === 'quote' ? 'Quelle' : LNAME[v], body: EXAMPLES[v] || SAMPLE[v]?.body || '', body2: SAMPLE[v]?.body2 || '', ...(v === 'number' ? { fmt: { title: { color: theme.fg } } } : {}) }, { ...theme, klasse: '' })
   ribbon.querySelector('#newmenu').addEventListener('toggle', e => { if (e.target.open) for (const mini of e.target.querySelectorAll('[data-mini]')) mini.innerHTML = layoutMini(mini.dataset.mini) })
   // „Aus einer CollabHub-Tabelle übernehmen“: Liste der Tabellen einmal laden
   let sheetList = null
@@ -1184,6 +1191,7 @@ export function mount (ctx) {
     const au = e.target.closest('[data-auto]')?.dataset.auto
     if (au && m) { setEls(m, a => a.map(x => x.id === selEl ? { ...x, [au]: '' } : x)); renderInspector(true); return }
     const act = e.target.closest('[data-act]')?.dataset.act
+    if (act === 'klasse') { klasse.oeffne(); return }
     if (['logo-del', 'logo2-del', 'logoInv-del'].includes(act)) { themeMap.set(act.slice(0, -4), ''); return }
     if (act === 'from-sheet') { fromSheet(); return }
     if (act === 'dup') { picked = [current]; duplicateSlides(); return }
@@ -1432,8 +1440,8 @@ export function mount (ctx) {
 
   slides.observeDeep(all)
   slides.observeDeep(() => ctx.refreshComments?.())
-  themeMap.observe(() => { theme = normalizeTheme(themeMap.toJSON()); renderRail(); renderStage(); renderInspector() })
-  conn.provider.on('sync', () => { theme = normalizeTheme(themeMap.toJSON()); all() })
+  themeMap.observe(() => { theme = normalizeTheme(themeMap.toJSON()); klasse.zeige(); renderRail(); renderStage(); renderInspector() })
+  conn.provider.on('sync', () => { theme = normalizeTheme(themeMap.toJSON()); klasse.zeige(); all() })
   ctx.onPresence(ps => {
     const next = ps.filter(p => !p.self && p.focus?.slide)
     if (JSON.stringify(next.map(p => [p.name, p.focus.slide])) !== JSON.stringify(peers.map(p => [p.name, p.focus.slide]))) { peers = next; renderRail() }

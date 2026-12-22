@@ -27,6 +27,7 @@ import { normalizeEls, normalizeFmt, EL_TYPES, MAX_ELS } from '../shared/slideel
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 import { outlineToSlides } from '../shared/outline.js'
 import { APP_VERSION } from './version.js'
+import { KLASSEN } from '../shared/klassifizierung.js'
 import * as presenton from './presenton.js'
 import { templateInfo, layoutInfo, slideOut, buildSlides, applyOps as presentonOps, switchTemplate } from '../shared/presenton/ops.js'
 import * as skills from './skills.js'
@@ -50,6 +51,7 @@ const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
 const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board', 'presenton', 'skill'])
+const KLASSE = z.enum(['', ...Object.keys(KLASSEN)]).optional().describe(`Klassifizierung des ganzen Satzes, steht auf jeder Folie: ${Object.entries(KLASSEN).map(([k, l]) => `${k} = ${l}`).join(', ')}, "" = keine. Nur setzen, wenn ein Mensch die Stufe nennt.`)
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline', 'end', 'blank']
 
 const TYPE_HELP = Object.entries(GROUPS).map(([g, gl]) => `${gl}: ${Object.entries(TYPES).filter(([, d]) => d[1] === g).map(([k, d]) => d[2] ? `${k} (${(d[3] ? ['auftrag'] : []).concat(d[2].map(fd => fd.t === 'table' ? 'kopf[], zeilen[[]]' : fd.k + (fd.req ? '' : '?'))).join(', ')})` : `${k} (frei)`).join('; ')}`).join('\n')
@@ -143,7 +145,7 @@ function content (room, opts = {}) {
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
-  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, folien: d.slides.map(slideOut) } }
+  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, klassifizierung: d.klasse || '', folien: d.slides.map(slideOut) } }
   if (room.kind === 'board') { const els = boardSummary(room.board.toJSON()); return { elemente: els, anzahl: els.length, bilder: room.bfiles.size } }
   if (room.kind === 'skill') {
     const c = skills.contentOf(room); const st = skills.statusOf(docs.getMeta(room.id), room)
@@ -530,8 +532,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       nr: z.number().int().optional(), id: z.string().max(40).optional(), to: z.number().int().optional(),
       layout: z.string().max(80).optional(), content: z.record(z.string(), z.any()).optional(),
       notes: z.string().max(8000).optional(), hidden: z.boolean().optional()
-    })).min(1).max(200)
-  }, async ({ id, ops }) => {
+    })).max(200).default([]),
+    klasse: KLASSE
+  }, async ({ id, ops, klasse }) => {
+    if (!ops.length && klasse === undefined) return fail('ops oder klasse angeben.')
     need(id, ['presenton'])
     const room = docs.getRoom(id)
     const d = docs.deckOf(room)
@@ -541,8 +545,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     try { r = presentonOps(t, d.slides, ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
     const missing = presenton.missingIcons(r.slides)
     if (missing.length) return fail(`Diese Icons gibt es nicht: ${missing.join(', ')}. Phosphor-Namen verwenden, z. B. rocket, users, chart-line. Nichts wurde geändert.`)
-    const out = await docs.agentPresenton(id, actor, { slides: r.slides })
-    return ok({ vorlage: out.template, folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
+    const out = await docs.agentPresenton(id, actor, { slides: r.slides, klasse })
+    return ok({ vorlage: out.template, klassifizierung: out.klasse || '', folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
   })
 
   tool('presenton_template', 'Präsentation: Vorlage (Design) wechseln. Jede Folie zieht auf das gleichnamige Layout der neuen Vorlage, sonst auf das passendste; was nicht passt, landet in den Notizen.', {
@@ -867,6 +871,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     logo: z.string().max(500).optional().describe('https-URL eines Bildes oder "" zum Entfernen'),
     logoPos: z.enum(Object.keys(LOGO_POS)).optional(),
     footer: z.string().max(80).optional().describe('Fußzeile; {datum} darin zeigt immer den heutigen Tag'),
+    klasse: KLASSE,
     numbers: z.boolean().optional().describe('Foliennummern zeigen (beim Master immer an)'),
     logoInv: z.string().max(500).optional().describe('Master: helles Logo für Titel-, Kapitel- und Abschlussfolie (sonst logo)'),
     logo2: z.string().max(500).optional().describe('Master: zweites Logo (Titelfolie unten links), https-URL oder ""'),
