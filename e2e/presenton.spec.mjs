@@ -32,7 +32,7 @@ test('Präsentation: Text auf der Folie bearbeiten, Folie anlegen, Notizen bleib
   await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toContain('Hallo Präsentation')
 
   // Neue Folie aus der Layout-Galerie
-  await p.getByRole('button', { name: /Neue Folie/ }).click()
+  await p.locator('#pres-add').click()
   await expect(p.locator('.pres-dlg')).toBeVisible()
   await p.locator('.pres-lay').nth(2).click()
   await expect(p.locator('.pres-ri')).toHaveCount(2)
@@ -105,7 +105,7 @@ test('Präsentation: Raster, Vorlage wechseln, Präsentieren und PowerPoint-Expo
   await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toMatch(/\/media\/[0-9a-f]{40}\.png/)
 
   // PowerPoint im Browser erzeugt
-  await p.locator('summary[title="Herunterladen"]').click()
+  await p.getByLabel('Weitere Aktionen').click()
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 40_000 }), p.locator('#pres-pptx').click()])
   expect(dl.suggestedFilename()).toMatch(/\.pptx$/)
 })

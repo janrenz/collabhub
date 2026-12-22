@@ -109,3 +109,57 @@ test('Handy: Auge schaltet die Vorschau, Agent steht im Menü', async ({ person 
   await p.getByLabel('Weitere Aktionen').click()
   await expect(p.locator('#emenu').getByRole('button', { name: 'Für Agent kopieren' })).toBeVisible()
 })
+
+test('Tabelle: Einfügen-Menü, Rückgängig, Excel im „…“-Menü', async ({ person }, info) => {
+  const p = await person()
+  await createDoc(p, 'sheet', `Tabelle Kopf ${info.project.name}`)
+  await bereit(p)
+  await expect(p.locator('#undo')).toBeDisabled()
+  await p.locator('td[data-k="B2"]').click()
+  await expect(p.locator('.grid th.an')).toHaveText(['B', '2'])
+  await p.keyboard.type('7'); await p.keyboard.press('Enter')
+  await expect(p.locator('#undo')).toBeEnabled()
+  await p.locator('#insmenu > summary').click()
+  for (const n of [/^Auswahl/, /^Diagramm/, /^Pivot/, /^Farbskala/]) await expect(p.locator('#insmenu').getByRole('button', { name: n })).toBeVisible()
+  expect(await audit(p)).toEqual([])
+  await p.keyboard.press('Escape')
+  await expect(p.locator('#insmenu')).not.toHaveAttribute('open', /.*/)
+  await p.getByLabel('Weitere Aktionen').click()
+  await expect(p.locator('#emenu').getByRole('link', { name: /Excel/ })).toBeVisible()
+})
+
+test('Folien: Textwerkzeuge erst bei Text, nur eine Leiste rechts, Präsentieren', async ({ person }, info) => {
+  const p = await person({ width: 1440 })
+  await createDoc(p, 'slides', `Folien Kopf ${info.project.name}`)
+  await bereit(p)
+  await expect(p.locator('#textgruppe')).toBeHidden()
+  await expect(p.locator('.inspector')).toBeVisible()
+  await p.getByRole('button', { name: 'Kommentare' }).first().click()
+  await expect(p.locator('#side')).toBeVisible()
+  await expect(p.locator('.inspector')).toBeHidden()
+  await p.getByRole('button', { name: 'Leiste schließen' }).click()
+  await expect(p.locator('.inspector')).toBeVisible()
+  await p.getByRole('button', { name: 'Textfeld' }).click()
+  await expect(p.locator('#textgruppe')).toBeVisible()
+  await p.getByLabel('Weitere Arten zu präsentieren').click()
+  for (const n of [/^Ab dieser Folie/, /^Von Anfang an/, /^Mit Referentenansicht/]) await expect(p.locator('.split').getByRole('button', { name: n })).toBeVisible()
+  expect(await audit(p)).toEqual([])
+})
+
+for (const width of [390, 900]) {
+  test(`Alle Arten bei ${width} px: Kopf passt, axe`, async ({ person }, info) => {
+    test.setTimeout(120_000)
+    const p = await person({ width })
+    for (const art of ['sheet', 'slides', 'presenton', 'board', 'einheit', 'skill', 'app']) {
+      await createDoc(p, art, `Ein recht langer Titel für ${art} ${info.project.name}`)
+      await bereit(p)
+      await expect(p.locator('.ekopf')).toBeVisible()
+      // Kein seitliches Scrollen, kein Knopf außerhalb des Fensters
+      const raus = await p.evaluate(() => [...document.querySelectorAll('.ekopf button, .ekopf a, .ekopf summary, .ezeile button, .ezeile summary')].filter(b => b.checkVisibility() && !b.closest('.dropdown-menu, .emenu')).filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).map(b => b.id || b.getAttribute('aria-label') || b.textContent))
+      expect(raus, art).toEqual([])
+      expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), art).toBeLessThanOrEqual(0)
+      const v = (await new AxeBuilder({ page: p }).include('.ekopf').include('.ezeile').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map(x => `${art} ${x.id}: ${x.nodes[0]?.target?.join(' ')}`)
+      expect(v).toEqual([])
+    }
+  })
+}

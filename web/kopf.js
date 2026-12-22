@@ -1,0 +1,5 @@
+// Bausteine für den Editor-Kopf, die mehrere Arten brauchen (design/redesign-v2)
+import { icon } from '../shared/icons.js'
+
+// „Präsentieren“ mit Auswahl daneben. referent leer: ohne zweites Fenster (eingebettet)
+export const praesentierKnopf = ({ start, anfang, referent }) => `<span class="split"><button type="button" class="btn primary" id="${start}" title="Präsentieren ab dieser Folie">${icon('play', 18)}<span class="ek-text">Präsentieren</span></button><details class="dropdown"><summary class="btn primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">${icon('chev', 16)}</summary><div class="dropdown-menu mzeilen"><button type="button" data-start="${start}">${icon('play')}<span><b>Ab dieser Folie</b><small>Taste F5</small></span></button><button type="button" id="${anfang}">${icon('slides')}<span><b>Von Anfang an</b><small>Umschalt und F5</small></span></button>${referent ? `<button type="button" id="${referent}">${icon('slides')}<span><b>Mit Referentenansicht</b><small>Notizen, nächste Folie und Zeit</small></span></button>` : ''}</div></details></span>`

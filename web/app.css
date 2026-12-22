@@ -1421,7 +1421,7 @@ body:has(> .sbar) > main.narrow { max-width: 616px; padding-top: 56px; }
 .skill-row > .skill-badge { align-self: flex-start; }
 @media (min-width: 760px) and (max-width: 1199px) { .lfilter .wahl select { max-width: 120px; } }
 
-/* Editor: neuer Kopf (Redesign v1), vorerst Text und Datenbank */
+/* Editor: Kopf, Werkzeugzeile und rechte Leiste (design/redesign-v1 und -v2) */
 :root { --info-text: #1d4e89; --info-soft: #e6f0fb; }
 .app.neu { overflow: hidden; }
 .app.neu .ekopf { flex: none; flex-wrap: nowrap; height: 60px; min-height: 60px; box-sizing: border-box; padding: 0 16px; gap: 8px; }
@@ -1482,3 +1482,77 @@ body:has(> .sbar) > main.narrow { max-width: 616px; padding-top: 56px; }
   .ezeile .fmt, .ezeile .ibtn { min-width: 44px; height: 44px; } .db-zeile #addrec { order: -1; width: 44px; height: 44px; padding: 0; justify-content: center; } .db-zeile .nur-breit, .db-zeile .wahl .muted { display: none; } .app.neu .editor-pane { padding: 0 16px; }
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --info-text: #9cc4f5; --info-soft: #16283d; } }
+
+/* Werkzeugzeile je Art (design/redesign-v2) */
+.ezeile:not(.eingebettet):not(:has(.seg, #kind-tools > *)) { display: none; }
+.ezeile.menues { position: relative; z-index: 18; }
+.app.neu:has(.ek-haupt:empty) .ek-haupt { display: none; }
+.zsep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--border-strong); }
+.ezeile .btn.ghost[aria-pressed="true"], .ezeile .ibtn[aria-pressed="true"], .ezeile .dropdown[open] > summary { background: var(--main-10); color: var(--accent-text); }
+.ezeile .dropdown > .dropdown-menu { right: auto; left: 0; border-radius: var(--radius); max-height: min(70vh, 560px); overflow: auto; z-index: 40; }
+.ezeile .dropdown-menu .btn { height: auto; min-height: 36px; font-weight: 400; }
+.mzeilen > button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-width: 270px; min-height: 40px; padding: 8px 12px; border-radius: 10px; cursor: pointer; color: var(--text); }
+.mzeilen > button:hover { background: var(--gray); } .mzeilen > button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+.mzeilen svg { flex: none; color: var(--muted); } .mzeilen b { display: block; font-size: 15px; font-weight: 500; line-height: 20px; } .mzeilen small { display: block; font-size: 13px; line-height: 18px; color: var(--muted); }
+.split { display: inline-flex; flex: none; } .split > .btn { border-radius: 999px 0 0 999px; padding-right: 12px; } .split .dropdown > summary.btn { border-radius: 0 999px 999px 0; padding: 0 12px 0 9px; border-left: 1px solid color-mix(in srgb, var(--on-main) 35%, transparent); }
+.split .dropdown > .dropdown-menu { right: 0; left: auto !important; border-radius: var(--radius); z-index: 40; }
+.ekopf:has(.split .dropdown[open]) { z-index: 21; position: relative; }
+/* Tabelle */
+.fx-z { display: none; }
+.app.neu .formula-bar { background: var(--bg); padding: 6px 12px 6px 8px; } .app.neu .cell-name { border: 0; font: 600 14px var(--sans); } .app.neu .fx-z { display: inline; font: italic 14px Georgia, serif; color: var(--muted); }
+.grid td.peer { --l: var(--c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .grid td.peer, :root:not([data-theme="light"]) .thumb.peer .mini { --l: color-mix(in oklab, var(--c) 62%, white); } }
+:root[data-theme="dark"] .grid td.peer, :root[data-theme="dark"] .thumb.peer .mini { --l: color-mix(in oklab, var(--c) 62%, white); }
+.grid td.peer { box-shadow: inset 0 0 0 2px var(--l); } .thumb.peer .mini { border-color: var(--l, var(--c)); }
+/* Folien und Präsentation */
+.ezeile .ribbon { flex: 1; min-width: 0; flex-wrap: nowrap; padding: 0; border: 0; background: none; gap: 4px; } .ezeile .ribbon .rsep { align-self: center; height: 20px; margin: 0 4px; background: var(--border-strong); }
+.ezeile .rb { height: 36px; min-width: 36px; padding: 0 8px; gap: 6px; border-radius: 10px; font-size: 14px; } .ezeile .rb span:not(.aa, .tcol) { font-size: 14px; } .ezeile .rb svg { width: 19px; height: 19px; } .ezeile .rb > svg:last-child:not(:first-child) { width: 14px; height: 14px; }
+.ezeile .ribbon .rg[hidden], .ezeile .ribbon .rsep:has(+ .rg[hidden]) { display: none; }
+.ezeile .ribbon #newmenu > summary { padding: 0 8px; } .ezeile .pres-tpl { margin-left: auto; }
+.slpt { min-width: 2.2ch; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.dropdown-menu.quer { flex-direction: row; min-width: 0; }
+.foliennr { display: none; margin: 0; }
+.app.neu .slides-work { grid-template-columns: 190px minmax(0, 1fr) 320px; } .app.neu .pres-work { grid-template-columns: 190px minmax(0, 1fr); } .app.neu .pres-work.pres-gridmode { grid-template-columns: minmax(0, 1fr); }
+.app.neu .slides-work.insp-zu, .app.neu:has(#side:not([hidden])) .slides-work { grid-template-columns: 190px minmax(0, 1fr); } .app.neu .slides-work.insp-zu .inspector, .app.neu:has(#side:not([hidden])) .slides-work .inspector { display: none; }
+.app.neu .slides-work, .app.neu .pres-work, .app.neu .slides-work .rail, .app.neu .pres-rail, .app.neu .stage-wrap, .app.neu .pres-stagewrap, .app.neu .stage-col { background: var(--seite); }
+.app.neu .notes-pane { background: var(--bg); padding: 10px 16px; }
+.app.neu .inspector { position: relative; padding: 0 16px 16px; } .app.neu .inspector > .seg { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 0 16px; min-height: 48px; background: var(--panel); border-radius: 0; border-bottom: 1px solid var(--border); display: flex; gap: 18px; align-items: stretch; }
+.app.neu .inspector > .seg .btn { background: none; box-shadow: none; border-radius: 0; padding: 0; color: var(--muted); font-weight: 400; border-bottom: 2px solid transparent; } .app.neu .inspector > .seg .btn.on { color: var(--text); font-weight: 600; border-bottom-color: var(--accent-text); }
+.insp-x { position: absolute; right: 8px; top: 4px; z-index: 3; }
+/* Wird die Zeile eng: erst Beschriftungen, dann seltene Werkzeuge weg */
+@container ezeile (max-width: 1080px) { .ribbon .rb > span:not(.aa, .tcol) { display: none; } }
+@container ezeile (max-width: 760px) { .pres-tpl .muted { display: none; } }
+@media (max-width: 1100px) { .ekopf.praes .ek-teilen .ek-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ekopf.praes .ek-teilen { padding: 0 11px; } }
+@media (max-width: 759px) {
+  .ezeile.unten.menues { overflow: visible; } .ezeile .nur-breit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ezeile.unten.menues:not(.eingebettet) .dropdown-menu { top: auto; bottom: calc(100% + 8px); }
+  .ezeile.menues .tools { justify-content: space-between; gap: 0; } .ezeile.menues .btn.ghost { min-width: 44px; height: 44px; padding: 0 8px; justify-content: center; } .ezeile.menues .dropdown > summary svg:last-child:not(:first-child) { display: none; } .ezeile.menues .zsep { display: none; }
+  .ezeile .dropdown:last-child > .dropdown-menu { left: auto; right: 0; }
+  .ekopf.praes .ek-teilen { display: none; } .ekopf .split > .btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; } .ekopf .split .dropdown { display: none; }
+  .app.neu .sheet-work .formula-bar { order: 2; border-bottom: 0; border-top: 1px solid var(--border); } .app.neu .formula-bar input { font-size: 16px; min-width: 0; }
+  .ezeile.menues .ribbon { justify-content: space-between; gap: 0; } .ezeile .ribbon .rsep, .ribbon .folie-akt, .ribbon #newmenu, .ezeile .pres-tpl, .ezeile #pres-gridbtn { display: none; } .ezeile .rb { min-width: 40px; height: 44px; padding: 0; } .ezeile.menues .ribbon #addslide, .ezeile.menues .ribbon #pres-add { width: 40px; height: 44px; padding: 0; font-size: 0; gap: 0; background: none; justify-content: center; } .ezeile .ribbon .btn svg { width: 20px; height: 20px; }
+  .ezeile .ribbon #textgruppe:not([hidden]) { position: absolute; left: 0; right: 0; bottom: 100%; padding: 4px 8px; justify-content: space-between; background: var(--bg); border-top: 1px solid var(--border); }
+  .app.neu .slides-work, .app.neu .slides-work.insp-zu, .app.neu:has(#side:not([hidden])) .slides-work, .app.neu .pres-work { display: flex; flex-direction: column; overflow: hidden; }
+  .app.neu .stage-col, .app.neu .pres-col { flex: 1; min-height: 0; overflow: auto; } .app.neu .slides-work .rail, .app.neu .pres-rail { order: 2; flex: none; flex-direction: row; max-height: 110px; border: 0; border-top: 1px solid var(--border); background: var(--bg); }
+  .foliennr { display: block; padding: 24px 16px 0; font-size: 14px; } .app.neu .stage-wrap, .app.neu .pres-stagewrap { flex: none; min-height: 0; padding: 12px 16px; } .app.neu .pres-stagewrap { height: calc((100vw - 32px) * 9 / 16 + 32px); padding: 0; }
+  .app.neu .notes-pane { margin: 8px 16px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+  .app.neu .slides-work .inspector { position: fixed; inset: auto 0 0; z-index: 30; max-height: 70dvh; border-top: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -8px 32px rgba(0,0,0,.18); }
+  .pres-dlg { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+}
+@media (min-width: 760px) { .nur-schmal-zeile { display: none !important; } }
+.app.neu .pres-ribbon .rsep:has(+ .pres-tpl) { display: none; } .ezeile .pres-ribbon .pres-tpl select { padding: 0 30px 0 4px; font-size: 14px; max-width: 200px; }
+.app.neu .pres-ri.on .pres-thumb, .app.neu .pres-gi.on .pres-thumb { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
+.app.neu .rail-add { font: 500 14px var(--sans); text-transform: none; letter-spacing: 0; border: 0; aspect-ratio: auto; min-height: 40px; color: var(--text); border-radius: 10px; }
+@media (max-width: 759px) { .ezeile .lu-warnbtn { padding: 0 10px; } .app.neu .rail-add { display: none; } }
+.app.neu .formula-bar input { font-family: var(--sans); } .app.neu .grid th.an { background: var(--main-10); color: var(--accent-text); font-weight: 600; }
+@media (max-width: 759px) { .ezeile.menues .ribbon > .rg:not(#textgruppe, .folie-akt) { display: contents; } .ezeile.menues .ribbon > .rg[hidden] { display: none; } }
+/* Eingebettet teilen sich Werkzeuge, Präsentieren und Menü eine Zeile: Seltenes wandert ins Menü bzw. in den Layout-Dialog */
+@container ezeile (max-width: 1080px) {
+  .ezeile.eingebettet .ribbon :is(.folie-akt, .pres-tpl, #pres-gridbtn, .rsep) { display: none; } .eingebettet .emenu [data-folie] { display: flex !important; }
+}
+@container ezeile (max-width: 760px) {
+  .eingebettet > .ek-stand, .eingebettet > .avs { display: none; } .eingebettet .split .ek-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .eingebettet .ribbon :is(#addslide, #pres-add) { font-size: 0; gap: 0; padding: 0 8px; } .eingebettet .ribbon #newmenu { display: none; }
+}
+@container ezeile (max-width: 520px) { .eingebettet .split .dropdown, .ezeile.eingebettet.menues .ribbon > .rg:first-child:not(#textgruppe), .eingebettet #undo, .eingebettet #redo, .eingebettet .zsep { display: none; } .eingebettet .split > .btn { border-radius: 999px; padding: 0 10px; } }
+@container ezeile (max-width: 520px) { .ezeile.eingebettet.menues .ribbon :is(.rb, #addslide, #pres-add, summary), .ezeile.eingebettet.menues > .tools ~ :is(.ek-haupt, .emenu) :is(.btn, summary), .ezeile.eingebettet.menues .ek-komm, .ezeile.eingebettet.menues .ibtn { min-width: 36px; width: 36px; padding: 0; justify-content: center; } .ezeile.eingebettet.menues { gap: 2px; padding: 0 6px; } }

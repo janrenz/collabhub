@@ -74,11 +74,11 @@ test('Lerneinheit: in der Einheit bearbeiten, zu zweit, ausprobieren, Lehrkraftf
   await a.click('#undo')
   await expect(a.locator('#luview .lu-merksatz')).toHaveCount(1)
   // Export-Menü
-  await a.click('#expbtn')
-  await expect(a.locator('#expmenu')).toBeVisible()
-  await expect(a.locator('#expmenu a', { hasText: 'YAML' })).toHaveAttribute('href', /export\.yaml$/)
+  await a.getByLabel('Weitere Aktionen').click()
+  await expect(a.locator('#emenu').getByRole('link', { name: /YAML/ })).toBeVisible()
+  await expect(a.locator('#emenu a', { hasText: 'YAML' })).toHaveAttribute('href', /export\.yaml$/)
   await a.keyboard.press('Escape')
-  await expect(a.locator('#expmenu')).toBeHidden()
+  await expect(a.locator('#emenu')).not.toHaveAttribute('open', /.*/)
   // YAML
   const y = await (await a.request.get(url + '/export.yaml')).text()
   expect(y).toContain('typ: lueckentext'); expect(y).toContain('fach: Mathematik')
