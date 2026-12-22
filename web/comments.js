@@ -82,15 +82,21 @@ export function mountComments (side, ctx, o = {}) {
       q('#aprompt').select()
       return false
     }
-    if (btn) {
-      const was = btn.textContent
-      btn.textContent = okLabel
-      btn.classList.add('on')
-      clearTimeout(btn._t)
-      btn._t = setTimeout(() => { btn.textContent = was; btn.classList.remove('on') }, 2500)
-    }
+    gemeldet(btn, okLabel)
     return true
   }
+  // Rückmeldung im Knopf; [data-label] schont ein Symbol daneben
+  function gemeldet (btn, okLabel) {
+    if (btn) {
+      const el = btn.querySelector('[data-label]') || btn
+      const was = btn._was ?? (btn._was = el.textContent)
+      el.textContent = okLabel
+      btn.classList.add('on')
+      clearTimeout(btn._t)
+      btn._t = setTimeout(() => { el.textContent = was; btn._was = undefined; btn.classList.remove('on') }, 2500)
+    }
+  }
+  ctx.copyText = async (text, btn, okLabel) => { try { await navigator.clipboard.writeText(text); gemeldet(btn, okLabel) } catch { gemeldet(btn, 'Kopieren nicht möglich') } }
   const promptFor = (task, quote, comment) => agentPrompt({ base: cfg.base || location.origin, docId: cfg.docId, kind: cfg.kind, title: cfg.title, task, quote, comment })
   const askAgent = (task, quote, btn) => copyForAgent(promptFor(task, quote, true), btn, 'Kopiert ✓')
   ctx.askAgent = askAgent

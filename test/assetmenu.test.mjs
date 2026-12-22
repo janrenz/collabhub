@@ -51,8 +51,15 @@ test('Zu Projekt hinzufügen (vorhandenes und neues), herausnehmen, umbenennen u
   let r = await anna.form(`/d/${a}/projekt`, { project: pid, back: '/' })
   assert.equal(r.status, 303)
   assert.equal(loc(r), `/p/${pid}`)
-  // schon in einem Projekt: nicht noch einmal
-  assert.equal((await anna.form(`/d/${a}/projekt`, { project: 'neu' })).status, 403)
+  // in dasselbe Projekt nicht noch einmal, in ein anderes eigenes direkt; ein fremdes bleibt gesperrt
+  assert.equal((await anna.form(`/d/${a}/projekt`, { project: pid })).status, 403)
+  const zwei = loc(await anna.form('/projekte', { title: 'Zweitprojekt' })).split('/').pop()
+  assert.equal(loc(await anna.form(`/d/${a}/projekt`, { project: zwei })), `/p/${zwei}`)
+  assert.doesNotMatch(await (await anna.req(`/p/${pid}`)).text(), /Ordnen A/)
+  const fremd = await session(srv, await loginLink(srv.base, 'Fremde Person'))
+  const fp = loc(await fremd.form('/projekte', { title: 'Fremdprojekt' })).split('/').pop()
+  assert.equal((await anna.form(`/d/${a}/projekt`, { project: fp })).status, 403)
+  assert.equal(loc(await anna.form(`/d/${a}/projekt`, { project: pid })), `/p/${pid}`)
   // neues Projekt mit dem Titel des Assets
   r = await anna.form(`/d/${b}/projekt`, { project: 'neu', back: '/' })
   const neu = loc(r).split('/').pop()

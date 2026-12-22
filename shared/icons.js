@@ -1,5 +1,6 @@
 // Linien-Symbole der Oberfläche (24×24, aus dem Entwurf design/redesign-v1). Farbe kommt aus currentColor.
 const ICONS = {
+  eye: '<path d="M2.5 12 C4.6 8 8 5.8 12 5.8 C16 5.8 19.4 8 21.5 12 C19.4 16 16 18.2 12 18.2 C8 18.2 4.6 16 2.5 12 Z"/><circle cx="12" cy="12" r="2.8"/>',
   plus: '<path d="M12 5 L12 19 M5 12 L19 12"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5 L15.8 15.8"/>',
   folder: '<path d="M3.5 6.5 C3.5 5.7 4.2 5 5 5 L9.2 5 L11.2 7 L19 7 C19.8 7 20.5 7.7 20.5 8.5 L20.5 17.5 C20.5 18.3 19.8 19 19 19 L5 19 C4.2 19 3.5 18.3 3.5 17.5 Z"/>',

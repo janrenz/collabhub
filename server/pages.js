@@ -174,6 +174,7 @@ const DOWNLOADS = {
   app: [['html', 'HTML-Datei']], db: [['csv', 'CSV']], einheit: [['pdf?fassung=lernende&download=1', 'PDF für Lernende', 'druck'], ['pdf?fassung=lehrkraft&download=1', 'PDF für Lehrkräfte', 'druck'], ['yaml', 'YAML']],
   board: [['excalidraw', 'Excalidraw-Datei']], presenton: [['json', 'JSON']], skill: [['zip', 'ZIP'], ['md', 'SKILL.md']]
 }
+export const downloadsOf = (kind, druck) => (DOWNLOADS[kind] || []).filter(x => x[2] !== 'druck' || druck).map(([f, label]) => [f, label])
 // Rücksprung nach einer Menü-Aktion: nur die Übersicht oder eine Projektseite (kein offener Redirect)
 export const backPath = v => { const s = String(v || ''); return s === '/' || s === '/assets' || /^\/p\/[A-Za-z0-9_-]{1,40}$/.test(s) ? s : '' }
 // „…“-Menü an jedem Asset (Übersicht, Projektseite). Geht ohne JavaScript (details/summary, echte Links und Formulare);
@@ -183,7 +184,7 @@ export function assetMenu (d, ctx) {
   const id = esc(d.id); const kind = d.kind || 'text'; const t = esc(d.title)
   const own = d.owner === ctx.me.id
   const back = `<input type="hidden" name="back" value="${esc(ctx.back || '/')}">`
-  const dls = (DOWNLOADS[kind] || []).filter(x => x[2] !== 'druck' || ctx.druck)
+  const dls = downloadsOf(kind, ctx.druck)
   const proj = ctx.project
     ? `<a href="/p/${esc(ctx.project.id)}">Projekt „${esc(ctx.project.title)}“ öffnen</a>${ctx.canRemove ? `<form method="post" action="/d/${id}/projekt">${back}<input type="hidden" name="project" value=""><button>Aus dem Projekt nehmen</button></form>` : ''}`
     : own ? `<form method="post" action="/d/${id}/projekt" class="amenu-form">${back}<label class="small muted">Zu Projekt hinzufügen <select name="project">${(ctx.projects || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}<option value="neu">In ein neues Projekt „${t}“</option></select></label><button class="btn primary small">Hinzufügen</button></form>` : ''

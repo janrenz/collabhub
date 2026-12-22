@@ -5,6 +5,22 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.39.0', datum: '2026-12-22', titel: 'Text und Datenbank: ruhiger Kopf, alles Weitere im „…“-Menü',
+    medien: [
+      { hell: 'kopf-text-light.webp', dunkel: 'kopf-text-dark.webp', alt: 'Elternbrief im Texteditor: oben Titel, Projekt und „Gespeichert“, rechts Kommentare, „Für Agent kopieren“, Teilen und „…“. Darunter die Formatleiste, rechts die Leiste mit den Reitern Kommentare, Teilen und Versionen.' },
+      { hell: 'kopf-board-light.webp', dunkel: 'kopf-board-dark.webp', alt: 'Datenbank „Aufgaben Projektwoche“ als Board mit den Spalten Offen, In Arbeit und Erledigt, darüber Ansicht, Filter „Verantwortlich“ und der Knopf „Eintrag“.' }
+    ],
+    punkte: [
+      ['besser', 'Texte und Datenbanken haben einen neuen Kopf: oben Titel, Projekt und Teilen, darunter nur die Werkzeuge zum Bearbeiten. Versionen, Huddle, Vollbild, Herunterladen, Duplizieren, Verschieben und Papierkorb stehen im „…“-Menü.'],
+      ['neu', 'Neben dem Projekt steht, ob deine Änderungen gespeichert sind.'],
+      ['besser', 'Kommentare, Teilen und Versionen liegen in einer Leiste mit Reitern. Mit Escape schließt du sie.'],
+      ['neu', 'Datenbank: nach verantwortlicher Person filtern.'],
+      ['neu', 'Assets lassen sich direkt in ein anderes Projekt verschieben. Bekommen dadurch weitere Personen Zugriff, fragt CollabHub vorher nach.'],
+      ['besser', 'Texte öffnen sich zum Schreiben über die ganze Breite. „Beides“ und „Vorschau“ sind einen Klick entfernt, CollabHub merkt sich deine Wahl.'],
+      ['besser', 'Auf dem Handy liegt die Formatleiste unten, mit einem Auge für die Vorschau.']
+    ]
+  },
+  {
     version: '0.38.0', datum: '2026-12-22', titel: 'Neues Grundlayout: weniger drumherum, schneller am Ziel',
     medien: [
       { hell: 'rahmen-start-light.webp', dunkel: 'rahmen-start-dark.webp', alt: 'Startseite mit Seitenleiste links: Knopf „Neu“, Suchfeld, Start, Assets, Mit mir geteilt, darunter die Projekte, unten Agenten und Skills. Rechts „Weiterarbeiten“ mit fünf Vorschaukarten und zwei angeheftete Projekte.' },

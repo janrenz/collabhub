@@ -797,7 +797,7 @@ app.post('/d/:id/projekt', needLogin, form, sameOrigin, (req, res) => {
     audit.log(req.person, { tool: 'project_remove', doc: meta.id, via: 'web', note: cur.title })
     return res.redirect(303, pages.backPath(req.body.back) || `/p/${cur.id}`)
   }
-  if (meta.project) return fail('Das Artefakt liegt schon in einem Projekt. Nimm es dort zuerst heraus.')
+  if (want === meta.project) return fail('Das Artefakt liegt schon in diesem Projekt.')
   if (!docs.isOwner(req.person, meta) || docs.kindOf(meta) === 'skill') return fail('Nur eigene Artefakte lassen sich einem Projekt hinzufügen.')
   let pr
   if (want === 'neu') {
@@ -983,6 +983,8 @@ app.get('/d/:id', needLogin, (req, res) => {
       ...(docs.kindOf(meta) === 'einheit' ? { druck: einheit.druckBereit() } : {}),
       ...(docs.kindOf(meta) === 'skill' ? { skill: skillState(req.person, meta) } : {}),
       ...(docs.kindOf(meta) === 'db' ? { people: dbPeople(meta, owner, editors).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),
+      // „…“-Menü im Kopf: Downloads und Projekte, in die man es legen kann
+      menu: { downloads: pages.downloadsOf(docs.kindOf(meta), einheit.druckBereit()), projekte: projects.list(req.person).filter(p => !p.trashed && p.id !== meta.project && projects.canMove(req.person, meta, p)).map(p => ({ id: p.id, title: p.title })), raus: !!projects.get(meta.project) && projects.canMove(req.person, meta, null) },
       share: {
         owner: owner?.name, team: meta.team,
         // Zugriff über das Projekt (zusätzlich zu den direkt Geteilten); nur wenn man das Projekt sieht
