@@ -76,7 +76,12 @@ function slides () {
   root.innerHTML = list.length
     ? list.map((s, i) => `<div class="stage pub-stage" data-i="${i}">${rs(s, i)}</div>`).join('')
     : '<p class="muted">Keine Folien.</p>'
-  praesentierKnopf(list.length, (ov, i) => { ov.innerHTML = `${rs(list[i], i)}<div class="pnr">${i + 1} / ${list.length}</div>` })
+  const stages = root.querySelectorAll('.pub-stage')
+  praesentierKnopf(list.length, (ov, i) => {
+    const nr = document.createElement('div')
+    nr.className = 'pnr'; nr.textContent = `${i + 1} / ${list.length}`
+    ov.replaceChildren(...stages[i].cloneNode(true).childNodes, nr) // schon gezeichnete Folie, kein neues HTML
+  })
 }
 
 // Knopf „Präsentieren“: Folie für Folie im Vollbild. zeig(ov, i) malt Folie i in das Element ov
