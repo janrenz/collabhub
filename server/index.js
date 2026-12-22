@@ -35,7 +35,7 @@ import * as skills from './skills.js'
 import { starterSkill, checkSkill, skillInfo } from '../shared/skillmodel.js'
 import { handleHuddle } from './huddle.js'
 import { APP_BASE } from '../shared/app-guide.js'
-import { policyOf, toolBlocked, DEFAULT_POLICY } from '../shared/policy.js'
+import { policyOf, toolBlocked, DEFAULT_POLICY, EMBED_TOOLS, foreignRef } from '../shared/policy.js'
 import * as presenton from './presenton.js'
 
 const PORT = Number(process.env.PORT || 3000)
@@ -1243,7 +1243,11 @@ app.post('/api/tool', cors, textJson, async (req, res) => {
   const t = buildServer(a.who, { via: req.query.t ? 'embed' : 'app' }).handlers[String(b.name)]
   if (!t || ['share', 'open', 'whoami'].includes(b.name)) return res.status(404).json({ error: `Unbekanntes Tool ${b.name}` })
   // Einbett-Schlüssel gelten für genau ein Dokument: Werkzeuge nur für dieses, nichts Kontoweites (list, search, create …)
-  if (req.query.t && String(b.args?.id || '') !== a.meta.id) return res.status(403).json({ error: 'In der Einbettung gehen Werkzeuge nur für dieses Dokument.' })
+  // Erlaubt-Liste statt nur „id passt“: ein überflüssiges id in den Argumenten öffnete sonst list, search, create … (#71)
+  if (req.query.t && (!EMBED_TOOLS.includes(String(b.name)) || typeof b.args?.id !== 'string' || b.args.id !== a.meta.id || foreignRef(b.args, a.meta.id))) {
+    audit.log(a.who, { tool: String(b.name).slice(0, 60), doc: a.meta.id, via: 'embed', ok: false, note: 'außerhalb der Einbettung' })
+    return res.status(403).json({ error: 'In der Einbettung gehen Werkzeuge nur für dieses Dokument.' })
+  }
   const blocked = toolBlocked(policyOf(a.meta), String(b.name), b.args)
   if (blocked) { audit.log(a.who, { tool: String(b.name), doc: a.meta.id, via: req.query.t ? 'embed' : 'app', ok: false, note: blocked }); return res.status(403).json({ error: blocked }) }
   const r = await t(b.args || {})
