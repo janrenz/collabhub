@@ -15,6 +15,10 @@ const openText = async p => {
   return p.locator('.pres-stage .ProseMirror-focused')
 }
 
+// Text öffnen und warten, bis er offen ist. Auf langsamen Rechnern kommt vom Doppelklick mitunter nur ein Klick an
+// (dann ist die Gruppe ausgewählt), deshalb wie ein Mensch noch einmal.
+const oeffneText = p => expect(async () => { await expect(await openText(p)).toBeVisible({ timeout: 3000 }) }).toPass({ timeout: 20_000 })
+
 // Zwei Personen (Admin und eine neu eingeladene) in derselben Präsentation mit zwei Folien
 async function zuZweit (person) {
   const a = await person()
@@ -37,6 +41,8 @@ test('Gesichter zeigen, wer auf welcher Folie ist; Ansehen sperrt nicht', async 
   await expect(slide(a, 2).locator('.pres-faces .av')).toHaveAttribute('title', 'Neue Person')
   await expect(slide(a, 2).locator('.pres-thumb')).toHaveAttribute('aria-label', /Neue Person ist hier/)
   await expect(slide(b, 1).locator('.pres-faces .av')).toHaveCount(1)
+  // Titel ohne Bearbeitungsrecht (h1) bleibt einzeilig über dem Speicherstand
+  expect(await b.locator('.ek-titel').evaluate(e => e.querySelector('h1').getBoundingClientRect().bottom <= e.querySelector('.ek-unter').getBoundingClientRect().top + 1 && e.querySelector('h1').scrollHeight <= 26)).toBe(true)
   // Beide auf derselben Folie, niemand ändert: keine Sperre
   await slide(b, 1).locator('.pres-thumb').click()
   await expect(slide(a, 1).locator('.pres-faces .av')).toHaveCount(1)
@@ -54,7 +60,7 @@ test('Wer eine Folie ändert, sperrt sie weich; „Trotzdem bearbeiten“ hebt d
   await slide(a, 1).locator('.pres-thumb').click()
   await slide(b, 1).locator('.pres-thumb').click()
   // Schon der offene Text sperrt, bevor er übernommen ist
-  await expect(await openText(b)).toBeVisible()
+  await oeffneText(b)
   await b.keyboard.press('ControlOrMeta+a')
   await b.keyboard.type('Text von B')
   await expect(a.locator('#pres-lock')).toContainText('Neue Person bearbeitet diese Folie gerade')
@@ -88,7 +94,7 @@ test('Wer eine Folie ändert, sperrt sie weich; „Trotzdem bearbeiten“ hebt d
   await slide(a, 1).locator('.pres-thumb').click()
   await a.getByRole('button', { name: 'Trotzdem bearbeiten' }).click()
   await expect(a.locator('#pres-lock')).toBeHidden()
-  await expect(await openText(a)).toBeVisible()
+  await oeffneText(a)
   await expect(b.locator('#pres-lock')).toBeHidden() // B war zuerst da und wird nicht ausgesperrt
   // B wechselt die Folie: bei B endet das Bearbeiten, jetzt ist sie für B gesperrt, weil A noch daran arbeitet
   await slide(b, 2).locator('.pres-thumb').click()
@@ -97,7 +103,7 @@ test('Wer eine Folie ändert, sperrt sie weich; „Trotzdem bearbeiten“ hebt d
   // A geht: Sperre weg
   await a.goto('about:blank')
   await expect(b.locator('#pres-lock')).toBeHidden()
-  await expect(await openText(b)).toBeVisible()
+  await oeffneText(b)
 })
 
 test('Nach 90 Sekunden ohne Änderung ist die Folie wieder frei, offener Text ist übernommen', async ({ person }) => {
@@ -108,7 +114,7 @@ test('Nach 90 Sekunden ohne Änderung ist die Folie wieder frei, offener Text is
   await b.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...x) => st(f, ms === 90_000 ? 6_000 : ms, ...x) })
   await b.reload()
   await ready(b)
-  await expect(await openText(b)).toBeVisible()
+  await oeffneText(b)
   await b.keyboard.press('ControlOrMeta+a')
   await b.keyboard.type('Nicht verloren')
   await expect(a.locator('#pres-lock')).toBeVisible()
@@ -141,7 +147,7 @@ test('Offener Text übersteht, dass jemand gleichzeitig eine andere Folie änder
   const { a, b, url } = await zuZweit(person)
   await slide(a, 2).locator('.pres-thumb').click()
   await slide(b, 1).locator('.pres-thumb').click()
-  await expect(await openText(b)).toBeVisible()
+  await oeffneText(b)
   await b.keyboard.press('ControlOrMeta+a')
   await b.keyboard.type('Text von ')
   await a.fill('#pres-notes', 'Notiz von A')
