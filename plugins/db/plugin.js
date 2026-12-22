@@ -79,6 +79,8 @@ export default {
     const namen = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(id => person(id)?.name || String(id)).join(', ')
     return { fields: fields.map(f => f.type === 'person' ? { ...f, type: 'text' } : f), records: orderedRecords(d.records || {}).map(r => ({ ...r, ...Object.fromEntries(fields.filter(f => f.type === 'person').map(f => [f.id, namen(r[f.id])])) })) }
   },
+  // PDF für Angemeldete: mit Namen, Farben der Auswahl und den Seiten der Einträge
+  pdfAnsicht (c) { const d = this.fassung(JSON.stringify({ fields: c.fields, records: c.records })); return { ...d, seiten: d.records.filter(r => String(r._page || '').trim()).map(r => ({ titel: String(r[d.fields[0]?.id] ?? '').trim() || 'Eintrag', md: r._page })) } },
   vorschau: c => dbThumb(c.fields, c.records),
   editorCfg: ({ meta, owner, editors }) => ({ people: dbPeople(meta, owner, editors).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) }),
   downloads: [['csv', 'CSV']],

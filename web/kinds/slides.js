@@ -207,6 +207,7 @@ export function mount (ctx) {
   const notes = work.querySelector('#slnotes')
   const toastEl = work.querySelector('#sltoast')
   const elImg = work.querySelector('#elimg')
+  const pdfFertig = !!cfg.menu?.downloads?.some(([f]) => f === 'pdf') // fertiges PDF vom Server, sonst Druckdialog
   const inspOffen = an => { work.classList.toggle('insp-zu', !an); T('#inspbtn')?.setAttribute('aria-pressed', String(an)) }
 
   if (ctx.zeile) {
@@ -216,7 +217,7 @@ export function mount (ctx) {
     ctx.tools.insertAdjacentHTML('beforeend', `<button type="button" class="ibtn" id="inspbtn" title="Folie und Design" aria-label="Folie und Design" aria-pressed="true">${icon('layout')}</button>`)
     ctx.haupt.innerHTML = praesentierKnopf({ start: 'present', anfang: 'fromstart', referent: cfg.embed ? '' : 'presenter' })
     ctx.haupt.querySelector('[data-start]').onclick = () => ctx.haupt.querySelector('#present').click()
-    ctx.menue(`${cfg.embed && cfg.exportPptx ? '' : `<button type="button" id="pdf">${icon('download', 18)}<span>Herunterladen: PDF (Drucken)</span></button>`}`)
+    ctx.menue(`${pdfFertig || (cfg.embed && cfg.exportPptx) ? '' : `<button type="button" id="pdf">${icon('download', 18)}<span>Herunterladen: PDF (Drucken)</span></button>`}`)
     // Rechts steht immer nur eine Leiste: Folie/Design oder Kommentare. Schmal liegt sie als Blatt unten.
     const schmal = matchMedia('(max-width: 759px)')
     inspOffen(!schmal.matches)
@@ -226,7 +227,7 @@ export function mount (ctx) {
     const base = cfg.embed ? (cfg.base || '') : ''
     ctx.tools.innerHTML =
       // Einbettung (z. B. Buzz-Plugin): Download über cfg.exportPptx (eigener Netzweg); kein Druckfenster, Plugins dürfen keine Fenster öffnen
-      `<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu">${cfg.exportPptx ? '<button class="btn ghost small" id="pptx">PowerPoint (.pptx)</button>' : `<a class="btn ghost small" href="${base}/d/${encodeURIComponent(cfg.docId || '')}/export.pptx" target="_blank" rel="noopener">PowerPoint (.pptx)</a>`}${cfg.embed && cfg.exportPptx ? '' : '<button class="btn ghost small" id="pdf">PDF (Drucken)</button>'}</div></details>` +
+      `<details class="dropdown"><summary class="btn small" title="Herunterladen">↓</summary><div class="dropdown-menu">${cfg.exportPptx ? '<button class="btn ghost small" id="pptx">PowerPoint (.pptx)</button>' : `<a class="btn ghost small" href="${base}/d/${encodeURIComponent(cfg.docId || '')}/export.pptx" target="_blank" rel="noopener">PowerPoint (.pptx)</a>`}${pdfFertig ? `<a class="btn ghost small" href="${base}/d/${encodeURIComponent(cfg.docId || '')}/export.pdf" target="_blank" rel="noopener">PDF</a>` : cfg.embed && cfg.exportPptx ? '' : '<button class="btn ghost small" id="pdf">PDF (Drucken)</button>'}</div></details>` +
       `<button class="btn small primary" id="present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>` +
       `${cfg.embed ? '' : '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="fromstart">Von Anfang an</button><button class="btn ghost small" id="presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button></div></details>'}`
   }

@@ -14,7 +14,7 @@ const MODULE = [
     teile: [
       ['Einfügen', ['**Bilder** aus der Zwischenablage, per Ziehen oder über das Bild-Symbol. Ein Klick auf das Bild ändert Größe und Beschreibung.', '**Tabellen** bearbeitest du direkt in der Zelle, Tab springt weiter.', 'Unter **Einfügen** findest du Formel (LaTeX), Diagramm (Mermaid), Hinweis, Fußnote und Inhaltsverzeichnis.', 'Text aus Word, Google Docs oder dem Web behält beim Einfügen Überschriften, Listen und Tabellen.']],
       ['Vorschlagen statt ändern', ['Oben rechts den Modus **Vorschlagen** wählen. Deine Änderungen erscheinen dann als Vorschläge, die andere annehmen oder ablehnen.', 'Die Vorschläge stehen bei den Kommentaren. Auch Agenten können vorschlagen, annehmen können nur Menschen.', 'Weitere Modi: **Nur lesen** und **Markdown-Quelltext**.']],
-      ['Mitnehmen', ['Im Menü **…**: Word, Markdown oder PDF (über den Druckdialog).', 'Markdown-Dateien kommen über **Neu → Datei importieren** herein.', 'Im Word-Export stehen Diagramme vorerst als Quelltext.']]
+      ['Mitnehmen', ['Im Menü **…**: PDF, Word oder Markdown.', 'Markdown-Dateien kommen über **Neu → Datei importieren** herein.', 'Im Word-Export stehen Diagramme vorerst als Quelltext.']]
     ],
     tasten: [['⌘/Strg + B', 'fett'], ['⌘/Strg + I', 'kursiv'], ['⌘/Strg + K', 'Link'], ['⌘/Strg + Z', 'eigene Änderung zurücknehmen']],
     agent: ['Schreib in CollabHub einen Text mit dem Protokoll unserer Sitzung von heute.', 'Lies diesen Text und schlag kürzere Formulierungen vor, ohne ihn direkt zu ändern.']
@@ -27,7 +27,7 @@ const MODULE = [
     teile: [
       ['Unter „Einfügen“', ['**Auswahl:** feste Werte für eine Spalte, zum Beispiel Offen, In Arbeit, Erledigt.', '**Diagramm** und **Pivot-Tabelle** aus dem markierten Bereich. Beide rechnen live mit.', '**Bedingte Formatierung:** Zellen oder ganze Zeilen färben sich nach ihrem Wert, etwa rot bei „Datum vor heute“.', '**Farbskala:** färbt Zahlen von niedrig bis hoch.']],
       ['Sortieren und filtern', ['Zelle in der Liste anklicken, dann **Filter**. Jede Spalte bekommt einen Pfeil zum Filtern und Sortieren.', 'Der Filter gilt nur in deiner Ansicht, andere sehen weiter alle Zeilen. Sortieren ändert die Tabelle für alle.', 'Zeilen und Spalten fügst du per Rechtsklick ein, Formeln passen sich an.']],
-      ['Mitnehmen', ['Im Menü **…**: Excel (mit Formeln) oder CSV (nur Werte).', 'Beim Excel-Import kommen Farbskalen, Datenbalken und Symbole nicht mit.']]
+      ['Mitnehmen', ['Im Menü **…**: PDF, Excel (mit Formeln) oder CSV (nur Werte).', 'Beim Excel-Import kommen Farbskalen, Datenbalken und Symbole nicht mit.']]
     ],
     tasten: [['Enter / Tab', 'nächste Zelle unten / rechts'], ['F2', 'Zelle bearbeiten'], ['Leertaste', 'Auswahlliste öffnen'], ['⌘/Strg + Z', 'eigene Änderung zurücknehmen']],
     agent: ['Leg in CollabHub eine Tabelle mit unserem Budget an, mit Summenzeile und Balkendiagramm.', 'Färbe in dieser Tabelle alle Zeilen grün, deren Status „Erledigt“ ist.']
@@ -53,7 +53,7 @@ const MODULE = [
     start: ['**Neu → Whiteboard** wählen.', 'Oben ein Werkzeug nehmen (Form, Pfeil, Text, Stift) und auf der Fläche ziehen.', 'Doppelklick in eine Form schreibt Text hinein.'],
     teile: [
       ['Gut zu wissen', ['Pfeile, die du von Form zu Form ziehst, bleiben verbunden, auch wenn du die Formen verschiebst.', 'Bilder fügst du aus der Zwischenablage oder über das Bild-Werkzeug ein.', 'Leertaste halten und ziehen verschiebt die Ansicht.']],
-      ['Mitnehmen', ['Im Hauptmenü (☰) der Zeichenfläche: Bild als PNG oder SVG.', 'Im Menü **…**: Excalidraw-Datei. Solche Dateien kommen über **Neu → Datei importieren** auch wieder herein.', 'Ein öffentlicher Link zeigt das Whiteboard als Bild.']]
+      ['Mitnehmen', ['Im Hauptmenü (☰) der Zeichenfläche: Bild als PNG oder SVG.', 'Im Menü **…**: PDF oder Excalidraw-Datei. Excalidraw-Dateien kommen über **Neu → Datei importieren** auch wieder herein.', 'Ein öffentlicher Link zeigt das Whiteboard als Bild.']]
     ],
     agent: ['Zeichne in CollabHub ein Whiteboard mit einer Mindmap zu unseren Projektideen.']
   },
@@ -64,7 +64,7 @@ const MODULE = [
     start: ['**Neu → Datenbank** wählen.', 'Mit **+ Feld** Felder anlegen: Text, Zahl, Datum, Auswahl, Person, Link oder Häkchen.', 'Mit **+ Eintrag** Einträge anlegen und zwischen **Board** und **Tabelle** wechseln.'],
     teile: [
       ['Arbeiten mit Einträgen', ['Im Board ziehst du Karten in eine andere Spalte, das ändert zum Beispiel den Status.', 'Ein Klick auf den Eintrag öffnet seine Seite mit Feldern und Notizen.', '**+ Asset verknüpfen** verbindet den Eintrag mit Texten, Tabellen oder Folien.', '**Kommentieren** im Eintrag hält die Diskussion genau dort.', 'Nach verantwortlicher Person filterst du oben in der Leiste.']],
-      ['Mitnehmen', ['Im Menü **…**: CSV.', 'Ein öffentlicher Link zeigt die Einträge ohne Personen und ohne die Seiten dahinter.']]
+      ['Mitnehmen', ['Im Menü **…**: PDF (mit den Seiten der Einträge) oder CSV.', 'Ein öffentlicher Link zeigt die Einträge ohne Personen und ohne die Seiten dahinter.']]
     ],
     agent: ['Leg in CollabHub eine Datenbank für unsere Aufgaben an, mit Status und Board-Ansicht.', 'Setz in dieser Datenbank „Räume buchen“ auf Erledigt.']
   },
@@ -87,7 +87,7 @@ const MODULE = [
     teile: [
       ['Bearbeiten', ['**Textfeld**, **Bild** und **Form** lassen sich frei verschieben und in der Größe ändern.', '**Aus Gliederung** (Pfeil neben „Neue Folie“) macht aus Stichpunkten einen ganzen Foliensatz.', 'Diagramme und Tabellen kannst du aus einer CollabHub-Tabelle übernehmen.', 'Mit dem FWU-Master stehen weitere Folientypen bereit, zum Beispiel Inhaltsverzeichnis und Galerie.', 'Rechtsklick auf eine Folie links: duplizieren, ausblenden, löschen.', '**Klassifizieren** neben dem Titel kennzeichnet alle Folien.']],
       ['Präsentieren', ['**Präsentieren** startet ab der aktuellen Folie. Im Pfeil daneben: von Anfang an oder mit Referentenansicht.', 'B und W schalten den Bildschirm schwarz oder weiß.']],
-      ['Mitnehmen', ['Im Menü **…**: PowerPoint (mit echten, bearbeitbaren Diagrammen) oder PDF über den Druckdialog.']]
+      ['Mitnehmen', ['Im Menü **…**: PowerPoint (mit echten, bearbeitbaren Diagrammen) oder PDF.']]
     ],
     tasten: [['F5', 'ab der aktuellen Folie präsentieren'], ['Umschalt + F5', 'von Anfang an präsentieren'], ['⌘/Strg + D', 'Folie in der Leiste duplizieren']],
     agent: ['Mach daraus Folien in CollabHub: fünf Folien mit Sprechernotizen.']
@@ -125,7 +125,7 @@ const GEMEINSAM = [
     teile: [
       ['Ordnung halten', ['Assets ziehst du in einen Ordner oder nutzt **… → Verschieben nach**.', 'Löschst du einen Ordner, bleiben seine Assets im Projekt.', 'Angeheftete Projekte stehen in der Leiste und auf der Startseite oben.']],
       ['Zugriff', ['Bekommt oder verliert jemand durch das Verschieben Zugriff, zeigt CollabHub das vorher und fragt nach.', 'Jedes Asset liegt in höchstens einem Projekt.']],
-      ['Mitnehmen', ['Im Menü **…** des Projekts: alles als ZIP herunterladen oder das Projekt als Vorlage kopieren.']]
+      ['Mitnehmen', ['Im Menü **…** des Projekts: alles als **ein PDF** mit Deckblatt und Inhaltsverzeichnis, als ZIP mit einzelnen PDFs oder als ZIP mit bearbeitbaren Dateien.', 'Apps kommen nicht ins PDF, von Lerneinheiten die Fassung für Lernende.', 'Ebenfalls dort: das Projekt als Vorlage kopieren.']]
     ],
     agent: ['Leg in CollabHub ein Projekt „Projektwoche“ an, mit einem Ablaufplan und einer Materialliste.']
   },

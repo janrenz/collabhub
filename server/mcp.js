@@ -6,6 +6,8 @@ import { person, principalOf, personByEmail, humans, save } from './store.js'
 import { PUBLIC_URL, createEmbedToken } from './auth.js'
 import * as docs from './docs.js'
 import * as projects from './projects.js'
+import { pdfBereit } from './pdf.js'
+import { downloadsOf } from './pages.js'
 import * as projectio from './projectio.js'
 import * as audit from './audit.js'
 import { paginate, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
@@ -34,7 +36,7 @@ function view () {
 }
 
 // Nur lesende Werkzeuge: Clients dürfen sie ohne Rückfrage erlauben, sie landen nicht im Protokoll (Plugins: nurLesend)
-const READ = new Set(['project_list', 'project_get', 'project_export', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity'])
+const READ = new Set(['project_list', 'project_get', 'project_export', 'export', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity'])
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
@@ -415,7 +417,13 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     id: z.string().max(40)
   }, async ({ id }) => {
     const pr = needProject(id)
-    return ok({ id: pr.id, titel: pr.title, zip: `${plink(pr.id)}/export.zip`, formate: projectio.FORMAT })
+    return ok({ id: pr.id, titel: pr.title, zip: `${plink(pr.id)}/export.zip`, formate: projectio.FORMAT, ...(pdfBereit() ? { pdf: `Ein PDF für das ganze Projekt oder ein ZIP mit PDFs: Menschen starten es auf der Projektseite (${plink(pr.id)}) im „…“-Menü.` } : {}) })
+  })
+
+  tool('export', 'Gibt Download-Links für ein Asset in allen Formaten zurück, die es für seine Art gibt: PDF (Text, Tabelle, Folien, Präsentation, Datenbank, Whiteboard, Skill, Lerneinheit), dazu Word, Excel, PowerPoint, CSV, Markdown und andere. Die Links funktionieren für angemeldete Menschen mit Zugriff.', { id: z.string().max(40) }, async ({ id }) => {
+    const meta = need(id)
+    const dateien = downloadsOf(docs.kindOf(meta)).filter(([f]) => f !== 'druck').map(([f, was]) => ({ was, link: `${link(id)}/export.${f}` }))
+    return ok({ id, titel: meta.title, dateien })
   })
 
   tool('share', 'Teilt ein Werkzeug (nur wenn die Person, für die du arbeitest, es besitzt): für alle im Team oder mit einer Person per E-Mail.', {
