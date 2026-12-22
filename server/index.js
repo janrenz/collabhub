@@ -811,7 +811,7 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   if (kind === 'db') { const room = docs.getRoom(meta.id); return res.type('text/csv; charset=utf-8').send(toCsv(room.fields.toArray(), room.records.toJSON(), docs.personNames())) }
   const cells = docs.getRoom(meta.id).cells.toJSON()
   if (fmt === 'csv') return res.type('text/csv; charset=utf-8').send(sheetio.toCsv(cells))
-  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray()))
+  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray(), docs.getRoom(meta.id).selects.toJSON()))
 })
 // Tabellen, die man sehen darf (für „Aus einer Tabelle übernehmen“ in Folien)
 app.get('/api/sheets', needLogin, (req, res) => {
@@ -880,7 +880,7 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
   let r
   try { r = sheetio.fromFile(req.body, filename) } catch (e) { return res.status(400).json({ error: 'Die Datei ließ sich nicht lesen.' }) }
   const title = filename.replace(/\.[^.]+$/, '') || 'Import'
-  const m = docs.createDoc(req.person, title, r.cells, 'sheet')
+  const m = docs.createDoc(req.person, title, sheetio.initial(r), 'sheet')
   audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
   res.json({ id: m.id, url: `/d/${m.id}`, notes: r.notes })
 })
@@ -1026,7 +1026,7 @@ app.get('/s/:token', (req, res) => {
   // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen
   const data = kind === 'slides'
     ? { slides: d.slides.filter(s => !s.hidden).map(({ notes, ...s }) => s), theme: d.theme } // ausgeblendete Folien bleiben privat
-    : kind === 'sheet' ? { cells: d.cells, views: d.views }
+    : kind === 'sheet' ? { cells: d.cells, views: d.views, selects: d.selects }
       : kind === 'db' ? pubDb(d)
         : kind === 'board' ? { elements: orderedElements(d.board), files: boardFiles(d.bfiles) }
         : kind === 'einheit' ? { title: meta.title, meta: d.lmeta, items: (d.litems || []).filter(b => b.typ !== 'lehrkraft-hinweis' && b.fuer !== 'lehrkraft').map(({ herkunft, ...b }) => b) } : { md: d.text }

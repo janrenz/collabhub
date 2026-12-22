@@ -91,6 +91,7 @@ export function serialize (room) {
   if (room.kind === 'sheet') {
     const cells = room.cells.toJSON()
     if (room.views.length) cells.__views = room.views.toArray()
+    if (room.selects.size) cells.__selects = room.selects.toJSON()
     return JSON.stringify(cells)
   }
   if (room.kind === 'slides') return JSON.stringify(room.slides.toArray().map(m => m.toJSON()))
@@ -107,7 +108,10 @@ export function restoreContent (room, data, origin) {
     if (room.kind === 'sheet') {
       const cells = JSON.parse(data || '{}')
       const views = Array.isArray(cells.__views) ? cells.__views : []
-      delete cells.__views
+      const selects = cells.__selects && typeof cells.__selects === 'object' ? cells.__selects : {}
+      delete cells.__views; delete cells.__selects
+      for (const k of [...room.selects.keys()]) if (!(k in selects)) room.selects.delete(k)
+      for (const [k, v] of Object.entries(selects)) if (JSON.stringify(room.selects.get(k)) !== JSON.stringify(v)) room.selects.set(k, v)
       if (JSON.stringify(room.views.toArray()) !== JSON.stringify(views)) { room.views.delete(0, room.views.length); room.views.push(views) }
       for (const k of [...room.cells.keys()]) if (!(k in cells)) room.cells.delete(k)
       for (const [k, v] of Object.entries(cells)) if (room.cells.get(k) !== v) room.cells.set(k, v)
@@ -246,6 +250,7 @@ export function getRoom (id) {
     slides: doc.getArray('slides'), // Folien: Y.Map je Folie
     theme: doc.getMap('theme'), // Folien: Design (shared/theme.js)
     views: doc.getArray('views'), // Tabelle: Diagramme und Pivots (shared/analysis.js)
+    selects: doc.getMap('selects'), // Tabelle: Auswahl-Spalten (shared/sheetselect.js)
     data: doc.getMap('data'), // App: gemeinsamer Speicher
     fields: doc.getArray('fields'), // Datenbank: Felder (shared/dbmodel.js)
     records: doc.getMap('records'), // Datenbank: Eintrag-ID -> Y.Map
@@ -578,10 +583,10 @@ export function presence (docId) {
 // Inhalt zum Anschauen (Vorschaubilder), ohne einen Raum dauerhaft zu laden
 export function peek (id) {
   const live = rooms.get(id)
-  if (live) return { text: live.text.toString(), cells: live.cells.toJSON(), slides: live.slides.toArray().map(m => m.toJSON()), theme: live.theme.toJSON(), views: live.views.toArray(), fields: live.fields.toArray(), records: live.records.toJSON(), lmeta: live.lmeta.toJSON(), litems: live.litems.toArray().map(m => m.toJSON()), board: live.board.toJSON(), bfiles: live.bfiles.toJSON(), sfiles: live.sfiles.toJSON(), pmeta: live.pmeta.toJSON(), pslides: live.pslides.toArray().map(m => m.toJSON()) }
+  if (live) return { text: live.text.toString(), cells: live.cells.toJSON(), slides: live.slides.toArray().map(m => m.toJSON()), theme: live.theme.toJSON(), views: live.views.toArray(), selects: live.selects.toJSON(), fields: live.fields.toArray(), records: live.records.toJSON(), lmeta: live.lmeta.toJSON(), litems: live.litems.toArray().map(m => m.toJSON()), board: live.board.toJSON(), bfiles: live.bfiles.toJSON(), sfiles: live.sfiles.toJSON(), pmeta: live.pmeta.toJSON(), pslides: live.pslides.toArray().map(m => m.toJSON()) }
   const doc = new Y.Doc({ gc: true })
   try { Y.applyUpdate(doc, fs.readFileSync(path.join(DOCS, `${id}.bin`))) } catch {}
-  const out = { text: doc.getText('md').toString(), cells: doc.getMap('cells').toJSON(), slides: doc.getArray('slides').toArray().map(m => m.toJSON()), theme: doc.getMap('theme').toJSON(), views: doc.getArray('views').toArray(), fields: doc.getArray('fields').toArray(), records: doc.getMap('records').toJSON(), lmeta: doc.getMap('lmeta').toJSON(), litems: doc.getArray('litems').toArray().map(m => m.toJSON()), board: doc.getMap('board').toJSON(), bfiles: doc.getMap('bfiles').toJSON(), sfiles: doc.getMap('sfiles').toJSON(), pmeta: doc.getMap('pmeta').toJSON(), pslides: doc.getArray('pslides').toArray().map(m => m.toJSON()) }
+  const out = { text: doc.getText('md').toString(), cells: doc.getMap('cells').toJSON(), slides: doc.getArray('slides').toArray().map(m => m.toJSON()), theme: doc.getMap('theme').toJSON(), views: doc.getArray('views').toArray(), selects: doc.getMap('selects').toJSON(), fields: doc.getArray('fields').toArray(), records: doc.getMap('records').toJSON(), lmeta: doc.getMap('lmeta').toJSON(), litems: doc.getArray('litems').toArray().map(m => m.toJSON()), board: doc.getMap('board').toJSON(), bfiles: doc.getMap('bfiles').toJSON(), sfiles: doc.getMap('sfiles').toJSON(), pmeta: doc.getMap('pmeta').toJSON(), pslides: doc.getArray('pslides').toArray().map(m => m.toJSON()) }
   doc.destroy()
   return out
 }

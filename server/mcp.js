@@ -12,6 +12,7 @@ import { computeAll, display, parseRef, colName, spills } from '../shared/formul
 import { shiftCells, shiftRangeText, sortRange } from '../shared/sheetops.js'
 import { parseRange as parseBox } from '../shared/analysis.js'
 import * as sheetio from './sheetio.js'
+import { cleanSelect, byColumn, fitCells, misfits, renameCells, shiftSelects, selectsView } from '../shared/sheetselect.js'
 import * as slidesio from './slidesio.js'
 import { saveMedia } from './media.js'
 import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells } from '../shared/analysis.js'
@@ -59,7 +60,7 @@ const HOW = {
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown) und auf andere Assets verweisen (_assets, Liste von Dokument-IDs). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
-  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
+  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Spalten mit festen Werten zum Auswählen (Status, Priorität …) mit sheet_select; Export/Import mit export_table/import_table.',
   slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen), hidden (ausgeblendet), fmt (Textgröße/-farbe/Ausrichtung je Feld), els (freie Elemente: Textfelder, Bilder, Formen, Linien, Pfeile in 1200×675). blank = leere Folie nur mit Elementen. Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
@@ -106,7 +107,9 @@ export function parseRange (range) {
   if (!p || !q) return null
   return { c0: Math.min(p[0], q[0]), r0: Math.min(p[1], q[1]), c1: Math.max(p[0], q[0]), r1: Math.max(p[1], q[1]) }
 }
-export function sheetView (cells, views = [], { range } = {}) {
+// "C" -> 2; ungültig -> NaN
+const selectCol = c => (/^[A-Za-z]{1,2}$/.test(String(c ?? '').trim()) && parseRef(`${String(c).trim()}1`) || [NaN])[0]
+export function sheetView (cells, views = [], { range, selects } = {}) {
   const vals = computeAll(cells)
   let maxC = -1; let maxR = -1
   for (const k of [...Object.keys(cells), ...Object.keys(vals)]) { const r = parseRef(k); if (r) { maxC = Math.max(maxC, r[0]); maxR = Math.max(maxR, r[1]) } }
@@ -131,11 +134,12 @@ export function sheetView (cells, views = [], { range } = {}) {
   if (want || rest) out.bereich = `${colName(c0)}${r0 + 1}:${colName(Math.max(c1, c0))}${Math.max(r1, r0) + 1}`
   if (maxR >= 0) out.groesse = `${colName(Math.max(maxC, 0))}${maxR + 1}`
   if (rest) out.weitere_zeilen = `${rest} weitere Zeilen nicht gezeigt. Mit read und range (z. B. "A${r1 + 2}:${colName(Math.max(maxC, 0))}${Math.min(maxR + 1, r1 + 1 + MAX_ROWS)}") weiterlesen.`
+  if (selects && Object.keys(selects).length) out.auswahl_spalten = selectsView(selects, cells)
   if (views.length) out.auswertungen = viewsView(cells, views, vals)
   return out
 }
 function content (room, opts = {}) {
-  if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), opts)
+  if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), { ...opts, selects: room.selects.toJSON() })
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
@@ -260,6 +264,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     title: z.string(),
     markdown: z.string().optional().describe('text: Anfangsinhalt; skill: SKILL.md mit YAML-Kopf (name, description)'),
     cells: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('sheet: {"A1":"Name","B1":"=SUMME(B2:B9)"}'),
+    auswahl: z.record(z.string(), z.array(z.string())).optional().describe('sheet: Auswahl-Spalten mit festen Werten ab Zeile 2, z. B. {"C":["Offen","In Arbeit","Erledigt"]}'),
     slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(Object.keys(CHART_TYPES)).optional() })).optional().describe('slides: Folien'),
     gliederung: z.string().optional().describe('slides: statt slides eine Markdown-Gliederung (# Titel, ## Folie, Stichpunkte); Layouts werden passend gewählt'),
     html: z.string().optional().describe('app: vollständige HTML-Datei. Zustand, der bleiben soll, mit collabhub.get/set speichern, nicht nur in Variablen.'),
@@ -271,7 +276,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, notes}], content in der Form des Layouts (presenton_templates)'),
     fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)'),
     projekt: z.string().max(40).optional().describe('Direkt in diesem Projekt anlegen (ID aus project_list); alle Mitglieder können dann mitarbeiten')
-  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle, projekt }) => {
+  }, async ({ kind, title, markdown, cells, auswahl, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle, projekt }) => {
     const pr = projekt ? projects.get(projekt) : null
     if (projekt && (!pr || !projects.canSee(actor, pr))) return fail(`Projekt ${projekt} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
     if (kind === 'slides' && !slides?.length && gliederung) slides = outlineToSlides(gliederung)
@@ -303,7 +308,18 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     if (kind === 'text') initial = markdown || `# ${title}\n\n`
     if (kind === 'skill') initial = JSON.stringify({ md: markdown || starterSkill(title), files: {} })
-    if (kind === 'sheet') initial = Object.fromEntries(Object.entries(cells || {}).map(([k, v]) => [k.toUpperCase(), String(v)]))
+    if (kind === 'sheet') {
+      initial = Object.fromEntries(Object.entries(cells || {}).map(([k, v]) => [k.toUpperCase(), String(v)]))
+      const selects = {}
+      for (const [c, options] of Object.entries(auswahl || {})) {
+        const r = cleanSelect({ col: selectCol(c), options })
+        if (r.error) return fail(`auswahl ${c}: ${r.error}`)
+        selects[r.rule.id] = r.rule
+      }
+      const f = fitCells(selects, initial)
+      if (f.error) return fail(`${f.error}\nNichts wurde angelegt.`)
+      initial = sheetio.initial({ cells: f.cells, selects })
+    }
     if (kind === 'slides') initial = (slides?.length ? slides : [{ layout: 'title', title }]).map(s => ({ ...s, id: undefined }))
     if (kind === 'app') initial = html || APP_BASE(title)
     if (kind === 'slides') initial = JSON.stringify(initial.map(({ id, ...s }) => s))
@@ -648,7 +664,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok({ erledigt: done, ...content(room) })
   })
 
-  tool('sheet_set', 'Tabelle: setzt Zellen auf Werte oder Formeln. Leerer Wert löscht die Zelle. Gibt die berechnete Tabelle zurück.', {
+  tool('sheet_set', 'Tabelle: setzt Zellen auf Werte oder Formeln. Leerer Wert löscht die Zelle. In Auswahl-Spalten (siehe read: auswahl_spalten) gehen nur die festgelegten Werte. Gibt die berechnete Tabelle zurück.', {
     id: z.string(),
     cells: z.record(z.string(), z.union([z.string(), z.number(), z.null()])).describe('{"A1":"Posten","B2":120,"B5":"=SUMME(B2:B4)"}')
   }, async ({ id, cells }) => {
@@ -658,7 +674,9 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (!parseRef(k)) return fail(`Ungültige Zelle ${k}`)
       clean[k.toUpperCase().replace(/\$/g, '')] = v == null ? '' : String(v)
     }
-    await docs.agentSetCells(id, actor, clean)
+    const f = fitCells(docs.getRoom(id).selects.toJSON(), clean)
+    if (f.error) return fail(`${f.error}\nNichts wurde geändert. Neue Werte ergänzt sheet_select.`)
+    await docs.agentSetCells(id, actor, f.cells)
     return ok(sheetView(docs.getRoom(id).cells.toJSON()).tabelle)
   })
 
@@ -688,6 +706,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (!Number.isInteger(pos) || pos < 0) return fail(rows ? 'at: Zeilennummer ab 1' : 'at: Spalte wie "C"')
       const n = op.startsWith('insert') ? count : -count
       d = shiftCells(raw, rows ? 'row' : 'col', pos, n)
+      const s = shiftSelects(room.selects.toJSON(), rows ? 'row' : 'col', pos, n)
+      room.doc.transact(() => { for (const k of s.del) room.selects.delete(k); for (const [k, v] of Object.entries(s.set)) room.selects.set(k, v) }, { actor: actor.id })
       room.doc.transact(() => room.views.toArray().forEach((v, i) => {
         const r = shiftRangeText(v.range, rows ? 'row' : 'col', pos, n)
         if (r && r !== v.range) { room.views.delete(i, 1); room.views.insert(i, [{ ...v, range: r }]) }
@@ -734,6 +754,46 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok(viewsView(room.cells.toJSON(), room.views.toArray()))
   })
 
+  tool('sheet_select', 'Tabelle: Auswahl-Spalte festlegen, ändern oder entfernen. In der Spalte wählen Menschen dann aus einer Liste fester Werte (z. B. Status, Priorität), andere Eingaben werden abgelehnt; Formeln bleiben erlaubt. options ersetzt die ganze Liste, Reihenfolge = Anzeige. rename benennt Werte um und zieht die Zellen mit. Vorhandene Werte, die nicht in der Liste stehen, bleiben erhalten und werden gemeldet. Ohne options und remove: zeigt die Auswahl-Spalten.', {
+    id: z.string(),
+    column: z.string().optional().describe('Spalte wie "C"'),
+    options: z.array(z.string()).optional().describe('Feste Werte, z. B. ["Offen","In Arbeit","Erledigt"]'),
+    first_row: z.number().int().min(1).optional().describe('Erste Zeile mit Auswahl, Standard 2 (Zeile 1 = Kopfzeile)'),
+    rename: z.record(z.string(), z.string()).optional().describe('{"alter Wert":"neuer Wert"}'),
+    remove: z.boolean().optional().describe('Auswahl aufheben; die Zellen behalten ihre Werte')
+  }, async ({ id, column, options, first_row, rename, remove }) => {
+    need(id, ['sheet'])
+    const room = docs.getRoom(id)
+    const view = () => selectsView(room.selects.toJSON(), room.cells.toJSON())
+    if (!options && !remove && !rename && first_row === undefined) return ok(view())
+    const col = selectCol(column)
+    if (!Number.isInteger(col)) return fail('column: Spalte wie "C"')
+    const old = byColumn(room.selects.toJSON()).get(col)
+    const drop = () => { for (const [k, r] of Object.entries(room.selects.toJSON())) if (r.col === col) room.selects.delete(k) }
+    const origin = { actor: actor.id }
+    if (remove) {
+      if (!old) return fail(`Spalte ${column} ist keine Auswahl-Spalte.`)
+      room.doc.transact(drop, origin)
+    } else {
+      if (!old && !options) return fail(`Spalte ${column} ist noch keine Auswahl-Spalte. options angeben.`)
+      const known = new Map((old?.options || []).map(o => [o.text, o]))
+      for (const a of Object.keys(rename || {})) if (!known.has(a)) return fail(`rename: „${a}“ steht nicht in der Auswahl. Vorhanden: ${[...known.keys()].join(', ')}`)
+      // Farben bekannter Werte behalten, auch nach dem Umbenennen
+      const colors = new Map([...known.values()].map(o => [rename?.[o.text] ?? o.text, o.c]))
+      const texts = options || old.options.map(o => rename?.[o.text] ?? o.text)
+      const r = cleanSelect({ id: old?.id, col, from: first_row ? first_row - 1 : old?.from ?? 1, options: texts.map(t => colors.has(t.trim()) ? { text: t, c: colors.get(t.trim()) } : t) })
+      if (r.error) return fail(r.error)
+      room.doc.transact(() => {
+        if (rename) for (const [k, v] of Object.entries(renameCells(old, room.cells.toJSON(), rename))) room.cells.set(k, v)
+        drop(); room.selects.set(r.rule.id, r.rule)
+      }, origin)
+    }
+    docs.addVersion(room, [actor.id])
+    const rule = byColumn(room.selects.toJSON()).get(col)
+    const bad = rule ? misfits(rule, room.cells.toJSON()).length : 0
+    return ok({ auswahl_spalten: view(), ...(bad ? { hinweis: `${bad} vorhandene Werte in Spalte ${column.toUpperCase()} stehen nicht in der Liste. Sie bleiben stehen und sind in der Tabelle markiert.` } : {}) })
+  })
+
   tool('export_table', 'Tabelle exportieren: gibt CSV (berechnete Werte) zurück und Download-Links für xlsx (mit Formeln) und csv, die Menschen öffnen können.', {
     id: z.string()
   }, async ({ id }) => {
@@ -751,7 +811,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   }, async ({ title, csv, base64, filename, sheet }) => {
     if (!csv && !base64) return fail('csv oder base64 angeben.')
     const r = csv != null ? sheetio.fromFile(Buffer.from(csv, 'utf8'), 'import.csv') : sheetio.fromFile(Buffer.from(base64, 'base64'), filename || 'import.xlsx', sheet)
-    const meta = docs.createDoc(actor, title, r.cells, 'sheet')
+    const meta = docs.createDoc(actor, title, sheetio.initial(r), 'sheet')
     return opened(meta, JSON.stringify({ id: meta.id, art: 'sheet', link: link(meta.id), zellen: Object.keys(r.cells).length, blaetter: r.sheets, hinweise: r.notes }, null, 2))
   }, withUi)
 

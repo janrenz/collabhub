@@ -667,6 +667,32 @@ main > section > h1 { margin: 8px 0 18px; }
 .filter-pop .fvals label { justify-content: flex-start; gap: 8px; }
 .filter-pop .fvals label span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter-pop .row { flex-wrap: nowrap; align-items: center; }
+/* Tabelle: Auswahl-Spalten */
+.grid td.has-s { padding-right: 24px; }
+.grid td .db-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; line-height: 18px; padding: 1px 9px; }
+.grid .sbtn { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); line-height: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; opacity: 0; }
+.grid td:hover .sbtn, .grid td.sel .sbtn { opacity: 1; }
+.grid .sbtn:hover { background: var(--gray); color: var(--text); }
+.grid td.misfit { text-decoration: underline wavy var(--danger); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dropdown-menu.select-pick, .dropdown-menu.select-form { left: 0; right: auto; top: 0; gap: 8px; padding: 12px; max-width: calc(100% - 16px); }
+.select-pick { width: 240px; }
+.select-pick .pq { width: 100%; }
+.select-pick .plist { max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.select-pick [role="option"] { padding: 5px 6px; border-radius: 8px; cursor: pointer; }
+.select-pick [role="option"] .db-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.select-pick [role="option"]:hover { background: var(--gray); }
+.select-pick [aria-selected="true"] { background: var(--main-10); }
+.select-pick .row, .select-form .row, .so-row { flex-wrap: nowrap; align-items: center; }
+.select-form { width: 360px; }
+.so-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; padding: 2px; }
+.so-row { display: flex; gap: 4px; }
+.so-row .so-color { flex: none; width: 92px; min-width: 0; border: 0; padding: 5px 8px; font-size: 12.5px; }
+.so-row .so-text { flex: 1; min-width: 0; }
+.so-row .btn { padding: 4px 7px; flex: none; }
+.select-form .so-from { flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
+.select-form .so-first { width: 72px; }
+.select-form .error { margin: 0; } .select-form .error:empty { display: none; }
+.sheet-note { position: absolute; z-index: 30; max-width: min(340px, calc(100% - 16px)); padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; box-shadow: var(--shadow); }
 /* Personen verwalten (#4) */
 .badge.danger { color: var(--danger); border-color: var(--danger); }
 .btn.danger-text { color: var(--danger-text); }

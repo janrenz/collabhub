@@ -28,7 +28,7 @@ export async function docFile (meta, { boardFiles = f => f } = {}) {
   const room = docs.getRoom(meta.id)
   const ext = FORMAT[kind] || 'md'
   const txt = s => strToU8(String(s))
-  if (kind === 'sheet') return { ext, data: new Uint8Array(sheetio.toXlsx(room.cells.toJSON(), meta.title, room.views.toArray())) }
+  if (kind === 'sheet') return { ext, data: new Uint8Array(sheetio.toXlsx(room.cells.toJSON(), meta.title, room.views.toArray(), room.selects.toJSON())) }
   if (kind === 'slides') return { ext, data: new Uint8Array(await collect(await slidesio.toPptx(room.slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id)))) }
   if (kind === 'db') return { ext, data: txt(toCsv(room.fields.toArray(), room.records.toJSON(), docs.personNames())) }
   if (kind === 'einheit') return { ext, data: txt(einheit.toYaml(einheit.unitOf(meta, room))) }

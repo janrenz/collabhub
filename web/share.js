@@ -6,6 +6,7 @@ import { renderSlide, chapters } from './kinds/slides.js'
 import { showValue } from '../shared/dbmodel.js'
 import { unitHtml, attach } from './kinds/einheit-view.js'
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
+import { byColumn, ruleAt, optionOf } from '../shared/sheetselect.js'
 import { chartData, chartSvg, pivotTable, pivotHtml, scaleLegend } from '../shared/analysis.js'
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -21,6 +22,12 @@ function text () {
   root.innerHTML = `<article class="md pub-md">${clean(marked.parse(String(data.md || '')))}</article>`
 }
 
+// Werte aus Auswahl-Spalten als farbige Marke
+function cellHtml (rule, v) {
+  const t = v === undefined ? '' : display(v)
+  const o = rule && t !== '' && !isErr(v) ? optionOf(rule, t) : null
+  return o ? `<span class="db-chip" data-c="${Number(o.c) || 0}">${esc(t)}</span>` : esc(t)
+}
 function sheet () {
   const raw = data.cells || {}
   let vals = {}
@@ -31,6 +38,7 @@ function sheet () {
     if (p && q) for (let r = p[1]; r <= q[1]; r++) for (let c = p[0]; c <= q[0]; c++) if (r !== p[1] || c !== p[0]) spilled.add(ref(c, r))
     void a
   }
+  const rules = byColumn(data.selects)
   let nc = 1; let nr = 1
   for (const k of [...Object.keys(raw), ...Object.keys(vals)]) { const p = parseRef(k); if (p) { nc = Math.max(nc, p[0] + 1); nr = Math.max(nr, p[1] + 1) } }
   nc = Math.min(nc, 52); nr = Math.min(nr, 2000)
@@ -42,7 +50,7 @@ function sheet () {
     for (let c = 0; c < nc; c++) {
       const v = vals[ref(c, r)]
       const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', spilled.has(ref(c, r)) ? 'spill' : ''].filter(Boolean).join(' ')
-      h += `<td${cls ? ` class="${cls}"` : ''}>${esc(v === undefined ? '' : display(v))}</td>`
+      h += `<td${cls ? ` class="${cls}"` : ''}>${cellHtml(ruleAt(rules, c, r), v)}</td>`
     }
     h += '</tr>'
   }

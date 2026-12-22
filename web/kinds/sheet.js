@@ -4,6 +4,7 @@ import { esc } from '../core.js'
 import * as Y from 'yjs'
 import { shiftCells, shiftRangeText, sortRange } from '../../shared/sheetops.js'
 import { hiddenRows, distinctValues, isActive, cellText } from '../../shared/sheetfilter.js'
+import { byColumn, ruleAt, optionOf, fit, cleanSelect, misfits, renameCells, shiftSelects, SELECT_COLORS } from '../../shared/sheetselect.js'
 import { parseRange, rangeText, guessRange, fields, chartData, chartSvg, pivotTable, pivotHtml, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells, scaleLegend } from '../../shared/analysis.js'
 
 const CHART_NAMES = { bar: 'Balkendiagramm', stacked: 'Gestapelte Balken', line: 'Liniendiagramm', area: 'Flächendiagramm', pie: 'Tortendiagramm', doughnut: 'Ringdiagramm', scatter: 'Streudiagramm', kpi: 'Kennzahl' }
@@ -11,16 +12,19 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 const MOD = mac ? '⌘' : 'Strg+'
 const SHIFT = mac ? '⇧' : 'Umschalt+'
 const mi = (act, label) => `<button type="button" class="btn ghost small" data-op="${act}">${label}</button>`
+const ARROW = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 const STRUCT_MENU = mi('row-above', 'Zeile oberhalb einfügen') + mi('row-below', 'Zeile unterhalb einfügen') + mi('row-del', 'Zeile löschen') +
   '<hr>' + mi('col-left', 'Spalte links einfügen') + mi('col-right', 'Spalte rechts einfügen') + mi('col-del', 'Spalte löschen') +
-  '<hr>' + mi('sort-asc', 'Sortieren A → Z (nach dieser Spalte)') + mi('sort-desc', 'Sortieren Z → A (nach dieser Spalte)')
+  '<hr>' + mi('sort-asc', 'Sortieren A → Z (nach dieser Spalte)') + mi('sort-desc', 'Sortieren Z → A (nach dieser Spalte)') +
+  '<hr>' + mi('select-col', 'Auswahl-Spalte …')
 
 export function mount (ctx) {
   const { conn, work } = ctx
   const cells = conn.ydoc.getMap('cells')
   const views = conn.ydoc.getArray('views')
+  const selects = conn.ydoc.getMap('selects') // Auswahl-Spalten (shared/sheetselect.js)
   // Rückgängig nur für eigene Änderungen (Änderungen anderer Personen und Agenten bleiben stehen)
-  const undo = new Y.UndoManager([cells, views], { captureTimeout: 500 })
+  const undo = new Y.UndoManager([cells, views, selects], { captureTimeout: 500 })
   // Im Schatten-DOM (Buzz-Plugin) meldet document nur den Wirt: Fokus über die eigene Wurzel lesen
   const active = () => work.getRootNode().activeElement ?? document.activeElement
   work.classList.add('sheet-work')
@@ -36,7 +40,7 @@ export function mount (ctx) {
     const cfg = ctx.cfg || {}
     const base = cfg.embed ? (cfg.base || '') : ''
     const id = encodeURIComponent(cfg.docId || '')
-    ctx.tools.innerHTML = `<a class="btn small" href="${base}/d/${id}/export.xlsx" target="_blank" rel="noopener" title="Als Excel-Datei herunterladen (mit Formeln)">↓ xlsx</a><a class="btn small" href="${base}/d/${id}/export.csv" target="_blank" rel="noopener" title="Berechnete Werte als CSV herunterladen">↓ csv</a><button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen (${MOD}${SHIFT}Z)" aria-label="Wiederholen" disabled>↷</button><button type="button" class="btn small" id="filterbtn" aria-pressed="false" title="Spaltenfilter für die Tabelle um die markierte Zelle (nur in deiner Ansicht)">Filter</button><details class="dropdown" id="structmenu"><summary class="btn small" title="Zeilen, Spalten, Sortieren">Zeilen &amp; Spalten ▾</summary><div class="dropdown-menu">${STRUCT_MENU}</div></details><button type="button" class="btn small" id="addchart" title="Diagramm aus dem markierten Bereich">+ Diagramm</button><button type="button" class="btn small" id="addpivot" title="Pivot-Tabelle aus dem markierten Bereich">+ Pivot</button><button type="button" class="btn small" id="addscale" title="Zahlen im markierten Bereich nach Wert einfärben">+ Farbskala</button>`
+    ctx.tools.innerHTML = `<a class="btn small" href="${base}/d/${id}/export.xlsx" target="_blank" rel="noopener" title="Als Excel-Datei herunterladen (mit Formeln)">↓ xlsx</a><a class="btn small" href="${base}/d/${id}/export.csv" target="_blank" rel="noopener" title="Berechnete Werte als CSV herunterladen">↓ csv</a><button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen (${MOD}${SHIFT}Z)" aria-label="Wiederholen" disabled>↷</button><button type="button" class="btn small" id="filterbtn" aria-pressed="false" title="Spaltenfilter für die Tabelle um die markierte Zelle (nur in deiner Ansicht)">Filter</button><details class="dropdown" id="structmenu"><summary class="btn small" title="Zeilen, Spalten, Sortieren">Zeilen &amp; Spalten ▾</summary><div class="dropdown-menu">${STRUCT_MENU}</div></details><button type="button" class="btn small" id="addselect" title="Feste Werte festlegen, aus denen man in dieser Spalte auswählt">+ Auswahl</button><button type="button" class="btn small" id="addchart" title="Diagramm aus dem markierten Bereich">+ Diagramm</button><button type="button" class="btn small" id="addpivot" title="Pivot-Tabelle aus dem markierten Bereich">+ Pivot</button><button type="button" class="btn small" id="addscale" title="Zahlen im markierten Bereich nach Wert einfärben">+ Farbskala</button>`
   }
   let sel = [0, 0]
   let anchor = null // Bereichsauswahl: Startzelle, sel ist das andere Ende
@@ -51,6 +55,7 @@ export function mount (ctx) {
   let hidden = new Set()
   const saveFilter = () => { try { filter ? localStorage.setItem(fkey, JSON.stringify(filter)) : localStorage.removeItem(fkey) } catch {} }
 
+  let rules = new Map() // Spalte -> Auswahl-Regel
   let lastVals = {}
   let spillOf = new Map() // übergelaufene Zelle -> Ankerzelle
   const size = () => {
@@ -63,6 +68,7 @@ export function mount (ctx) {
     const raw = cells.toJSON()
     const vals = computeAll(raw)
     lastVals = vals
+    rules = byColumn(selects.toJSON())
     const spilledFrom = new Map()
     for (const [anchor, rng] of Object.entries(spills(vals))) { const [a, z] = rng.split(':').map(parseRef); for (let rr = a[1]; rr <= z[1]; rr++) for (let cc = a[0]; cc <= z[0]; cc++) if (rr !== a[1] || cc !== a[0]) spilledFrom.set(ref(cc, rr), anchor) }
     spillOf = spilledFrom
@@ -75,7 +81,7 @@ export function mount (ctx) {
     const focusMap = new Map()
     for (const p of others) for (const c of p.focus?.cells || []) focusMap.set(c, p)
     let html = '<thead><tr><th class="corner"></th>'
-    for (let c = 0; c < nc; c++) html += `<th>${colName(c)}</th>`
+    for (let c = 0; c < nc; c++) html += rules.has(c) ? `<th class="has-select" title="Auswahl-Spalte: ${esc(rules.get(c).options.map(o => o.text).join(', '))}">${colName(c)}<span aria-hidden="true"> ▾</span></th>` : `<th>${colName(c)}</th>`
     html += '</tr></thead><tbody>'
     for (let r = 0; r < nr; r++) {
       if (hidden.has(r)) continue
@@ -85,9 +91,15 @@ export function mount (ctx) {
         const v = vals[k]
         const p = focusMap.get(k)
         const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', sel[0] === c && sel[1] === r ? 'sel' : '', inBox(b, c, r) ? 'inrange' : '', p ? 'peer' : '', String(raw[k] ?? '').startsWith('=') ? 'fx' : '', spilledFrom.has(k) ? 'spill' : ''].filter(Boolean).join(' ')
-        const fb = filter && r === filter.hr && c >= filter.c1 && c <= filter.c2 ? `<button type="button" class="fbtn${isActive({ cols: { [c]: filter.cols[c] } }) ? ' on' : ''}" data-fc="${c}" aria-label="Filter für Spalte ${colName(c)}" title="Filtern und sortieren"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ''
+        const fb = filter && r === filter.hr && c >= filter.c1 && c <= filter.c2 ? `<button type="button" class="fbtn${isActive({ cols: { [c]: filter.cols[c] } }) ? ' on' : ''}" data-fc="${c}" aria-label="Filter für Spalte ${colName(c)}" title="Filtern und sortieren">${ARROW}</button>` : ''
+        const rule = ruleAt(rules, c, r)
+        const shown = v === undefined ? '' : display(v)
+        const opt = rule && shown !== '' && !isErr(v) ? optionOf(rule, shown) || optionOf(rule, raw[k]) : null
+        const bad = rule && !opt && fit(rule, raw[k]).error
+        const body = opt ? `<span class="db-chip" data-c="${Number(opt.c) || 0}">${esc(shown)}</span>` : esc(shown)
+        const sb = rule && !fb ? `<button type="button" class="sbtn" tabindex="-1" data-sk="${k}" aria-label="Wert für ${k} auswählen" title="Auswählen (Leertaste)">${ARROW}</button>` : ''
         const st = [p ? `--c:${esc(p.color)}` : '', tint.has(k) ? `--tint:${tint.get(k)}` : ''].filter(Boolean).join(';')
-        html += `<td data-k="${k}" class="${cls}${fb ? ' has-f' : ''}${tint.has(k) ? ' tinted' : ''}"${st ? ` style="${st}"` : ''}${p ? ` data-who="${esc(p.name)}"` : ''}>${esc(v === undefined ? '' : display(v))}${fb}</td>`
+        html += `<td data-k="${k}" class="${cls}${fb ? ' has-f' : ''}${tint.has(k) ? ' tinted' : ''}${sb ? ' has-s' : ''}${bad ? ' misfit' : ''}"${bad ? ' title="Dieser Wert steht nicht in der Auswahl."' : ''}${st ? ` style="${st}"` : ''}${p ? ` data-who="${esc(p.name)}"` : ''}>${body}${fb}${sb}</td>`
       }
       html += '</tr>'
     }
@@ -116,6 +128,17 @@ export function mount (ctx) {
     if (value === (cells.get(key) ?? '')) return
     if (value === '') cells.delete(key); else cells.set(key, value)
   }
+  // Eingabe von Hand: in Auswahl-Spalten nur Werte aus der Liste. false = abgelehnt (mit Hinweis an der Zelle)
+  function enter (key, value) {
+    const p = parseRef(key); const rule = ruleAt(rules, p[0], p[1])
+    if (rule && value !== (cells.get(key) ?? '')) {
+      const f = fit(rule, value)
+      if (f.error) { note(f.error); return false }
+      value = f.value
+    }
+    commit(key, value)
+    return true
+  }
   function placeEditor () {
     const td = grid.querySelector(`td[data-k="${editing.key}"]`)
     if (!td) return
@@ -125,6 +148,7 @@ export function mount (ctx) {
   }
   function startEdit (initial) {
     const key = ref(sel[0], sel[1])
+    if (ruleAt(rules, sel[0], sel[1]) && !String(initial ?? cells.get(key) ?? '').startsWith('=')) return openPick(initial)
     const input = document.createElement('input')
     input.className = 'cell-input'
     input.value = initial ?? cells.get(key) ?? ''
@@ -143,7 +167,7 @@ export function mount (ctx) {
     if (!editing) return
     const { input, key } = editing
     editing = null
-    if (save) commit(key, input.value.trim())
+    if (save) enter(key, input.value.trim())
     render()
   }
 
@@ -166,6 +190,7 @@ export function mount (ctx) {
   wrap.addEventListener('keydown', e => {
     if (editing) return
     const mv = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], Tab: [e.shiftKey ? -1 : 1, 0], Enter: [0, 1] }[e.key]
+    if ((e.key === ' ' || (e.altKey && e.key === 'ArrowDown')) && ruleAt(rules, sel[0], sel[1])) { e.preventDefault(); openPick(); return }
     if (e.key === 'F2') { e.preventDefault(); startEdit(); return }
     if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
       e.preventDefault(); if (e.key.toLowerCase() === 'y' || e.shiftKey) undo.redo(); else undo.undo(); return
@@ -180,18 +205,21 @@ export function mount (ctx) {
     if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); startEdit(e.key) }
   })
   fx.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); commit(ref(sel[0], sel[1]), fx.value.trim()); fx.blur(); select(sel[0], sel[1] + 1); wrap.focus() }
+    if (e.key === 'Enter') { e.preventDefault(); if (!enter(ref(sel[0], sel[1]), fx.value.trim())) return; fx.blur(); select(sel[0], sel[1] + 1); wrap.focus() }
     if (e.key === 'Escape') { fx.value = cells.get(ref(sel[0], sel[1])) ?? ''; wrap.focus() }
   })
-  fx.addEventListener('blur', () => { const k = ref(sel[0], sel[1]); if (fx.value.trim() !== (cells.get(k) ?? '')) commit(k, fx.value.trim()) })
+  fx.addEventListener('blur', () => { const k = ref(sel[0], sel[1]); if (fx.value.trim() !== (cells.get(k) ?? '') && !enter(k, fx.value.trim())) fx.value = cells.get(k) ?? '' })
 
   // Einfügen aus Tabellenkalkulationen (Tab-getrennt)
   wrap.addEventListener('paste', e => {
     const t = e.clipboardData?.getData('text/plain')
     if (!t || editing) return
     e.preventDefault()
+    let off = 0 // eingefügte Werte, die nicht zur Auswahl passen: stehen lassen und markieren, nichts verlieren
+    const put = (c, r, v) => { const rule = ruleAt(rules, c, r); const f = rule ? fit(rule, v) : { value: v }; if (f.error) off++; commit(ref(c, r), f.value ?? v) }
     conn.ydoc.transact(() => t.replace(/\r/g, '').split('\n').filter((l, i, a) => l || i < a.length - 1).forEach((line, dr) =>
-      line.split('\t').forEach((v, dc) => commit(ref(sel[0] + dc, sel[1] + dr), v.trim()))))
+      line.split('\t').forEach((v, dc) => put(sel[0] + dc, sel[1] + dr, v.trim()))))
+    if (off) note(off === 1 ? 'Ein eingefügter Wert steht nicht in der Auswahl und ist markiert.' : `${off} eingefügte Werte stehen nicht in der Auswahl und sind markiert.`)
   })
   wrap.addEventListener('copy', e => {
     if (editing) return
@@ -215,6 +243,9 @@ export function mount (ctx) {
     const d = shiftCells(cells.toJSON(), axis, at, n)
     conn.ydoc.transact(() => {
       apply(d)
+      const s = shiftSelects(selects.toJSON(), axis, at, n)
+      for (const k of s.del) selects.delete(k)
+      for (const [k, v] of Object.entries(s.set)) selects.set(k, v)
       // Diagramme und Pivots rücken mit; ist ihr Bereich ganz gelöscht, bleiben sie unverändert stehen
       views.toArray().forEach((v, i) => {
         const r = shiftRangeText(v.range, axis, at, n)
@@ -226,6 +257,7 @@ export function mount (ctx) {
   function structOp (op) {
     const b = box() || { c1: sel[0], r1: sel[1], c2: sel[0], r2: sel[1] }
     const nr = b.r2 - b.r1 + 1; const nc = b.c2 - b.c1 + 1
+    if (op === 'select-col') return openSelectForm(b.c1, b.r1)
     if (op === 'row-above') shift('row', b.r1, nr)
     else if (op === 'row-below') shift('row', b.r2 + 1, nr)
     else if (op === 'row-del') { shift('row', b.r1, -nr); anchor = null; select(sel[0], b.r1) }
@@ -363,6 +395,199 @@ export function mount (ctx) {
   document.addEventListener('mousedown', e => { const t = e.composedPath?.()[0] ?? e.target; if (!fpop.hidden && !fpop.contains(t) && !t.closest?.('.fbtn')) closePop() })
   syncFilterBtn()
 
+  // ---------- Auswahl-Spalten ----------
+  const pop = (cls, role) => { const d = document.createElement('div'); d.className = 'dropdown-menu ' + cls; d.setAttribute('role', role); d.hidden = true; work.append(d); return d }
+  const cellBox = (c, r) => (grid.querySelector(`td[data-k="${ref(c, r)}"]`) || wrap).getBoundingClientRect()
+  // Unter der Zelle, oder darüber, wenn unten kein Platz ist; nie über den Rand hinaus
+  function place (el, at) {
+    const host = work.getBoundingClientRect()
+    el.style.left = Math.max(8, Math.min(at.left - host.left, host.width - el.offsetWidth - 8)) + 'px'
+    const below = at.bottom - host.top + 4
+    const above = at.top - host.top - el.offsetHeight - 4
+    el.style.top = Math.max(8, below + el.offsetHeight <= host.height - 8 ? below : above >= 8 ? above : host.height - el.offsetHeight - 8) + 'px'
+  }
+  const noteEl = document.createElement('div')
+  noteEl.className = 'sheet-note'; noteEl.setAttribute('role', 'alert'); noteEl.hidden = true
+  work.append(noteEl)
+  let noteTimer
+  function note (text) {
+    noteEl.textContent = text; noteEl.hidden = false
+    place(noteEl, cellBox(sel[0], sel[1]))
+    clearTimeout(noteTimer); noteTimer = setTimeout(() => { noteEl.hidden = true }, 5000)
+  }
+
+  // Auswahlliste an der Zelle: tippen filtert, Pfeile und Eingabe wählen
+  const pick = pop('select-pick', 'group')
+  pick.setAttribute('aria-label', 'Wert auswählen')
+  let picking = null // { c, r, list, i }
+  const closePick = () => { pick.hidden = true; picking = null }
+  function openPick (initial = '') {
+    const [c, r] = sel
+    const rule = ruleAt(rules, c, r); if (!rule) return
+    closeForm()
+    const cur = cells.get(ref(c, r)) ?? ''
+    picking = { c, r, list: [], i: 0 }
+    pick.innerHTML = `<input type="text" class="pq" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="picklist" aria-label="Wert für ${ref(c, r)} suchen" placeholder="Suchen …" autocomplete="off" spellcheck="false" value="${esc(initial)}">
+      <div class="plist" role="listbox" id="picklist" aria-label="Werte"></div>
+      <div class="row">${cur === '' ? '' : mi('pclear', 'Leeren')}<span class="spacer"></span>${mi('pedit', 'Liste bearbeiten …')}</div>`
+    drawPick()
+    const i = picking.list.findIndex(o => o === optionOf(rule, cur)); if (i >= 0 && !initial) { picking.i = i; drawPick(false) }
+    pick.hidden = false
+    place(pick, cellBox(c, r))
+    const q = pick.querySelector('.pq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length)
+    pick.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }
+  function drawPick (refilter = true) {
+    const rule = ruleAt(rules, picking.c, picking.r); if (!rule) return closePick()
+    if (refilter) {
+      const q = pick.querySelector('.pq').value.trim().toLocaleLowerCase('de')
+      const hits = rule.options.filter(o => o.text.toLocaleLowerCase('de').includes(q))
+      picking.list = [...hits.filter(o => o.text.toLocaleLowerCase('de').startsWith(q)), ...hits.filter(o => !o.text.toLocaleLowerCase('de').startsWith(q))]
+      picking.i = 0
+    }
+    pick.querySelector('.plist').innerHTML = picking.list.map((o, i) => `<div role="option" id="pick-${i}" data-i="${i}" aria-selected="${i === picking.i}"><span class="db-chip" data-c="${Number(o.c) || 0}">${esc(o.text)}</span></div>`).join('') || '<div role="option" aria-disabled="true" aria-selected="false" class="muted small">Kein passender Wert</div>'
+    pick.querySelector('.pq').setAttribute('aria-activedescendant', picking.list.length ? 'pick-' + picking.i : '')
+  }
+  function takePick (dc = 0, dr = 0) {
+    const o = picking?.list[picking.i]; if (!o) return
+    const { c, r } = picking
+    closePick(); undo.stopCapturing(); commit(ref(c, r), o.text); undo.stopCapturing()
+    select(c + dc, r + dr); wrap.focus()
+  }
+  pick.addEventListener('input', () => { if (picking) drawPick() })
+  pick.addEventListener('keydown', e => {
+    e.stopPropagation()
+    if (!picking) return
+    if (e.key === 'Escape') { e.preventDefault(); closePick(); wrap.focus(); return }
+    if (!e.target.classList.contains('pq')) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); const n = picking.list.length; if (!n) return
+      picking.i = (picking.i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n; drawPick(false)
+      pick.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+    }
+    if (e.key === 'Enter') { e.preventDefault(); takePick(0, 1) }
+  })
+  pick.addEventListener('mousedown', e => { const o = e.target.closest('[data-i]'); if (o) e.preventDefault() })
+  pick.addEventListener('click', e => {
+    if (!picking) return
+    const o = e.target.closest('[data-i]'); if (o) { picking.i = Number(o.dataset.i); return takePick() }
+    const op = e.target.closest('[data-op]')?.dataset.op; const { c, r } = picking
+    if (op === 'pclear') { closePick(); commit(ref(c, r), ''); wrap.focus() }
+    if (op === 'pedit') { closePick(); openSelectForm(c, r) }
+  })
+  grid.addEventListener('mousedown', e => {
+    const b = e.target.closest('.sbtn'); if (!b || e.button !== 0) return
+    e.preventDefault(); e.stopImmediatePropagation()
+    const [c, r] = parseRef(b.dataset.sk)
+    if (picking && picking.c === c && picking.r === r) { closePick(); wrap.focus(); return }
+    if (editing) finish(true)
+    select(c, r, false); openPick()
+  }, true)
+
+  // Werte einer Spalte festlegen
+  const sform = pop('select-form', 'dialog')
+  let sf = null // { rule?, col, from, options: [{ text, c, was }], error }
+  function closeForm () { sform.hidden = true; sf = null }
+  function openSelectForm (c, r) {
+    closePick(); closePop()
+    const rule = rules.get(c)
+    if (rule) sf = { rule, col: c, from: rule.from, options: rule.options.map(o => ({ ...o, was: o.text })) }
+    else {
+      const raw = cells.toJSON()
+      const g = guessRange(raw, c, r)
+      const from = g ? g.r1 + 1 : 1
+      // Was schon in der Spalte steht, ist der beste Vorschlag
+      const seen = new Map()
+      for (const [k, v] of Object.entries(lastVals)) { const p = parseRef(k); if (p && p[0] === c && p[1] >= from && !isErr(v)) { const t = display(v).trim(); if (t && !seen.has(t.toLocaleLowerCase('de'))) seen.set(t.toLocaleLowerCase('de'), [p[1], t]) } }
+      const found = [...seen.values()].sort((a, b) => a[0] - b[0]).map(x => x[1])
+      const texts = found.length && found.length <= 20 ? found : ['', '', '']
+      sf = { col: c, from, options: texts.map((text, i) => ({ text, c: i % 8 })) }
+    }
+    drawForm()
+    sform.hidden = false
+    place(sform, cellBox(c, Math.min(r, size()[1] - 1)))
+    const first = [...sform.querySelectorAll('.so-text')]; (first.find(x => !x.value) || first[0])?.focus()
+  }
+  function drawForm (focus) {
+    const head = sf.from > 0 ? cellText(lastVals, sf.col, sf.from - 1) : ''
+    const hint = ['z. B. Offen', 'z. B. In Arbeit', 'z. B. Erledigt']
+    const title = `Auswahl in Spalte ${colName(sf.col)}${head ? ': ' + head : ''}`
+    sform.setAttribute('aria-label', title)
+    sform.innerHTML = `<b class="small">${esc(title)}</b>
+      <div class="so-list">${sf.options.map((o, i) => `<div class="so-row" data-i="${i}"><select class="db-chip so-color" data-c="${o.c}" aria-label="Farbe von Wert ${i + 1}" title="Farbe">${SELECT_COLORS.map((n, c) => `<option value="${c}"${c === o.c ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="so-text" value="${esc(o.text)}" maxlength="100" aria-label="Wert ${i + 1}" placeholder="${hint[i] || 'Wert'}"><button type="button" class="btn ghost small" data-op="so-up" aria-label="Wert ${i + 1} nach oben" title="Nach oben"${i ? '' : ' disabled'}>↑</button><button type="button" class="btn ghost small" data-op="so-del" aria-label="Wert ${i + 1} entfernen" title="Entfernen">✕</button></div>`).join('')}</div>
+      <div class="row">${mi('so-add', '+ Wert')}<span class="spacer"></span><label class="so-from small">ab Zeile <input type="number" min="1" class="so-first" value="${sf.from + 1}"></label></div>
+      <p class="error small" role="alert">${esc(sf.error || '')}</p>
+      <div class="row">${sf.rule ? mi('so-remove', 'Aufheben') : ''}<span class="spacer"></span>${mi('so-cancel', 'Abbrechen')}<button type="button" class="btn primary small" data-op="so-save">Speichern</button></div>`
+    if (focus !== undefined) sform.querySelectorAll('.so-text')[focus]?.focus()
+  }
+  function saveForm () {
+    const r = cleanSelect({ id: sf.rule?.id, col: sf.col, from: sf.from, options: sf.options })
+    if (r.error) { sf.error = r.error; drawForm(); return }
+    const { rule: old, options } = sf
+    // Umbenannte Werte in den Zellen mitziehen
+    const renames = Object.fromEntries(options.filter(o => o.was && o.text.trim()).map(o => [o.was, optionOf(r.rule, o.text).text]).filter(([x, y]) => x !== y))
+    undo.stopCapturing()
+    conn.ydoc.transact(() => {
+      if (old) for (const [k, v] of Object.entries(renameCells(old, cells.toJSON(), renames))) cells.set(k, v)
+      for (const [k, v] of Object.entries(selects.toJSON())) if (v.col === r.rule.col && k !== r.rule.id) selects.delete(k)
+      selects.set(r.rule.id, r.rule)
+    })
+    undo.stopCapturing()
+    closeForm(); wrap.focus()
+    const bad = misfits(r.rule, cells.toJSON()).length
+    if (bad) note(bad === 1 ? 'Ein vorhandener Wert steht nicht in der Auswahl und ist markiert.' : `${bad} vorhandene Werte stehen nicht in der Auswahl und sind markiert.`)
+  }
+  sform.addEventListener('input', e => {
+    if (!sf) return
+    const i = Number(e.target.closest('.so-row')?.dataset.i)
+    if (e.target.classList.contains('so-text')) sf.options[i].text = e.target.value
+    else if (e.target.classList.contains('so-color')) { sf.options[i].c = Number(e.target.value); e.target.dataset.c = e.target.value }
+    else if (e.target.classList.contains('so-first')) sf.from = e.target.value === '' ? NaN : Number(e.target.value) - 1
+  })
+  // Mehrere Zeilen einfügen = mehrere Werte
+  sform.addEventListener('paste', e => {
+    if (!e.target.classList?.contains('so-text')) return
+    const lines = (e.clipboardData?.getData('text/plain') || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+    if (lines.length < 2) return
+    e.preventDefault()
+    const i = Number(e.target.closest('.so-row').dataset.i)
+    sf.options.splice(i, sf.options[i].text.trim() ? 0 : 1, ...lines.map((text, n) => ({ text, c: (i + n) % 8 })))
+    drawForm(i + lines.length - 1)
+  })
+  sform.addEventListener('keydown', e => {
+    e.stopPropagation()
+    if (e.key === 'Escape') { e.preventDefault(); closeForm(); wrap.focus() }
+    if (e.key === 'Enter' && e.target.classList.contains('so-text')) {
+      e.preventDefault()
+      const i = Number(e.target.closest('.so-row').dataset.i) + 1
+      if (i >= sf.options.length) sf.options.push({ text: '', c: i % 8 })
+      drawForm(i)
+    } else if (e.key === 'Enter' && e.target.classList.contains('so-first')) { e.preventDefault(); saveForm() }
+  })
+  sform.addEventListener('click', e => {
+    const op = e.target.closest('[data-op]')?.dataset.op; if (!op || !sf) return
+    const i = Number(e.target.closest('.so-row')?.dataset.i)
+    if (op === 'so-add') { sf.options.push({ text: '', c: sf.options.length % 8 }); drawForm(sf.options.length - 1) }
+    else if (op === 'so-del') { sf.options.splice(i, 1); if (!sf.options.length) sf.options.push({ text: '', c: 0 }); drawForm(Math.min(i, sf.options.length - 1)) }
+    else if (op === 'so-up') { sf.options.splice(i - 1, 0, ...sf.options.splice(i, 1)); drawForm(i - 1) }
+    else if (op === 'so-cancel') { closeForm(); wrap.focus() }
+    else if (op === 'so-save') saveForm()
+    else if (op === 'so-remove') {
+      const col = sf.col
+      undo.stopCapturing()
+      conn.ydoc.transact(() => { for (const [k, v] of Object.entries(selects.toJSON())) if (v.col === col) selects.delete(k) })
+      undo.stopCapturing()
+      closeForm(); wrap.focus()
+    }
+  })
+  ctx.tools.querySelector('#addselect').onclick = () => structOp('select-col')
+  document.addEventListener('mousedown', e => {
+    const t = e.composedPath?.()[0] ?? e.target
+    if (picking && !pick.contains(t)) closePick()
+    if (sf && !sform.contains(t) && t.id !== 'addselect') closeForm()
+  })
+  selects.observe(() => { render(); if (picking && !ruleAt(rules, picking.c, picking.r)) closePick() })
+
   // ---------- Auswertungen (Diagramme, Pivots) ----------
   let form = null // { kind, id?, title, range, type, rows, columns, values, aggregate }
   const selRange = () => {
@@ -461,7 +686,14 @@ export function mount (ctx) {
     if (JSON.stringify(next.map(p => [p.name, p.focus.cells])) !== JSON.stringify(others.map(p => [p.name, p.focus.cells]))) { others = next; if (!editing) render() }
   })
   ctx.reveal = q => { const r = parseRef(q); if (r) select(r[0], r[1]) }
-  ctx.describe = data => { try { return Object.entries(JSON.parse(data)).map(([k, v]) => `${k}: ${v}`).join('\n') } catch { return data } }
+  ctx.describe = data => {
+    try {
+      const { __views: vs, __selects: ss, ...own } = JSON.parse(data)
+      return [...Object.entries(own).map(([k, v]) => `${k}: ${v}`),
+        ...(ss ? [...byColumn(ss).values()].map(r => `Auswahl in Spalte ${colName(r.col)}: ${r.options.map(o => o.text).join(', ')}`) : []),
+        ...(vs?.length ? [`Auswertungen: ${vs.length}`] : [])].join('\n')
+    } catch { return data }
+  }
   select(0, 0)
   wrap.focus()
 }
