@@ -21,23 +21,23 @@ test('Verknüpfen: nur Besitzer:in, nur eigene oder Team-Skills; Mitglieder nur 
   const p = await aCall('project_get', { id: pr.id })
   assert.ok(!p.isError, p.text)
   // Ben wird Mitglied
-  const h = await (await anna.req(`/p/${pr.id}`)).text()
+  const h = await (await anna.req(`/p/${pr.id}/mitglieder`)).text()
   await anna.form(`/p/${pr.id}/settings`, { add: /<option value="([a-f0-9]+)">Ben Skillprojekt/.exec(h)[1] })
   const sk = (await aCall('create', { kind: 'skill', title: 'Elternbrief', markdown: MD('elternbrief') })).json.id
   // fremder, nicht geteilter Skill (Cem) lässt sich nicht verknüpfen: Anna sieht ihn nicht einmal
   const fremd = (await cCall('create', { kind: 'skill', title: 'Cems Skill', markdown: MD('cems-skill') })).json.id
-  assert.equal((await anna.form(`/p/${pr.id}/skills`, { skill: fremd })).headers.get('location'), `/p/${pr.id}?fehler=${encodeURIComponent('Skill nicht gefunden.')}#skills-h`)
+  assert.equal((await anna.form(`/p/${pr.id}/skills`, { skill: fremd })).headers.get('location'), `/p/${pr.id}/skills?fehler=${encodeURIComponent('Skill nicht gefunden.')}`)
   // Ben (Mitglied, nicht Besitzer) darf nicht verknüpfen
   assert.equal((await ben.form(`/p/${pr.id}/skills`, { skill: sk })).status, 403)
   assert.ok((await bCall('project_skill', { id: pr.id, skill: sk, aktion: 'verknuepfen' })).isError)
   // Anna verknüpft
   assert.equal((await anna.form(`/p/${pr.id}/skills`, { skill: sk })).status, 303)
-  let page = await (await anna.req(`/p/${pr.id}`)).text()
-  assert.match(page, /id="skills-h"[\s\S]*elternbrief[\s\S]*Ungeprüft/)
+  let page = await (await anna.req(`/p/${pr.id}/skills`)).text()
+  assert.match(page, /aria-label="Skills"[\s\S]*elternbrief[\s\S]*Ungeprüft/)
   // Ungeprüft: Ben bekommt nichts, Projektseite sagt es
   assert.equal((await bCall('skill_list')).json.skills.filter(s => s.id === sk).length, 0)
   assert.ok((await bCall('skill_get', { skill: sk })).isError)
-  assert.match(await (await ben.req(`/p/${pr.id}`)).text(), /für dich noch nicht nutzbar/)
+  assert.match(await (await ben.req(`/p/${pr.id}/skills`)).text(), /für dich noch nicht nutzbar/)
   assert.equal((await bCall('project_get', { id: pr.id })).json.skills[0].nutzbar, false)
   // Freigabe: Anna teilt mit Admin, beide geben frei
   const adminEmail = 'admin@schule.example'
@@ -63,7 +63,7 @@ test('Verknüpfen: nur Besitzer:in, nur eigene oder Team-Skills; Mitglieder nur 
   // Lösen wirkt sofort
   assert.ok(!(await aCall('project_skill', { id: pr.id, skill: sk, aktion: 'loesen' })).isError)
   assert.ok((await bCall('skill_get', { skill: sk })).isError)
-  assert.doesNotMatch(await (await anna.req(`/p/${pr.id}`)).text(), /id="skills-h"[\s\S]*elternbrief[\s\S]*Lösen/)
+  assert.doesNotMatch(await (await anna.req(`/p/${pr.id}/skills`)).text(), /aria-label="Skills"[\s\S]*elternbrief[\s\S]*Lösen/)
 })
 
 test('Team-Skill einer anderen Person lässt sich verknüpfen; wird er nicht mehr geteilt, wirkt der Verweis nicht mehr', async () => {
@@ -74,5 +74,5 @@ test('Team-Skill einer anderen Person lässt sich verknüpfen; wird er nicht meh
   assert.equal((await aCall('project_get', { id: pr.id })).json.skills.length, 1)
   assert.ok(!(await cCall('share', { id: sk, fuer_alle: false })).isError)
   assert.equal((await aCall('project_get', { id: pr.id })).json.skills.length, 0)
-  assert.doesNotMatch(await (await anna.req(`/p/${pr.id}`)).text(), /teamskill/i)
+  assert.doesNotMatch(await (await anna.req(`/p/${pr.id}/skills`)).text(), /teamskill/i)
 })

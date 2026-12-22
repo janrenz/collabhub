@@ -128,6 +128,17 @@ export function reorder (actor, pr, docId, delta) {
   return true
 }
 
+// Reihenfolge durch Ziehen: Dokument vor ein anderes stellen (before leer = ans Ende)
+export function place (actor, pr, docId, before) {
+  const ids = items(actor, pr).map(m => m.id)
+  if (!ids.includes(docId) || docId === before || (before && !ids.includes(before))) return false
+  const rest = ids.filter(id => id !== docId)
+  rest.splice(before ? rest.indexOf(before) : rest.length, 0, docId)
+  pr.items = [...rest, ...(pr.items || []).filter(id => !ids.includes(id))]
+  save()
+  return true
+}
+
 // Papierkorb: Projekt unsichtbar, vererbt keine Rechte mehr; Dokumente bleiben unangetastet
 export function trash (actor, pr) {
   if (pr.trashed) return false

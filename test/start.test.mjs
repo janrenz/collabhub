@@ -9,7 +9,7 @@ after(() => srv?.stop())
 const fresh = async name => { const s = await session(srv, await loginLink(srv.base, name)); await s.form('/los/fertig', { skip: '1' }); return s }
 const idOf = r => r.headers.get('location').split('/').pop().split('?')[0]
 
-test('Start zeigt zuletzt Geöffnetes und angeheftete Projekte; Navi Start · Projekte · Assets', async () => {
+test('Start zeigt zuletzt Geöffnetes und angeheftete Projekte', async () => {
   const a = await fresh('Start Anna')
   const pid = idOf(await a.form('/projekte', { title: 'Projekt Garten' }))
   // Neu mit Zielort: landet im Projekt
@@ -19,23 +19,22 @@ test('Start zeigt zuletzt Geöffnetes und angeheftete Projekte; Navi Start · Pr
   const lose = idOf(await a.form('/docs', { kind: 'sheet', title: 'Lose Liste' }))
   await a.req(`/d/${lose}`); await a.req(`/d/${did}`); await a.req(`/p/${pid}`)
   let html = await (await a.req('/')).text()
-  assert.match(html, /<nav class="mainnav"[^>]*><a href="\/" aria-current="page">Start<\/a><a href="\/projekte">Projekte<\/a><a href="\/assets">Assets<\/a><\/nav>/)
   assert.match(html, /<a class="brand" href="\/">/, 'Logo führt zum Start')
-  assert.match(html, /Hallo Start/)
+  assert.match(html, /<h1>Hallo Start<\/h1>/)
   const recent = html.split('id="recent-h"')[1].split('id="pins-h"')[0]
-  assert.ok(recent.indexOf('Projekt Garten') < recent.indexOf('Beetplan') && recent.indexOf('Beetplan') < recent.indexOf('Lose Liste'), 'neuestes zuerst')
+  assert.ok(recent.indexOf('Beetplan') > 0 && recent.indexOf('Beetplan') < recent.indexOf('Lose Liste'), 'neuestes zuerst')
   assert.match(html, /Deine Projekte/)
   // Anheften
   assert.equal((await a.form(`/p/${pid}/pin`, { zurueck: 'start' })).headers.get('location'), '/')
   html = await (await a.req('/')).text()
   assert.match(html, /Angeheftete Projekte[\s\S]*Projekt Garten/)
-  assert.match(await (await a.req(`/p/${pid}`)).text(), /★ Angeheftet/)
+  assert.match(await (await a.req(`/p/${pid}`)).text(), /aria-pressed="true" aria-label="Anheften"/)
   await a.form(`/p/${pid}/pin`, {})
   assert.match(await (await a.req('/')).text(), /Deine Projekte/)
-  // Zugriffszeichen auf den Kacheln
+  // Zugriffszeichen in der Liste
   const assets = await (await a.req('/assets')).text()
-  assert.match(assets, /Lose Liste[\s\S]*?tile-acc acc-ich[^>]*>[\s\S]*?Nur ich/)
-  assert.match(assets, /Beetplan[\s\S]*?tile-acc tile-proj[^>]*>[\s\S]*?Projekt Garten/)
+  assert.match(assets, /Lose Liste[\s\S]*?acc-ich[^>]*>[\s\S]*?Nur ich/)
+  assert.match(assets, /Beetplan[\s\S]*?arow-proj">Projekt Garten/)
 })
 
 test('Fremde Projekte: kein Anlegen, kein Anheften; Zuletzt zeigt nichts ohne Zugriff', async () => {

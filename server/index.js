@@ -250,25 +250,23 @@ app.post('/oauth/consent', needLogin, form, sameOrigin, (req, res) => {
 const visibleProject = (me, m) => { const pr = m.project && projects.get(m.project); return pr && !pr.trashed && projects.canSee(me, pr) ? pr : null }
 // Zugriff auf der Kachel: über ein Projekt, für alle, geteilt (eigenes mit anderen), mit dir geteilt, nur ich
 const accessOf = (me, m, pr) => pr ? 'projekt' : m.team ? 'alle' : m.owner !== me.id ? 'mitdir' : ((m.editors || []).length || m.pub?.on || m.pub?.url) ? 'geteilt' : 'ich'
-const tileDoc = (me, m) => { const pr = visibleProject(me, m); return { ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id), projectTitle: pr?.title || '', access: accessOf(me, m, pr) } }
+const tileDoc = (me, m) => { const pr = visibleProject(me, m); return { ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id), projectId: pr?.id || '', projectTitle: pr?.title || '', access: accessOf(me, m, pr) } }
 const homeDocs = me => docs.listDocs(me).filter(m => docs.kindOf(m) !== 'skill').map(m => tileDoc(me, m))
-// Start (Dashboard): Begrüßung, zuletzt geöffnet (Assets und Projekte gemischt), angeheftete Projekte
+// Start: zuletzt geöffnete Assets und angeheftete Projekte
 function renderStart (req, res) {
   const me = req.person
-  const seen = new Set()
   const items = []
   for (const e of merken.recent(me.id)) {
-    if (e.t === 'd') { const m = docs.getMeta(e.id); if (m && docs.canAccess(me, m) && docs.kindOf(m) !== 'skill') { items.push({ t: 'd', at: e.at, doc: tileDoc(me, m) }); seen.add(m.id) } }
-    if (e.t === 'p') { const pr = projects.get(e.id); if (pr && projects.canSee(me, pr)) items.push({ t: 'p', at: e.at, project: projects.summary(me, pr) }) }
+    const m = e.t === 'd' && docs.getMeta(e.id)
+    if (m && docs.canAccess(me, m) && docs.kindOf(m) !== 'skill') items.push({ at: e.at, doc: tileDoc(me, m) })
   }
   // Noch nichts geöffnet: die zuletzt geänderten Assets
-  if (!items.length) for (const m of homeDocs(me).slice(0, 8)) items.push({ t: 'd', at: m.updated, doc: m })
+  const all = homeDocs(me)
+  if (!items.length) for (const m of all.slice(0, 6)) items.push({ at: m.updated, doc: m })
   const mine = projects.list(me)
   const pinned = merken.pins(me.id).map(id => projects.get(id)).filter(pr => pr && projects.canSee(me, pr)).map(pr => projects.summary(me, pr))
   res.set('Cache-Control', 'no-store').send(pages.dashboard({
-    me, recent: items.slice(0, 8), pinned,
-    projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), targets: mine.map(pr => ({ id: pr.id, title: pr.title })), projectCount: mine.length,
-    assetCount: homeDocs(me).length
+    me, recent: items.slice(0, 6), pinned, projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), assetCount: all.length
   }))
 }
 function renderHome (req, res, extra = {}) {
@@ -288,7 +286,7 @@ pages.setSideData(me => {
   const pinIds = merken.pins(me.id)
   const pinned = pinIds.map(id => all.find(pr => pr.id === id)).filter(Boolean)
   const rest = all.filter(pr => !pinIds.includes(pr.id))
-  return { pinned: pinned.map(pr => ({ id: pr.id, title: pr.title })), projects: rest.slice(0, SIDE_MAX).map(pr => ({ id: pr.id, title: pr.title })), more: rest.length > SIDE_MAX }
+  return { pinned: pinned.map(pr => ({ id: pr.id, title: pr.title })), projects: rest.slice(0, SIDE_MAX).map(pr => ({ id: pr.id, title: pr.title })), more: rest.length > SIDE_MAX, targets: all.map(pr => ({ id: pr.id, title: pr.title, n: 1 + (pr.members || []).length, team: !!pr.team })) }
 })
 // Unterseiten der Hauptnavigation (#8)
 const renderAgents = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.agentsPage({ me: req.person, grants: auth.listGrants(req.person.id), nostrKeys: auth.nostrKeysFor(req.person), ...extra }))
@@ -327,7 +325,39 @@ app.get('/', needLogin, (req, res) => {
   if ([...q.keys()].length) return res.redirect(302, '/assets?' + q)
   renderStart(req, res)
 })
-app.get('/assets', needLogin, (req, res) => renderHome(req, res, { seite: String(req.query.seite || '1'), von: String(req.query.von || ''), art: String(req.query.art || ''), sortierung: String(req.query.sortierung || ''), q: String(req.query.q || '').slice(0, 200) }))
+// Sortierung und Ansicht merkt sich der Browser (Cookie nur für /assets), Filter stehen in der Adresse
+const listPref = (req, res, key, allowed) => {
+  const v = typeof req.query[key] === 'string' ? req.query[key] : undefined
+  if (v !== undefined && allowed.includes(v)) { res.cookie(`hub_${key}`, v, { path: '/assets', maxAge: 365 * 864e5, httpOnly: true, sameSite: 'lax', secure: URL_.startsWith('https') }); return v }
+  const c = req.cookies?.[`hub_${key}`]
+  return allowed.includes(c) ? c : ''
+}
+const q1 = (req, k, max = 40) => typeof req.query[k] === 'string' ? req.query[k].slice(0, max) : ''
+app.get('/assets', needLogin, (req, res) => {
+  if (q1(req, 'q', 200)) return res.redirect(302, '/suche?' + new URLSearchParams({ q: q1(req, 'q', 200) }))
+  renderHome(req, res, { seite: q1(req, 'seite') || '1', von: q1(req, 'von'), art: q1(req, 'art'), projekt: q1(req, 'projekt'), sortierung: listPref(req, res, 'sortierung', Object.keys(pages.SORTS)), ansicht: listPref(req, res, 'ansicht', ['liste', 'kacheln']) })
+})
+// Suche über Titel und Inhalt; Filter wirken auf die Treffer, deshalb seitenweise lesen, bis genug zusammen sind
+app.get('/suche', needLogin, (req, res) => {
+  const me = req.person
+  const q = q1(req, 'q', 200).trim(); const art = docs.KINDS[q1(req, 'art')] ? q1(req, 'art') : ''; const von = q1(req, 'von'); const projekt = q1(req, 'projekt')
+  const hits = []; let cursor; let rounds = 0
+  if (q.length >= 2) {
+    do {
+      const r = docs.searchDocs(me, q, { kind: art || undefined, limit: 50, cursor })
+      for (const h of r.hits) {
+        const m = docs.getMeta(h.id)
+        if (!m || docs.kindOf(m) === 'skill') continue
+        const doc = { ...tileDoc(me, m), kind: docs.kindOf(m) }
+        if ((von === 'mine' && m.owner !== me.id) || (von === 'shared' && m.owner === me.id)) continue
+        if (projekt && (projekt === 'ohne' ? doc.projectId : doc.projectId !== projekt)) continue
+        hits.push({ doc, ausschnitt: h.ausschnitt })
+      }
+      cursor = r.next
+    } while (cursor && hits.length < 50 && ++rounds < 10)
+  }
+  res.set('Cache-Control', 'no-store').send(pages.searchPage({ me, q, hits: hits.slice(0, 50), more: !!cursor || hits.length > 50, projects: projects.list(me), druck: einheit.druckBereit(), art, von, projekt }))
+})
 // Weitere Kacheln der Übersicht (seitenweise, gefiltert nach own=mine|shared und kind)
 app.get('/api/docs', needLogin, (req, res) => {
   const me = req.person
@@ -356,14 +386,15 @@ const starterFor = (kind, t, opts = {}) => ({
   skill: JSON.stringify({ md: starterSkill(t), files: {} })
 }[kind])
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
-  const t = String(req.body.title || '').trim() || 'Ohne Titel'
+  // Ohne Titel (Dialog „Neu anlegen“): leer anfangen, der Titel kommt im Editor (?neu=1 wählt ihn aus)
+  const given = String(req.body.title || '').trim(); const t = given || 'Unbenannt'
   const kind = docs.KINDS[req.body.kind] ? req.body.kind : 'text'
   // Zielort: ein Projekt, in dem die Person Mitglied ist, sonst ohne Projekt
   const pr = req.body.projekt ? projects.get(String(req.body.projekt)) : null
   if (req.body.projekt && !(pr && projects.canSee(req.person, pr))) return res.status(404).send(pages.message('Nicht gefunden', 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.'))
-  const m = docs.createDoc(req.person, t, starterFor(kind, t), kind)
+  const m = docs.createDoc(req.person, t, !given && (kind === 'text' || kind === 'sheet') ? '' : starterFor(kind, t), kind)
   if (pr) projects.move(m, pr)
-  res.redirect(`/d/${m.id}`)
+  res.redirect(`/d/${m.id}${given ? '' : '?neu=1'}`)
 })
 
 // ---------- Projekte (mehrere Assets, Rechte über die Mitgliedschaft) ----------
@@ -383,10 +414,10 @@ const ownChannelDocs = (me, pr) => pr.buzz ? Object.values(db().docs).filter(m =
 function renderProject (req, res, pr, extra = {}) {
   const me = req.person
   const isOwner = projects.isOwner(me, pr)
-  const items = projects.items(me, pr).map(m => ({ ...m, kind: docs.kindOf(m), ownerName: person(m.owner)?.name, canRemove: projects.canMove(me, m, null) }))
+  const items = projects.items(me, pr).map(m => ({ ...m, kind: docs.kindOf(m), ownerName: person(m.owner)?.name, here: docs.presence(m.id), canRemove: projects.canMove(me, m, null) }))
   const loose = docs.listDocs(me).filter(m => !m.project && docs.isOwner(me, m) && docs.kindOf(m) !== 'skill').map(m => ({ ...m, kind: docs.kindOf(m) }))
   res.set('Cache-Control', 'no-store').send(pages.projectPage({
-    me, project: pr, pinned: merken.isPinned(me.id, pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner, canEdit: true,
+    me, project: pr, pinned: merken.isPinned(me.id, pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner,
     candidates: isOwner ? projects.candidates(pr).map(p => ({ id: p.id, name: p.name, domain: sameDomain(me, p) ? '' : domainOf(p) })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : [],
     channelDocs: isOwner ? ownChannelDocs(me, pr).length : 0,
     skills: skills.ofProject(pr).map(m => { const a = skills.access(me, m); const d = a ? skills.delivery(m) : null; return { id: m.id, title: m.title, name: d ? skillInfo(d.md).name : '', description: d ? skillInfo(d.md).description : '', status: d?.status || 'ungeprueft', access: a, owner: person(m.owner)?.name || '' } }),
@@ -396,6 +427,13 @@ function renderProject (req, res, pr, extra = {}) {
   }))
 }
 app.get('/p/:id', needLogin, (req, res) => { const pr = projectFor(req, res); if (!pr) return; merken.visit(req.person.id, 'p', pr.id); renderProject(req, res, pr, { error: String(req.query.fehler || '').slice(0, 200) }) })
+for (const reiter of ['skills', 'mitglieder', 'einstellungen']) {
+  app.get(`/p/:id/${reiter}`, needLogin, (req, res) => {
+    const pr = projectFor(req, res); if (!pr) return
+    if (reiter === 'einstellungen' && !projects.isOwner(req.person, pr)) return res.redirect(302, `/p/${pr.id}`)
+    renderProject(req, res, pr, { reiter, error: String(req.query.fehler || '').slice(0, 200) })
+  })
+}
 // Skills mit dem Projekt verknüpfen oder lösen (nur Besitzer:in des Projekts; Regeln in projects.linkSkill)
 app.post('/p/:id/skills', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
@@ -405,9 +443,9 @@ app.post('/p/:id/skills', needLogin, form, sameOrigin, (req, res) => {
   try {
     if (loesen) projects.unlinkSkill(pr, id)
     else projects.linkSkill(req.person, pr, docs.getMeta(id))
-  } catch (e) { return res.redirect(303, `/p/${pr.id}?fehler=${encodeURIComponent(e.message)}#skills-h`) }
+  } catch (e) { return res.redirect(303, `/p/${pr.id}/skills?fehler=${encodeURIComponent(e.message)}`) }
   audit.log(req.person, { tool: loesen ? 'projekt_skill_loesen' : 'projekt_skill', doc: id, via: 'web', note: pr.id })
-  res.redirect(303, `/p/${pr.id}#skills-h`)
+  res.redirect(303, `/p/${pr.id}/skills`)
 })
 // Projekt auf der Startseite anheften oder lösen (jede Person für sich)
 app.post('/p/:id/pin', needLogin, form, sameOrigin, (req, res) => {
@@ -469,6 +507,8 @@ app.post('/p/:id/copy', needLogin, form, sameOrigin, (req, res) => {
 })
 app.post('/p/:id/move', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
+  // Ziehen: vor = ID des Assets, vor dem es stehen soll (leer = ans Ende); Menü: dir = up | down
+  if (typeof req.body.vor === 'string') return res.sendStatus(projects.place(req.person, pr, String(req.body.doc || ''), req.body.vor) ? 204 : 409)
   projects.reorder(req.person, pr, String(req.body.doc || ''), req.body.dir === 'up' ? -1 : 1)
   res.redirect(303, `/p/${pr.id}`)
 })
@@ -476,7 +516,8 @@ app.post('/p/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
   if (!projects.isOwner(req.person, pr)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das Projekt ändern.'))
   const b = req.body
-  const back = err => res.redirect(303, `/p/${pr.id}${err ? `?fehler=${encodeURIComponent(err)}` : ''}`)
+  const tab = b.add || b.remove || b.team !== undefined ? '/mitglieder' : b.adopt === '1' ? '' : '/einstellungen'
+  const back = err => res.redirect(303, `/p/${pr.id}${tab}${err ? `?fehler=${encodeURIComponent(err)}` : ''}`)
   if (b.delete === '1') {
     projects.trash(req.person, pr)
     audit.log(req.person, { tool: 'papierkorb', via: 'web', note: `Projekt ${pr.title}` })
@@ -828,6 +869,11 @@ app.get('/d/:id/range.md', needLogin, (req, res) => {
 app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit: '10mb' }), (req, res) => {
   const filename = decodeURIComponent(String(req.get('x-filename') || 'Import.xlsx'))
   if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md|ya?ml|excalidraw|zip|skill)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html, .md, .yaml (Lerneinheit), .excalidraw (Whiteboard) oder .zip/.skill (Skill) wählen.' })
+  // Zielprojekt aus dem Dialog „Neu anlegen“ (leer = ohne Projekt); Skills gehören nie direkt in ein Projekt
+  const ziel = String(req.get('x-projekt') || '').slice(0, 40)
+  const zielPr = ziel ? projects.get(ziel) : null
+  if (ziel && !(zielPr && projects.canSee(req.person, zielPr))) return res.status(404).json({ error: 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.' })
+  const ablegen = m => { if (zielPr) projects.move(m, zielPr); return m }
   // Skill aus einem ZIP mit SKILL.md
   if (/\.(zip|skill)$/i.test(filename)) {
     let r
@@ -843,7 +889,7 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
     const src = Buffer.from(req.body || '').toString('utf8')
     let byId, files
     try { byId = fromFile(src); files = importFiles(JSON.parse(src).files) } catch (e) { return res.status(400).json({ error: e.message || 'Die Excalidraw-Datei ließ sich nicht lesen.' }) }
-    const m = docs.createDoc(req.person, filename.replace(/\.[^.]+$/, '') || 'Whiteboard', JSON.stringify({ elements: byId, files }), 'board')
+    const m = ablegen(docs.createDoc(req.person, filename.replace(/\.[^.]+$/, '') || 'Whiteboard', JSON.stringify({ elements: byId, files }), 'board'))
     audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
     return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
   }
@@ -853,7 +899,7 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
     if (src.length > 2e6) return res.status(400).json({ error: 'Die Datei ist zu groß (höchstens 2 MB).' })
     let u
     try { u = einheit.parseUnit(src) } catch (e) { return res.status(400).json({ error: e.message }) }
-    const m = docs.createDoc(req.person, u.title, JSON.stringify({ meta: u.meta, items: u.items }), 'einheit')
+    const m = ablegen(docs.createDoc(req.person, u.title, JSON.stringify({ meta: u.meta, items: u.items }), 'einheit'))
     audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
     return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
   }
@@ -864,7 +910,7 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
     if (src.length > 2e6) return res.status(400).json({ error: 'Die Datei ist zu groß (höchstens 2 MB).' })
     const isApp = !/\.md$/i.test(filename)
     const named = isApp && /<title>([^<]{1,200})<\/title>/i.exec(src)?.[1].trim()
-    const m = docs.createDoc(req.person, named || filename.replace(/\.[^.]+$/, '') || 'Import', src, isApp ? 'app' : 'text')
+    const m = ablegen(docs.createDoc(req.person, named || filename.replace(/\.[^.]+$/, '') || 'Import', src, isApp ? 'app' : 'text'))
     audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
     return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
   }
@@ -872,7 +918,7 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
     let d
     try { d = slidesio.fromPptx(req.body, { saveImage: saveMedia }) } catch { return res.status(400).json({ error: 'Die PowerPoint-Datei ließ sich nicht lesen.' }) }
     if (!d.slides.length) return res.status(400).json({ error: 'Keine Folien gefunden.' })
-    const m = docs.createDoc(req.person, filename.replace(/\.[^.]+$/, '') || 'Import', JSON.stringify(d.slides), 'slides')
+    const m = ablegen(docs.createDoc(req.person, filename.replace(/\.[^.]+$/, '') || 'Import', JSON.stringify(d.slides), 'slides'))
     if (d.theme) docs.setTheme(m.id, req.person, d.theme)
     audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
     return res.json({ id: m.id, url: `/d/${m.id}`, notes: d.notes })
@@ -880,7 +926,7 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
   let r
   try { r = sheetio.fromFile(req.body, filename) } catch (e) { return res.status(400).json({ error: 'Die Datei ließ sich nicht lesen.' }) }
   const title = filename.replace(/\.[^.]+$/, '') || 'Import'
-  const m = docs.createDoc(req.person, title, sheetio.initial(r), 'sheet')
+  const m = ablegen(docs.createDoc(req.person, title, sheetio.initial(r), 'sheet'))
   audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
   res.json({ id: m.id, url: `/d/${m.id}`, notes: r.notes })
 })

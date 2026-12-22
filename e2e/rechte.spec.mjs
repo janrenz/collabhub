@@ -1,6 +1,6 @@
 // Rechte-Vorschau: Asset ins Projekt legen zeigt, wer Zugriff bekommt; Teilen-Leiste zeigt „Über Projekt“
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, createDoc, BASE } from './fixtures.mjs'
+import { test, expect, createDoc, createProject, BASE } from './fixtures.mjs'
 import { loginLink } from '../test/helpers.mjs'
 
 test('Ins Projekt legen mit Rechte-Vorschau, Teilen-Leiste nennt das Projekt', async ({ person }, info) => {
@@ -9,17 +9,15 @@ test('Ins Projekt legen mit Rechte-Vorschau, Teilen-Leiste nennt das Projekt', a
   const member = `Mitglied ${stamp}`
   await loginLink(BASE(), member)
   // Projekt mit einem Mitglied
-  await p.goto('/projekte')
-  await p.getByText('+ Neues Projekt').click()
-  await p.getByLabel('Name des Projekts').fill(`Rechte ${stamp}`)
-  await p.getByRole('button', { name: 'Projekt anlegen' }).click()
+  await createProject(p, `Rechte ${stamp}`)
+  await p.getByRole('link', { name: 'Einladen' }).click()
   await p.getByLabel('Person hinzufügen').selectOption({ label: member })
-  await p.getByRole('button', { name: 'Hinzufügen', exact: true }).last().click()
+  await p.locator('main').getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   // Loses Asset über das „…“-Menü ins Projekt
   const T = `E2E Rechte ${stamp}`
   await createDoc(p, 'text', T)
   await p.goto('/assets')
-  const tile = p.locator('.tile', { hasText: T })
+  const tile = p.locator('.arow', { hasText: T })
   await tile.getByLabel(`Aktionen für „${T}“`).click()
   await tile.getByLabel('Zu Projekt hinzufügen').selectOption({ label: `Rechte ${stamp}` })
   await tile.getByRole('button', { name: 'Hinzufügen' }).click()
