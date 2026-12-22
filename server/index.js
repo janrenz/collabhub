@@ -1,4 +1,5 @@
 import { cspFor, SANDBOX_FLAGS, LOADER_HTML } from '../shared/sandbox.js'
+import { withNonce, formTarget } from './csp.js'
 import http from 'node:http'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
@@ -72,8 +73,8 @@ app.get('/sandbox', (req, res) => {
 // Seiten-CSP (Sicherheits-Audit #11): Skripte nur von hier oder mit Nonce (eigene Inline-Skripte der Seiten),
 // keine Inline-Handler, keine Plugins, keine fremde <base>. Bilder dürfen von https kommen (Markdown).
 // Einzelne Routen (Sandbox, öffentliche Links, Medien, Exporte) setzen danach ihre eigene, strengere CSP.
-const pageCsp = nonce => [
-  "default-src 'self'", `script-src 'self' 'nonce-${nonce}'`, "style-src 'self' 'unsafe-inline'",
+const pageCsp = (nonce, formAction = '') => [
+  "default-src 'self'", `script-src 'self' 'nonce-${nonce}'`, "style-src 'self' 'unsafe-inline'", `form-action 'self'${formAction ? ' ' + formAction : ''}`,
   "img-src 'self' data: blob: https:", "media-src 'self' blob: https:", "font-src 'self' data:",
   "connect-src 'self' ws: wss:", "frame-src 'self'", "worker-src 'self' blob:", "object-src 'none'",
   "base-uri 'none'", "frame-ancestors 'self'"
@@ -82,8 +83,8 @@ app.use((req, res, next) => {
   if (req.path.startsWith('/media/')) return next()
   const nonce = res.locals.nonce = crypto.randomBytes(16).toString('base64')
   const send = res.send.bind(res)
-  // Allen <script>-Tags, die der Server selbst ausliefert, das Nonce geben
-  res.send = body => send(typeof body === 'string' && /^\s*<!doctype html/i.test(body) ? body.replace(/<script(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`) : body)
+  // Nur eigene Skripte bekommen das Nonce: Die Vorlagen kennzeichnen sie mit einer Marke je Prozess (csp.js, #78)
+  res.send = body => send(withNonce(body, nonce))
   next()
 })
 app.use((req, res, next) => {
@@ -254,6 +255,8 @@ app.post('/admin/login-link', setupLimit, (req, res) => {
 app.get('/oauth/consent', needLogin, (req, res) => {
   const info = auth.pendingInfo(String(req.query.req))
   if (!info) return res.status(400).send(pages.message('Anfrage abgelaufen', 'Bitte im Programm noch einmal verbinden.'))
+  // Das Formular leitet nach der Entscheidung zum Client weiter: nur dieses eine Ziel zusätzlich erlauben
+  res.set('Content-Security-Policy', pageCsp(res.locals.nonce, formTarget(info.redirectUri)))
   res.send(pages.consent({ me: req.person, reqId: req.query.req, client: info.client }))
 })
 app.post('/oauth/consent', needLogin, form, sameOrigin, (req, res) => {

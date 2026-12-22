@@ -262,9 +262,9 @@ export function denyPending (reqId) {
   return u.toString()
 }
 export const pendingInfo = reqId => {
-  const p = db().pending[reqId]
+  const p = Object.hasOwn(db().pending, reqId) ? db().pending[reqId] : null
   if (!p || p.expires < now()) return null
-  return { client: db().clients[p.clientId] }
+  return { client: db().clients[p.clientId], redirectUri: p.params?.redirectUri }
 }
 
 // ---------- Nostr-Anmeldung (Buzz-Plugins) ----------

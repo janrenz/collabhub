@@ -1,6 +1,7 @@
 // Serverseitige Seiten. Alles, was von Nutzer:innen kommt, wird escaped.
 import fs from 'node:fs'
 import crypto from 'node:crypto'
+import { NONCE } from './csp.js'
 import { PUBLIC_URL, SELF_LINK_MINUTES } from './auth.js'
 import qrcode from 'qrcode-generator'
 import { CHANGELOG } from './changelog.js'
@@ -96,7 +97,7 @@ const neuDialog = (d, { project = '', ordner = null, loose = [] } = {}) => {
   <dialog id="neuproj" class="dlg schmal" aria-labelledby="neuproj-t"><div class="dlg-kopf"><h2 id="neuproj-t">Projekt anlegen</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
     <form method="post" action="/projekte" class="pform"><label>Name <input name="title" required maxlength="200" placeholder="z. B. Projektwoche Klima"></label><label>Beschreibung (freiwillig) <textarea name="description" rows="3" maxlength="2000" placeholder="Worum geht es?"></textarea></label><p class="muted small">Zuerst siehst nur du das Projekt. Mitglieder lädst du danach ein.</p><div class="dlg-ende"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button class="btn primary">Anlegen</button></div></form></dialog>`
 }
-const FRAME_SCRIPT = `<script>(()=>{const $=i=>document.getElementById(i),neu=$('neu'),np=$('neuproj'),sel=$('neu-projekt'),wer=$('neu-wer'),datei=$('neu-datei'),st=$('neu-status')
+const FRAME_SCRIPT = `<script nonce="${NONCE}">(()=>{const $=i=>document.getElementById(i),neu=$('neu'),np=$('neuproj'),sel=$('neu-projekt'),wer=$('neu-wer'),datei=$('neu-datei'),st=$('neu-status')
 const sag=()=>{wer.textContent=sel.selectedOptions[0]?.dataset.n||''};sel.onchange=sag;sag()
 const auf=d=>{if(!d.open)d.showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-neu],[data-neuproj],[data-zu],[data-import]');if(e.target===neu||e.target===np){e.target.close();return}
@@ -208,7 +209,7 @@ export function assetMenu (d, ctx) {
         <details class="amenu-sub"><summary class="danger-text">In den Papierkorb …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger-text">Ja, „${t}“ in den Papierkorb</button></form></details>` : ''}
       </div></details>`
 }
-export const MENU_SCRIPT = `<script>(()=>{if(window.__amenu)return;window.__amenu=1
+export const MENU_SCRIPT = `<script nonce="${NONCE}">(()=>{if(window.__amenu)return;window.__amenu=1
 for(const b of document.querySelectorAll('.amenu-copy'))b.hidden=!navigator.clipboard
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.amenu')||!d.open)return;for(const o of document.querySelectorAll('details.amenu[open]'))if(o!==d)o.open=false;for(const b of d.querySelectorAll('.amenu-copy'))b.hidden=!navigator.clipboard},true)
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.amenu-copy');if(c){navigator.clipboard.writeText(location.origin+c.dataset.href).then(()=>{c.textContent='Link kopiert ✓';setTimeout(()=>{c.textContent='Link kopieren';const d=c.closest('details.amenu');if(d)d.open=false},1200)},()=>{c.textContent='Kopieren nicht möglich'});return}
@@ -399,7 +400,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
 // Ziehen (Maus, Stift, Finger): sortieren, und Assets auf einen Ordner oder den Projektnamen im Pfad legen ([data-ziel]).
 // Für die Tastatur stehen „Verschieben nach“ und „Nach oben/unten“ im „…“-Menü.
 // Lauscht am Dokument: das Umhängen der Zeile im DOM würde setPointerCapture lösen
-const PROJEKT_SCRIPT = `<script>(()=>{const $=i=>document.getElementById(i),dl=$('pverschieben')
+const PROJEKT_SCRIPT = `<script nonce="${NONCE}">(()=>{const $=i=>document.getElementById(i),dl=$('pverschieben')
 const leg=(doc,ordner)=>{const f=dl.querySelector('form').cloneNode(true);f.querySelector('ul').remove();f.elements.doc.value=doc;const o=document.createElement('input');o.type='hidden';o.name='ordner';o.value=ordner;f.append(o);f.hidden=true;document.body.append(f);f.submit()}
 for(const l of document.querySelectorAll('ol.pitems')){const ordner=l.id==='pordner',ziele=()=>ordner?[]:[...document.querySelectorAll('[data-ziel]')]
 if(l.children.length<2&&!ziele().length)continue;l.classList.add('zieh')
@@ -477,7 +478,7 @@ const pick = (name, label, opts, val) => `<label class="wahl"><span class="muted
 const listFilters = ({ action, art, von, projekt, projects, rest = '', hidden = '' }) => `<form class="lfilter" id="lfilter" action="${action}">${hidden}
     ${pick('art', 'Art', [['', 'Alle'], ...KIND_PLURAL], art)}${pick('von', 'Von', [['', 'Allen'], ['mine', 'Mir'], ['shared', 'Anderen']], von)}${pick('projekt', 'Projekt', [['', 'Alle'], ['ohne', 'Ohne Projekt'], ...projects.map(p => [p.id, p.title])], projekt)}
     <span class="spacer"></span>${rest}<noscript><button class="btn">Anwenden</button></noscript></form>
-  <script>document.getElementById('lfilter').addEventListener('change',e=>{const f=e.currentTarget;for(const s of f.querySelectorAll('select'))if(!s.value&&s.name!=='sortierung')s.disabled=true;f.submit()});addEventListener('pageshow',()=>{for(const s of document.querySelectorAll('#lfilter select'))s.disabled=false})</script>`
+  <script nonce="${NONCE}">document.getElementById('lfilter').addEventListener('change',e=>{const f=e.currentTarget;for(const s of f.querySelectorAll('select'))if(!s.value&&s.name!=='sortierung')s.disabled=true;f.submit()});addEventListener('pageshow',()=>{for(const s of document.querySelectorAll('#lfilter select'))s.disabled=false})</script>`
 
 export function home ({ me, docs, projects = [], druck = false, seite = 1, von = '', art = '', sortierung = '', projekt = '', ansicht = 'liste' }) {
   if (ansicht !== 'kacheln') ansicht = 'liste'
@@ -513,7 +514,7 @@ export function searchPage ({ me, q = '', hits = [], more = false, projects = []
     <div id="treffer" aria-live="polite">${hits.length ? listHtml(hits.map(h => listRow(h.doc, ctx, h.ausschnitt ? mark(h.ausschnitt, q) : '')).join('')) + (more ? '<p class="muted small">Es gibt weitere Treffer. Mit einem genaueren Suchwort findest du sie.</p>' : '') : none}</div>
   </section>
   ${MENU_SCRIPT}
-  <script>(()=>{const ins=[...document.querySelectorAll('input[data-suche]')],hid=document.querySelector('#lfilter [name=q]');let t=0,n=0
+  <script nonce="${NONCE}">(()=>{const ins=[...document.querySelectorAll('input[data-suche]')],hid=document.querySelector('#lfilter [name=q]');let t=0,n=0
 const go=async v=>{const u=new URL(location.href);v?u.searchParams.set('q',v):u.searchParams.delete('q');const my=++n;try{const r=await fetch(u);if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');if(my!==n)return;document.getElementById('treffer').innerHTML=d.getElementById('treffer').innerHTML;document.title=d.title;history.replaceState(null,'',u)}catch{if(my===n)document.getElementById('treffer').textContent='Die Suche hat nicht geklappt. Bitte versuche es noch einmal.'}}
 for(const i of ins)i.addEventListener('input',()=>{for(const o of ins)if(o!==i)o.value=i.value;hid.value=i.value.trim();clearTimeout(t);t=setTimeout(go,250,i.value.trim())})
 const f=ins.find(i=>i.offsetParent);if(f&&!matchMedia('(pointer:coarse)').matches){f.focus();f.setSelectionRange(f.value.length,f.value.length)}})()</script>
@@ -675,11 +676,11 @@ export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
 export function copyRow (value) {
   return `<div class="copy-row"><pre><code>${esc(value)}</code></pre><button type="button" class="btn small copy-btn" data-copy="${esc(value)}">Kopieren</button></div>`
 }
-export const IMPORT_SCRIPT = `<script>document.getElementById('importfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=document.getElementById('importstatus');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name)},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);st.textContent=j.notes&&j.notes.length?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,j.notes&&j.notes.length?2500:200)}catch(err){st.textContent='Import fehlgeschlagen: '+err.message;st.classList.add('error')}e.target.value=''}</script>`
-export const COPY_SCRIPT = `<script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
+export const IMPORT_SCRIPT = `<script nonce="${NONCE}">document.getElementById('importfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=document.getElementById('importstatus');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name)},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);st.textContent=j.notes&&j.notes.length?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,j.notes&&j.notes.length?2500:200)}catch(err){st.textContent='Import fehlgeschlagen: '+err.message;st.classList.add('error')}e.target.value=''}</script>`
+export const COPY_SCRIPT = `<script nonce="${NONCE}">document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
 
 export function editor ({ title, cfg }) {
-  return layout(dokTitel(title, cfg.kind), '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script>window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
+  return layout(dokTitel(title, cfg.kind), '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script nonce="${NONCE}">window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
 }
 
 // ---------- Öffentliche Links (nur lesen, ohne Konto) ----------
@@ -897,8 +898,8 @@ export const changelog = ({ me, seite = 1 }) => { const n = Math.max(1, Math.min
   </section>`).join('')}</div>
   ${more ? `<p class="more-neu"><a class="btn" id="older" href="/neu?seite=${n + 1}#e${shown.length + 1}">Ältere laden</a> <span class="muted small">${shown.length} von ${CHANGELOG.length}</span></p>` : ''}
 </main>
-<script>(()=>{const a=document.getElementById('older');if(!a)return;a.onclick=async ev=>{ev.preventDefault();a.setAttribute('aria-busy','true');try{const r=await fetch(a.href);const d=new DOMParser().parseFromString(await r.text(),'text/html');const box=document.getElementById('changes');const have=box.children.length;const neu=[...d.querySelectorAll('#changes > section')].slice(have);for(const sct of neu)box.appendChild(document.adoptNode(sct));const na=d.getElementById('older');if(na){a.href=na.getAttribute('href');a.nextElementSibling.textContent=na.nextElementSibling.textContent}else a.parentNode.remove();history.replaceState(null,'',new URL(a.href||location.href).pathname+'?seite='+Math.ceil(box.children.length/10));if(neu[0])neu[0].querySelector('h2').focus?.()}catch{location.href=a.href}a.removeAttribute('aria-busy')}})()</script>
-<script>if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('.chg-media video')) { v.pause(); v.controls = true }</script>`) }
+<script nonce="${NONCE}">(()=>{const a=document.getElementById('older');if(!a)return;a.onclick=async ev=>{ev.preventDefault();a.setAttribute('aria-busy','true');try{const r=await fetch(a.href);const d=new DOMParser().parseFromString(await r.text(),'text/html');const box=document.getElementById('changes');const have=box.children.length;const neu=[...d.querySelectorAll('#changes > section')].slice(have);for(const sct of neu)box.appendChild(document.adoptNode(sct));const na=d.getElementById('older');if(na){a.href=na.getAttribute('href');a.nextElementSibling.textContent=na.nextElementSibling.textContent}else a.parentNode.remove();history.replaceState(null,'',new URL(a.href||location.href).pathname+'?seite='+Math.ceil(box.children.length/10));if(neu[0])neu[0].querySelector('h2').focus?.()}catch{location.href=a.href}a.removeAttribute('aria-busy')}})()</script>
+<script nonce="${NONCE}">if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('.chg-media video')) { v.pause(); v.controls = true }</script>`) }
 // Bild oder kurzer Clip zu einem Eintrag, passend zu hell/dunkel
 function medium (m) {
   const src = f => `/static/neu/${encodeURIComponent(f)}?v=${V}`
