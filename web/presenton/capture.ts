@@ -139,6 +139,24 @@ export function markeTon(el: HTMLElement, platz: { x: number; y: number }): Ton 
   return stage && stage.width() ? tonVon(stage, platz) : null;
 }
 
+/** Häufigste Farbe der sichtbaren Folie in diesem Element (Grund für lesbare Farben neuer Elemente). */
+export function grundfarbe(el: HTMLElement): string {
+  const stage = findStage(el);
+  try {
+    const c = stage!.toCanvas({ pixelRatio: 64 / stage!.width() });
+    const px = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    const zahl = new Map<number, number[]>();
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 128) continue; // nichts gemalt: weiß
+      const k = ((px[i] >> 4) << 8) | ((px[i + 1] >> 4) << 4) | (px[i + 2] >> 4);
+      const e = zahl.get(k) ?? [0, px[i], px[i + 1], px[i + 2]];
+      e[0]++; zahl.set(k, e);
+    }
+    const [, ...rgb] = [...zahl.values()].sort((a, b) => b[0] - a[0])[0];
+    return "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+  } catch { return "#ffffff"; }
+}
+
 /** Klassifizierung als eigene Konva-Ebene: steckt damit im Bild (PDF, Miniatur) und das Wort ist in PowerPoint bearbeitbarer Text. */
 function addMarke(stage: Konva.Stage, klasse: string | undefined, platz: { x: number; y: number }) {
   const text = klasseText(klasse);
@@ -182,6 +200,7 @@ async function settle(stage: Konva.Stage, budget = 4000) {
  * sonst steckt der Text im Bild (PDF).
  */
 export async function captureSlide(props: Omit<SlideProps, "edit" | "scale" | "onChange"> & { klasse?: string }, opts: { texts?: boolean; textlage?: boolean; pixelRatio?: number; type?: "image/png" | "image/jpeg" } = {}): Promise<Capture> {
+  if (JSON.stringify(props.layout ?? "").includes('"latex"')) await import("./mathe").catch(() => {}); // sonst zeigt die erste Aufnahme den Quelltext
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
   host.style.cssText = `position:fixed;left:-${SLIDE_W * 4}px;top:0;width:${SLIDE_W}px;height:${SLIDE_H}px;pointer-events:none;contain:strict`;

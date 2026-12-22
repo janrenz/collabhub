@@ -1,6 +1,6 @@
 {
   "name": "uds-werkzeuge",
-  "version": "0.58.1",
+  "version": "0.59.0",
   "private": true,
   "type": "module",
   "description": "Prototyp: MCP-Gateway mit Anmeldung für Menschen und Agenten und einem gemeinsamen Markdown-Editor (Yjs)",
@@ -28,6 +28,7 @@
     "katex": "^0.19.1",
     "lib0": "^0.2.121",
     "marked": "^18.4.2",
+    "mathjax-full": "^3.2.2",
     "qrcode-generator": "^2.0.4",
     "ws": "^8.23.4",
     "y-protocols": "^1.0.7",

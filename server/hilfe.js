@@ -39,6 +39,7 @@ const MODULE = [
     start: ['**Neu → Präsentation** wählen, dann in der Leiste die **Vorlage**.', '**Neue Folie** öffnet die Layouts der Vorlage, etwa Titel, Karten, Kennzahlen, Zeitstrahl oder Diagramm.', 'Text direkt auf der Folie anklicken und überschreiben.'],
     teile: [
       ['Bearbeiten', ['**Layout** wechselt die Anordnung, der Inhalt zieht mit. Auch die Vorlage lässt sich später wechseln.', 'Folien ordnest du links durch Ziehen oder in der **Rasteransicht**.', 'Ändert gerade jemand eine Folie, ist sie für andere kurz gesperrt. **Trotzdem bearbeiten** hebt das auf.', '**Klassifizieren** oben neben dem Titel kennzeichnet alle Folien, zum Beispiel als „Intern“.']],
+      ['Einfügen', ['**Element** bringt Tabellen, Diagramme, Infografiken, Formeln und Icons auf die Folie, in den Farben der Vorlage.', 'Icons suchst du auf Deutsch oder Englisch, zum Beispiel „Schule“ oder „Rakete“.', 'Eingefügtes anklicken öffnet eine Leiste zum Ändern, etwa für die Daten eines Diagramms. Eine Formel änderst du per Doppelklick.']],
       ['Präsentieren', ['**Präsentieren** startet ab der aktuellen Folie. Im Pfeil daneben: von Anfang an oder mit Referentenansicht (Notizen, nächste Folie, Zeit).']],
       ['Mitnehmen', ['Im Menü **…**: PowerPoint oder PDF.', 'Ein öffentlicher Link unter **Teilen** zeigt die Folien zum Ansehen und Präsentieren, ohne Notizen und ausgeblendete Folien.']]
     ],

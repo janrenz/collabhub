@@ -5,6 +5,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.59.0', datum: '2026-12-22', titel: 'Präsentationen: Diagramme, Infografiken, Formeln und Icons einfügen',
+    medien: [{ hell: 'praesentation-einfuegen-light.webp', dunkel: 'praesentation-einfuegen-dark.webp', alt: 'Dialog „Einfügen“ im Folieneditor mit den Reitern Tabelle, Diagramm, Infografik, Formel und Icon. Offen ist Infografik mit Vorschauen wie Zeitstrahl, Meilensteine und Fahrplan in den Farben der Vorlage.' }],
+    punkte: [
+      ['neu', 'Der Knopf „Element“ fügt Tabellen, Diagramme, Infografiken, Formeln und Icons auf der Folie ein, gleich in den Farben der Vorlage.'],
+      ['neu', 'Über 1500 Icons lassen sich mit deutschen oder englischen Wörtern suchen. Auch vorhandene Icons tauschst du so aus.'],
+      ['besser', 'Die Werkzeugleisten und Dialoge für Diagramme, Tabellen, Formen und Bilder sind jetzt deutsch.'],
+      ['behoben', 'Formeln erscheinen auch in der Miniatur, beim Präsentieren und im öffentlichen Link.']
+    ]
+  },
+  {
     version: '0.58.1', datum: '2026-12-22', titel: 'PDF auch in den Buzz-Plugins',
     punkte: [
       ['neu', 'Tabellen, Tickets und Whiteboards speicherst du jetzt auch in Buzz mit einem Klick als PDF. Dafür das Plugin in Buzz einmal aktualisieren.'],
