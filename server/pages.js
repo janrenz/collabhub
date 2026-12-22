@@ -174,7 +174,7 @@ const PAGE = 24
 const HOME_KIND = { text: ['¶', 'Text'], sheet: ['▦', 'Tabelle'], slides: ['▭', 'Folien'], app: ['⧉', 'App'], db: ['☷', 'Datenbank'], einheit: ['✎', 'Lerneinheit'], board: ['✐', 'Whiteboard'], presenton: ['◩', 'Präsentation'], skill: ['✧', 'Skill'] }
 // Downloads je Art (Formate wie GET /d/:id/export.:fmt)
 const DOWNLOADS = {
-  text: [['md', 'Markdown (.md)']], sheet: [['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV']], slides: [['pptx', 'PowerPoint (.pptx)']],
+  text: [['druck', 'PDF (Drucken)'], ['docx', 'Word (.docx)'], ['md', 'Markdown (.md)']], sheet: [['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV']], slides: [['pptx', 'PowerPoint (.pptx)']],
   app: [['html', 'HTML-Datei']], db: [['csv', 'CSV']], einheit: [['pdf?fassung=lernende&download=1', 'PDF für Lernende', 'druck'], ['pdf?fassung=lehrkraft&download=1', 'PDF für Lehrkräfte', 'druck'], ['yaml', 'YAML']],
   board: [['excalidraw', 'Excalidraw-Datei']], presenton: [['json', 'JSON']], skill: [['zip', 'ZIP'], ['md', 'SKILL.md']]
 }
@@ -198,7 +198,7 @@ export function assetMenu (d, ctx) {
         <a href="/d/${id}" target="_blank" rel="noopener">In neuem Tab öffnen</a>
         <a href="/d/${id}?panel=share">Teilen …</a>
         <button type="button" class="amenu-copy" data-href="/d/${id}" hidden>Link kopieren</button>
-        ${dls.length ? '<hr>' + dls.map(([f, label]) => `<a href="/d/${id}/export.${esc(f)}" download>Herunterladen: ${esc(label)}</a>`).join('') : ''}
+        ${dls.length ? '<hr>' + dls.map(([f, label]) => f === 'druck' ? `<a href="/d/${id}/druck" target="_blank" rel="noopener">${esc(label)}</a>` : `<a href="/d/${id}/export.${esc(f)}" download>Herunterladen: ${esc(label)}</a>`).join('') : ''}
         ${proj ? `<hr>${proj}` : ''}
         ${ctx.sort ? ['up', 'down'].filter(x => ctx.sort[x]).map(x => `<form method="post" action="/p/${esc(ctx.project.id)}/move"><input type="hidden" name="doc" value="${id}"><input type="hidden" name="dir" value="${x}"><button>${x === 'up' ? 'Nach oben' : 'Nach unten'}</button></form>`).join('') : ''}
         <hr><form method="post" action="/d/${id}/copy"><button>Duplizieren</button></form>
@@ -647,6 +647,12 @@ export const publicView = ({ title, kind, data, expires }) => layout(title, `${p
 export const versionView = ({ title, kind, data }) => layout(title, `<main class="pub pub-${esc(kind)}" id="pub"></main>
 <script type="application/json" id="pub-data">${json({ kind, data, alles: true })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body fassung-seite full' })
+
+// Druckansicht eines Textes, immer hell; web/share.js öffnet nach dem Laden den Druckdialog
+export const printView = ({ title, data }) => layout(title, `<div class="druck-leiste"><button class="btn primary" id="drucken" type="button">Drucken oder als PDF sichern</button><span class="muted small">Im Druckdialog „Als PDF sichern“ wählen.</span></div>
+<main class="pub pub-text" id="pub"></main>
+<script type="application/json" id="pub-data">${json({ kind: 'text', data, druck: true })}</script>
+<script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body druck-seite full' })
 
 // ---------- Hilfe: Einbinden in Claude, Nod, Kommandozeile ----------
 // Skill-Katalog: alle Skills, auf die man Zugriff hat, mit Prüfstatus und Einrichtung für Agenten

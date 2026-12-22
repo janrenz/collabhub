@@ -27,6 +27,7 @@ import * as pages from './pages.js'
 import * as audit from './audit.js'
 import * as onboarding from './onboarding.js'
 import * as sheetio from './sheetio.js'
+import { toDocx } from './textdocx.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as slidesio from './slidesio.js'
 import { thumbSvg, saveAppShot } from './thumbs.js'
@@ -816,7 +817,7 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'], presenton: ['json'], skill: ['zip', 'md'] }[kind] || []
+  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md', 'docx'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'], presenton: ['json'], skill: ['zip', 'md'] }[kind] || []
   if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
   const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
   const fmt = req.params.fmt
@@ -848,11 +849,21 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   }
   // App-Code nur als Download, nie hier ausführen (sie läuft nur abgeschottet im Editor)
   if (fmt === 'html') return res.type('text/html; charset=utf-8').set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox' }).send(docs.getRoom(meta.id).text.toString())
+  if (fmt === 'docx') {
+    try { return res.type('application/vnd.openxmlformats-officedocument.wordprocessingml.document').send(await toDocx(docs.getRoom(meta.id).text.toString(), meta.title)) } catch (e) { console.error('Word-Export', e); return res.status(500).set('Content-Disposition', 'inline').send(pages.message('Export nicht möglich', 'Der Text ließ sich nicht in Word umwandeln.')) }
+  }
   if (fmt === 'md') return res.type('text/markdown; charset=utf-8').send(docs.getRoom(meta.id).text.toString())
   if (kind === 'db') { const room = docs.getRoom(meta.id); return res.type('text/csv; charset=utf-8').send(toCsv(room.fields.toArray(), room.records.toJSON(), docs.personNames())) }
   const cells = docs.getRoom(meta.id).cells.toJSON()
   if (fmt === 'csv') return res.type('text/csv; charset=utf-8').send(sheetio.toCsv(cells))
   res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray(), docs.getRoom(meta.id).selects.toJSON()))
+})
+// Text drucken oder als PDF sichern: Leseansicht, die gleich den Druckdialog des Browsers öffnet
+app.get('/d/:id/druck', needLogin, (req, res) => {
+  const meta = docs.getMeta(req.params.id)
+  if (!meta || !docs.canAccess(req.person, meta) || docs.kindOf(meta) !== 'text') return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
+  audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: 'pdf' })
+  res.set('Cache-Control', 'no-store').send(pages.printView({ title: meta.title, data: { md: docs.getRoom(meta.id).text.toString() } }))
 })
 // Tabellen, die man sehen darf (für „Aus einer Tabelle übernehmen“ in Folien)
 app.get('/api/sheets', needLogin, (req, res) => {

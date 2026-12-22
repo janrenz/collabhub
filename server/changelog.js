@@ -5,6 +5,23 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.46.0', datum: '2026-12-22', titel: 'Texte: Bilder, Aufgaben, Word und PDF',
+    medien: [
+      { hell: 'text-alltag-light.webp', dunkel: 'text-alltag-dark.webp', alt: 'Text-Editor mit Schreiben und Vorschau nebeneinander: Aufgaben zum Abhaken, eine Tabelle und Fußnoten.' },
+      { hell: 'text-formate-light.webp', dunkel: 'text-formate-dark.webp', alt: 'Text-Editor am Handy: Blatt „Format“ mit Absatz, Liste, Schrift und Einfügen.' }
+    ],
+    punkte: [
+      ['neu', 'Bilder in Texte einfügen: aus der Zwischenablage, hineinziehen oder über das Bild-Symbol wählen.'],
+      ['neu', 'Kopierst du formatierten Text aus Word, Google Docs oder dem Web, bleiben Überschriften, Listen, Tabellen und Links erhalten.'],
+      ['neu', 'Aufgaben lassen sich in der Vorschau abhaken.'],
+      ['neu', 'Texte als Word-Datei laden oder als PDF sichern, im Menü „…“.'],
+      ['neu', 'Handy: Das Blatt „Format“ zeigt alle Formate, auch Überschriften, Aufgaben und Tabellen.'],
+      ['besser', 'Tab rückt Listenpunkte ein und springt in Tabellen zur nächsten Zelle. Die Leiste zeigt, welche Formate gerade gelten, und die Suche ist auf Deutsch.'],
+      ['behoben', 'Fußnoten erscheinen als Fußnoten statt als kaputter Link.'],
+      ['behoben', 'Wer eine Liste mit Enter beendet, schreibt danach in einem neuen Absatz weiter. Zitate stehen in der Vorschau in der Textspalte.']
+    ]
+  },
+  {
     version: '0.44.1', datum: '2026-12-22', titel: 'FWU-Folien mit den Schriften des Masters',
     medien: [
       { hell: 'fwu-schrift-light.webp', dunkel: 'fwu-schrift-dark.webp', alt: 'Folien im FWU-Master: Inhaltsfolie mit der Kapitelnummer 01 in JetBrains Mono fett, Titel und Text in Rethink Sans.' }

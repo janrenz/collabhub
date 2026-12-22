@@ -83,7 +83,7 @@ function menuHtml (cfg) {
       ${cfg.embed ? '' : `<button type="button" id="huddle-menu" hidden>${zeile('phones', 'Huddle starten')}</button>`}
       <hr><button type="button" id="fullscreen">${zeile('frame', 'Vollbild')}</button>
       <button type="button" id="popout">${zeile('copy', cfg.embed ? 'Im Browser öffnen' : 'In neuem Fenster öffnen')}</button>
-      <hr id="emenu-dl">${(m.downloads || []).map(([f, l]) => `<a href="${cfg.embed ? esc(cfg.base || '') : ''}/d/${id}/export.${esc(f)}" ${cfg.embed ? 'target="_blank" rel="noopener"' : 'download'}>${zeile('download', `Herunterladen: ${esc(l)}`)}</a>`).join('')}
+      <hr id="emenu-dl">${(m.downloads || []).map(([f, l]) => f === 'druck' ? `<a href="${cfg.embed ? esc(cfg.base || '') : ''}/d/${id}/druck" target="_blank" rel="noopener">${zeile('download', esc(l))}</a>` : `<a href="${cfg.embed ? esc(cfg.base || '') : ''}/d/${id}/export.${esc(f)}" ${cfg.embed ? 'target="_blank" rel="noopener"' : 'download'}>${zeile('download', `Herunterladen: ${esc(l)}`)}</a>`).join('')}
       ${cfg.embed ? '' : `<form method="post" action="/d/${id}/copy"><button>${zeile('file', 'Duplizieren')}</button></form>${verschieben}
       ${cfg.isOwner ? `<hr><details class="amenu-sub"><summary class="danger-text">${zeile('trash', 'In den Papierkorb …')}</summary><form method="post" action="/d/${id}/settings" class="amenu-form"><input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger">Ja, in den Papierkorb</button></form></details>` : ''}`}
     </div></details>`
