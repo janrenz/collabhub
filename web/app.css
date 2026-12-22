@@ -1857,6 +1857,12 @@ dialog.format-blatt { position: fixed; inset: auto 0 0; width: 100%; max-width: 
   .app.neu:has(.vs-mit-blatt) .ezeile.unten { display: none; } .vs-mit-blatt .cm-content { padding-bottom: 55vh !important; } .vs-karte .btn, .vs .vs-kn .btn, .vs-fertig .btn { min-height: 44px; }
   .vs-streifen:not([hidden]) { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 2px 8px 2px 16px; background: var(--main-10); font-size: 14px; } .vs-streifen span { flex: 1; } .vs-streifen svg { flex: none; color: var(--accent-text); } .vs-streifen .btn { min-height: 44px; } .vs-streifen:not([hidden]) ~ .editor-pane { padding-top: 44px; }
 }
+
+/* Plugins (nur Admins) */
+.plugins { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.card.plugin { display: flex; flex-direction: row; align-items: center; gap: 14px; scroll-margin-top: 80px; }
+.plugin-text { flex: 1; text-align: left; min-width: 0; } .plugin-text p { margin: 2px 0 0; }
+.plugin[data-an="0"] .ktile { opacity: .5; }
 /* Über Buzz gemeldet, wartet auf Bestätigung der Besitzer:in (#79) */
 .share-wartet { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--soft); }
 .share-wartet h4 { margin: 0 0 4px; } .share-wartet ul { list-style: none; padding: 0; margin: 8px 0 0; } .share-wartet li form { margin: 0; }

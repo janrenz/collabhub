@@ -4,15 +4,15 @@ import http from 'node:http'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import express from 'express'
+import { z } from 'zod'
+import * as Y from 'yjs'
 import cookieParser from 'cookie-parser'
 import { rateLimit } from 'express-rate-limit'
 import { WebSocketServer } from 'ws'
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { defaultFields, toCsv, orderedRecords, cleanRefs } from '../shared/dbmodel.js'
-import { starter as einheitStarter } from '../shared/lehrmodel.js'
-import { orderedElements, toFile, fromFile } from '../shared/boardmodel.js'
+import { cleanRefs } from '../shared/dbmodel.js'
 import * as loeschen from './loeschen.js'
 import { APP_VERSION, COMMIT } from './version.js'
 import * as einheit from './einheit.js'
@@ -30,17 +30,19 @@ import * as pages from './pages.js'
 import * as audit from './audit.js'
 import * as onboarding from './onboarding.js'
 import * as sheetio from './sheetio.js'
-import { toDocx } from './textdocx.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as slidesio from './slidesio.js'
 import { thumbSvg, saveAppShot } from './thumbs.js'
+import { lade, alle, an, gibt, plugin, schalte, ausHinweis, inUebersicht, importe, oeffentlich, mitFassung, fuerBrowser, fehlerListe, FEHLT } from './plugins.js'
+import { skillState } from '../plugins/skill/plugin.js'
 import * as publink from './publink.js'
 import * as skills from './skills.js'
-import { starterSkill, checkSkill, skillInfo } from '../shared/skillmodel.js'
+import { skillInfo } from '../shared/skillmodel.js'
 import { handleHuddle } from './huddle.js'
-import { APP_BASE } from '../shared/app-guide.js'
 import { policyOf, toolBlocked, DEFAULT_POLICY, EMBED_TOOLS, foreignRef } from '../shared/policy.js'
-import * as presenton from './presenton.js'
+
+// Erst alle Arten laden, dann Anfragen annehmen
+await lade({ z, Y, basis: auth.PUBLIC_URL })
 
 const PORT = Number(process.env.PORT || 3000)
 const URL_ = auth.PUBLIC_URL
@@ -53,6 +55,13 @@ app.use('/static/fonts', (req, res, next) => { res.set('Access-Control-Allow-Ori
 app.use(['/static/board', '/static/md'], (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() })
 // Presenton-Vorlagen (Art „presenton“): Layouts, Schriften, Icons; auch für das Buzz-Plugin (fremder Ursprung)
 app.use('/static/presenton', (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); next() }, express.static(new URL('../presenton', import.meta.url).pathname, { maxAge: '1h', dotfiles: 'ignore', index: false, fallthrough: false }))
+// Oberflächen eigener Plugins (nur ihr Ordner web/, nie der Servercode); auch für MCP Apps (fremder Ursprung)
+app.use('/plugins/:id', (req, res, next) => {
+  const p = gibt(req.params.id) ? plugin(req.params.id) : null
+  if (!p?.dir || req.path === '/') return next()
+  res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" })
+  express.static(p.dir, { maxAge: '1h', dotfiles: 'ignore', index: false, fallthrough: false })(req, res, next)
+})
 app.use('/static', express.static(new URL('../dist', import.meta.url).pathname, { maxAge: '1h' }))
 app.get('/healthz', (_, res) => res.json({ ok: true, version: APP_VERSION, commit: COMMIT }))
 // Sandbox für Apps: leere Startseite, die App-Code per postMessage bekommt. Die Regeln stehen als HTTP-Kopfzeilen
@@ -278,14 +287,16 @@ const visibleProject = (me, m) => { const pr = m.project && projects.get(m.proje
 // Zugriff auf der Kachel: über ein Projekt, für alle, geteilt (eigenes mit anderen), mit dir geteilt, nur ich
 const accessOf = (me, m, pr) => pr ? 'projekt' : m.team ? 'alle' : m.owner !== me.id ? 'mitdir' : ((m.editors || []).length || m.pub?.on || m.pub?.url) ? 'geteilt' : 'ich'
 const tileDoc = (me, m) => { const pr = visibleProject(me, m); return { ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id), projectId: pr?.id || '', projectTitle: pr?.title || '', access: accessOf(me, m, pr) } }
-const homeDocs = me => docs.listDocs(me).filter(m => docs.kindOf(m) !== 'skill').map(m => tileDoc(me, m))
+// Arten, die nicht in der Übersicht stehen (Skills), fehlen auch in Suche, Start und Verweisen
+const sichtbar = m => inUebersicht(plugin(docs.kindOf(m)))
+const homeDocs = me => docs.listDocs(me).filter(m => sichtbar(m)).map(m => tileDoc(me, m))
 // Start: zuletzt geöffnete Assets und angeheftete Projekte
 function renderStart (req, res) {
   const me = req.person
   const items = []
   for (const e of merken.recent(me.id)) {
     const m = e.t === 'd' && docs.getMeta(e.id)
-    if (m && docs.canAccess(me, m) && docs.kindOf(m) !== 'skill') items.push({ at: e.at, doc: tileDoc(me, m) })
+    if (m && docs.canAccess(me, m) && sichtbar(m)) items.push({ at: e.at, doc: tileDoc(me, m) })
   }
   // Noch nichts geöffnet: die zuletzt geänderten Assets
   const all = homeDocs(me)
@@ -337,6 +348,19 @@ app.get('/protokoll', needLogin, (req, res) => {
   }))
 })
 app.get('/personen', needLogin, (req, res) => isPeopleAdmin(req.person) ? renderPeople(req, res) : res.status(403).send(pages.message('Nicht erlaubt', 'Diese Seite ist nur für Admins und Org-Admins.')))
+// Plugins ein- und ausschalten: gilt für die ganze Instanz, deshalb nur Admins (nicht Org-Admins)
+const nurAdmin = (req, res, next) => req.person.admin ? next() : res.status(403).send(pages.message('Nicht erlaubt', 'Diese Seite ist nur für Admins.'))
+app.get('/plugins', needLogin, nurAdmin, (req, res) => {
+  const zahl = {}
+  for (const m of Object.values(db().docs)) if (!m.trashed) { const k = docs.kindOf(m); zahl[k] = (zahl[k] || 0) + 1 }
+  res.set('Cache-Control', 'no-store').send(pages.pluginsPage({ me: req.person, plugins: alle().map(p => ({ ...p, an: an(p.id), zahl: zahl[p.id] || 0 })), fehlend: zahl[FEHLT] || 0, fehler: fehlerListe() }))
+})
+app.post('/plugins', needLogin, nurAdmin, form, sameOrigin, (req, res) => {
+  const id = String(req.body.id || ''); const ein = req.body.an === '1'
+  try { schalte(id, ein) } catch (e) { return res.status(400).send(pages.message('Nicht möglich', e.message)) }
+  audit.log(req.person, { tool: ein ? 'plugin_an' : 'plugin_aus', via: 'web', note: plugin(id).name })
+  res.redirect(303, `/plugins#plugin-${id}`)
+})
 // Einstieg mit Assistent: Agent wählen, verbinden, testen, Arten kennenlernen
 app.get('/los', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(onboarding.page({ me: req.person, agent: String(req.query.agent || ''), schritt: req.query.schritt })))
 app.post('/los/fertig', needLogin, form, sameOrigin, (req, res) => { onboarding.finish(req.person, req.body.skip === '1'); res.redirect(303, '/') })
@@ -367,14 +391,14 @@ app.get('/assets', needLogin, (req, res) => {
 // Suche über Titel und Inhalt; Filter wirken auf die Treffer, deshalb seitenweise lesen, bis genug zusammen sind
 app.get('/suche', needLogin, (req, res) => {
   const me = req.person
-  const q = q1(req, 'q', 200).trim(); const art = docs.KINDS[q1(req, 'art')] ? q1(req, 'art') : ''; const von = q1(req, 'von'); const projekt = q1(req, 'projekt')
+  const q = q1(req, 'q', 200).trim(); const art = gibt(q1(req, 'art')) ? q1(req, 'art') : ''; const von = q1(req, 'von'); const projekt = q1(req, 'projekt')
   const hits = []; let cursor; let rounds = 0
   if (q.length >= 2) {
     do {
       const r = docs.searchDocs(me, q, { kind: art || undefined, limit: 50, cursor })
       for (const h of r.hits) {
         const m = docs.getMeta(h.id)
-        if (!m || docs.kindOf(m) === 'skill') continue
+        if (!m || !sichtbar(m)) continue
         const doc = { ...tileDoc(me, m), kind: docs.kindOf(m) }
         if ((von === 'mine' && m.owner !== me.id) || (von === 'shared' && m.owner === me.id)) continue
         if (projekt && (projekt === 'ohne' ? doc.projectId : doc.projectId !== projekt)) continue
@@ -396,30 +420,22 @@ app.get('/api/docs', needLogin, (req, res) => {
 // Suche über alle zugänglichen Artefakte (#1); dieselbe Suche wie das MCP-Werkzeug search
 app.get('/api/search', needLogin, (req, res) => {
   try {
-    const { hits, next } = docs.searchDocs(req.person, String(req.query.q || ''), { kind: docs.KINDS[req.query.kind] ? String(req.query.kind) : undefined, limit: 50, cursor: req.query.cursor ? String(req.query.cursor) : undefined })
-    const shown = hits.map(h => ({ ...h, meta: docs.getMeta(h.id) })).filter(h => docs.kindOf(h.meta) !== 'skill')
+    const { hits, next } = docs.searchDocs(req.person, String(req.query.q || ''), { kind: gibt(req.query.kind) ? String(req.query.kind) : undefined, limit: 50, cursor: req.query.cursor ? String(req.query.cursor) : undefined })
+    const shown = hits.map(h => ({ ...h, meta: docs.getMeta(h.id) })).filter(h => sichtbar(h.meta))
     res.set('Cache-Control', 'no-store').json({ html: pages.searchHits(shown, String(req.query.q || '')), count: shown.length, next })
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
-const starterFor = (kind, t, opts = {}) => ({
-  text: `# ${t}\n\n`,
-  sheet: { A1: t },
-  slides: JSON.stringify([{ layout: 'title', title: t, body: '' }]),
-  app: STARTER_APP(t),
-  db: JSON.stringify({ fields: defaultFields(), records: {} }),
-  einheit: JSON.stringify(einheitStarter(t)),
-  board: '',
-  presenton: JSON.stringify(presenton.starterDeck(opts.template)),
-  skill: JSON.stringify({ md: starterSkill(t), files: {} })
-}[kind])
+const starterFor = (kind, t, opts = {}) => plugin(kind).starter?.(t, opts) || ''
+// Neue Assets nur in eingeschalteten Arten; unbekannte Angaben werden wie bisher zu Text
+const neueArt = (k, res) => { const kind = gibt(k) ? k : 'text'; if (an(kind)) return kind; res.status(403).send(pages.message('Ausgeschaltet', ausHinweis(kind))); return null }
 app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
   // Ohne Titel (Dialog „Neu anlegen“): leer anfangen, der Titel kommt im Editor (?neu=1 wählt ihn aus)
   const given = String(req.body.title || '').trim(); const t = given || 'Unbenannt'
-  const kind = docs.KINDS[req.body.kind] ? req.body.kind : 'text'
+  const kind = neueArt(req.body.kind, res); if (!kind) return
   // Zielort: ein Projekt, in dem die Person Mitglied ist, sonst ohne Projekt
   const pr = req.body.projekt ? projects.get(String(req.body.projekt)) : null
   if (req.body.projekt && !(pr && projects.canSee(req.person, pr))) return res.status(404).send(pages.message('Nicht gefunden', 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.'))
-  const m = docs.createDoc(req.person, t, !given && (kind === 'text' || kind === 'sheet') ? '' : starterFor(kind, t), kind)
+  const m = docs.createDoc(req.person, t, !given && plugin(kind).leerOhneTitel ? '' : starterFor(kind, t), kind)
   if (pr) projects.move(m, pr, projects.folder(pr, req.body.ordner))
   res.redirect(`/d/${m.id}${given ? '' : '?neu=1'}`)
 })
@@ -442,7 +458,7 @@ function renderProject (req, res, pr, extra = {}) {
   const me = req.person
   const isOwner = projects.isOwner(me, pr)
   const items = projects.items(me, pr).map(m => ({ ...m, folder: projects.folderOf(pr, m)?.id || '', kind: docs.kindOf(m), ownerName: person(m.owner)?.name, here: docs.presence(m.id), canRemove: projects.canMove(me, m, null) }))
-  const loose = docs.listDocs(me).filter(m => !m.project && docs.isOwner(me, m) && docs.kindOf(m) !== 'skill').map(m => ({ ...m, kind: docs.kindOf(m) }))
+  const loose = docs.listDocs(me).filter(m => !m.project && docs.isOwner(me, m) && sichtbar(m)).map(m => ({ ...m, kind: docs.kindOf(m) }))
   res.set('Cache-Control', 'no-store').send(pages.projectPage({
     me, project: pr, pinned: merken.isPinned(me.id, pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner,
     waiting: isOwner ? warten.view(pr).filter(w => !(pr.members || []).includes(w.id) && w.id !== pr.owner) : [],
@@ -540,7 +556,7 @@ app.post('/p/:id/pin', needLogin, form, sameOrigin, (req, res) => {
 app.post('/p/:id/docs', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
   const t = String(req.body.title || '').trim().slice(0, 200) || 'Ohne Titel'
-  const kind = docs.KINDS[req.body.kind] && req.body.kind !== 'skill' ? req.body.kind : 'text'
+  const kind = neueArt(inUebersicht(plugin(req.body.kind)) ? req.body.kind : 'text', res); if (!kind) return
   const m = docs.createDoc(req.person, t, starterFor(kind, t), kind)
   projects.move(m, pr, projects.folder(pr, req.body.ordner))
   res.redirect(303, `/d/${m.id}`)
@@ -576,7 +592,7 @@ app.post('/p/:id/remove', needLogin, form, sameOrigin, (req, res) => {
 app.get('/p/:id/export.zip', needLogin, async (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
   try {
-    const z = await projectio.projectZip(req.person, pr, { base: URL_, boardFiles })
+    const z = await projectio.projectZip(req.person, pr, { base: URL_ })
     audit.log(req.person, { tool: 'export', via: 'web', note: `Projekt ${pr.title} (${z.count} Assets, zip)` })
     res.type('application/zip').set('Cache-Control', 'no-store').set('Content-Disposition', `attachment; filename="projekt.zip"; filename*=UTF-8''${encodeURIComponent(z.name)}.zip`).send(z.data)
   } catch (e) { res.status(e.status || 500).send(pages.message('Export nicht möglich', e.message)) }
@@ -646,9 +662,6 @@ const needBuzz = (req, res, next) => {
   next()
 }
 // ---------- Skills ----------
-const skillName = md => skillInfo(md).name
-const skillFolder = (md, title) => (skillName(md) || String(title || 'skill').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'skill').slice(0, 64)
-const skillState = (me, meta) => { const st = skills.statusOf(meta); return { hash: st.hash, status: st.status, label: st.label, text: st.text, review: st.review, approvedAt: st.approvedAt, roles: skills.rolesFor(me, meta) } }
 app.get('/skills', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.skillsPage({ me: req.person, list: skills.list(req.person), base: URL_ })))
 // Freigabe (nur Menschen in der Oberfläche): Besitzer:in + Admin = geprüft
 app.post('/d/:id/skill/approve', needLogin, sameOrigin, express.json({ limit: '4kb' }), (req, res) => {
@@ -704,7 +717,7 @@ app.post('/api/buzz/project', needBuzz, json, (req, res) => {
 app.get('/api/buzz/docs', needBuzz, (req, res) => {
   let c
   try { c = buzzChannel(req.query, { optional: true }) } catch (e) { return res.status(400).json({ error: e.message }) }
-  const kind = docs.KINDS[req.query.kind] ? String(req.query.kind) : null
+  const kind = gibt(req.query.kind) ? String(req.query.kind) : null
   const all = Object.values(db().docs).filter(m => sameChannel(m, c) && (!kind || docs.kindOf(m) === kind))
   const mine = all.filter(m => docs.canAccess(req.actor, m)).sort((a, b) => b.updated - a.updated)
   // hidden: Dokumente des Kanals ohne Zugriff (noch nicht abgeglichen); nur die Zahl, keine Titel
@@ -714,7 +727,8 @@ app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
   let c
   try { c = buzzChannel(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
   const t = String(req.body.title || '').trim().slice(0, 200) || 'Ohne Titel'
-  const kind = docs.KINDS[req.body.kind] ? String(req.body.kind) : 'text'
+  const kind = gibt(req.body.kind) ? req.body.kind : 'text'
+  if (!an(kind)) return res.status(403).json({ error: ausHinweis(kind) })
   const m = docs.createDoc(req.actor, t, starterFor(kind, t, { template: typeof req.body.template === 'string' ? req.body.template : undefined }), kind)
   m.buzz = c
   // Gehört der Kanal zu einem Projekt, in dem die Person Mitglied ist, landet das Artefakt dort
@@ -772,7 +786,6 @@ app.post('/api/buzz/members', needBuzz, json, (req, res) => {
   // waiting: so viele warten neu auf die Bestätigung durch die Besitzer:in
   res.json({ changed, project: !!project, linked: people.size, unlinked, waiting })
 })
-const STARTER_APP = t => APP_BASE(t)
 
 // Akteur für API-Aufrufe: Browser-Sitzung oder Einbett-Schlüssel (MCP App, nur für dieses Dokument)
 const cors = (req, res, next) => {
@@ -796,7 +809,7 @@ const body = req => { try { return typeof req.body === 'string' ? JSON.parse(req
 function docAccess (req, res, id) {
   const meta = docs.getMeta(id)
   const who = actorFor(req, id)
-  if (!who || !meta || !docs.canAccess(who, meta)) { res.status(404).json({ error: 'Nicht gefunden oder kein Zugriff' }); return null }
+  if (!who || !meta || !docs.canAccess(who, meta) || docs.kindOf(meta) === FEHLT) { res.status(404).json({ error: 'Nicht gefunden oder kein Zugriff' }); return null }
   return { meta, who }
 }
 
@@ -879,6 +892,7 @@ app.post('/papierkorb/:id', needLogin, form, sameOrigin, (req, res) => {
 app.post('/d/:id/copy', needLogin, form, sameOrigin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
+  if (!an(docs.kindOf(meta))) return res.status(403).send(pages.message('Ausgeschaltet', ausHinweis(docs.kindOf(meta))))
   const m = docs.copyDoc(req.person, meta.id, `${meta.title} (Kopie)`)
   audit.log(req.person, { tool: 'copy', doc: meta.id, via: 'web' })
   res.redirect(303, `/d/${m.id}`)
@@ -916,47 +930,21 @@ app.post('/d/:id/projekt', needLogin, form, sameOrigin, (req, res) => {
 app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
-  const kind = docs.kindOf(meta)
-  const fmtOk = { sheet: ['xlsx', 'csv'], slides: ['pptx'], app: ['html'], text: ['md', 'docx'], db: ['csv'], einheit: ['yaml', 'pdf'], board: ['excalidraw'], presenton: ['json'], skill: ['zip', 'md'] }[kind] || []
-  if (!fmtOk.includes(req.params.fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
-  const name = (meta.title || 'Tabelle').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Tabelle'
+  const p = plugin(docs.kindOf(meta))
   const fmt = req.params.fmt
+  if (!Object.hasOwn(p.exporte || {}, fmt)) return res.status(404).send(pages.message('Nicht möglich', 'Dieses Format gibt es für diese Art nicht.'))
+  const name = (meta.title || p.name).replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || p.name
   audit.log(req.person, { tool: 'export', doc: meta.id, via: 'web', note: fmt })
-  res.set('Content-Disposition', `attachment; filename="${{ slides: 'folien', app: 'app', text: 'text', db: 'datenbank', einheit: 'lerneinheit', board: 'whiteboard', presenton: 'praesentation', skill: 'skill' }[kind] || 'tabelle'}.${fmt}"; filename*=UTF-8''${encodeURIComponent(name)}.${fmt}`)
-  if (kind === 'einheit') {
-    const unit = einheit.unitOf(meta, docs.getRoom(meta.id))
-    if (fmt === 'yaml') return res.type('application/yaml; charset=utf-8').send(einheit.toYaml(unit))
-    const lk = req.query.fassung === 'lehrkraft'
-    try {
-      const buf = await einheit.pdf(meta.id, unit, lk ? 'lehrkraft' : 'lernende')
-      const fname = `${name} – ${lk ? 'Lehrkraft' : 'Arbeitsblatt'}.pdf`
-      return res.type('application/pdf').set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="${lk ? 'lehrkraft' : 'arbeitsblatt'}.pdf"; filename*=UTF-8''${encodeURIComponent(fname)}`).send(buf)
-    } catch (e) { return res.status(e.status || 500).set('Content-Disposition', 'inline').send(pages.message('PDF nicht möglich', e.message)) }
+  // Der Export liefert { typ, daten (Text, Puffer oder Datenstrom), kopf?, dateiname?, name?, inline? } oder wirft
+  let x
+  try { x = await p.exporte[fmt]({ meta, room: docs.getRoom(meta.id), name, query: req.query }) } catch (e) {
+    if (!e.titel) console.error(`Export ${p.id}.${fmt}`, e)
+    return res.status(e.status || 500).send(pages.message(e.titel || 'Export nicht möglich', e.titel || p.eingebaut ? e.message : 'Der Export ist fehlgeschlagen.'))
   }
-  if (kind === 'skill') {
-    // Standard: Arbeitsstand (was man sieht); ?fassung=geprueft liefert die zuletzt geprüfte Fassung
-    const d = skills.delivery(meta, req.query.fassung === 'geprueft' ? 'geprueft' : 'aktuell')
-    if (fmt === 'md') return res.type('text/markdown; charset=utf-8').send(d.md)
-    const folder = skillFolder(d.md, meta.title)
-    return res.type('application/zip').set('Content-Disposition', `attachment; filename="${folder}.zip"`).send(skills.toZip(d, folder))
-  }
-  if (kind === 'presenton') return res.type('application/json; charset=utf-8').send(JSON.stringify(docs.deckOf(docs.getRoom(meta.id)), null, 1))
-  if (kind === 'board') { const room = docs.getRoom(meta.id); return res.type('application/json; charset=utf-8').send(JSON.stringify(toFile(room.board.toJSON(), boardFiles(room.bfiles.toJSON())))) }
-  if (fmt === 'pptx') {
-    res.type('application/vnd.openxmlformats-officedocument.presentationml.presentation')
-    try { (await slidesio.toPptx(docs.getRoom(meta.id).slides.toArray().map(m => m.toJSON()), docs.themeOf(meta.id))).pipe(res) } catch (e) { res.status(500).type('text/plain').send('Export fehlgeschlagen: ' + e.message) }
-    return
-  }
-  // App-Code nur als Download, nie hier ausführen (sie läuft nur abgeschottet im Editor)
-  if (fmt === 'html') return res.type('text/html; charset=utf-8').set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox' }).send(docs.getRoom(meta.id).text.toString())
-  if (fmt === 'docx') {
-    try { return res.type('application/vnd.openxmlformats-officedocument.wordprocessingml.document').send(await toDocx(docs.getRoom(meta.id).text.toString(), meta.title)) } catch (e) { console.error('Word-Export', e); return res.status(500).set('Content-Disposition', 'inline').send(pages.message('Export nicht möglich', 'Der Text ließ sich nicht in Word umwandeln.')) }
-  }
-  if (fmt === 'md') return res.type('text/markdown; charset=utf-8').send(docs.getRoom(meta.id).text.toString())
-  if (kind === 'db') { const room = docs.getRoom(meta.id); return res.type('text/csv; charset=utf-8').send(toCsv(room.fields.toArray(), room.records.toJSON(), docs.personNames())) }
-  const cells = docs.getRoom(meta.id).cells.toJSON()
-  if (fmt === 'csv') return res.type('text/csv; charset=utf-8').send(sheetio.toCsv(cells))
-  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray(), docs.getRoom(meta.id).selects.toJSON(), docs.getRoom(meta.id).formats.toJSON()))
+  if (!p.eingebaut) res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox' })
+  res.set(x.kopf || {}).type(x.typ).set('Content-Disposition', `${x.inline && p.eingebaut ? 'inline' : 'attachment'}; filename="${x.dateiname || `${p.dateiname}.${fmt}`}"; filename*=UTF-8''${encodeURIComponent(x.name || `${name}.${fmt}`)}`)
+  if (typeof x.daten?.pipe === 'function') return x.daten.pipe(res)
+  res.send(typeof x.daten === 'string' || Buffer.isBuffer(x.daten) ? x.daten : Buffer.from(x.daten))
 })
 // Text drucken oder als PDF sichern: Leseansicht, die gleich den Druckdialog des Browsers öffnet
 app.get('/d/:id/druck', needLogin, (req, res) => {
@@ -977,69 +965,26 @@ app.get('/d/:id/range.md', needLogin, (req, res) => {
     res.set('Cache-Control', 'no-store').json({ markdown: sheetio.rangeMarkdown(docs.getRoom(meta.id).cells.toJSON(), String(req.query.range || '')) })
   } catch (e) { res.status(400).json({ error: e.message }) }
 })
-app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit: '10mb' }), (req, res) => {
+app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit: '10mb' }), async (req, res) => {
   const filename = decodeURIComponent(String(req.get('x-filename') || 'Import.xlsx'))
-  if (!/\.(xlsx|xlsm|xls|ods|csv|tsv|pptx|html?|md|ya?ml|excalidraw|zip|skill)$/i.test(filename)) return res.status(400).json({ error: 'Bitte eine Datei .xlsx, .xls, .ods, .csv, .pptx, .html, .md, .yaml (Lerneinheit), .excalidraw (Whiteboard) oder .zip/.skill (Skill) wählen.' })
+  const ext = /\.([a-z0-9]+)$/i.exec(filename)?.[1].toLowerCase() || ''
+  const weg = importe().find(i => i.endungen.includes(ext))
+  if (!weg) {
+    const aus = alle().find(p => !an(p.id) && (p.importe || []).some(i => i.endungen.includes(ext)))
+    return res.status(400).json({ error: aus ? ausHinweis(aus.id) : `Bitte eine Datei ${importe().map(i => i.hinweis || i.endungen.map(e => '.' + e).join(', ')).join(', ').replace(/, ([^,]*)$/, ' oder $1')} wählen.` })
+  }
   // Zielprojekt aus dem Dialog „Neu anlegen“ (leer = ohne Projekt); Skills gehören nie direkt in ein Projekt
   const ziel = String(req.get('x-projekt') || '').slice(0, 40)
   const zielPr = ziel ? projects.get(ziel) : null
   if (ziel && !(zielPr && projects.canSee(req.person, zielPr))) return res.status(404).json({ error: 'Dieses Projekt gibt es nicht oder du bist kein Mitglied.' })
   const ablegen = m => { if (zielPr) projects.move(m, zielPr, projects.folder(zielPr, String(req.get('x-ordner') || ''))); return m }
-  // Skill aus einem ZIP mit SKILL.md
-  if (/\.(zip|skill)$/i.test(filename)) {
-    let r
-    try { r = skills.fromZip(req.body || Buffer.alloc(0)) } catch (e) { return res.status(400).json({ error: e.message }) }
-    const name = skillName(r.md)
-    const m = docs.createDoc(req.person, name || r.folder || filename.replace(/\.[^.]+$/, '') || 'Skill', JSON.stringify({ md: r.md, files: r.files }), 'skill')
-    audit.log(req.person, { tool: 'import_skill', doc: m.id, via: 'web', note: filename })
-    const errs = checkSkill(r.md, r.files).filter(w => w.level === 'fehler')
-    return res.json({ id: m.id, url: `/d/${m.id}`, notes: errs.length ? [`Übernommen, aber die Prüfliste meldet ${errs.length} ${errs.length === 1 ? 'Fehler' : 'Fehler'}.`] : [] })
-  }
-  // Whiteboard aus einer Excalidraw-Datei; eingebettete Bilder landen unter /media
-  if (/\.excalidraw$/i.test(filename)) {
-    const src = Buffer.from(req.body || '').toString('utf8')
-    let byId, files
-    try { byId = fromFile(src); files = importFiles(JSON.parse(src).files) } catch (e) { return res.status(400).json({ error: e.message || 'Die Excalidraw-Datei ließ sich nicht lesen.' }) }
-    const m = ablegen(docs.createDoc(req.person, filename.replace(/\.[^.]+$/, '') || 'Whiteboard', JSON.stringify({ elements: byId, files }), 'board'))
-    audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
-    return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
-  }
-  // Lerneinheit im offenen Lehrwerk-Format
-  if (/\.ya?ml$/i.test(filename)) {
-    const src = Buffer.from(req.body || '').toString('utf8')
-    if (src.length > 2e6) return res.status(400).json({ error: 'Die Datei ist zu groß (höchstens 2 MB).' })
-    let u
-    try { u = einheit.parseUnit(src) } catch (e) { return res.status(400).json({ error: e.message }) }
-    const m = ablegen(docs.createDoc(req.person, u.title, JSON.stringify({ meta: u.meta, items: u.items }), 'einheit'))
-    audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
-    return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
-  }
-  // App (HTML) oder Text (Markdown): Inhalt unverändert übernehmen
-  if (/\.(html?|md)$/i.test(filename)) {
-    const src = Buffer.from(req.body || '').toString('utf8')
-    if (!src.trim()) return res.status(400).json({ error: 'Die Datei ist leer.' })
-    if (src.length > 2e6) return res.status(400).json({ error: 'Die Datei ist zu groß (höchstens 2 MB).' })
-    const isApp = !/\.md$/i.test(filename)
-    const named = isApp && /<title>([^<]{1,200})<\/title>/i.exec(src)?.[1].trim()
-    const m = ablegen(docs.createDoc(req.person, named || filename.replace(/\.[^.]+$/, '') || 'Import', src, isApp ? 'app' : 'text'))
-    audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
-    return res.json({ id: m.id, url: `/d/${m.id}`, notes: [] })
-  }
-  if (/\.pptx$/i.test(filename)) {
-    let d
-    try { d = slidesio.fromPptx(req.body, { saveImage: saveMedia }) } catch { return res.status(400).json({ error: 'Die PowerPoint-Datei ließ sich nicht lesen.' }) }
-    if (!d.slides.length) return res.status(400).json({ error: 'Keine Folien gefunden.' })
-    const m = ablegen(docs.createDoc(req.person, filename.replace(/\.[^.]+$/, '') || 'Import', JSON.stringify(d.slides), 'slides'))
-    if (d.theme) docs.setTheme(m.id, req.person, d.theme)
-    audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
-    return res.json({ id: m.id, url: `/d/${m.id}`, notes: d.notes })
-  }
   let r
-  try { r = sheetio.fromFile(req.body, filename) } catch (e) { return res.status(400).json({ error: 'Die Datei ließ sich nicht lesen.' }) }
-  const title = filename.replace(/\.[^.]+$/, '') || 'Import'
-  const m = ablegen(docs.createDoc(req.person, title, sheetio.initial(r), 'sheet'))
-  audit.log(req.person, { tool: 'import', doc: m.id, via: 'web', note: filename })
-  res.json({ id: m.id, url: `/d/${m.id}`, notes: r.notes })
+  try { r = await weg.lesen({ buf: req.body, filename, name: filename.replace(/\.[^.]+$/, ''), person: req.person }) } catch (e) { return res.status(400).json({ error: e.message || 'Die Datei ließ sich nicht lesen.' }) }
+  const m = docs.createDoc(req.person, r.titel, r.inhalt, weg.art.id)
+  r.danach?.(m)
+  if (sichtbar(m)) ablegen(m)
+  audit.log(req.person, { tool: weg.protokoll || 'import', doc: m.id, via: 'web', note: filename })
+  res.json({ id: m.id, url: `/d/${m.id}`, notes: r.hinweise || [] })
 })
 
 // Hilfe und Kommandozeile (öffentlich)
@@ -1066,17 +1011,11 @@ app.get('/d/:id/thumb.svg', needLogin, (req, res) => {
   if (!meta || !(docs.canAccess(req.person, meta) || (meta.trashed && docs.isOwner(req.person, meta)))) return res.status(404).end()
   res.set('Cache-Control', 'private, max-age=86400').set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox").set('X-Content-Type-Options', 'nosniff').type('image/svg+xml').send(thumbSvg(meta, docs.kindOf(meta)))
 })
-// Wen man im Datenbank-Feld Person wählen kann: alle mit Zugriff (auch über das Projekt)
-function dbPeople (meta, owner, editors) {
-  const pr = projects.get(meta.project)
-  const live = pr && !pr.trashed ? pr : null
-  if (meta.team || live?.team) return humans()
-  return [...new Map([owner, ...editors, ...(live ? [live.owner, ...(live.members || [])].map(person) : [])].filter(Boolean).map(p => [p.id, p])).values()]
-}
 app.get('/d/:id', needLogin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (meta?.trashed && docs.isOwner(req.person, meta)) return res.status(404).send(pages.message('Im Papierkorb', `„${meta.title}“ liegt im Papierkorb. Unter Papierkorb kannst du es wiederherstellen.`))
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
+  if (docs.kindOf(meta) === FEHLT) return res.status(503).send(pages.message('Plugin fehlt', `„${meta.title}“ braucht das Plugin „${meta.kind}“. Es ist auf diesem Server gerade nicht installiert. Der Inhalt bleibt erhalten.`))
   merken.visit(req.person.id, 'd', meta.id)
   const owner = person(meta.owner)
   const editors = (meta.editors || []).map(person).filter(Boolean)
@@ -1090,10 +1029,9 @@ app.get('/d/:id', needLogin, (req, res) => {
       buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)
       // Projekt (nur wenn man es sieht): Zurück-Pfeil und Brotkrume führen dorthin
       ...(() => { const pr = projects.get(meta.project); return pr && projects.canSee(req.person, pr) ? { project: { id: pr.id, title: pr.title, ...(projects.folderOf(pr, meta) ? { ordner: { id: meta.folder, title: projects.folderOf(pr, meta).title } } : {}) } } : {} })(),
-      // Datenbank: wen man im Feld Person auswählen kann (wer Zugriff hat)
-      ...(docs.kindOf(meta) === 'einheit' ? { druck: einheit.druckBereit() } : {}),
-      ...(docs.kindOf(meta) === 'skill' ? { skill: skillState(req.person, meta) } : {}),
-      ...(docs.kindOf(meta) === 'db' ? { people: dbPeople(meta, owner, editors).filter(p => p.kind === 'human' && !p.blocked).map(p => ({ id: p.id, name: p.name })) } : {}),
+      // Was die Art zusätzlich braucht (Datenbank: Personen, Lerneinheit: Druckdienst, Skill: Prüfstatus)
+      ...plugin(docs.kindOf(meta)).editorCfg?.({ meta, me: req.person, owner, editors }),
+      plugin: fuerBrowser(docs.kindOf(meta)),
       // „…“-Menü im Kopf: Downloads und Projekte, in die man es legen kann
       menu: { downloads: pages.downloadsOf(docs.kindOf(meta), einheit.druckBereit()), projekte: projects.list(req.person).filter(p => !p.trashed && p.id !== meta.project && projects.canMove(req.person, meta, p)).map(p => ({ id: p.id, title: p.title })), raus: !!projects.get(meta.project) && projects.canMove(req.person, meta, null) },
       share: {
@@ -1109,7 +1047,7 @@ app.get('/d/:id', needLogin, (req, res) => {
           .sort((a, b) => a.name.localeCompare(b.name, 'de')),
         // Öffentlicher Link: alle sehen, DASS er besteht; Adresse und Zahlen nur die besitzende Person
         pub: (() => { const i = publink.info(meta, URL_); return i && !docs.isOwner(req.person, meta) ? { on: !i.expired, pass: i.pass, expires: i.expires } : i })(),
-        pubKinds: publink.KINDS, pubDays: publink.DAYS, passMin: publink.PASS_MIN,
+        pubOk: oeffentlich(docs.kindOf(meta)), pubDays: publink.DAYS, passMin: publink.PASS_MIN,
         pubError: req.query.puberr ? String(req.query.puberr).slice(0, 200) : ''
       }
     }
@@ -1148,7 +1086,7 @@ app.post('/d/:id/public', needLogin, form, sameOrigin, (req, res) => {
     audit.log(req.person, { tool: 'link_widerrufen', doc: meta.id, via: 'web' })
     return back()
   }
-  if (!publink.KINDS.includes(docs.kindOf(meta))) return back('Apps lassen sich noch nicht öffentlich teilen, weil sie Code ausführen.')
+  if (!oeffentlich(docs.kindOf(meta))) return back(plugin(docs.kindOf(meta)).nichtOeffentlich || 'Diese Art lässt sich nicht öffentlich teilen.')
   if (req.body.confirm !== '1') return back('Bitte bestätige, dass du die Hinweise gelesen hast.')
   const r = publink.create(meta, req.person, { passcode: req.body.passcode, days: req.body.days })
   if (r.error) return back(r.error)
@@ -1164,45 +1102,17 @@ const pubHeaders = res => res.set({
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 })
 const pubGone = res => res.status(404).send(pages.message('Link nicht gültig', 'Dieser öffentliche Link ist abgelaufen, wurde zurückgezogen oder hat nie existiert.'))
-// Datenbank öffentlich: ohne Personenfelder und ohne Seiten der Einträge
-// Whiteboard-Bilder: nur eigene /media-Adressen weitergeben (Export und öffentliche Ansicht)
-function boardFiles (files) {
-  const out = {}
-  for (const [id, f] of Object.entries(files || {})) if (f && typeof f.url === 'string' && f.url.startsWith(URL_.replace(/\/$/, '') + '/media/') && /\/media\/[a-f0-9]{40}\.(png|jpe?g|gif|webp)$/.test(f.url)) out[id] = { id, mimeType: { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[f.url.split('.').pop()], dataURL: f.url, created: Number(f.created) || 0 }
-  return out
-}
-// Excalidraw-Datei: Bilder (data:-URLs) unter /media ablegen, im Dokument nur die Adresse
-function importFiles (files) {
-  const out = {}
-  for (const [id, f] of Object.entries(files || {}).slice(0, 200)) {
-    const m = /^data:image\/(png|jpeg|gif|webp);base64,(.+)$/.exec(String(f?.dataURL || ''))
-    if (!m) continue
-    const url = saveMedia(Buffer.from(m[2], 'base64'), m[1] === 'jpeg' ? 'jpg' : m[1])
-    if (url) out[String(id).slice(0, 80)] = { id: String(id).slice(0, 80), mimeType: `image/${m[1]}`, url, created: Number(f.created) || Date.now() }
-  }
-  return out
-}
-const pubDb = d => {
-  const fields = (d.fields || []).filter(f => f.type !== 'person')
-  return { fields, records: orderedRecords(d.records).map(r => Object.fromEntries(fields.map(f => [f.id, r[f.id]]))) }
-}
 app.get('/s/:token', (req, res) => {
   pubHeaders(res)
   const meta = publink.find(String(req.params.token))
-  if (!meta || !publink.KINDS.includes(docs.kindOf(meta))) return pubGone(res)
+  if (!meta || !oeffentlich(docs.kindOf(meta))) return pubGone(res)
   const p = meta.pub
   if (!publink.cookieOk(meta, req.cookies?.[publink.cookieName(meta)])) return res.send(pages.publicPass({ token: p.token, title: meta.title, locked: publink.locked(meta) }))
-  const d = docs.peek(meta.id)
   const kind = docs.kindOf(meta)
-  // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen
-  const data = kind === 'slides'
-    ? { slides: d.slides.filter(s => !s.hidden).map(({ notes, ...s }) => s), theme: d.theme } // ausgeblendete Folien bleiben privat
-    : kind === 'sheet' ? { cells: d.cells, views: d.views, selects: d.selects, formats: d.formats }
-      : kind === 'db' ? pubDb(d)
-        : kind === 'board' ? { elements: orderedElements(d.board), files: boardFiles(d.bfiles) }
-        : kind === 'einheit' ? { title: meta.title, meta: d.lmeta, items: (d.litems || []).filter(b => b.typ !== 'lehrkraft-hinweis' && b.fuer !== 'lehrkraft').map(({ herkunft, ...b }) => b) } : { md: d.text }
+  // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen (oeffentlich im Plugin entscheidet)
+  const data = plugin(kind).oeffentlich(docs.peek(meta.id), meta)
   publink.counted(meta)
-  res.send(pages.publicView({ title: meta.title, kind, data, expires: p.expires }))
+  res.send(pages.publicView({ title: meta.title, kind, web: fuerBrowser(kind)?.web, data, expires: p.expires }))
 })
 // Wegen „Referrer-Policy: no-referrer“ schicken Browser hier „Origin: null“; fremde Ursprünge bleiben gesperrt
 const sameOrNull = (req, res, next) => { const o = req.get('origin'); if (o && o !== 'null' && o !== new URL(URL_).origin) return res.status(403).send('Falscher Ursprung'); next() }
@@ -1229,27 +1139,15 @@ app.get('/d/:id/versions', cors, (req, res) => {
   const jetzt = docs.serialize(docs.getRoom(a.meta.id))
   res.json(docs.versions(a.meta.id).reverse().map((v, i) => ({ v: v.v, at: v.at, by: v.by.map(b => ({ ...b, color: person(b.id)?.color || '' })), note: v.note, text: v.text, ...(i === 0 && v.text === jetzt ? { aktuell: true } : {}) })))
 })
-// Datenbank: Personenfelder als Namen statt Kennungen
-const fassungDb = d => {
-  const fields = Array.isArray(d.fields) ? d.fields : []
-  const namen = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(id => person(id)?.name || String(id)).join(', ')
-  return { fields: fields.map(f => f.type === 'person' ? { ...f, type: 'text' } : f), records: orderedRecords(d.records || {}).map(r => ({ ...r, ...Object.fromEntries(fields.filter(f => f.type === 'person').map(f => [f.id, namen(r[f.id])])) })) }
-}
 // Eine frühere Fassung zum Ansehen, im Rahmen des Editors (nur mit Anmeldung, nicht mit Einbett-Schlüssel)
 app.get('/d/:id/fassung/:v', needLogin, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   const ver = docs.versions(a.meta.id).find(x => x.v === Number(req.params.v))
   const kind = docs.kindOf(a.meta)
-  if (!ver || !publink.KINDS.includes(kind)) return res.status(404).send(pages.message('Nicht gefunden', 'Diese Fassung gibt es nicht mehr.'))
-  let d = {}; if (kind !== 'text') try { d = JSON.parse(ver.text || '{}') } catch {}
-  const { __views, __selects, __formats, ...cells } = d
-  const data = kind === 'text' ? { md: ver.text }
-    : kind === 'slides' ? { slides: Array.isArray(d) ? d : [], theme: docs.peek(a.meta.id).theme }
-      : kind === 'sheet' ? { cells, views: __views || [], selects: __selects || {}, formats: __formats || {} }
-        : kind === 'db' ? fassungDb(d)
-          : kind === 'board' ? { elements: orderedElements(d.elements || {}), files: boardFiles(d.files) }
-            : { title: a.meta.title, meta: d.meta || {}, items: d.items || [] }
-  res.set('Cache-Control', 'no-store').send(pages.versionView({ title: a.meta.title, kind, data, at: ver.at }))
+  if (!ver || !mitFassung(kind)) return res.status(404).send(pages.message('Nicht gefunden', 'Diese Fassung gibt es nicht mehr.'))
+  let data
+  try { data = plugin(kind).fassung(ver.text, a.meta) } catch (e) { console.error(`Fassung ${kind}`, e.message); return res.status(500).send(pages.message('Nicht lesbar', 'Diese Fassung lässt sich nicht anzeigen.')) }
+  res.set('Cache-Control', 'no-store').send(pages.versionView({ title: a.meta.title, kind, web: fuerBrowser(kind)?.web, data, at: ver.at }))
 })
 app.get('/d/:id/activity', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
@@ -1257,9 +1155,10 @@ app.get('/d/:id/activity', cors, (req, res) => {
 })
 // Verknüpfte Assets (Datenbank-Einträge, z. B. Tickets): Titel auflösen und Ziele suchen.
 // Titel nur für Assets, auf die die Person selbst Zugriff hat; Einbett-Schlüssel (?t=) gelten nur für ihr Dokument → keine fremden Titel, keine Suche
+const eigeneArt = m => { const p = fuerBrowser(docs.kindOf(m)); return p ? { art: p.name } : {} } // Name der Art, wenn der Browser sie nicht kennt
 const refInfo = (who, id) => {
   const m = docs.getMeta(id)
-  return m && !m.trashed && docs.canAccess(who, m) && docs.kindOf(m) !== 'skill' ? { id, title: m.title || 'Ohne Titel', kind: docs.kindOf(m) } : { id, title: null }
+  return m && !m.trashed && docs.canAccess(who, m) && sichtbar(m) ? { id, title: m.title || 'Ohne Titel', kind: docs.kindOf(m), ...eigeneArt(m) } : { id, title: null }
 }
 app.get('/d/:id/verweise', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
@@ -1270,8 +1169,8 @@ app.get('/d/:id/verweise/suche', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   if (req.query.t) return res.status(403).json({ error: 'Mit einem Einbett-Schlüssel nicht möglich' })
   const q = String(req.query.q || '').trim().toLowerCase().slice(0, 200)
-  const hits = docs.listDocs(a.who).filter(m => m.id !== a.meta.id && !m.trashed && docs.kindOf(m) !== 'skill' && (!q || String(m.title || '').toLowerCase().includes(q))).slice(0, 12)
-  res.set('Cache-Control', 'no-store').json(hits.map(m => ({ id: m.id, title: m.title || 'Ohne Titel', kind: docs.kindOf(m) })))
+  const hits = docs.listDocs(a.who).filter(m => m.id !== a.meta.id && !m.trashed && sichtbar(m) && (!q || String(m.title || '').toLowerCase().includes(q))).slice(0, 12)
+  res.set('Cache-Control', 'no-store').json(hits.map(m => ({ id: m.id, title: m.title || 'Ohne Titel', kind: docs.kindOf(m), ...eigeneArt(m) })))
 })
 app.post('/d/:id/restore', cors, textJson, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
@@ -1316,7 +1215,7 @@ app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '12mb' }),
 // Einbettung (MCP App): wer bin ich, was ist das
 app.get('/api/embed/:id', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
-  res.json({ docId: a.meta.id, kind: docs.kindOf(a.meta), title: a.meta.title, me: { id: a.who.id, name: a.who.name, color: a.who.color }, isOwner: docs.isOwner(a.who, a.meta), policy: policyOf(a.meta), menu: { downloads: pages.downloadsOf(docs.kindOf(a.meta), einheit.druckBereit()) } })
+  res.json({ docId: a.meta.id, kind: docs.kindOf(a.meta), title: a.meta.title, me: { id: a.who.id, name: a.who.name, color: a.who.color }, isOwner: docs.isOwner(a.who, a.meta), policy: policyOf(a.meta), plugin: fuerBrowser(docs.kindOf(a.meta)), menu: { downloads: pages.downloadsOf(docs.kindOf(a.meta), einheit.druckBereit()) } })
 })
 
 // App-Schnittstelle: Speicher pro Person
@@ -1517,7 +1416,7 @@ function upgrade (req, socket, head) {
   // Buzz-Brücke (lokaler Prozess, kein Browser): Bearer nt_ im Kopf, ohne Origin
   const bearer = !token && !origin ? auth.bearerPerson({ get: h => req.headers[h.toLowerCase()] }) : null
   const who = bearer || (token ? (meta && auth.embedPerson(token, meta.id)) : (origin && origin !== new URL(URL_).origin ? null : auth.sessionPerson(cookies.wk_session)))
-  if (!who || !meta || !docs.canAccess(who, meta)) return reject(socket)
+  if (!who || !meta || !docs.canAccess(who, meta) || docs.kindOf(meta) === FEHLT) return reject(socket)
   // Zugriff gilt nicht nur beim Verbinden (#72): Rechte, Sperre und Einbett-Schlüssel laufend neu prüfen
   const still = () => { const now = docs.getMeta(meta.id); return !!now && docs.canAccess(person(who.id), now) && (!token || !!auth.embedPerson(token, meta.id)) }
   const watch = ws => { live.set(ws, still); ws.on('close', () => live.delete(ws)) }

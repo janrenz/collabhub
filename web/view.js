@@ -26,7 +26,7 @@ function applyTheme (ctx) {
 // Kein Schlüssel, nur was das Modell zum Ansprechen des Dokuments braucht. Hosts ohne Unterstützung antworten mit Fehler: egal.
 function modelContext (info, e) {
   const doc = { id: info.docId || e.id, kind: info.kind || e.kind, title: info.title || '', link: `${e.base}/d/${info.docId || e.id}` }
-  const art = KINDS[doc.kind]?.label || doc.kind
+  const art = KINDS[doc.kind]?.label || info.plugin?.name || doc.kind
   return {
     content: [{ type: 'text', text: `Neben dem Chat ist in CollabHub ${art} „${doc.title}“ offen (id ${doc.id}). Bezieht sich die Person auf „das Dokument“, ist dieses gemeint: mit den CollabHub-Werkzeugen und dieser id bearbeiten, nicht neu anlegen.` }],
     structuredContent: { collabhub: doc }
@@ -43,7 +43,7 @@ async function begin (result) {
     const u = new URL(`${e.base}/api/embed/${e.id}`); u.searchParams.set('t', e.token)
     const info = await (await fetch(u)).json()
     if (info.error) throw new Error(info.error)
-    start(root, { ...info, base: e.base, token: e.token, embed: true, host })
+    await start(root, { ...info, base: e.base, token: e.token, embed: true, host })
     tellModel(info, e)
   } catch (err) {
     root.innerHTML = `<p class="error" style="padding:16px">Werkzeug konnte nicht geladen werden: ${String(err.message).replace(/</g, '&lt;')}. <a href="${e.base}/d/${e.id}" target="_blank">Im Browser öffnen</a></p>`

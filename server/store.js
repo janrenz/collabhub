@@ -16,6 +16,7 @@ const empty = () => ({
   pending: {},     // id -> { clientId, params, expires }
   codes: {},       // hash -> { clientId, personId, agentId, challenge, redirectUri, resource, expires }
   tokens: {},      // hash -> { type: 'access'|'refresh'|'key', agentId, clientId, expires }
+  plugins: {},     // id -> true|false, von Admins geschaltet (server/plugins.js); ohne Eintrag gilt der Standard
   docs: {},        // id -> { id, title, owner, team, editors: [], project?, created, updated }
   projects: {}     // id -> { id, title, description, owner, members: [], team, items: [Dokument-IDs in Reihenfolge], buzz?, trashed?, created, updated }
 })

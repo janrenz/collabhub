@@ -35,7 +35,7 @@ test('Einstieg: Agent wählen, verbinden, Probelauf, Arten, fertig', async ({ pe
   await expect(p.getByRole('link', { name: '„Hallo CollabHub“ öffnen' })).toHaveAttribute('href', `/d/${c.json.id}`)
 
   await p.getByRole('link', { name: 'Weiter', exact: true }).click()
-  await expect(p.getByRole('heading', { name: 'Sechs Arten von Artefakten' })).toBeVisible()
+  await expect(p.getByRole('heading', { name: 'Arten von Artefakten' })).toBeVisible()
   await expect(p.locator('.los-kind')).toHaveCount(7)
   await expect(p.locator('.los-kind[data-kind=einheit]')).toContainText('Lerneinheit')
   expect(await audit(p)).toEqual([])
