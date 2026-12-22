@@ -254,6 +254,15 @@ export function computeAll (cells) {
   Object.assign(out, spilled)
   return fin(out)
 }
+// Rechnet zusätzliche Formeln oder Werte gegen eine fertig berechnete Tabelle (vals aus computeAll),
+// ohne sie in Zellen zu schreiben. Rohwerte wie in Zellen; Ergebnis in derselben Reihenfolge.
+export function evalFormulas (vals, list) {
+  const sheet = {}
+  for (const [k, v] of Object.entries(vals)) if (v !== '' && v != null) sheet[k] = { value: asLiteral(v) }
+  const keys = list.map((raw, i) => { const k = `ZZZ${i + 1}`; sheet[k] = { value: prepare(raw) }; return k })
+  const out = evaluate(sheet, keys)
+  return keys.map(k => out[k])
+}
 // Bereiche übergelaufener Arrays: { "D2": "D2:E7" }
 export const spills = vals => vals?.__spills || {}
 

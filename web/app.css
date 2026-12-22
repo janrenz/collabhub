@@ -707,6 +707,25 @@ table.people tr.blocked td:first-child { opacity: .6; }
 .chart .kpi-r { font-size: 22px; font-weight: 600; fill: currentColor; }
 .chart .kpi-d { font-size: 14px; fill: var(--muted); } .chart .kpi-d.up { fill: #2a9d78; } .chart .kpi-d.down { fill: #e5484d; }
 .grid td.tinted { background-image: linear-gradient(var(--tint), var(--tint)); }
+/* Bedingte Formatierung: Farben wie .db-chip */
+.grid td.cf { background-image: linear-gradient(var(--cf), var(--cf)); color: var(--text); }
+.grid td.cf-b, .db-chip.cf-b { font-weight: 700; }
+.grid td[data-cf="0"] { --cf: color-mix(in srgb, #2a9d78 22%, transparent); } .grid td[data-cf="1"] { --cf: color-mix(in srgb, #4f7cff 22%, transparent); }
+.grid td[data-cf="2"] { --cf: color-mix(in srgb, #f08c3a 25%, transparent); } .grid td[data-cf="3"] { --cf: color-mix(in srgb, #b5179e 20%, transparent); }
+.grid td[data-cf="4"] { --cf: color-mix(in srgb, #8a8a8a 25%, transparent); } .grid td[data-cf="5"] { --cf: color-mix(in srgb, #d4a72c 28%, transparent); }
+.grid td[data-cf="6"] { --cf: color-mix(in srgb, #17a2b8 22%, transparent); } .grid td[data-cf="7"] { --cf: color-mix(in srgb, #e5484d 22%, transparent); }
+.vpart { display: contents; }
+.fmt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fmt-list li { display: flex; align-items: center; gap: 2px; margin: 0; }
+.fmt-list .btn { flex: none; padding: 4px 7px; }
+.fmt-list .btn:disabled { opacity: .35; }
+.fmt-rule { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.fmt-rule:hover { background: var(--gray); }
+.fmt-text { min-width: 0; overflow-wrap: anywhere; }
+.fmt-look { align-items: center; gap: 16px; }
+.fmt-look .fmt-color { flex-direction: row; align-items: center; gap: 8px; }
+.fmt-look .fmt-color select { width: auto; border: 0; padding: 5px 10px; }
+.fmt-form .error:empty, .fmt-form #fhits:empty { display: none; }
 .scale-legend { display: flex; align-items: center; gap: 8px; }
 .scale-bar { flex: 1; height: 12px; border-radius: 6px; border: 1px solid var(--border); }
 .email-edit summary { list-style: none; cursor: pointer; }

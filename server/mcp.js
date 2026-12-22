@@ -13,6 +13,7 @@ import { shiftCells, shiftRangeText, sortRange } from '../shared/sheetops.js'
 import { parseRange as parseBox } from '../shared/analysis.js'
 import * as sheetio from './sheetio.js'
 import { cleanSelect, byColumn, fitCells, misfits, renameCells, shiftSelects, selectsView } from '../shared/sheetselect.js'
+import { cleanFormat, formatList, formatsView, shiftFormats, nextOrder, areaText, FORMAT_OPS, FORMAT_COLORS, MAX_FORMATS } from '../shared/sheetformat.js'
 import * as slidesio from './slidesio.js'
 import { saveMedia } from './media.js'
 import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells } from '../shared/analysis.js'
@@ -64,7 +65,7 @@ const HOW = {
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
   db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown) und auf andere Assets verweisen (_assets, Liste von Dokument-IDs). Ändern mit db_edit; Werte über Feldnamen.',
   text: 'Markdown (GFM) mit Fußnoten [^1], Formeln in LaTeX ($x^2$ im Satz, $$…$$ als Block), Diagrammen als Mermaid-Codeblock, Hinweisen (> [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]) und Inhaltsverzeichnis ([TOC] allein in einer Zeile). Ändern mit replace_section, edit, insert oder write.',
-  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Spalten mit festen Werten zum Auswählen (Status, Priorität …) mit sheet_select; Export/Import mit export_table/import_table.',
+  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Spalten mit festen Werten zum Auswählen (Status, Priorität …) mit sheet_select; Zellen oder Zeilen je nach Wert einfärben (bedingte Formatierung) mit sheet_format; Export/Import mit export_table/import_table.',
   slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen), hidden (ausgeblendet), fmt (Textgröße/-farbe/Ausrichtung je Feld), els (freie Elemente: Textfelder, Bilder, Formen, Linien, Pfeile in 1200×675). blank = leere Folie nur mit Elementen. Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
@@ -113,7 +114,7 @@ export function parseRange (range) {
 }
 // "C" -> 2; ungültig -> NaN
 const selectCol = c => (/^[A-Za-z]{1,2}$/.test(String(c ?? '').trim()) && parseRef(`${String(c).trim()}1`) || [NaN])[0]
-export function sheetView (cells, views = [], { range, selects } = {}) {
+export function sheetView (cells, views = [], { range, selects, formats } = {}) {
   const vals = computeAll(cells)
   let maxC = -1; let maxR = -1
   for (const k of [...Object.keys(cells), ...Object.keys(vals)]) { const r = parseRef(k); if (r) { maxC = Math.max(maxC, r[0]); maxR = Math.max(maxR, r[1]) } }
@@ -139,11 +140,12 @@ export function sheetView (cells, views = [], { range, selects } = {}) {
   if (maxR >= 0) out.groesse = `${colName(Math.max(maxC, 0))}${maxR + 1}`
   if (rest) out.weitere_zeilen = `${rest} weitere Zeilen nicht gezeigt. Mit read und range (z. B. "A${r1 + 2}:${colName(Math.max(maxC, 0))}${Math.min(maxR + 1, r1 + 1 + MAX_ROWS)}") weiterlesen.`
   if (selects && Object.keys(selects).length) out.auswahl_spalten = selectsView(selects, cells)
+  if (formats && Object.keys(formats).length) out.bedingte_formatierung = formatsView(formats, vals)
   if (views.length) out.auswertungen = viewsView(cells, views, vals)
   return out
 }
 function content (room, opts = {}) {
-  if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), { ...opts, selects: room.selects.toJSON() })
+  if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), { ...opts, selects: room.selects.toJSON(), formats: room.formats.toJSON() })
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
@@ -723,8 +725,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (!Number.isInteger(pos) || pos < 0) return fail(rows ? 'at: Zeilennummer ab 1' : 'at: Spalte wie "C"')
       const n = op.startsWith('insert') ? count : -count
       d = shiftCells(raw, rows ? 'row' : 'col', pos, n)
-      const s = shiftSelects(room.selects.toJSON(), rows ? 'row' : 'col', pos, n)
-      room.doc.transact(() => { for (const k of s.del) room.selects.delete(k); for (const [k, v] of Object.entries(s.set)) room.selects.set(k, v) }, { actor: actor.id })
+      for (const [map, move] of [[room.selects, shiftSelects], [room.formats, shiftFormats]]) {
+        const s = move(map.toJSON(), rows ? 'row' : 'col', pos, n)
+        room.doc.transact(() => { for (const k of s.del) map.delete(k); for (const [k, v] of Object.entries(s.set)) map.set(k, v) }, { actor: actor.id })
+      }
       room.doc.transact(() => room.views.toArray().forEach((v, i) => {
         const r = shiftRangeText(v.range, rows ? 'row' : 'col', pos, n)
         if (r && r !== v.range) { room.views.delete(i, 1); room.views.insert(i, [{ ...v, range: r }]) }
@@ -809,6 +813,51 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     const rule = byColumn(room.selects.toJSON()).get(col)
     const bad = rule ? misfits(rule, room.cells.toJSON()).length : 0
     return ok({ auswahl_spalten: view(), ...(bad ? { hinweis: `${bad} vorhandene Werte in Spalte ${column.toUpperCase()} stehen nicht in der Liste. Sie bleiben stehen und sind in der Tabelle markiert.` } : {}) })
+  })
+
+  tool('sheet_format', 'Tabelle: bedingte Formatierung. Färbt Zellen je nach Wert ein (z. B. Noten ab 5 rot, überfällige Termine, Status „Erledigt“ grün) oder mit whole_row_by die ganze Zeile. Rechnet live mit. Es gilt die erste passende Regel der Reihe nach. Ohne range, rule_id und remove: zeigt die Regeln mit Trefferzahl. Für Farbverläufe nach Größe: sheet_view kind scale.', {
+    id: z.string(),
+    rule_id: z.string().optional().describe('ändern/entfernen: ID einer bestehenden Regel'),
+    remove: z.boolean().optional(),
+    range: z.string().optional().describe('ohne Kopfzeile, z. B. "B2:B20"; "B2:B" gilt bis zum Ende und wächst mit; "A2:D" mit whole_row_by'),
+    condition: z.enum(Object.keys(FORMAT_OPS)).optional().describe(Object.entries(FORMAT_OPS).map(([k, [l]]) => `${k} (${l})`).join(', ')),
+    value: z.union([z.string(), z.number()]).optional().describe('Vergleichswert: Zahl, Text, Datum (31.01.2027, heute, heute+7) oder Formel wie "=$D$1". Bei formula: Formel für die linke obere Zelle des Bereichs, z. B. "=B2>C2" (Bezüge rücken je Zelle mit, $ hält sie fest)'),
+    value2: z.union([z.string(), z.number()]).optional().describe('between: zweiter Wert'),
+    whole_row_by: z.string().optional().describe('Spalte wie "C": ihr Wert entscheidet, eingefärbt wird die ganze Zeile von range. "" hebt das auf'),
+    color: z.enum(FORMAT_COLORS.map(c => c.toLowerCase())).optional().describe('Standard rot'),
+    bold: z.boolean().optional().describe('zusätzlich fett'),
+    position: z.number().int().min(1).optional().describe('Platz in der Reihenfolge, 1 = zuerst; Standard: ans Ende')
+  }, async ({ id, rule_id, remove, range, condition, value, value2, whole_row_by, color, bold, position }) => {
+    need(id, ['sheet'])
+    const room = docs.getRoom(id)
+    const view = () => formatsView(room.formats.toJSON(), computeAll(room.cells.toJSON()))
+    const list = formatList(room.formats.toJSON())
+    const old = rule_id ? list.find(r => r.id === rule_id) : null
+    if (rule_id && !old) return fail(`Keine Regel ${rule_id}. Vorhanden: ${list.map(r => r.id).join(', ') || 'keine'}`)
+    if (!rule_id && !remove && range === undefined && condition === undefined) return ok(view())
+    const origin = { actor: actor.id }
+    if (remove) {
+      if (!old) return fail('remove braucht rule_id')
+      room.doc.transact(() => room.formats.delete(old.id), origin)
+    } else {
+      if (!old && list.length >= MAX_FORMATS) return fail(`Höchstens ${MAX_FORMATS} Regeln je Tabelle`)
+      let by = old?.by ?? null
+      if (whole_row_by !== undefined) { by = whole_row_by === '' ? null : selectCol(whole_row_by); if (Number.isNaN(by)) return fail('whole_row_by: Spalte wie "C"') }
+      const str = v => typeof v === 'number' ? String(v) : v
+      const r = cleanFormat({
+        id: old?.id, o: old?.o ?? nextOrder(room.formats.toJSON()), range: range ?? (old ? areaText(old) : ''), op: condition ?? old?.op,
+        a: str(value) ?? old?.a, b: str(value2) ?? old?.b, by, c: color ? FORMAT_COLORS.findIndex(c => c.toLowerCase() === color) : old?.c ?? 7, bold: bold ?? old?.bold
+      })
+      if (r.error) return fail(r.error)
+      room.doc.transact(() => {
+        room.formats.set(r.rule.id, r.rule)
+        if (position === undefined) return
+        const next = list.filter(x => x.id !== r.rule.id); next.splice(position - 1, 0, r.rule)
+        next.forEach((x, o) => { if (x.o !== o || x === r.rule) room.formats.set(x.id, { ...x, o }) })
+      }, origin)
+    }
+    docs.addVersion(room, [actor.id])
+    return ok(view())
   })
 
   tool('export_table', 'Tabelle exportieren: gibt CSV (berechnete Werte) zurück und Download-Links für xlsx (mit Formeln) und csv, die Menschen öffnen können.', {

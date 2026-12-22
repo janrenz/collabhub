@@ -10,6 +10,7 @@ const ICONS = {
   chart: '<path d="M4 20 L20 20 M7 16.5 L7 12 M12 16.5 L12 5 M17 16.5 L17 9"/>',
   pivot: '<path d="M4 4.5 L20 4.5 L20 19.5 L4 19.5 Z M4 9.5 L20 9.5 M9.5 4.5 L9.5 19.5 M13 14.5 L16.5 14.5"/>',
   scale: '<path d="M4 6.5 L20 6.5 M4 12 L15 12 M4 17.5 L10 17.5"/>',
+  bedingt: '<path d="M4 4.5 L20 4.5 L20 19.5 L4 19.5 Z M4 9.5 L20 9.5 M4 14.5 L20 14.5"/><path d="M4 9.5 L20 9.5 L20 14.5 L4 14.5 Z" fill="currentColor" fill-opacity=".35"/>',
   select: '<path d="M4 7.5 L20 7.5 L20 16.5 L4 16.5 Z M13.5 10.8 L15.5 13 L17.5 10.8 M7 12 L10.5 12"/>',
   play: '<path d="M7.5 5 L18.5 12 L7.5 19 Z"/>',
   text: '<path d="M5 7.5 L5 5 L19 5 L19 7.5 M12 5 L12 19.5 M9 19.5 L15 19.5"/>',
