@@ -1196,6 +1196,12 @@ app.post('/s/:token', form, sameOrNull, (req, res) => {
   res.redirect(303, `/s/${meta.pub.token}`)
 })
 app.options(/^\/(d|api)\//, cors)
+// Jetzigen Stand als Version sichern (z. B. bevor alle Vorschläge angenommen werden)
+app.post('/d/:id/sichern', cors, (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  docs.checkpoint(docs.getRoom(a.meta.id), 'Vor dem Annehmen der Vorschläge')
+  res.json({ ok: true })
+})
 app.get('/d/:id/versions', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   const jetzt = docs.serialize(docs.getRoom(a.meta.id))

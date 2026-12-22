@@ -1,4 +1,4 @@
-import { test, expect, createDoc } from './fixtures.mjs'
+import { test, expect, createDoc, modus } from './fixtures.mjs'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 const inhalt = async (p, url) => (await p.request.get(url + '/export.md')).text()
@@ -55,7 +55,7 @@ test('Text: Bild einfügen, ziehen und auswählen', async ({ person }) => {
     el.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 40 }))
   }, PNG)
   await expect.poll(() => inhalt(p, url)).toMatch(/!\[Skizze\]\(/)
-  await p.getByRole('button', { name: 'Vorschau', exact: true }).first().click()
+  await modus(p, 'Nur lesen')
   await expect(p.locator('.preview-pane img')).toHaveCount(3)
   await expect.poll(() => p.locator('.preview-pane img').first().evaluate(i => i.naturalWidth)).toBe(1)
 })
@@ -65,7 +65,7 @@ test('Text: Aufgaben in der Vorschau abhaken, Fußnoten springen', async ({ pers
   const url = await createDoc(a, 'text', 'Aufgaben')
   await setze(a, '- [ ] Milch\n- [x] Brot\n\n```\n- [ ] Code\n```\n\nSatz[^1].\n\n[^1]: Erklärung')
   await b.goto(url)
-  for (const p of [a, b]) await p.getByRole('button', { name: 'Vorschau', exact: true }).first().click()
+  for (const p of [a, b]) await modus(p, 'Nur lesen')
   const milch = p => p.getByRole('checkbox', { name: 'Milch' })
   await expect(milch(b)).not.toBeChecked()
   await milch(a).focus(); await a.keyboard.press('Space')
@@ -87,6 +87,7 @@ test('Text: Tab in Liste und Tabelle, Enter beendet die Liste, Formate sind zu s
   await expect.poll(() => inhalt(p, url)).toBe('- eins\n  - zwei')
   await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await p.keyboard.type('drei')
   await expect.poll(() => inhalt(p, url)).toBe('- eins\n- zwei\n\ndrei')
+  await modus(p, 'Markdown-Quelltext')
   await setze(p, '| A | B |\n| --- | --- |\n| 1 | 2 |')
   await p.keyboard.press('ControlOrMeta+Home'); await p.keyboard.press('Tab'); await p.keyboard.type('Neu')
   await expect.poll(() => inhalt(p, url)).toBe('| A | Neu |\n| --- | --- |\n| 1 | 2 |')

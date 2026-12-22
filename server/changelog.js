@@ -5,6 +5,27 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.52.0', datum: '2026-12-22', titel: 'Texte: Vorschläge statt sofort ändern',
+    medien: [{ hell: 'text-vorschlaege-light.webp', dunkel: 'text-vorschlaege-dark.webp', alt: 'Elternbrief mit drei Vorschlägen: Neues ist grün unterstrichen, Gelöschtes rot durchgestrichen. Rechts Karten mit Grund und den Knöpfen Annehmen und Ablehnen.' }],
+    punkte: [
+      ['neu', 'Im Modus „Vorschlagen“ änderst du einen Text, ohne ihn gleich zu ändern. Andere sehen, was neu ist und was wegfällt, und nehmen es an oder lehnen es ab.'],
+      ['neu', 'Vorschläge stehen bei den Kommentaren, einzeln oder alle auf einmal. Am Handy gehst du sie unten nacheinander durch.'],
+      ['neu', 'Agenten können Änderungen mit einem Grund vorschlagen. Annehmen können nur Menschen.'],
+      ['neu', 'Jede Entscheidung lässt sich rückgängig machen. Vor „Alle annehmen“ wird der Stand als Version gesichert.']
+    ]
+  },
+  {
+    version: '0.51.0', datum: '2026-12-22', titel: 'Texte: direkt im fertigen Text schreiben',
+    medien: [{ hell: 'text-direkt-light.webp', dunkel: 'text-direkt-dark.webp', alt: 'Elternbrief im Editor: Überschriften, abgehakte Aufgaben und eine Tabelle, in der gerade eine Zelle bearbeitet wird. Darüber die Leiste mit Zeile, Spalte und Ausrichten.' }],
+    punkte: [
+      ['neu', 'Du schreibst jetzt direkt im fertigen Text, ohne Sternchen und Rauten. Gespeichert wird weiter Markdown.'],
+      ['neu', 'Tabellen bearbeitest du in der Zelle: Tab springt weiter, über der Tabelle fügst du Zeilen und Spalten ein.'],
+      ['neu', 'Bilder kannst du anklicken, verkleinern, beschreiben und ersetzen. Beim Hochladen siehst du den Fortschritt.'],
+      ['neu', '„/“ am Zeilenanfang öffnet ein Menü mit Überschriften, Listen, Tabelle, Bild und mehr.'],
+      ['neu', 'Oben rechts wählst du den Modus: Bearbeiten, Nur lesen oder Markdown-Quelltext.']
+    ]
+  },
+  {
     version: '0.50.0', datum: '2026-12-22', titel: 'Tabellen: bedingte Formatierung',
     medien: [{ hell: 'tabelle-bedingt-light.webp', dunkel: 'tabelle-bedingt-dark.webp', alt: 'Tabelle „Aufgaben 8b“: erledigte Zeilen sind grün, ein überfälliges Datum ist rot und fett, Punkte unter 10 sind gelb. Rechts stehen die drei Regeln mit Bereich, Bedingung und Zahl der Zellen.' }],
     punkte: [

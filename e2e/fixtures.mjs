@@ -71,3 +71,9 @@ export async function createDoc (page, kind, title) {
   if (kind === 'text') await expect(page.locator('.cm-content')).toContainText(title)
   return page.url()
 }
+
+// Text: Modus im Kopf wählen („Bearbeiten“, „Nur lesen“, „Markdown-Quelltext“)
+export async function modus (page, name) {
+  await page.locator('.modus > summary').click()
+  await page.locator('.modus').getByRole('button', { name: new RegExp(`^${name}`) }).click()
+}

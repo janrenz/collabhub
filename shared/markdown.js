@@ -53,12 +53,13 @@ const formel = {
 // Hinweise wie auf GitHub: „> [!TIP]“, auch mit deutschem Wort und eigener Überschrift
 export const HINWEISE = { hinweis: 'Hinweis', tipp: 'Tipp', wichtig: 'Wichtig', achtung: 'Achtung', vorsicht: 'Vorsicht' }
 const HART = { note: 'hinweis', info: 'hinweis', tip: 'tipp', important: 'wichtig', warning: 'achtung', warnung: 'achtung', caution: 'vorsicht' }
+export const hinweisArt = w => { const k = String(w).toLowerCase(); return Object.hasOwn(HINWEISE, k) ? k : Object.hasOwn(HART, k) ? HART[k] : '' }
 const hinweis = {
   name: 'hinweis', level: 'block', childTokens: ['tokens'],
   start: src => src.match(/\n {0,3}> ?\[!/)?.index,
   tokenizer (src) {
     const m = /^ {0,3}> ?\[!([A-Za-z]{2,12})\][ \t]*([^\n]*)((?:\n {0,3}>[^\n]*)*)(?:\n+|$)/.exec(src)
-    const k = m && m[1].toLowerCase(); const art = m && (Object.hasOwn(HINWEISE, k) ? k : Object.hasOwn(HART, k) ? HART[k] : '')
+    const art = m && hinweisArt(m[1])
     if (art) return { type: 'hinweis', raw: m[0], art, titel: m[2].trim() || HINWEISE[art], tokens: this.lexer.blockTokens(m[3].replace(/\n {0,3}> ?/g, '\n').replace(/^\n/, ''), []) }
   },
   renderer (t) { return `<div class="md-hinweis md-h-${t.art}" role="note"><p class="md-hinweis-t">${esc(t.titel)}</p>${this.parser.parse(t.tokens)}</div>\n` }
@@ -95,6 +96,10 @@ marked.use({
     heading (t) { const id = stand?.ids.get(t); return `<h${t.depth}${id ? ` id="${id}"` : ''}>${this.parser.parseInline(t.tokens)}</h${t.depth}>\n` }, checkbox: ({ checked }) => `<input type="checkbox" class="md-task" disabled${checked ? ' checked' : ''}> ` }
 })
 
+// Bildgröße steht hinter der Adresse: „bild.png#klein“, „#mittel“, sonst volle Breite. Andere Programme übergehen das.
+export const bildGroesse = src => /#(klein|mittel)$/.exec(String(src || ''))?.[1] || ''
+marked.use({ renderer: { image (t) { const g = bildGroesse(t.href); return g ? `<img src="${esc(t.href)}" alt="${esc(t.text)}" class="bild-${g}"${t.title ? ` title="${esc(t.title)}"` : ''}>` : false } } })
+export const inlineHtml = md => marked.parseInline(String(md ?? ''))
 export const tokensOf = md => marked.lexer(String(md ?? ''))
 // Erklärungen der Fußnoten nach Kennung (die erste gilt)
 export function fussnotenOf (tokens) {
