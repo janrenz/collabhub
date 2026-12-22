@@ -1,4 +1,5 @@
 // Dokumente: Yjs-Räume mit Live-Sync (y-websocket-Protokoll), Rechte, Versionen, Kommentare und Agenten-Präsenz.
+import * as vorschlag from '../shared/vorschlag.js'
 import { normalizeTheme } from '../shared/theme.js'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -12,6 +13,9 @@ import { order, decodeCursor, encodeCursor } from '../shared/page.js'
 import { orderedRecords, showValue } from '../shared/dbmodel.js'
 import { boardText, restoreBoard } from '../shared/boardmodel.js'
 import { plainText } from '../shared/lehrmodel.js'
+import { MSG_TITEL } from '../shared/titel.js'
+import { klasseOf } from '../shared/klassifizierung.js'
+import { jubilaeumAn } from '../shared/presenton/jubilaeum.js'
 import { deckText, cleanSlide, slideTexts, DEFAULT_TEMPLATE, TEMPLATE_ID } from '../shared/presenton/model.js'
 
 const DOCS = path.join(DATA_DIR, 'docs')
@@ -23,8 +27,12 @@ const rooms = new Map()
 export function canAccess (actor, meta) {
   const p = principalOf(actor)
   if (!p || !meta || meta.trashed) return false // Papierkorb: für niemanden mehr erreichbar, nur wiederherstellbar
-  return meta.team || meta.owner === p.id || (meta.editors || []).includes(p.id)
+  return meta.team || meta.owner === p.id || (meta.editors || []).includes(p.id) || inProject(p, meta.project)
 }
+// Projekte: wer Mitglied eines Projekts ist, darf an alle Dokumente darin (Rechte werden geerbt).
+// Ein Projekt im Papierkorb vererbt nichts mehr; die eigenen Rechte am Dokument bleiben.
+export const projectMember = (p, pr) => !!p && !!pr && !pr.trashed && (pr.team || pr.owner === p.id || (pr.members || []).includes(p.id))
+const inProject = (p, pid) => typeof pid === 'string' && Object.hasOwn(db().projects || {}, pid) && projectMember(p, db().projects[pid])
 export const isOwner = (actor, meta) => principalOf(actor)?.id === meta.owner
 export const listDocs = actor => Object.values(db().docs).filter(m => canAccess(actor, m)).sort((a, b) => b.updated - a.updated)
 // Nur eigene Einträge (kein __proto__ o. Ä. aus der Adresse)
@@ -46,23 +54,27 @@ export function searchDocs (actor, query, { kind, limit = 25, cursor } = {}) {
     if (hits.length >= n) { next = encodeCursor(hits.at(-1)._m); break }
     const inTitle = String(m.title || '').toLowerCase().includes(q)
     let text = ''
-    try {
-      const room = getRoom(m.id)
-      if (room.kind === 'sheet') text = Object.entries(room.cells.toJSON()).map(([k, v]) => `${k}: ${v}`).join(' · ')
-      else if (room.kind === 'db') { const fs = room.fields.toArray(); text = orderedRecords(room.records.toJSON()).map(r => fs.map(f => showValue(f, r[f.id], personNames())).filter(Boolean).join(' – ') + (r._page ? ' – ' + r._page : '')).join(' · ') }
-      else if (room.kind === 'board') text = boardText(room.board.toJSON())
-      else if (room.kind === 'skill') text = [room.text.toString(), ...Object.entries(room.sfiles.toJSON()).map(([p, v]) => typeof v === 'string' ? `${p}: ${v}` : p)].join(' · ')
-      else if (room.kind === 'einheit') text = plainText(room.lmeta.toJSON(), room.litems.toArray().map(m => m.toJSON()))
-      else if (room.kind === 'presenton') text = deckText(room.pslides.toArray().map(m => m.toJSON()))
-      else if (room.kind === 'slides') text = room.slides.toArray().map((sl, i) => `Folie ${i + 1}: ${[sl.get('title'), sl.get('body'), sl.get('body2'), sl.get('notes')].filter(Boolean).join(' – ')}`).join(' · ')
-      else text = room.text.toString()
-    } catch {}
+    try { text = docText(getRoom(m.id)) } catch {}
     const i = text.toLowerCase().indexOf(q)
     if (!inTitle && i < 0) continue
     const snip = i < 0 ? '' : (i > 60 ? '…' : '') + text.slice(Math.max(0, i - 60), i + q.length + 80).replace(/\s+/g, ' ') + '…'
     hits.push({ id: m.id, art: kindOf(m), titel: m.title, ausschnitt: snip, _m: m })
   }
   return { hits: hits.map(({ _m, ...h }) => h), next }
+}
+
+// Inhalt als reiner Text (Suche, Kurzfassung in Projekten)
+export function docText (room) {
+  let text = ''
+  if (room.kind === 'sheet') text = Object.entries(room.cells.toJSON()).map(([k, v]) => `${k}: ${v}`).join(' · ')
+  else if (room.kind === 'db') { const fs = room.fields.toArray(); text = orderedRecords(room.records.toJSON()).map(r => fs.map(f => showValue(f, r[f.id], personNames())).filter(Boolean).join(' – ') + (r._page ? ' – ' + r._page : '')).join(' · ') }
+  else if (room.kind === 'board') text = boardText(room.board.toJSON())
+  else if (room.kind === 'skill') text = [room.text.toString(), ...Object.entries(room.sfiles.toJSON()).map(([p, v]) => typeof v === 'string' ? `${p}: ${v}` : p)].join(' · ')
+  else if (room.kind === 'einheit') text = plainText(room.lmeta.toJSON(), room.litems.toArray().map(m => m.toJSON()))
+  else if (room.kind === 'presenton') text = deckText(room.pslides.toArray().map(m => m.toJSON()))
+  else if (room.kind === 'slides') text = room.slides.toArray().map((sl, i) => `Folie ${i + 1}: ${[sl.get('title'), sl.get('body'), sl.get('body2'), sl.get('notes')].filter(Boolean).join(' – ')}`).join(' · ')
+  else text = room.text.toString()
+  return text
 }
 
 export const KINDS = {
@@ -83,6 +95,8 @@ export function serialize (room) {
   if (room.kind === 'sheet') {
     const cells = room.cells.toJSON()
     if (room.views.length) cells.__views = room.views.toArray()
+    if (room.selects.size) cells.__selects = room.selects.toJSON()
+    if (room.formats.size) cells.__formats = room.formats.toJSON()
     return JSON.stringify(cells)
   }
   if (room.kind === 'slides') return JSON.stringify(room.slides.toArray().map(m => m.toJSON()))
@@ -99,7 +113,12 @@ export function restoreContent (room, data, origin) {
     if (room.kind === 'sheet') {
       const cells = JSON.parse(data || '{}')
       const views = Array.isArray(cells.__views) ? cells.__views : []
-      delete cells.__views
+      for (const [map, key] of [[room.selects, '__selects'], [room.formats, '__formats']]) {
+        const next = cells[key] && typeof cells[key] === 'object' ? cells[key] : {}
+        for (const k of [...map.keys()]) if (!(k in next)) map.delete(k)
+        for (const [k, v] of Object.entries(next)) if (JSON.stringify(map.get(k)) !== JSON.stringify(v)) map.set(k, v)
+      }
+      delete cells.__views; delete cells.__selects; delete cells.__formats
       if (JSON.stringify(room.views.toArray()) !== JSON.stringify(views)) { room.views.delete(0, room.views.length); room.views.push(views) }
       for (const k of [...room.cells.keys()]) if (!(k in cells)) room.cells.delete(k)
       for (const [k, v] of Object.entries(cells)) if (room.cells.get(k) !== v) room.cells.set(k, v)
@@ -131,6 +150,9 @@ export function restoreContent (room, data, origin) {
       let d = {}; try { d = JSON.parse(data || '{}') } catch {}
       const template = TEMPLATE_ID.test(d.template || '') ? d.template : DEFAULT_TEMPLATE
       if (room.pmeta.get('template') !== template) room.pmeta.set('template', template)
+      // Klassifizierung nur setzen, wenn der Stand eine hat: eine ältere Fassung hebt die Einstufung nie auf
+      if (klasseOf(d.klasse)) room.pmeta.set('klasse', d.klasse)
+      if (jubilaeumAn(room.pmeta.get('jubilaeum')) !== jubilaeumAn(d.jubilaeum)) room.pmeta.set('jubilaeum', jubilaeumAn(d.jubilaeum))
       room.pslides.delete(0, room.pslides.length)
       room.pslides.push((Array.isArray(d.slides) ? d.slides : []).map(s => recordMap(cleanSlide(s))))
     } else if (room.kind === 'slides') {
@@ -143,7 +165,7 @@ export function restoreContent (room, data, origin) {
   }, origin)
 }
 // Präsentation (Presenton) als { template, slides }
-export const deckOf = room => ({ template: room.pmeta.get('template') || DEFAULT_TEMPLATE, slides: room.pslides.toArray().map(m => m.toJSON()) })
+export const deckOf = room => ({ template: room.pmeta.get('template') || DEFAULT_TEMPLATE, ...(klasseOf(room.pmeta.get('klasse')) ? { klasse: room.pmeta.get('klasse') } : {}), ...(jubilaeumAn(room.pmeta.get('jubilaeum')) ? {} : { jubilaeum: false }), slides: room.pslides.toArray().map(m => m.toJSON()) })
 export function recordMap (obj) {
   const m = new Y.Map()
   for (const [k, v] of Object.entries(obj || {})) if (v !== null && v !== undefined) m.set(k, v)
@@ -238,6 +260,8 @@ export function getRoom (id) {
     slides: doc.getArray('slides'), // Folien: Y.Map je Folie
     theme: doc.getMap('theme'), // Folien: Design (shared/theme.js)
     views: doc.getArray('views'), // Tabelle: Diagramme und Pivots (shared/analysis.js)
+    selects: doc.getMap('selects'), // Tabelle: Auswahl-Spalten (shared/sheetselect.js)
+    formats: doc.getMap('formats'), // Tabelle: bedingte Formatierung (shared/sheetformat.js)
     data: doc.getMap('data'), // App: gemeinsamer Speicher
     fields: doc.getArray('fields'), // Datenbank: Felder (shared/dbmodel.js)
     records: doc.getMap('records'), // Datenbank: Eintrag-ID -> Y.Map
@@ -246,7 +270,7 @@ export function getRoom (id) {
     litems: doc.getArray('litems'), // Lerneinheit: Abschnitt-Köpfe und Blöcke als Y.Map, in Reihenfolge
     board: doc.getMap('board'), // Whiteboard: Element-ID -> Excalidraw-Element (shared/boardmodel.js)
     bfiles: doc.getMap('bfiles'), // Whiteboard: Datei-ID -> { mimeType, url } (Bilder unter /media)
-    pmeta: doc.getMap('pmeta'), // Präsentation (Presenton): { template }
+    pmeta: doc.getMap('pmeta'), // Präsentation (Presenton): { template, klasse, jubilaeum }
     pslides: doc.getArray('pslides'), // Präsentation: Y.Map je Folie { id, layout, ui, notes, hidden } (shared/presenton/model.js)
     sfiles: doc.getMap('sfiles'), // Skill: Pfad -> Text oder { base64, type } (SKILL.md selbst steht in text)
     comments: doc.getArray('comments'),
@@ -295,8 +319,22 @@ function persist (room) {
 
 export function persistAll () { for (const r of rooms.values()) { clearTimeout(r.saveTimer); persist(r) } }
 
+// Zugriff gilt nicht nur beim Verbinden (#72): Wer inzwischen entfernt oder gesperrt wurde, bekommt nichts mehr
+export const NO_ACCESS = 4403
 function broadcast (room, data) {
-  for (const ws of room.conns.keys()) if (ws.readyState === 1) ws.send(data, { binary: true })
+  for (const [ws, c] of room.conns) {
+    if (ws.readyState !== 1) continue
+    if (c.still && !c.still()) { ws.close(NO_ACCESS, 'Kein Zugriff mehr'); continue }
+    ws.send(data, { binary: true })
+  }
+}
+
+// Neuer Titel: alle, die das Dokument offen haben, sehen ihn sofort (Kopf und Browser-Tab)
+const titelMsg = title => { const e = encoding.createEncoder(); encoding.writeVarUint(e, MSG_TITEL); encoding.writeVarString(e, String(title || '')); return encoding.toUint8Array(e) }
+export function setTitle (meta, title) {
+  if (meta.title === title) return
+  meta.title = title
+  for (const [ws, c] of rooms.get(meta.id)?.conns || []) if (c.titel && ws.readyState === 1 && (!c.still || c.still())) ws.send(titelMsg(title), { binary: true })
 }
 
 // ---------- Versionen ----------
@@ -317,14 +355,30 @@ export function addVersion (room, actorIds, note = '') {
 }
 export function snapshot (id, actor, note) { addVersion(getRoom(id), [actor.id], note) }
 
+// Vor dem Ersetzen des ganzen Inhalts: Änderungen seit der letzten Version sichern (die kommt sonst nur alle 5 Minuten)
+export function checkpoint (room, note = '') { addVersion(room, [...room.editors], note) }
+
+// Frühere Version wiederherstellen, ohne den jetzigen Stand zu verlieren
+export function restoreVersion (id, actor, v) {
+  const ver = versions(id).find(x => x.v === v)
+  if (!ver) return null
+  const room = getRoom(id)
+  checkpoint(room, `Vor dem Wiederherstellen von Version ${v}`)
+  restoreContent(room, ver.text, { actor: actor.id })
+  addVersion(room, [actor.id], `Version ${v} wiederhergestellt`)
+  return ver
+}
+
 // ---------- WebSocket (Browser) ----------
-export function handleConnection (ws, docId, actor) {
+// still: prüft, ob die Verbindung noch Zugriff hat (Rechte, Sperre, Einbett-Schlüssel); ohne Angabe gilt sie weiter
+export function handleConnection (ws, docId, actor, { titel = false, still = null } = {}) {
   const room = getRoom(docId)
-  room.conns.set(ws, { id: actor.id, clientIds: new Set() })
+  room.conns.set(ws, { id: actor.id, clientIds: new Set(), titel, still })
   ws.binaryType = 'arraybuffer'
   const rate = { sec: 0, msgs: 0, min: 0, bytes: 0 }
   ws.on('message', data => {
     try {
+      if (still && !still()) { ws.close(NO_ACCESS, 'Kein Zugriff mehr'); return }
       const t = Date.now()
       const sec = Math.floor(t / 1000); const min = Math.floor(t / 60000)
       if (rate.sec !== sec) { rate.sec = sec; rate.msgs = 0 }
@@ -357,6 +411,7 @@ export function handleConnection (ws, docId, actor) {
   encoding.writeVarUint(enc, MSG_SYNC)
   syncProtocol.writeSyncStep1(enc, room.doc)
   ws.send(encoding.toUint8Array(enc), { binary: true })
+  if (titel) ws.send(titelMsg(getMeta(docId)?.title), { binary: true }) // auch nach einer Unterbrechung aktuell
   const states = [...room.awareness.getStates().keys()]
   if (states.length) {
     const a = encoding.createEncoder()
@@ -492,7 +547,7 @@ export async function agentSlides (docId, actor, ops) {
 
 // Präsentation (Presenton): neuen Stand übernehmen. Gleiche Reihenfolge → nur geänderte Felder je Folie setzen
 // (gleichzeitige Änderungen anderer an anderen Folien bleiben), sonst Liste neu aufbauen.
-export async function agentPresenton (docId, actor, { template, slides }) {
+export async function agentPresenton (docId, actor, { template, slides, klasse, jubilaeum }) {
   const room = getRoom(docId)
   const origin = { actor: actor.id }
   const cur = room.pslides.toArray()
@@ -500,6 +555,8 @@ export async function agentPresenton (docId, actor, { template, slides }) {
   const changed = []
   room.doc.transact(() => {
     if (template && room.pmeta.get('template') !== template) room.pmeta.set('template', template)
+    if (klasse !== undefined && (room.pmeta.get('klasse') || '') !== klasse) room.pmeta.set('klasse', klasse)
+    if (jubilaeum !== undefined && jubilaeumAn(room.pmeta.get('jubilaeum')) !== jubilaeum) room.pmeta.set('jubilaeum', jubilaeum)
     if (sameOrder) {
       slides.forEach((s, i) => {
         const m = cur[i]
@@ -545,6 +602,23 @@ export function addComment (docId, actor, quote, body, { slide } = {}) {
   if (actor.kind === 'agent' && i >= 0) agentPresence(room, actor, i, quote.length)
   return entry
 }
+// Vorschläge eines Agenten (nur Texte): liste [{ find, replace, grund }], jede Stelle genau einmal im Text. Alles oder nichts.
+export function suggest (docId, actor, eintraege = [], weg = []) {
+  const room = getRoom(docId); const md = room.text.toString()
+  const fertig = eintraege.map(({ find, replace, grund }, i) => {
+    const p = md.indexOf(find)
+    if (p < 0) throw new Error(`Vorschlag ${i + 1}: Stelle nicht gefunden. Erst read aufrufen.`)
+    if (md.indexOf(find, p + 1) >= 0) throw new Error(`Vorschlag ${i + 1}: Stelle kommt mehrfach vor. Mehr Kontext angeben.`)
+    const k = vorschlag.kuerze(find, replace)
+    if (!k.alt && !k.neu) throw new Error(`Vorschlag ${i + 1}: find und replace sind gleich.`)
+    return { id: newId(), from: p + k.von, to: p + k.von + k.alt.length, neu: k.neu, ...(grund ? { grund } : {}) }
+  })
+  const eigene = vorschlag.liste(room.doc).filter(v => v.author === actor.id).map(v => v.id)
+  room.doc.transact(() => { vorschlag.entferne(room.doc, weg.filter(id => eigene.includes(id))); for (const f of fertig) vorschlag.setze(room.doc, f, actor) }, { actor: actor.id })
+  if (actor.kind === 'agent' && fertig.length) agentPresence(room, actor, fertig[0].from, fertig[0].to - fertig[0].from)
+  return fertig.map(f => f.id)
+}
+export const suggestions = docId => vorschlag.liste(getRoom(docId).doc).map(v => ({ id: v.id, von: v.name, alt: v.alt, neu: v.neu, ...(v.grund ? { grund: v.grund } : {}), ...(v.passt ? {} : { hinweis: 'Der Text an dieser Stelle hat sich geändert.' }) }))
 export const comments = docId => getRoom(docId).comments.toArray().map(m => m.toJSON())
 
 export function presence (docId) {
@@ -556,10 +630,10 @@ export function presence (docId) {
 // Inhalt zum Anschauen (Vorschaubilder), ohne einen Raum dauerhaft zu laden
 export function peek (id) {
   const live = rooms.get(id)
-  if (live) return { text: live.text.toString(), cells: live.cells.toJSON(), slides: live.slides.toArray().map(m => m.toJSON()), theme: live.theme.toJSON(), views: live.views.toArray(), fields: live.fields.toArray(), records: live.records.toJSON(), lmeta: live.lmeta.toJSON(), litems: live.litems.toArray().map(m => m.toJSON()), board: live.board.toJSON(), bfiles: live.bfiles.toJSON(), sfiles: live.sfiles.toJSON(), pmeta: live.pmeta.toJSON(), pslides: live.pslides.toArray().map(m => m.toJSON()) }
+  if (live) return { text: live.text.toString(), cells: live.cells.toJSON(), slides: live.slides.toArray().map(m => m.toJSON()), theme: live.theme.toJSON(), views: live.views.toArray(), selects: live.selects.toJSON(), formats: live.formats.toJSON(), fields: live.fields.toArray(), records: live.records.toJSON(), lmeta: live.lmeta.toJSON(), litems: live.litems.toArray().map(m => m.toJSON()), board: live.board.toJSON(), bfiles: live.bfiles.toJSON(), sfiles: live.sfiles.toJSON(), pmeta: live.pmeta.toJSON(), pslides: live.pslides.toArray().map(m => m.toJSON()) }
   const doc = new Y.Doc({ gc: true })
   try { Y.applyUpdate(doc, fs.readFileSync(path.join(DOCS, `${id}.bin`))) } catch {}
-  const out = { text: doc.getText('md').toString(), cells: doc.getMap('cells').toJSON(), slides: doc.getArray('slides').toArray().map(m => m.toJSON()), theme: doc.getMap('theme').toJSON(), views: doc.getArray('views').toArray(), fields: doc.getArray('fields').toArray(), records: doc.getMap('records').toJSON(), lmeta: doc.getMap('lmeta').toJSON(), litems: doc.getArray('litems').toArray().map(m => m.toJSON()), board: doc.getMap('board').toJSON(), bfiles: doc.getMap('bfiles').toJSON(), sfiles: doc.getMap('sfiles').toJSON(), pmeta: doc.getMap('pmeta').toJSON(), pslides: doc.getArray('pslides').toArray().map(m => m.toJSON()) }
+  const out = { text: doc.getText('md').toString(), cells: doc.getMap('cells').toJSON(), slides: doc.getArray('slides').toArray().map(m => m.toJSON()), theme: doc.getMap('theme').toJSON(), views: doc.getArray('views').toArray(), selects: doc.getMap('selects').toJSON(), formats: doc.getMap('formats').toJSON(), fields: doc.getArray('fields').toArray(), records: doc.getMap('records').toJSON(), lmeta: doc.getMap('lmeta').toJSON(), litems: doc.getArray('litems').toArray().map(m => m.toJSON()), board: doc.getMap('board').toJSON(), bfiles: doc.getMap('bfiles').toJSON(), sfiles: doc.getMap('sfiles').toJSON(), pmeta: doc.getMap('pmeta').toJSON(), pslides: doc.getArray('pslides').toArray().map(m => m.toJSON()) }
   doc.destroy()
   return out
 }

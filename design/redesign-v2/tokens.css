@@ -1,0 +1,83 @@
+/* Farbe · Hell */
+:root {
+  --bg: #FAFAFA;
+  --seite: #F3F5F4;
+  --panel: #FFFFFF;
+  --text: #191919;
+  --muted: #5C6260;
+  --border: #E4E7E5;
+  --border-strong: #868D89;
+  --gray: #E9ECEA;
+  --gray-hover: #DDE1DF;
+  --main: #7DDCBC;
+  --main-hover: #62D1AB;
+  --on-main: #191919;
+  --soft: #E2F7EF;
+  --accent-text: #0B6B4C;
+  --danger-text: #B42318;
+  --danger-soft: #FDECEA;
+  --warn-text: #7A4B00;
+  --warn-soft: #FDF1DA;
+  --info-text: #1D4E89;
+  --info-soft: #E6F0FB;
+  --agent: #0E6F8A;
+  --on-agent: #FFFFFF;
+  --agent-soft: #DDF0F5;
+  --person-1: #6D3FD1;
+  --person-2: #A8431F;
+  --person-3: #2F5FA8;
+  --person-1-linie: #6D3FD1;
+  --person-2-linie: #A8431F;
+  --person-3-linie: #2F5FA8;
+  --zettel: #FFE58A;
+  --tinte: #191919;
+  --schleier: rgba(25, 25, 25, 0.40);
+}
+/* Farbe · Dunkel */
+[data-farbe="Dunkel"] {
+  --bg: #141414;
+  --seite: #191A1A;
+  --panel: #1D1E1E;
+  --text: #F1F1F1;
+  --muted: #A9AFAC;
+  --border: #2D302F;
+  --border-strong: #737A77;
+  --gray: #2D302F;
+  --gray-hover: #383C3A;
+  --main: #7DDCBC;
+  --main-hover: #96E5CA;
+  --on-main: #191919;
+  --soft: #17322A;
+  --accent-text: #7DDCBC;
+  --danger-text: #FF8A80;
+  --danger-soft: #3A1A17;
+  --warn-text: #F5C977;
+  --warn-soft: #38290F;
+  --info-text: #9CC4F5;
+  --info-soft: #16283D;
+  --agent: #0E6F8A;
+  --on-agent: #FFFFFF;
+  --agent-soft: #12303A;
+  --person-1: #6D3FD1;
+  --person-2: #A8431F;
+  --person-3: #2F5FA8;
+  --person-1-linie: #A98BF0;
+  --person-2-linie: #E98A63;
+  --person-3-linie: #7FAAE8;
+  --zettel: #D9BD5B;
+  --tinte: #191919;
+  --schleier: rgba(0, 0, 0, 0.627);
+}
+/* Maß · Standard */
+:root {
+  --radius-klein: 8px;
+  --radius-feld: 10px;
+  --radius-karte: 14px;
+  --radius-pille: 999px;
+  --abstand-1: 4px;
+  --abstand-2: 8px;
+  --abstand-3: 12px;
+  --abstand-4: 16px;
+  --abstand-6: 24px;
+  --abstand-8: 32px;
+}

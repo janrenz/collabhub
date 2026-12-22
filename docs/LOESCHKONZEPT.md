@@ -1,6 +1,6 @@
-# Löschkonzept KI-CollabHub
+# Löschkonzept CollabHub
 
-Dieses Dokument beschreibt, welche Daten KI-CollabHub speichert, wie lange sie bleiben und wie sie gelöscht werden. Es gilt für den Code in diesem Repository; jede Instanz ergänzt ihre Betriebsangaben (Backups, Protokolle des Hosters) selbst.
+Dieses Dokument beschreibt, welche Daten CollabHub speichert, wie lange sie bleiben und wie sie gelöscht werden. Es gilt für den Code in diesem Repository; jede Instanz ergänzt ihre Betriebsangaben (Backups, Protokolle des Hosters) selbst.
 
 ## Datenarten und Fristen
 
@@ -28,6 +28,10 @@ Lesezugriffe werden nicht protokolliert.
 Die Besitzerin legt ein Dokument in den Einstellungen in den **Papierkorb**. Dort ist es für niemanden mehr erreichbar (auch nicht für Agenten oder über öffentliche Links) und lässt sich unter `/papierkorb` wiederherstellen. Nach `TRASH_DAYS` Tagen (Standard 30) löscht das tägliche Aufräumen es endgültig; die Besitzerin kann es im Papierkorb auch sofort endgültig löschen. Die Kontolöschung leert den Papierkorb sofort mit.
 
 Beim endgültigen Löschen gehen sofort: Inhalt, alle Versionen, App-Daten aller Personen, App-Vorschau, öffentlicher Link. Offene Verbindungen werden getrennt. Bilder werden beim nächsten täglichen Aufräumen nach der Schonfrist entfernt, wenn kein anderes Dokument sie nutzt.
+
+## Löschen eines Projekts
+
+Ein Projekt ist nur eine Klammer um Dokumente (`state.json` → `projects`, je Dokument `project`). Die besitzende Person legt es in den **Papierkorb**: Es ist dann unsichtbar und vererbt keine Rechte mehr; die Dokumente darin bleiben unverändert und für ihre Besitzer:innen (und direkt Freigegebene) erreichbar. Endgültiges Löschen (sofort im Papierkorb oder nach `TRASH_DAYS`) entfernt nur den Projekteintrag; die Dokumente werden wieder lose Dokumente. Bei einer Kontolöschung verschwinden die eigenen Projekte, in fremden Projekten fällt die Mitgliedschaft weg.
 
 ## Löschen eines Kontos
 

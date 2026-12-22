@@ -4,10 +4,13 @@
 import { Readable } from 'node:stream'
 import { readFileSync } from 'node:fs'
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
-import { checkZip, publicHost } from './guard.js'
+import { checkZip, publicGet } from './guard.js'
 import { deckToPptx } from './vendor/cf-pptx.js'
 import { localMedia } from './media.js'
-import { normalizeTheme, themeFromOoxml, FONTS } from '../shared/theme.js'
+import { normalizeTheme, themeFromOoxml, themeDate, FONTS, markeTon } from '../shared/theme.js'
+import { klasseText, stufeOf, platzFolien, FUSS_NEBEN_MARKE, MARKE, FELD } from '../shared/klassifizierung.js'
+import { FWU_MONO, FWU_MEDIUM } from '../shared/fwuschrift.js'
+import { mitDatum, markiert, pptxDatumsfelder } from '../shared/datum.js'
 import { parseTable, parseItems, parseSeries, parseTiles, mix } from '../shared/slidedata.js'
 import { withCharts, CHART_MARK, PPTX_CHARTS } from './pptxchart.js'
 import { kpiOf } from '../shared/analysis.js'
@@ -33,15 +36,10 @@ async function imageData (url) {
   if (own) return /^image\/(png|jpeg)$/.test(own.type) ? `data:${own.type};base64,${own.data.toString('base64')}` : null
   if (!/^https:\/\//i.test(url || '')) return null
   try {
-    // Keine Weiterleitungen und nur öffentliche Hosts (SSRF, Audit #10)
-    if (!await publicHost(new URL(url).hostname)) return null
-    const ctl = AbortSignal.timeout(6000)
-    const r = await fetch(url, { signal: ctl, redirect: 'error' })
-    const type = (r.headers.get('content-type') || '').split(';')[0]
-    if (!r.ok || !/^image\/(png|jpeg)$/.test(type)) return null
-    const buf = Buffer.from(await r.arrayBuffer())
-    if (buf.length > 8_000_000) return null
-    return `data:${type};base64,${buf.toString('base64')}`
+    // Keine Weiterleitungen, nur öffentliche Hosts, Verbindung genau zur geprüften Adresse (SSRF, Audit #10 und #77)
+    const r = await publicGet(url, { timeout: 6000, maxBytes: 8_000_000 })
+    if (!r || r.status < 200 || r.status > 299 || !/^image\/(png|jpeg)$/.test(r.type)) return null
+    return `data:${r.type};base64,${r.body.toString('base64')}`
   } catch { return null }
 }
 
@@ -184,9 +182,11 @@ export async function elBlocks (els, th, fg) {
   return out
 }
 
+// Platz der Klassifizierung (1280er Maße): ohne Master hat PowerPoint einen etwas schmaleren Rand und eine tiefere Fußzeile
+const markePlatz = (th, layout) => { const p = platzFolien(th, layout); return th.master ? p : { x: p.x === 102 ? M * 1280 / W : p.x, y: p.y + 5 } }
 // Wiederkehrende Teile wie auf einer Masterfolie: Logo, Fußzeile, Foliennummer
 function masterBlocks (th, logoSrc, layout, nr, total) {
-  const fg = layout === 'title' ? th.titleFg : layout === 'section' ? th.sectionFg : th.fg
+  const fg = layout === 'title' || layout === 'end' ? th.titleFg : layout === 'section' ? th.sectionFg : th.fg
   const out = []
   if (logoSrc) {
     const lw = 200; const lh = 70
@@ -194,7 +194,7 @@ function masterBlocks (th, logoSrc, layout, nr, total) {
     const y = th.logoPos.startsWith('t') ? 26 : H - 26 - lh
     out.push({ type: 'image', x, y, w: lw, h: lh, props: { src: logoSrc, fit: 'contain', alt: 'Logo' } })
   }
-  const left = logoSrc && th.logoPos === 'bl' ? 260 : M
+  const left = th.klasse ? (markePlatz(th, layout).x + FUSS_NEBEN_MARKE) * W / 1280 : logoSrc && th.logoPos === 'bl' ? 260 : M
   const right = logoSrc && th.logoPos === 'br' ? W - 260 : W - M
   if (th.footer) out.push({ type: 'text', x: left, y: H - 50, w: Math.max(200, right - left - 140), h: 30, props: { text: th.footer.toUpperCase(), fontSize: 14, color: fg, fontFamily: th.ff } })
   if (th.numbers) out.push({ type: 'text', x: right - 120, y: H - 50, w: 120, h: 30, props: { text: `${nr} / ${total}`, fontSize: 14, color: fg, align: 'right', fontFamily: th.ff } })
@@ -215,6 +215,9 @@ const fimg = (x, y, w, h, src, alt, fit = 'contain') => ({ type: 'image', x: x *
 const frect = (x, y, w, h, fill, radius = 0) => ({ type: 'shape', x: x * IN, y: y * IN, w: w * IN, h: h * IN, props: { kind: 'rect', fill, radius } })
 // Bildfläche: Bild (zugeschnitten wie in der Oberfläche) oder ein leerer Platz in Nude
 const fpic = async (x, y, w, h, url, alt) => { const src = url ? await imageData(url) : null; return src ? fimg(x, y, w, h, src, alt, 'cover') : frect(x, y, w, h, '#fef3e9') }
+// Schriften des Masters: Nummern immer JetBrains Mono, kleine Angaben in Medium (gibt es nur für Rethink Sans)
+const mono = { fontFamily: FWU_MONO, weight: 700 }
+const medium = th => th.font === 'rethink' ? { fontFamily: FWU_MEDIUM } : {}
 
 function fwuFrame (th, logos, layout, nr, ch) {
   const nude = layout === 'titlenude' || layout === 'sectionnude'
@@ -226,12 +229,13 @@ function fwuFrame (th, logos, layout, nr, ch) {
     const lg = nude ? logos.logo : logos.logoInv; const lg2 = nude ? logos.logo2Nude : logos.logo2
     if (lg) out.push(fimg(11.72, 0.39, 1.18, 1.18, lg, 'Logo'))
     if (lg2) out.push(fimg(0.54, 6.33, 1.07, 0.8, lg2, 'Logo'))
-    if (th.date) out.push(ftxt(10.9, 6.98, 2, 0.3, th.date, 9, line, th, { align: 'right' }))
+    const date = themeDate(th, markiert())
+    if (date) out.push(ftxt(10.9, 6.98, 2, 0.3, date, 9, line, th, { ...medium(th), align: 'right' }))
     return out
   }
   if (CHAPTER.has(layout)) {
     out.push(dotted(4.06 * IN, 0, 4.06 * IN, H, line), dotted(0, 2.54 * IN, W, 2.54 * IN, line))
-    if (ch) out.push(ftxt(0.76, 0.61, 3, 1.49, ch.nr, 110, nude ? th.fg : '#ffffff', th, { weight: 700, lineHeight: 1 }))
+    if (ch) out.push(ftxt(0.76, 0.61, 3, 1.49, ch.nr, 110, nude ? th.fg : '#ffffff', th, { ...mono, lineHeight: 1 }))
     const lg = nude ? logos.logo : logos.logoInv
     if (lg) out.push(fimg(11.72, 0.39, 1.18, 1.18, lg, 'Logo'))
     return out
@@ -239,8 +243,8 @@ function fwuFrame (th, logos, layout, nr, ch) {
   // Bildseite mit Textbox: ohne Raster und Fußzeile
   if (layout === 'imagebox') {
     if (logos.logo) out.push(fimg(12.45, 0.32, 0.51, 0.51, logos.logo, 'Logo'))
-    if (ch) out.push(ftxt(0.19, 0.26, 1.3, 0.8, ch.nr, 42, th.fg, th, { weight: 500, lineHeight: 1 }), ftxt(0.24, 1.06, 1.0, 0.8, ch.title, 8, th.fg, th))
-    out.push(ftxt(12.64, 7.02, 0.61, 0.3, String(nr), 9, th.fg, th, { align: 'center' }))
+    if (ch) out.push(ftxt(0.19, 0.26, 1.3, 0.8, ch.nr, 42, th.fg, th, { ...mono, lineHeight: 1 }), ftxt(0.24, 1.06, 1.0, 0.8, ch.title, 8, th.fg, th, medium(th)))
+    out.push(ftxt(12.64, 7.02, 0.61, 0.3, String(nr), 9, th.fg, th, { ...mono, align: 'center' }))
     return out
   }
   if (layout === 'end') {
@@ -250,9 +254,9 @@ function fwuFrame (th, logos, layout, nr, ch) {
   }
   out.push(dotted(1.65 * IN, 0, 1.65 * IN, H, line), dotted(0, 6.78 * IN, W, 6.78 * IN, line), dotted(12.59 * IN, 6.8 * IN, 12.59 * IN, H, line))
   if (logos.logo) out.push(fimg(12.45, 0.32, 0.51, 0.51, logos.logo, 'Logo'))
-  if (ch) out.push(ftxt(0.19, 0.26, 1.3, 0.8, ch.nr, 42, th.accent, th, { weight: 500, lineHeight: 1 }), ftxt(0.24, 1.06, 1.0, 0.8, ch.title, 8, th.accent, th))
-  if (th.footer) out.push(ftxt(2.24, 7.02, 8.95, 0.3, th.footer, 9, th.accent, th))
-  out.push(ftxt(12.64, 7.02, 0.61, 0.3, String(nr), 9, th.accent, th, { align: 'center' }))
+  if (ch) out.push(ftxt(0.19, 0.26, 1.3, 0.8, ch.nr, 42, th.accent, th, { ...mono, lineHeight: 1 }), ftxt(0.24, 1.06, 1.0, 0.8, ch.title, 8, th.accent, th, medium(th)))
+  if (th.footer) out.push(ftxt(2.24, 7.02, 8.95, 0.3, th.footer, 9, th.accent, th, medium(th)))
+  out.push(ftxt(12.64, 7.02, 0.61, 0.3, String(nr), 9, th.accent, th, { ...mono, align: 'center' }))
   return out
 }
 
@@ -264,19 +268,19 @@ async function fwuSlideBlocks (s, th, toc = []) {
   const text = (field, x, y, w, h, size, color = th.fg, extra = {}) => s[field] ? [ftxt(x, y, w, h, isList(s[field]) ? String(s[field]).split('\n').filter(l => l.trim()).map(l => `•  ${plain(l)}`).join('\n') : plain(s[field]), size * sz(field), color, th, { lineHeight: 1.35, ...extra })] : []
   if (s.layout === 'title' || s.layout === 'titlenude') {
     const c = s.layout === 'titlenude' ? th.accent : th.titleFg
-    return [...(s.body ? [ftxt(3.05, 2.82, 5.22, 0.4, plain(s.body), 18 * sz('body'), c, th)] : []),
+    return [...(s.body ? [ftxt(3.05, 2.82, 5.22, 0.4, plain(s.body), 18 * sz('body'), c, th, medium(th))] : []),
       ...(t ? [ftxt(3.05, 3.4, 7.72, 2.19, t, 44 * sz('title'), c, th, { weight: 700, lineHeight: 1.1 })] : [])]
   }
   if (s.layout === 'sectionimg' || s.layout === 'sectionnude') {
     const c = s.layout === 'sectionnude' ? th.fg : th.sectionFg
     return [await fpic(4.95, 1.61, 5.53, 3.66, s.image, t),
       ...(t ? [ftxt(0.76, 4.61, 3.16, 2.19, t, 32 * sz('title'), c, th, { weight: 700, lineHeight: 1.1 })] : []),
-      ...text('body', 4.96, 5.27, 3.96, 1.52, 12, c)]
+      ...text('body', 4.96, 5.27, 3.96, 1.52, 12, c, medium(th))]
   }
   if (s.layout === 'toc') {
     return [...head(), ...toc.slice(0, 6).flatMap((e, i) => {
       const y = 1.5 + 0.87 * i
-      return [ftxt(2.24, y, 1.6, 0.62, e.nr, 40, th.fg, th, { weight: 500, lineHeight: 1 }), ftxt(5.69, y + 0.12, 4.6, 0.5, e.title, 19, th.fg, th),
+      return [ftxt(2.24, y, 1.6, 0.62, e.nr, 40, th.fg, th, { ...mono, lineHeight: 1 }), ftxt(5.69, y + 0.12, 4.6, 0.5, e.title, 19, th.fg, th),
         ftxt(10.3, y + 0.17, 0.9, 0.4, String(e.slide), 12, th.accent, th, { align: 'right' }), dotted(2.24 * IN, (y + 0.76) * IN, 11.19 * IN, (y + 0.76) * IN, th.fg)]
     })]
   }
@@ -306,7 +310,7 @@ async function fwuSlideBlocks (s, th, toc = []) {
   }
   if (s.layout === 'section') {
     return [...(t ? [ftxt(0.76, 4.61, 3.16, 2.19, t, 32 * sz('title'), th.sectionFg, th, { weight: 700, lineHeight: 1.1 })] : []),
-      ...(s.body ? [ftxt(4.96, 4.22, 3.96, 2.58, plain(s.body), 12 * sz('body'), th.sectionFg, th, { lineHeight: 1.35 })] : [])]
+      ...(s.body ? [ftxt(4.96, 4.22, 3.96, 2.58, plain(s.body), 12 * sz('body'), th.sectionFg, th, { ...medium(th), lineHeight: 1.35 })] : [])]
   }
   if (s.layout === 'end') {
     return [...(t ? [ftxt(1.16, 1.08, 5.59, 1.54, t, 60 * sz('title'), th.titleFg, th, { weight: 700, lineHeight: 1 })] : []),
@@ -328,27 +332,43 @@ async function fwuSlideBlocks (s, th, toc = []) {
   })
 }
 
+// Klassifizierung wie .klasse-marke im Browser: vier Quadrate, darunter das Wort
+function markeBlocks (th, layout, els) {
+  const text = klasseText(th.klasse); if (!text) return []
+  const k = W / 1280; const { x, y } = markePlatz(th, layout); const { farbe: color, feld } = markeTon(th, layout, normalizeEls(els))
+  const { quadrat: q, luecke, strich: s } = MARKE
+  const grund = feld ? [{ type: 'shape', x: (x - FELD.x) * k, y: (y - FELD.y) * k, w: (text.length * MARKE.schrift * 0.56 + 2 * FELD.x) * k, h: (MARKE.wort + MARKE.zeile + 2 * FELD.y) * k, props: { kind: 'rect', fill: MARKE.hell } }] : []
+  return [...grund, ...[0, 1, 2, 3].map(i => {
+    const voll = i < stufeOf(th.klasse); const r = voll ? 0 : s / 2
+    return { type: 'shape', x: (x + i * (q + luecke) + r) * k, y: (y + r) * k, w: (q - 2 * r) * k, h: (q - 2 * r) * k, props: { kind: 'rect', ...(voll ? { fill: color } : { stroke: color, strokeWidth: s * k }) } }
+  }), { type: 'text', x: x * k, y: (y + MARKE.wort) * k, w: (MARKE.breite + 20) * k, h: MARKE.zeile * k, props: { text, fontSize: MARKE.schrift * k, lineHeight: 1.2, weight: 700, color, fontFamily: th.ff } }]
+}
+
 export async function toPptx (slides, theme = {}) {
   const th = { ...normalizeTheme(theme) }
   th.ff = FONTS[th.font].pptx
-  const list = slides.length ? slides : [{ layout: 'title', title: '' }]
+  th.footer = mitDatum(th.footer, markiert())
+  // Layouts, die es nur im FWU-Master gibt, bekommen in anderen Designs die Farben von Titelfolie und Kapitel
+  const einfach = { titlenude: 'title', sectionimg: 'section', sectionnude: 'section' }
+  const list = (slides.length ? slides : [{ layout: 'title', title: '' }]).map(s => th.master !== 'fwu' && einfach[s.layout] ? { ...s, layout: einfach[s.layout] } : s)
   const logoSrc = th.logo ? await imageData(th.logo) : null
   const bg = { title: th.titleBg, section: th.sectionBg, end: th.titleBg, ...(th.master === 'fwu' ? { titlenude: th.titleFg, sectionimg: th.sectionBg, sectionnude: th.titleFg } : {}) }
   const fgOf = l => l === 'title' || l === 'end' ? th.titleFg : l === 'titlenude' ? th.accent : l === 'section' || l === 'sectionimg' ? th.sectionFg : th.fg
   const fwu = th.master === 'fwu'
-  const logo2Src = fwu ? (th.logo2 && await imageData(th.logo2)) || FWU_PNG('jahre75') : null
+  const logo2Src = fwu && th.showLogo2 ? (th.logo2 && await imageData(th.logo2)) || FWU_PNG('jahre75') : null
   const logoInvSrc = fwu ? (th.logoInv && await imageData(th.logoInv)) || logoSrc || FWU_PNG('lampLight') : null
   const logoMain = fwu ? logoSrc || FWU_PNG('lampOrange') : logoSrc
   const chs = fwu ? chapterList(list) : []
   const toc = fwu ? tocList(list) : []
-  const logo2Nude = fwu ? (th.logo2 && await imageData(th.logo2)) || FWU_PNG('jahre75Orange') : null
+  const logo2Nude = fwu && th.showLogo2 ? (th.logo2 && await imageData(th.logo2)) || FWU_PNG('jahre75Orange') : null
   const deck = { slides: await Promise.all(list.map(async (s, i) => ({ background: { color: bg[s.layout] || th.bg, inset: false }, blocks: fwu
-    ? [...await fwuSlideBlocks(s, th, toc), ...await elBlocks(s.els, th, fgOf(s.layout)), ...fwuFrame(th, { logo: logoMain, logo2: logo2Src, logo2Nude, logoInv: logoInvSrc }, s.layout, i + 1, chs[i])]
-    : [...await slideBlocks(s, th), ...await elBlocks(s.els, th, fgOf(s.layout)), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length)] }))) }
+    ? [...await fwuSlideBlocks(s, th, toc), ...await elBlocks(s.els, th, fgOf(s.layout)), ...fwuFrame(th, { logo: logoMain, logo2: logo2Src, logo2Nude, logoInv: logoInvSrc }, s.layout, i + 1, chs[i]), ...markeBlocks(th, s.layout, s.els)]
+    : [...await slideBlocks(s, th), ...await elBlocks(s.els, th, fgOf(s.layout)), ...masterBlocks(th, logoSrc, s.layout, i + 1, list.length), ...markeBlocks(th, s.layout, s.els)] }))) }
   let buf = Buffer.from(await new Response(deckToPptx(deck)).arrayBuffer())
   const charts = list.map((s, i) => s.layout === 'chart' && s.chart !== 'kpi' ? { slide: i, data: parseSeries(s.body), type: PPTX_CHARTS.includes(s.chart) ? s.chart : 'bar' } : null).filter(c => c && !c.data.error)
   buf = withCharts(buf, charts, th)
   buf = withTheme(buf, th)
+  buf = Buffer.from(pptxDatumsfelder(new Uint8Array(buf)))
   if (list.some(s => String(s.notes || '').trim())) buf = withNotes(buf, list.map(s => plain(s.notes || '')))
   return Readable.from([buf])
 }

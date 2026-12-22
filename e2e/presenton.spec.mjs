@@ -1,6 +1,8 @@
 // Präsentation (Presenton-Vorlagen): Editor lädt nach, Text auf der Folie bearbeiten, Folien anlegen, Notizen,
 // Rasteransicht, Vorlage wechseln, Präsentieren, PowerPoint-Export, Agent per MCP live
 import { test, expect, createDoc, BASE } from './fixtures.mjs'
+import fs from 'node:fs'
+import { unzipSync, strFromU8 } from 'fflate'
 import { mcpClient } from '../test/helpers.mjs'
 
 const agentKey = async (page, name) => {
@@ -32,7 +34,7 @@ test('Präsentation: Text auf der Folie bearbeiten, Folie anlegen, Notizen bleib
   await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toContain('Hallo Präsentation')
 
   // Neue Folie aus der Layout-Galerie
-  await p.getByRole('button', { name: /Neue Folie/ }).click()
+  await p.locator('#pres-add').click()
   await expect(p.locator('.pres-dlg')).toBeVisible()
   await p.locator('.pres-lay').nth(2).click()
   await expect(p.locator('.pres-ri')).toHaveCount(2)
@@ -105,7 +107,7 @@ test('Präsentation: Raster, Vorlage wechseln, Präsentieren und PowerPoint-Expo
   await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toMatch(/\/media\/[0-9a-f]{40}\.png/)
 
   // PowerPoint im Browser erzeugt
-  await p.locator('summary[title="Herunterladen"]').click()
+  await p.getByLabel('Weitere Aktionen').click()
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 40_000 }), p.locator('#pres-pptx').click()])
   expect(dl.suggestedFilename()).toMatch(/\.pptx$/)
 })
@@ -125,4 +127,121 @@ test('Präsentation: Agent ändert per MCP, Mensch sieht es sofort', async ({ pe
   await expect(p.locator('.pres-ri')).toHaveCount(2, { timeout: 10_000 })
   await p.locator('.pres-ri .pres-thumb').nth(1).click()
   await expect(p.locator('#pres-notes')).toHaveValue('vom Agenten')
+})
+
+test('Präsentation FWU: Datum auf der Titelfolie ist der heutige Tag, gespeichert bleibt der Platzhalter, PowerPoint bekommt ein Datumsfeld', async ({ person, colorScheme }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, `Datum ${colorScheme} ${Date.now()}`))
+  const c = await mcp('create', { kind: 'presenton', title: `Datum ${Date.now()}`, vorlage: 'fwu', folien: [{ layout: 'titel_orange', content: { titelblock: { praesentationstitel: 'Statusbericht', ueberzeile: 'AIS' } } }] })
+  const url = `${BASE()}/d/${c.json.id}`
+  await p.goto(url)
+  await ready(p)
+  // Titel bearbeiten: das eingesetzte Datum darf dabei nicht mitgespeichert werden
+  const box = await p.locator('.pres-stage').boundingBox()
+  await p.mouse.dblclick(box.x + box.width * 0.3, box.y + box.height * 0.5)
+  await expect(p.locator('.pres-stage .ProseMirror-focused, .pres-engine .ProseMirror-focused').first()).toBeVisible()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.type('Neuer Titel')
+  await p.mouse.click(box.x + 10, box.y + box.height - 10)
+  await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toContain('Neuer Titel')
+  const j = JSON.stringify(await deck(p, url))
+  expect(j).toContain('"text":"Datum"'); expect(j).not.toContain('\u2060')
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-datum-${colorScheme}.png` })
+  await p.getByLabel('Weitere Aktionen').click()
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60_000 }), p.locator('#pres-pptx').click()])
+  const xml = strFromU8(unzipSync(new Uint8Array(fs.readFileSync(await dl.path())))['ppt/slides/slide1.xml'])
+  expect(xml).toMatch(/<a:fld [^>]*type="datetime1">[\s\S]*?<a:t>\d\d\.\d\d\.\d{4}<\/a:t><\/a:fld>/)
+})
+
+test('Präsentation FWU: „75 Jahre FWU“ ausblenden, offener Text bleibt, Logo bleibt gespeichert und kommt zurück', async ({ person, colorScheme }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, `Jubiläum ${colorScheme} ${Date.now()}`))
+  const c = await mcp('create', { kind: 'presenton', title: `Jubiläum ${Date.now()}`, vorlage: 'fwu', folien: [{ layout: 'titel_orange', content: { titelblock: { praesentationstitel: 'Statusbericht', ueberzeile: 'AIS' } } }] })
+  const url = `${BASE()}/d/${c.json.id}`
+  await p.goto(url)
+  await ready(p)
+  // Helle Bildpunkte unten links, wo das Logo steht (52,600 bis 162,682 auf der Folie)
+  const hell = () => p.locator('.pres-stage').evaluate(st => {
+    let n = 0
+    for (const cv of st.querySelectorAll('canvas')) {
+      const k = cv.width / 1280; if (!k || cv.height < 10) continue
+      const d = cv.getContext('2d').getImageData(52 * k, 600 * k, 110 * k, 82 * k).data
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 2] > 180 && d[i + 2] < 248) n++ // Nude #fef3e9, nicht reines Weiß
+    }
+    return n
+  })
+  await expect.poll(hell, { timeout: 20_000 }).toBeGreaterThan(50)
+  // Schalten, während Text offen ist: der Text wird übernommen
+  const box = await p.locator('.pres-stage').boundingBox()
+  await p.mouse.dblclick(box.x + box.width * 0.3, box.y + box.height * 0.5)
+  await expect(p.locator('.pres-stage .ProseMirror-focused, .pres-engine .ProseMirror-focused').first()).toBeVisible()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.type('Neuer Titel')
+  await p.getByLabel('Weitere Aktionen').click()
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-75-menue-${colorScheme}.png` })
+  await p.getByRole('button', { name: '75-Jahre-Logo ausblenden' }).click()
+  await expect.poll(async () => (await deck(p, url)).jubilaeum).toBe(false)
+  await expect.poll(hell).toBe(0)
+  await expect.poll(async () => JSON.stringify(await deck(p, url))).toContain('Neuer Titel')
+  // Ohne Logo weiterbearbeiten: gespeichert bleibt es
+  await p.mouse.dblclick(box.x + box.width * 0.3, box.y + box.height * 0.5)
+  await expect(p.locator('.pres-stage .ProseMirror-focused, .pres-engine .ProseMirror-focused').first()).toBeVisible()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.type('Zweiter Titel')
+  await p.mouse.click(box.x + 10, box.y + box.height - 10)
+  await expect.poll(async () => JSON.stringify(await deck(p, url)), { timeout: 10_000 }).toContain('Zweiter Titel')
+  expect(JSON.stringify(await deck(p, url)).match(/75-jahre-hell/g)).toHaveLength(1)
+  await expect.poll(hell).toBe(0)
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-75-aus-${colorScheme}.png` })
+  await p.getByLabel('Weitere Aktionen').click()
+  await p.getByRole('button', { name: '75-Jahre-Logo einblenden' }).click()
+  await expect.poll(hell, { timeout: 20_000 }).toBeGreaterThan(50)
+  // Andere Vorlage: kein Eintrag im Menü
+  await p.locator('#pres-tpl').selectOption('general')
+  await expect(p.locator('#pres-jubi')).toHaveAttribute('hidden', '')
+})
+
+test('Präsentation: Klassifizierung wählen, steht auf der Folie, bei der zweiten Person und als Text in PowerPoint', async ({ person, colorScheme }) => {
+  test.slow()
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, `Klasse ${colorScheme} ${Date.now()}`))
+  const c = await mcp('create', { kind: 'presenton', title: `Statusbericht ${Date.now()}`, vorlage: 'fwu', folien: [{ layout: 'titel_orange', content: { titelblock: { praesentationstitel: 'Statusbericht', ueberzeile: 'AIS' } } }, { layout: 'inhalt' }] })
+  const url = `${BASE()}/d/${c.json.id}`
+  await p.goto(url); await ready(p)
+  const q = await p.context().newPage(); await q.goto(url); await ready(q)
+  await expect(p.locator('.klasse-marke')).toHaveCount(0)
+  await p.locator('#ek-klasse button').click()
+  const dlg = p.getByRole('dialog', { name: 'Klassifizierung' })
+  await dlg.getByRole('radio', { name: /^Intern/ }).check()
+  await dlg.getByRole('button', { name: 'Übernehmen' }).click()
+  await expect(p.locator('.pres-stage .klasse-marke')).toHaveText('Intern')
+  await expect(p.locator('#ek-klasse')).toHaveText('Intern')
+  await expect(q.locator('.pres-stage .klasse-marke')).toHaveText('Intern')
+  await expect(q.locator('#ek-klasse')).toHaveText('Intern')
+  await expect.poll(async () => (await deck(p, url)).klasse).toBe('intern')
+  await q.close()
+  // Schmal: derselbe Knopf in der Zeile „Folie 1 von 2“ über der Folie
+  const breit = p.viewportSize()
+  await p.setViewportSize({ width: 390, height: 844 })
+  await expect(p.locator('.folienzeile #ek-klasse button')).toBeVisible()
+  await p.setViewportSize(breit)
+  await expect(p.locator('.ekopf #ek-klasse button')).toBeVisible()
+  // Abbrechen ändert nichts
+  await p.locator('#ek-klasse button').click()
+  await dlg.getByRole('radio', { name: /^Vertraulich/ }).check()
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-klasse-dlg-${colorScheme}.png` })
+  await dlg.getByRole('button', { name: 'Abbrechen' }).click()
+  await expect(p.locator('.pres-stage .klasse-marke')).toHaveText('Intern')
+  await p.locator('.pres-ri .pres-thumb').nth(1).click()
+  await expect(p.locator('.pres-stage .klasse-marke')).toHaveText('Intern')
+  await p.getByLabel('Weitere Aktionen').click()
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60_000 }), p.locator('#pres-pptx').click()])
+  const files = unzipSync(new Uint8Array(fs.readFileSync(await dl.path())))
+  for (const n of [1, 2]) expect(strFromU8(files[`ppt/slides/slide${n}.xml`])).toContain('<a:t>Intern</a:t>')
+  // an derselben Stelle wie im Editor (Titelfolie x = 293 px), nicht am Folienrand
+  const xml = strFromU8(files['ppt/slides/slide1.xml']); const x = Number(/<a:off x="(\d+)"/.exec(xml.slice(xml.lastIndexOf('<p:sp>', xml.indexOf('<a:t>Intern'))))[1]) / 9525
+  expect(Math.abs(x - 293)).toBeLessThan(3)
+  if (process.env.SHOT_DIR) { fs.writeFileSync(`${process.env.SHOT_DIR}/pres-${colorScheme}.pptx`, fs.readFileSync(await dl.path())); await p.locator('#pres-present').click(); await expect(p.locator('.pres-slideimg:not([hidden])')).toBeVisible({ timeout: 30_000 }); await p.screenshot({ path: `${process.env.SHOT_DIR}/pres-klasse-show-${colorScheme}.png` }) }
 })

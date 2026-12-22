@@ -1,10 +1,11 @@
 // Datenbank (#6, wie Notion): Felder mit Typ, Einträge; Ansichten Tabelle und Board; jeder Eintrag mit eigener Textseite.
 // Y.Doc: fields (Y.Array von Feldern), records (Y.Map id -> Y.Map), dbpeople (Y.Map Personen-ID -> Name)
 import * as Y from 'yjs'
-import { esc } from '../core.js'
-import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, showValue, orderedRecords, recordTitle, newRecordId } from '../../shared/dbmodel.js'
+import { esc, api, KINDS } from '../core.js'
+import { icon } from '../../shared/icons.js'
+import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, showValue, orderedRecords, recordTitle, newRecordId, cleanRefs, MAX_REFS } from '../../shared/dbmodel.js'
 
-export const VIEWS = [['table', 'Tabelle'], ['board', 'Board']]
+export const VIEWS = [['board', 'Board'], ['table', 'Tabelle']]
 export const defaultView = () => 'table'
 
 const TYPE_ICON = { text: 'Aa', number: '#', date: '▦', select: '◉', person: '☺', link: '↗', checkbox: '☑' }
@@ -30,7 +31,14 @@ export function mount (ctx) {
   const detailEl = work.querySelector('#dbdetail')
   const pop = work.querySelector('#dbpop')
   const base = cfg.embed ? (cfg.base || '') : ''
-  ctx.tools.innerHTML = `<button type="button" class="btn small primary" id="addrec">+ Eintrag</button><button type="button" class="btn small" id="addfield">+ Feld</button>
+  // Neuer Kopf (Redesign v1): Ansicht und Filter links, Rückgängig, Feld und Eintrag rechts; CSV steht im „…“-Menü
+  if (ctx.zeile) {
+    ctx.tools.classList.add('db-zeile')
+    ctx.tools.innerHTML = `<label class="wahl" id="werwrap" hidden><span class="muted" id="werlabel"></span> <select id="wer" aria-labelledby="werlabel"></select></label>
+    <label class="wahl db-group" id="groupwrap"><span class="muted">Spalten:</span> <select id="groupby" aria-label="Board gruppieren nach"></select></label><span class="spacer"></span>
+    <button type="button" class="ibtn" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>${icon('undo')}</button><button type="button" class="ibtn" id="redo" title="Wiederholen" aria-label="Wiederholen" disabled>${icon('redo')}</button>
+    <button type="button" class="btn ghost" id="addfield">${icon('plus', 18)} Feld</button><button type="button" class="btn" id="addrec" aria-label="Eintrag">${icon('plus', 18)}<span class="nur-breit">Eintrag</span></button>`
+  } else ctx.tools.innerHTML = `<button type="button" class="btn small primary" id="addrec">+ Eintrag</button><button type="button" class="btn small" id="addfield">+ Feld</button>
     <label class="db-group" id="groupwrap">Board nach <select id="groupby" aria-label="Board gruppieren nach"></select></label>
     <button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen" aria-label="Wiederholen" disabled>↷</button>
     <a class="btn small" href="${base}/d/${encodeURIComponent(cfg.docId || '')}/export.csv" target="_blank" rel="noopener" title="Als CSV herunterladen">↓ csv</a>`
@@ -52,13 +60,59 @@ export function mount (ctx) {
     return m
   }
   const names = () => Object.fromEntries(people())
+  // Filter nach dem ersten Personenfeld, nur in dieser Ansicht ('' = alle, '-' = niemand)
+  let wer = ''
+  const werFeld = () => ctx.zeile ? fields().find(f => f.type === 'person') : null
   const list = () => {
-    const rs = orderedRecords(records.toJSON())
+    const pf = wer && werFeld()
+    const rs = orderedRecords(records.toJSON()).filter(r => !pf || (wer === '-' ? !r[pf.id] : r[pf.id] === wer))
     if (!sort) return rs
     const f = fields().find(x => x.id === sort.field); if (!f) return rs
     const nm = names()
     const val = r => r[f.id] == null ? null : f.type === 'number' ? r[f.id] : f.type === 'checkbox' ? (r[f.id] ? 1 : 0) : showValue(f, r[f.id], nm).toLowerCase()
     return [...rs].sort((a, b) => { const x = val(a); const y = val(b); if (x === y) return 0; if (x == null) return 1; if (y == null) return -1; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'de', { numeric: true }); return sort.desc ? -c : c })
+  }
+
+  // ---------- Verknüpfte Assets (_refs) ----------
+  // Titel nur über den Server (prüft den Zugriff); eingebettet (Buzz-Plugin) liefert cfg.refApi dieselben Daten
+  const refApi = cfg.refApi || (cfg.embed && !cfg.token ? null : {
+    resolve: async ids => { const r = await api(cfg, `/d/${encodeURIComponent(cfg.docId)}/verweise?ids=${ids.map(encodeURIComponent).join(',')}`); return r.ok ? r.json() : [] },
+    search: cfg.token ? null : async q => { const r = await api(cfg, `/d/${encodeURIComponent(cfg.docId)}/verweise/suche?q=${encodeURIComponent(q)}`); return r.ok ? r.json() : [] }
+  })
+  const refHref = id => cfg.refHref ? cfg.refHref(id) : `${base}/d/${encodeURIComponent(id)}`
+  const refCache = new Map() // id -> { title, kind } | { title: null }
+  let refLoading = false
+  async function loadRefs (ids) {
+    const miss = ids.filter(id => !refCache.has(id))
+    if (!miss.length || !refApi?.resolve || refLoading) return
+    refLoading = true
+    try { for (const x of await refApi.resolve(miss)) if (x?.id) refCache.set(x.id, { title: x.title ?? null, kind: x.kind || '' }) } catch {}
+    for (const id of miss) if (!refCache.has(id)) refCache.set(id, { title: null })
+    refLoading = false
+    renderDetail()
+  }
+  const refsOf = r => Array.isArray(r?._refs) ? r._refs : []
+  function setRefs (rid, list) {
+    const m = records.get(rid); if (!m) return
+    const v = cleanRefs(list, cfg.docId)
+    if (v.length) m.set('_refs', v); else m.delete('_refs')
+  }
+  function refChip (id) {
+    const c = refCache.get(id)
+    const k = KINDS[c?.kind] || null
+    const label = c?.title ?? (c ? 'Asset (kein Zugriff oder gelöscht)' : refApi?.resolve ? 'Lade …' : 'Asset öffnen')
+    return `<li class="db-ref" data-ref="${esc(id)}"><a href="${esc(refHref(id))}" target="_blank" rel="noopener"${k ? ` title="${esc(k.label)}"` : ''}><span class="db-ref-i" aria-hidden="true">${k ? esc(k.icon) : '⧉'}</span><span class="db-ref-t${c?.title ? '' : ' muted'}">${esc(label)}</span></a><button type="button" class="btn ghost small db-ref-x" data-d="unref" data-ref="${esc(id)}" aria-label="Verknüpfung zu ${esc(c?.title || 'Asset')} entfernen" title="Verknüpfung entfernen">✕</button></li>`
+  }
+  let pickOpen = false
+  let pickTimer = 0
+  async function runPick (q) {
+    const ul = detailEl.querySelector('.db-pick-list'); if (!ul || !refApi?.search) return
+    let hits = []
+    try { hits = await refApi.search(q) } catch {}
+    const have = new Set(refsOf(records.get(openId)?.toJSON()))
+    hits = hits.filter(h => !have.has(h.id))
+    for (const h of hits) refCache.set(h.id, { title: h.title, kind: h.kind })
+    ul.innerHTML = hits.length ? hits.map(h => `<li><button type="button" class="db-pick-hit" data-d="ref" data-ref="${esc(h.id)}"><span aria-hidden="true">${esc(KINDS[h.kind]?.icon || '⧉')}</span> ${esc(h.title)} <span class="muted small">${esc(KINDS[h.kind]?.label || '')}</span></button></li>`).join('') : `<li class="muted small">${q ? 'Nichts gefunden.' : 'Keine weiteren Assets.'}</li>`
   }
 
   // ---------- Werte setzen ----------
@@ -72,6 +126,8 @@ export function mount (ctx) {
   }
   function addRecord (values = {}) {
     if (records.size >= MAX_RECORDS) return null
+    const pf = wer && wer !== '-' && werFeld()
+    if (pf && values[pf.id] == null) values = { ...values, [pf.id]: wer } // sonst verschwände der neue Eintrag hinter dem Filter
     const id = newRecordId()
     const max = Math.max(-1, ...[...records.values()].map(m => m.get('_o') ?? 0))
     const m = new Y.Map()
@@ -90,7 +146,21 @@ export function mount (ctx) {
     if (f.type === 'number') return `<input type="text" inputmode="decimal" class="db-in" value="${esc(v == null ? '' : String(v).replace('.', ','))}" aria-label="${esc(f.name)}">`
     return `<input type="text" class="db-in" value="${esc(v ?? '')}" aria-label="${esc(f.name)}"${f.type === 'link' ? ' placeholder="https://… oder Text"' : ''}>`
   }
-  const chip = (f, v) => f.type === 'select' && v ? `<span class="db-chip" data-c="${(f.options || []).indexOf(v) % 8}">${esc(v)}</span>` : ''
+  // Vorschläge für Textfelder (z. B. Zuständig aus den Kanalmitgliedern, cfg.suggest(feldname) → Namen):
+  // Klick fügt den Namen zur Komma-Liste hinzu oder nimmt ihn heraus
+  const listOf = v => String(v ?? '').split(/\s*,\s*/).filter(Boolean)
+  function sugHtml (f, v) {
+    if (f.type !== 'text' || !cfg.suggest) return ''
+    let names = []
+    try { names = (cfg.suggest(f.name) || []).filter(n => typeof n === 'string' && n.trim()).slice(0, 30) } catch {}
+    if (!names.length) return ''
+    const have = new Set(listOf(v).map(x => x.toLowerCase()))
+    return `<span class="db-sug" role="group" aria-label="Vorschläge für ${esc(f.name)}">${names.map(n => `<button type="button" class="db-sugb${have.has(n.toLowerCase()) ? ' on' : ''}" data-d="sug" data-fid="${esc(f.id)}" data-v="${esc(n)}" aria-pressed="${have.has(n.toLowerCase())}">${esc(n)}</button>`).join('')}</span>`
+  }
+  // Übliche Stände bekommen ihre erwartete Farbe (Offen grau, In Arbeit blau, Erledigt grün), alles andere der Reihe nach
+  const STAND = { offen: 'offen', 'zu tun': 'offen', todo: 'offen', geplant: 'offen', 'in arbeit': 'arbeit', läuft: 'arbeit', erledigt: 'fertig', fertig: 'fertig', done: 'fertig' }
+  const farbe = (o, i) => STAND[String(o).trim().toLowerCase()] || i % 8
+  const chip = (f, v) => f.type === 'select' && v ? `<span class="db-chip" data-c="${farbe(v, (f.options || []).indexOf(v))}">${esc(v)}</span>` : ''
   function cellHtml (f, r, nm) {
     const v = r[f.id]
     if (f.type === 'checkbox') return `<input type="checkbox" class="db-check" ${v ? 'checked' : ''} aria-label="${esc(f.name)}">`
@@ -205,6 +275,8 @@ export function mount (ctx) {
     return sf.find(f => f.id === want) || sf[0] || null
   }
   function renderBoard () {
+    const open = ctx.openComments?.() || new Map()
+    const cmt = rid => { const n = open.get('rec:' + rid); return n ? `<span class="small muted db-ccount" title="${n === 1 ? '1 offener Kommentar' : n + ' offene Kommentare'}">💬 ${n}</span>` : '' }
     const g = groupField(); const fs = fields(); const nm = names()
     if (!g) { boardEl.innerHTML = '<div class="db-empty"><p class="muted">Für das Board braucht die Datenbank ein Auswahlfeld, zum Beispiel Status.</p><button type="button" class="btn small" data-act="mkstatus">Feld „Status“ anlegen</button></div>'; return }
     const rs = list()
@@ -214,8 +286,8 @@ export function mount (ctx) {
     const tag = r => cfg.cardTag ? `<span class="small muted db-tag">${esc(cfg.cardTag(r.id))}</span>` : ''
     boardEl.innerHTML = cols.map((o, ci) => {
       const items = rs.filter(r => (r[g.id] || '') === o || (o === '' && r[g.id] && !(g.options || []).includes(r[g.id])))
-      return `<section class="db-col" data-opt="${esc(o)}"><header><span class="db-chip" data-c="${o ? ci % 8 : 'none'}">${esc(o || `Ohne ${g.name}`)}</span><span class="muted small">${items.length}</span></header>
-        <div class="db-cards">${items.map(r => `<article class="db-card${r.id === openId ? ' open' : ''}" draggable="true" data-rid="${esc(r.id)}" tabindex="0">${tag(r)}<b>${esc(recordTitle(fs, r))}</b>${show.map(f => r[f.id] != null && r[f.id] !== '' && r[f.id] !== false ? `<span class="small muted">${f.type === 'select' ? chip(f, r[f.id]) : `${cfg.boardFields ? esc(f.name) + ':' : TYPE_ICON[f.type]} ${esc(showValue(f, r[f.id], nm))}`}</span>` : '').join('')}${r._page ? '<span class="small muted">▤ Seite</span>' : ''}</article>`).join('')}</div>
+      return `<section class="db-col" data-opt="${esc(o)}"><header><span class="db-chip" data-c="${o ? farbe(o, ci) : 'none'}">${esc(o || `Ohne ${g.name}`)}</span><span class="muted small">${items.length}</span></header>
+        <div class="db-cards">${items.map(r => `<article class="db-card${r.id === openId ? ' open' : ''}" draggable="true" data-rid="${esc(r.id)}" tabindex="0">${tag(r)}<b>${esc(recordTitle(fs, r))}</b>${show.map(f => r[f.id] != null && r[f.id] !== '' && r[f.id] !== false ? `<span class="small muted">${f.type === 'select' ? chip(f, r[f.id]) : `${cfg.boardFields ? esc(f.name) + ':' : TYPE_ICON[f.type]} ${esc(showValue(f, r[f.id], nm))}`}</span>` : '').join('')}${r._page ? '<span class="small muted">▤ Seite</span>' : ''}${cmt(r.id)}${refsOf(r).length ? `<span class="small muted db-refcount">⧉ ${refsOf(r).length === 1 ? '1 Asset' : refsOf(r).length + ' Assets'}</span>` : ''}</article>`).join('')}</div>
         <button type="button" class="btn ghost small" data-act="addin" data-opt="${esc(o)}">+ Eintrag</button></section>`
     }).join('')
   }
@@ -242,16 +314,17 @@ export function mount (ctx) {
   // ---------- Eintrag mit Seite ----------
   let pageTimer = 0
   function openRecord (rid, focusTitle = false) {
+    if (rid !== openId) pickOpen = false
     openId = rid
     renderDetail()
     render()
     const r = records.get(rid)?.toJSON()
-    if (r) ctx.setQuote(recordTitle(fields(), r))
+    if (r) ctx.setQuote(recordTitle(fields(), r), 'rec:' + rid)
     if (focusTitle) detailEl.querySelector('.db-in')?.focus()
   }
   function renderDetail () {
     const m = openId && records.get(openId)
-    if (!m) { detailEl.hidden = true; work.classList.remove('has-detail'); openId = null; return }
+    if (!m) { detailEl.hidden = true; work.classList.remove('has-detail'); openId = null; if (String(ctx.anchor || '').startsWith('rec:')) ctx.setQuote(''); return }
     const r = m.toJSON(); const fs = fields(); const nm = names()
     const ae = active()
     const focused = ae && detailEl.contains(ae) ? ae.dataset.fid : null
@@ -260,31 +333,61 @@ export function mount (ctx) {
     const sel = pageFocused ? [ae.selectionStart, ae.selectionEnd] : null
     detailEl.hidden = false; work.classList.add('has-detail')
     detailEl.innerHTML = `<div class="row"><b class="db-dtitle">${esc(recordTitle(fs, r))}</b><span class="spacer"></span><button type="button" class="btn ghost small" data-d="close" title="Schließen (Esc)">✕</button></div>
-      <div class="db-fields">${fs.map(f => `<label class="small"><span>${TYPE_ICON[f.type]} ${esc(f.name)}</span><span class="db-fv" data-fid="${esc(f.id)}">${editorHtml(f, r[f.id], nm).replace('class="db-in"', `class="db-in" data-fid="${esc(f.id)}"`)}</span></label>`).join('')}</div>
+      <div class="db-fields">${fs.map(f => `<label class="small"><span>${TYPE_ICON[f.type]} ${esc(f.name)}</span><span class="db-fv" data-fid="${esc(f.id)}">${editorHtml(f, r[f.id], nm).replace('class="db-in"', `class="db-in" data-fid="${esc(f.id)}"`)}</span>${sugHtml(f, r[f.id])}</label>`).join('')}</div>
+      <section class="db-refs" aria-label="Verknüpfte Assets"><span class="small">⧉ Verknüpfte Assets</span>
+        <ul class="db-reflist">${refsOf(r).map(refChip).join('')}</ul>
+        ${refApi?.search && refsOf(r).length < MAX_REFS ? (pickOpen ? `<div class="db-pick"><input type="search" class="db-pick-q" data-fid="_pick" placeholder="Asset suchen …" aria-label="Asset suchen" autocomplete="off"><ul class="db-pick-list"></ul><button type="button" class="btn ghost small" data-d="pickclose">Fertig</button></div>` : '<button type="button" class="btn ghost small" data-d="pick">+ Asset verknüpfen</button>') : ''}
+      </section>
       <label class="small db-page">Seite (Markdown)<textarea data-fid="_page" rows="12" placeholder="Notizen, Beschreibung, Protokoll …">${esc(r._page || '')}</textarea></label>
-      <div class="row"><button type="button" class="btn ghost small danger-text" data-d="del">Eintrag löschen</button></div>`
+      <div class="row">${ctx.openPanel ? `<button type="button" class="btn ghost small" data-d="comments">💬 ${(n => n ? (n === 1 ? '1 Kommentar' : n + ' Kommentare') : 'Kommentieren')(ctx.openComments?.().get('rec:' + openId) || 0)}</button>` : ''}<span class="spacer"></span><button type="button" class="btn ghost small danger-text" data-d="del">Eintrag löschen</button></div>`
     if (pageFocused) { const t = detailEl.querySelector('textarea'); t.focus(); t.setSelectionRange(...sel) }
+    loadRefs(refsOf(r))
   }
   detailEl.addEventListener('change', e => {
-    const fid = e.target.dataset.fid; if (!fid || fid === '_page' || !openId) return
+    const fid = e.target.dataset.fid; if (!fid || fid === '_page' || fid === '_pick' || !openId) return
     const f = fields().find(x => x.id === fid); if (!f) return
     setValue(openId, f, e.target.type === 'checkbox' ? e.target.checked : e.target.value)
     e.target.blur()
   })
   detailEl.addEventListener('input', e => {
+    if (e.target.dataset.fid === '_pick') { const q = e.target.value.trim(); clearTimeout(pickTimer); pickTimer = setTimeout(() => runPick(q), 200); return }
     if (e.target.dataset.fid !== '_page' || !openId) return
     const id = openId; const v = e.target.value
     clearTimeout(pageTimer)
     pageTimer = setTimeout(() => { const m = records.get(id); if (m) { if (v) m.set('_page', v.slice(0, 50000)); else m.delete('_page') } }, 400)
   })
   detailEl.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && e.target.dataset.fid === '_pick') { e.stopPropagation(); pickOpen = false; e.target.blur(); renderDetail(); detailEl.querySelector('[data-d=pick]')?.focus(); return }
+    if (e.key === 'Enter' && e.target.dataset.fid === '_pick') { e.preventDefault(); detailEl.querySelector('.db-pick-hit')?.click(); return }
     if (e.key === 'Escape') { openId = null; renderDetail(); render() }
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') e.target.blur()
   })
-  detailEl.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT' && e.target.type === 'text' && openId) { const f = fields().find(x => x.id === e.target.dataset.fid); if (f) setValue(openId, f, e.target.value) } })
+  detailEl.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT' && e.target.type === 'text' && e.target.dataset.fid !== '_pick' && openId) { const f = fields().find(x => x.id === e.target.dataset.fid); if (f) setValue(openId, f, e.target.value) } })
   detailEl.addEventListener('click', e => {
     const b = e.target.closest('[data-d]'); if (!b) return
-    if (b.dataset.d === 'close') { openId = null; renderDetail(); render() }
+    if (b.dataset.d === 'close') { openId = null; pickOpen = false; renderDetail(); render() }
+    if (b.dataset.d === 'comments') { ctx.openPanel('comments'); return }
+    if (b.dataset.d === 'sug') {
+      const f = fields().find(x => x.id === b.dataset.fid); const r = records.get(openId)?.toJSON(); if (!f || !r) return
+      const cur = listOf(r[f.id]); const v = b.dataset.v
+      const next = cur.some(x => x.toLowerCase() === v.toLowerCase()) ? cur.filter(x => x.toLowerCase() !== v.toLowerCase()) : [...cur, v]
+      setValue(openId, f, next.join(', ') || null)
+      return
+    }
+    if (b.dataset.d === 'pick') { pickOpen = true; renderDetail(); const q = detailEl.querySelector('.db-pick-q'); q?.focus(); runPick(''); return }
+    if (b.dataset.d === 'pickclose') { pickOpen = false; renderDetail(); detailEl.querySelector('[data-d=pick]')?.focus(); return }
+    if (b.dataset.d === 'ref' || b.dataset.d === 'unref') {
+      e.preventDefault()
+      const r = records.get(openId)?.toJSON(); if (!r) return
+      const cur = refsOf(r)
+      const q = detailEl.querySelector('.db-pick-q')?.value.trim() || ''
+      setRefs(openId, b.dataset.d === 'ref' ? [...cur, b.dataset.ref] : cur.filter(x => x !== b.dataset.ref))
+      // Fokus bleibt in der Suche bzw. im Bereich; neu zeichnen erzwingen
+      detailEl.querySelector('.db-pick-q')?.blur()
+      renderDetail()
+      if (b.dataset.d === 'ref' && pickOpen) { const inp = detailEl.querySelector('.db-pick-q'); if (inp) { inp.value = q; inp.focus(); runPick(q) } } else detailEl.querySelector('[data-d=pick]')?.focus()
+      return
+    }
     if (b.dataset.d === 'del') {
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich löschen? Nochmal klicken'; return }
       records.delete(openId); openId = null; renderDetail(); render()
@@ -294,6 +397,7 @@ export function mount (ctx) {
   // ---------- Werkzeugleiste, Rückgängig ----------
   $('#addrec').onclick = () => { const g = mode === 'board' ? groupField() : null; const id = addRecord(g?.options?.[0] ? { [g.id]: g.options[0] } : {}); if (id) openRecord(id, true) }
   $('#addfield').onclick = e => openFieldPop(null, e.currentTarget)
+  if ($('#wer')) $('#wer').onchange = e => { wer = e.target.value; render() }
   const undoBtn = $('#undo'); const redoBtn = $('#redo')
   const syncUndo = () => { undoBtn.disabled = !undo.canUndo(); redoBtn.disabled = !undo.canRedo() }
   undo.on('stack-item-added', syncUndo); undo.on('stack-item-popped', syncUndo)
@@ -308,11 +412,27 @@ export function mount (ctx) {
     const sf = selectFields(); const g = groupField()
     groupSel.innerHTML = sf.map(f => `<option value="${esc(f.id)}"${f.id === g?.id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')
     $('#groupwrap').hidden = mode !== 'board' || sf.length < 2
+    const pf = werFeld()
+    if (ctx.zeile) {
+      $('#werwrap').hidden = !pf
+      if (pf) {
+        $('#werlabel').textContent = pf.name + ':'
+        const da = new Set([...records.values()].map(m => m.get(pf.id)).filter(Boolean))
+        if (wer && wer !== '-') da.add(wer)
+        const nm = names()
+        $('#wer').innerHTML = `<option value="">Alle</option>${[...da].map(id => `<option value="${esc(id)}">${esc(nm[id] || 'Unbekannt')}</option>`).join('')}<option value="-">Niemand</option>`
+        $('#wer').value = wer
+      } else wer = ''
+    }
     if (mode === 'board') renderBoard(); else renderTable()
   }
+  // Kommentare zu einem Eintrag (Anker rec:<id>): Bezeichnung, Klick öffnet den Eintrag, Zähler auf den Karten
+  ctx.anchorLabel = (a, q) => { const r = String(a).startsWith('rec:') && records.get(a.slice(4))?.toJSON(); return r ? 'Eintrag: ' + recordTitle(fields(), r) : (q || 'Eintrag (gelöscht)') }
+  ctx.revealAnchor = a => { const id = String(a).replace(/^rec:/, ''); if (records.get(id)) openRecord(id) }
+  ctx.onComments = () => { if (mode === 'board') render(); if (openId) renderDetail() }
   ctx.onView = v => { mode = v === 'board' ? 'board' : 'table'; render() }
   fieldsY.observe(() => { render(); renderDetail() })
-  records.observeDeep(() => { render(); if (openId) renderDetail() })
+  records.observeDeep(() => { render(); if (openId) renderDetail(); if (String(ctx.anchor || '').startsWith('rec:')) { ctx.refreshQuote?.(); ctx.refreshComments?.() } })
   dbpeople.observe(() => render())
   ctx.initView()
   render()

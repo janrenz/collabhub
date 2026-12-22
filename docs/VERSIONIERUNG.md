@@ -1,6 +1,6 @@
 # Versionierung
 
-KI-CollabHub folgt [Semantic Versioning 2.0.0](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
+CollabHub folgt [Semantic Versioning 2.0.0](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 
 | Teil | Steigt bei | Beispiele |
 |------|-----------|-----------|
@@ -8,7 +8,7 @@ KI-CollabHub folgt [Semantic Versioning 2.0.0](https://semver.org/lang/de/): `MA
 | MINOR | neue Funktionen, abwärtskompatibel | neue Art, neues Layout, neues MCP-Werkzeug oder optionaler Parameter, neue Seite |
 | PATCH | Fehlerbehebungen und Kleinigkeiten | Bugfix, Text, Barrierefreiheit, Sicherheits-Update einer Abhängigkeit |
 
-Solange KI-CollabHub in der Beta ist, bleibt MAJOR bei `0`. Brechende Änderungen erhöhen dann MINOR und werden im Changelog ausdrücklich genannt. `1.0.0` erscheint mit dem Ende der Beta.
+Solange CollabHub in der Beta ist, bleibt MAJOR bei `0`. Brechende Änderungen erhöhen dann MINOR und werden im Changelog ausdrücklich genannt. `1.0.0` erscheint mit dem Ende der Beta.
 
 ## Ablauf
 

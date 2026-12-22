@@ -5,24 +5,30 @@ import { z } from 'zod'
 import { person, principalOf, personByEmail, humans, save, newId } from './store.js'
 import { PUBLIC_URL, createEmbedToken } from './auth.js'
 import * as docs from './docs.js'
+import * as projects from './projects.js'
+import * as projectio from './projectio.js'
 import * as audit from './audit.js'
 import { computeAll, display, parseRef, colName, spills } from '../shared/formula.js'
 import { shiftCells, shiftRangeText, sortRange } from '../shared/sheetops.js'
 import { parseRange as parseBox } from '../shared/analysis.js'
 import * as sheetio from './sheetio.js'
+import { cleanSelect, byColumn, fitCells, misfits, renameCells, shiftSelects, selectsView } from '../shared/sheetselect.js'
+import { cleanFormat, formatList, formatsView, shiftFormats, nextOrder, areaText, FORMAT_OPS, FORMAT_COLORS, MAX_FORMATS } from '../shared/sheetformat.js'
 import * as slidesio from './slidesio.js'
 import { saveMedia } from './media.js'
 import { chartData, pivotTable, pivotText, cleanView, CHART_TYPES, AGGREGATES, MAX_VIEWS, SCALES, scaleCells } from '../shared/analysis.js'
 import { APP_BASE, APP_GUIDE } from '../shared/app-guide.js'
-import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFields, findField, newRecordId, recordsByName, orderedRecords } from '../shared/dbmodel.js'
+import { FIELD_TYPES, MAX_FIELDS, MAX_RECORDS, cleanField, cleanValue, defaultFields, findField, newRecordId, recordsByName, orderedRecords, cleanRefs } from '../shared/dbmodel.js'
 import { TYPES, GROUPS, fieldsOf, toUnit, fromUnit, check, newBlock, newBlockId, newSectionId, starter as einheitStarter, cleanMeta, MAX_ITEMS } from '../shared/lehrmodel.js'
 import { parseUnit } from './einheit.js'
-import { applyOps as boardOps, summarize as boardSummary, SHAPES as BOARD_SHAPES, MAX_OPS as BOARD_MAX_OPS, COLORS as BOARD_COLORS } from '../shared/boardmodel.js'
-import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS, TRANSITIONS } from '../shared/theme.js'
+import { applyOps as boardOps, summarize as boardSummary, checkLayout as boardCheck, SHAPES as BOARD_SHAPES, MAX_OPS as BOARD_MAX_OPS, COLORS as BOARD_COLORS } from '../shared/boardmodel.js'
+import { boardPng } from './boardrender.js'
+import { normalizeTheme, applyPreset, contrastWarnings, PRESETS, FONTS, LOGO_POS, TRANSITIONS, DATE_MODES } from '../shared/theme.js'
 import { normalizeEls, normalizeFmt, EL_TYPES, MAX_ELS } from '../shared/slideels.js'
 import { paginate, order, decodeCursor, encodeCursor, DEFAULT_LIMIT, MAX_LIMIT } from '../shared/page.js'
 import { outlineToSlides } from '../shared/outline.js'
 import { APP_VERSION } from './version.js'
+import { KLASSEN } from '../shared/klassifizierung.js'
 import * as presenton from './presenton.js'
 import { templateInfo, layoutInfo, slideOut, buildSlides, applyOps as presentonOps, switchTemplate } from '../shared/presenton/ops.js'
 import * as skills from './skills.js'
@@ -30,23 +36,38 @@ import { starterSkill, checkSkill, skillInfo, isBinary, MAX_FILE_BYTES } from '.
 
 const ok = (data, extra = {}) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }], ...extra })
 const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true })
+// Whiteboard: Vorschaubild (PNG) an ein Ergebnis hängen, damit Agenten das Ergebnis sehen und prüfen.
+// Schlägt das Zeichnen fehl, bleibt das Ergebnis gültig (mit Hinweis statt Bild).
+async function withBoardImage (result, byId, area = null) {
+  try {
+    const r = await boardPng(byId, area)
+    result.content.push({ type: 'image', data: r.png.toString('base64'), mimeType: 'image/png' })
+  } catch (e) {
+    result.content.push({ type: 'text', text: `Vorschaubild nicht verfügbar (${e.message}). Prüfe das Whiteboard mit read.` })
+  }
+  return result
+}
+const BOARD_LOOK = 'Sieh dir das Vorschaubild an: Passen alle Texte in ihre Formen, überdeckt sich nichts, zeigen die Pfeile richtig? Sonst mit board_edit korrigieren.'
 const link = id => `${PUBLIC_URL}/d/${id}`
 const UI = 'ui://werkzeuge/view.html'
 const UI_MIME = 'text/html;profile=mcp-app'
 const KIND = z.enum(['text', 'sheet', 'slides', 'app', 'db', 'einheit', 'board', 'presenton', 'skill'])
+// 75-Jahre-Logo nur bei der Vorlage nennen, die es hat
+const jubiOut = d => (d.template === 'fwu' ? { jubilaeum: d.jubilaeum !== false } : {})
+const KLASSE = z.enum(['', ...Object.keys(KLASSEN)]).optional().describe(`Klassifizierung des ganzen Satzes, steht auf jeder Folie: ${Object.entries(KLASSEN).map(([k, l]) => `${k} = ${l}`).join(', ')}, "" = keine. Nur setzen, wenn ein Mensch die Stufe nennt.`)
 const LAYOUTS = ['title', 'section', 'text', 'two', 'quote', 'number', 'image', 'table', 'chart', 'cards', 'timeline', 'end', 'blank',
   // Layouts des FWU-Masters (Design fwu)
   'titlenude', 'sectionimg', 'sectionnude', 'toc', 'sources', 'statement', 'gallery', 'imagetext', 'imagebox']
 
 const TYPE_HELP = Object.entries(GROUPS).map(([g, gl]) => `${gl}: ${Object.entries(TYPES).filter(([, d]) => d[1] === g).map(([k, d]) => d[2] ? `${k} (${(d[3] ? ['auftrag'] : []).concat(d[2].map(fd => fd.t === 'table' ? 'kopf[], zeilen[[]]' : fd.k + (fd.req ? '' : '?'))).join(', ')})` : `${k} (frei)`).join('; ')}`).join('\n')
 const HOW = {
-  presenton: 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.',
+  presenton: 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext; Ausnahme: das Feld datum der Vorlage fwu weglassen, „Datum“ zeigt dort immer den heutigen Tag), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.',
   skill: 'Skill im Agent-Skills-Format (wie Claude-Skills): SKILL.md mit YAML-Kopf (name: kleinbuchstaben-mit-bindestrich, description: was der Skill tut und wann ein Agent ihn nutzt), danach die Anleitung. SKILL.md ändern mit edit, replace_section, insert oder write; weitere Dateien (references/, scripts/, assets/) mit skill_files. Geprüft ist ein Skill erst, wenn Besitzer:in und ein Admin dieselbe Fassung in der Oberfläche freigeben; jede Änderung macht ihn wieder ungeprüft. Nutzen mit skill_list und skill_get.',
-  board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster).`,
+  board: `Whiteboard (Excalidraw) zum gemeinsamen Skizzieren: Formen, Haftnotizen, Texte, Pfeile, Freihand und Bilder. Koordinaten in Pixeln, x nach rechts, y nach unten. Ändern mit board_edit: add mit elements [{type (${BOARD_SHAPES.join(' | ')}), x, y, width?, height?, text?, strokeColor?, backgroundColor?, ref?}], Pfeile/Linien mit start und end (ID oder ref) verbinden Formen. Farben als #hex oder Name (${Object.keys(BOARD_COLORS).filter(k => !/[äöüß]/.test(k)).join(', ')}). update mit id und werte, remove mit id, clear. Plane genug Abstand (z. B. 220 px Raster). Texte in Formen werden umgebrochen, und die Form wächst, bis der Text passt (fontSize ändert die Schriftgröße). Jede Änderung liefert ein Vorschaubild und eine Prüfung (Text zu groß, Überdeckungen); board_preview zeigt das Whiteboard oder einen Ausschnitt.`,
   einheit: 'Lerneinheit im offenen Lehrwerk-Format: Kopf (fach, stufe, land, schulart, dauer_minuten, lernziele [{id,text,operator}], schlagworte, lizenz) und Abschnitte mit Blöcken. Jeder Block hat typ, optional ziele (Lernziel-IDs), niveau (basis|standard|erweitert), fuer (lehrkraft = nur in der Lehrkraftfassung). Aufgaben haben zusätzlich auftrag, operator?, hilfen[]?, rueckmeldung {richtig,falsch}?. Lückentext: Lücken als {{Antwort|Alternative}}. Ändern mit einheit_edit. Menschen laden YAML und PDF (Arbeitsblatt, Lehrkraftfassung) herunter. Blocktypen:\n' + TYPE_HELP,
-  db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown). Ändern mit db_edit; Werte über Feldnamen.',
-  text: 'Markdown. Ändern mit replace_section, edit, insert oder write.',
-  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Export/Import mit export_table/import_table.',
+  db: 'Datenbank wie in Notion: Felder mit Typ (text, number, date YYYY-MM-DD, select mit options, person, link, checkbox) und Einträge. Menschen sehen sie als Tabelle oder Board (gruppiert nach einem Auswahlfeld). Jeder Eintrag kann eine eigene Textseite haben (_seite, Markdown) und auf andere Assets verweisen (_assets, Liste von Dokument-IDs). Ändern mit db_edit; Werte über Feldnamen.',
+  text: 'Markdown (GFM) mit Fußnoten [^1], Formeln in LaTeX ($x^2$ im Satz, $$…$$ als Block), Diagrammen als Mermaid-Codeblock, Hinweisen (> [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]), Bildgrößen (![Beschreibung](adresse#klein) oder #mittel) und Inhaltsverzeichnis ([TOC] allein in einer Zeile). Ändern mit replace_section, edit, insert oder write; nur vorschlagen mit suggest.',
+  sheet: 'Zellen "A1" -> Wert oder Formel. Rund 140 Funktionen wie in Excel (SUM, AVERAGE, IF, IFERROR, VLOOKUP, INDEX/MATCH, SUMIFS, COUNTIFS, TEXT, DATE, …), englisch mit Komma (=IF(A1>5,"ja","nein")) oder deutsch mit Semikolon (=WENN(A1>5;"ja";"nein"), =SUMME(B2:B9)). & verbindet Text. Ändern mit sheet_set; Zeilen/Spalten einfügen, löschen und sortieren mit sheet_structure; Diagramme und Pivot-Tabellen mit sheet_view; Spalten mit festen Werten zum Auswählen (Status, Priorität …) mit sheet_select; Zellen oder Zeilen je nach Wert einfärben (bedingte Formatierung) mit sheet_format; Export/Import mit export_table/import_table.',
   slides: `Folien mit layout (${LAYOUTS.join(', ')}), title, body (Markdown, bei text: Stichpunkte), body2 (rechte Spalte bei two), image (https-URL), chart (bar | stacked | line | area | pie | doughnut | scatter | kpi bei Layout chart), notes (Sprechernotizen), hidden (ausgeblendet), fmt (Textgröße/-farbe/Ausrichtung je Feld), els (freie Elemente: Textfelder, Bilder, Formen, Linien, Pfeile in 1200×675). blank = leere Folie nur mit Elementen. Daten-Layouts: table = Markdown-Tabelle in body, chart = je Zeile „Bezeichnung: Zahl“ oder Markdown-Tabelle in body, cards = Liste „- **Titel** Text“, timeline = Liste „- 2025: Text“; from_sheet holt body aus einer CollabHub-Tabelle. Schnell aus Stichpunkten: create mit gliederung (Markdown) statt slides. Ändern mit slides_edit. Design für alle Folien (Farben, Schrift, Logo, Fußzeile, Nummern) mit slides_theme.`,
   app: 'Eine HTML-Datei (mit <style> und <script>), läuft abgeschottet wie ein Claude-Artefakt. Gemeinsamer Speicher für alle, die die App offen haben: await collabhub.get(key), await collabhub.set(key, value), collabhub.onChange(fn); pro Person collabhub.mine.get/set; KI collabhub.llm.complete(prompt); Werkzeuge collabhub.tools.call(name, args), vorher in <meta name="collabhub-tools" content="list,read"> erklären. Kein Netzwerkzugriff nach außen. Vor dem Bauen app_guide lesen (Regeln + Grundgerüst hell/dunkel). Ändern mit write oder edit.'
 }
@@ -93,7 +114,9 @@ export function parseRange (range) {
   if (!p || !q) return null
   return { c0: Math.min(p[0], q[0]), r0: Math.min(p[1], q[1]), c1: Math.max(p[0], q[0]), r1: Math.max(p[1], q[1]) }
 }
-export function sheetView (cells, views = [], { range } = {}) {
+// "C" -> 2; ungültig -> NaN
+const selectCol = c => (/^[A-Za-z]{1,2}$/.test(String(c ?? '').trim()) && parseRef(`${String(c).trim()}1`) || [NaN])[0]
+export function sheetView (cells, views = [], { range, selects, formats } = {}) {
   const vals = computeAll(cells)
   let maxC = -1; let maxR = -1
   for (const k of [...Object.keys(cells), ...Object.keys(vals)]) { const r = parseRef(k); if (r) { maxC = Math.max(maxC, r[0]); maxR = Math.max(maxR, r[1]) } }
@@ -118,15 +141,17 @@ export function sheetView (cells, views = [], { range } = {}) {
   if (want || rest) out.bereich = `${colName(c0)}${r0 + 1}:${colName(Math.max(c1, c0))}${Math.max(r1, r0) + 1}`
   if (maxR >= 0) out.groesse = `${colName(Math.max(maxC, 0))}${maxR + 1}`
   if (rest) out.weitere_zeilen = `${rest} weitere Zeilen nicht gezeigt. Mit read und range (z. B. "A${r1 + 2}:${colName(Math.max(maxC, 0))}${Math.min(maxR + 1, r1 + 1 + MAX_ROWS)}") weiterlesen.`
+  if (selects && Object.keys(selects).length) out.auswahl_spalten = selectsView(selects, cells)
+  if (formats && Object.keys(formats).length) out.bedingte_formatierung = formatsView(formats, vals)
   if (views.length) out.auswertungen = viewsView(cells, views, vals)
   return out
 }
 function content (room, opts = {}) {
-  if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), opts)
+  if (room.kind === 'sheet') return sheetView(room.cells.toJSON(), room.views.toArray(), { ...opts, selects: room.selects.toJSON(), formats: room.formats.toJSON() })
   if (room.kind === 'slides') return { design: normalizeTheme(room.theme.toJSON()), folien: room.slides.toArray().map((m, i) => ({ nr: i + 1, ...m.toJSON() })) }
   if (room.kind === 'app') return { code: room.text.toString(), daten: room.data.toJSON() }
   if (room.kind === 'einheit') { const c = { meta: room.lmeta.toJSON(), items: room.litems.toArray().map(m => m.toJSON()) }; const meta = docs.getMeta(room.id); return { einheit: toUnit(meta?.title, c.meta, c.items, false), warnungen: check(c.meta, c.items).map(w => `${w.id}: ${w.text}`) } }
-  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, folien: d.slides.map(slideOut) } }
+  if (room.kind === 'presenton') { const d = docs.deckOf(room); return { vorlage: d.template, klassifizierung: d.klasse || '', ...jubiOut(d), folien: d.slides.map(slideOut) } }
   if (room.kind === 'board') { const els = boardSummary(room.board.toJSON()); return { elemente: els, anzahl: els.length, bilder: room.bfiles.size } }
   if (room.kind === 'skill') {
     const c = skills.contentOf(room); const st = skills.statusOf(docs.getMeta(room.id), room)
@@ -157,12 +182,13 @@ export function appStateHint (html) {
   if (!interactive || /collabhub\.(get|set|mine|entries|keys)|werkzeuge\.(get|set)/.test(code)) return ''
   return 'Achtung: Die App speichert nichts. Variablen und der Seiteninhalt gehen beim Neuladen verloren. Zustand, der bleiben soll (Zähler, Einträge, Stimmen), mit await collabhub.set(key, value) speichern, beim Start mit await collabhub.get(key) laden und mit collabhub.onChange live halten. Siehe app_guide.'
 }
-const READ = new Set(['presenton_templates', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
+const READ = new Set(['project_list', 'project_get', 'project_export', 'presenton_templates', 'whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get'])
 const DESTRUCTIVE = new Set(['write', 'restore'])
 
 export function buildServer (actor, { via = 'mcp' } = {}) {
-  const server = new McpServer({ name: 'collabhub', title: 'KI-CollabHub', version: APP_VERSION }, {
-    instructions: 'KI-CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken, Lerneinheiten und Skills. ' +
+  const server = new McpServer({ name: 'collabhub', title: 'CollabHub', version: APP_VERSION }, {
+    instructions: 'CollabHub: gemeinsame Werkzeuge für Menschen und Agenten: Texte, Tabellen, Folien, Apps (wie Claude-Artefakte), Datenbanken, Lerneinheiten und Skills. ' +
+      'Mehrere Artefakte können zu einem Projekt gehören (project_list, project_get liefert alle auf einmal). ' +
       'Alles ist live geteilt: Menschen sehen im Browser deinen Namen und was du gerade änderst. Lies vor dem Ändern (read), ändere gezielt ' +
       'statt alles zu ersetzen, und nutze comment für Rückfragen. Mit open zeigst du ein Werkzeug direkt im Chat an (wo der Client das kann); ' +
       'nenne Menschen sonst den Link.'
@@ -201,6 +227,22 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     _meta: { 'werkzeuge/embed': { base: PUBLIC_URL, id: meta.id, kind: docs.kindOf(meta), token: createEmbedToken(actor, meta.id) } }
   })
   const withUi = { _meta: { ui: { resourceUri: UI }, 'ui/resourceUri': UI } }
+  // Projekt eines Dokuments, nur wenn actor es sieht
+  const ordnerOut = f => ({ id: f.id, name: f.title })
+  // Ordner per ID oder Name; wirft, wenn es ihn nicht gibt
+  const needFolder = (pr, want) => {
+    const f = projects.folder(pr, want) || projects.folders(pr).find(x => x.title.toLowerCase() === String(want).trim().toLowerCase())
+    if (!f) throw new Error(`Ordner „${want}“ gibt es in „${pr.title}“ nicht. ${projects.folders(pr).length ? `Vorhanden: ${projects.folders(pr).map(x => x.title).join(', ')}.` : 'Das Projekt hat noch keine Ordner.'} Anlegen mit project_folder.`)
+    return f
+  }
+  const projectRef = m => { const pr = projects.get(m.project); return pr && projects.canSee(actor, pr) ? { id: pr.id, titel: pr.title, ...(projects.folderOf(pr, m) ? { ordner: ordnerOut(projects.folderOf(pr, m)) } : {}) } : null }
+  const needProject = id => {
+    const pr = projects.get(id)
+    if (!pr || !projects.canSee(actor, pr)) throw new Error(`Projekt ${id} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
+    return pr
+  }
+  const plink = id => `${PUBLIC_URL}/p/${id}`
+  const projectOut = pr => { const sm = projects.summary(actor, pr); return { id: pr.id, titel: sm.title, beschreibung: sm.description, besitzer: sm.owner, mitglieder: sm.members, fuer_alle: sm.team, assets: sm.count, arten: sm.kinds, buzz_kanal: sm.buzz?.channel || null, geaendert: new Date(pr.updated).toISOString(), link: plink(pr.id) } }
 
   server.registerResource('werkzeuge-view', UI, { mimeType: UI_MIME, description: 'Live-Ansicht eines Werkzeugs (Text, Tabelle, Folien, App)' }, async () => ({
     contents: [{
@@ -220,11 +262,11 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`Höchstens so viele (Standard ${DEFAULT_LIMIT}, max. ${MAX_LIMIT})`),
     cursor: z.string().max(200).optional().describe('Für die nächste Seite: next aus der vorigen Antwort')
   }
-  tool('list', 'Listet Texte, Tabellen, Folien, Apps, Datenbanken und Lerneinheiten, auf die du Zugriff hast, zuletzt geänderte zuerst. Seitenweise: gibt next zurück, wenn es mehr gibt (dann mit cursor weiterlesen).', { kind: KIND.optional(), ...PAGE }, async ({ kind, limit, cursor }) => {
-    const page = paginate(docs.listDocs(actor).filter(m => !kind || docs.kindOf(m) === kind), { limit, cursor })
+  tool('list', 'Listet Texte, Tabellen, Folien, Apps, Datenbanken und Lerneinheiten, auf die du Zugriff hast, zuletzt geänderte zuerst. Seitenweise: gibt next zurück, wenn es mehr gibt (dann mit cursor weiterlesen).', { kind: KIND.optional(), projekt: z.string().max(40).optional().describe('Nur Artefakte dieses Projekts (ID aus project_list)'), ...PAGE }, async ({ kind, projekt, limit, cursor }) => {
+    const page = paginate(docs.listDocs(actor).filter(m => (!kind || docs.kindOf(m) === kind) && (!projekt || m.project === projekt)), { limit, cursor })
     return ok({
       eintraege: page.items.map(m => ({
-        id: m.id, art: docs.kindOf(m), titel: m.title, besitzer: person(m.owner)?.name, fuer_alle: m.team,
+        id: m.id, art: docs.kindOf(m), titel: m.title, besitzer: person(m.owner)?.name, fuer_alle: m.team, ...(projectRef(m) ? { projekt: projectRef(m) } : {}),
         geaendert: new Date(m.updated).toISOString(), gerade_da: docs.presence(m.id).map(u => u.name), link: link(m.id)
       })),
       gesamt: page.total,
@@ -237,17 +279,24 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     title: z.string(),
     markdown: z.string().optional().describe('text: Anfangsinhalt; skill: SKILL.md mit YAML-Kopf (name, description)'),
     cells: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('sheet: {"A1":"Name","B1":"=SUMME(B2:B9)"}'),
+    auswahl: z.record(z.string(), z.array(z.string())).optional().describe('sheet: Auswahl-Spalten mit festen Werten ab Zeile 2, z. B. {"C":["Offen","In Arbeit","Erledigt"]}'),
     slides: z.array(z.object({ layout: z.enum(LAYOUTS).optional(), title: z.string().optional(), body: z.string().optional(), body2: z.string().optional(), image: z.string().optional(), notes: z.string().optional(), chart: z.enum(Object.keys(CHART_TYPES)).optional() })).optional().describe('slides: Folien'),
     gliederung: z.string().optional().describe('slides: statt slides eine Markdown-Gliederung (# Titel, ## Folie, Stichpunkte); Layouts werden passend gewählt'),
     html: z.string().optional().describe('app: vollständige HTML-Datei. Zustand, der bleiben soll, mit collabhub.get/set speichern, nicht nur in Variablen.'),
     fields: z.array(z.object({ name: z.string(), type: z.enum(Object.keys(FIELD_TYPES)).optional(), options: z.array(z.string()).optional() })).optional().describe('db: Felder; ohne Angabe Name, Status (Offen/In Arbeit/Erledigt), Verantwortlich, Fällig'),
     einheit: z.union([z.string(), z.record(z.string(), z.any())]).optional().describe('einheit: ganze Lerneinheit als Objekt oder YAML (Kopf + abschnitte mit bloecke); ohne Angabe ein Gerüst'),
-    records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown"}'),
+    records: z.array(z.record(z.string(), z.any())).optional().describe('db: Einträge als {"Feldname": Wert, "_seite": "Markdown", "_assets": ["Dokument-ID"]}'),
     elements: z.array(z.record(z.string(), z.any())).max(BOARD_MAX_OPS).optional().describe('board: Elemente wie bei board_edit add, z. B. [{"type":"sticky","x":0,"y":0,"text":"Idee","ref":"a"},{"type":"arrow","start":"a","end":"b"}]'),
     vorlage: z.string().max(40).optional().describe('presenton: Vorlage (Design), siehe presenton_templates; Standard general'),
     folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, notes}], content in der Form des Layouts (presenton_templates)'),
-    fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)')
-  }, async ({ kind, title, markdown, cells, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle }) => {
+    fuer_alle: z.boolean().optional().describe('Für alle im Team sichtbar (Standard: nein)'),
+    projekt: z.string().max(40).optional().describe('Direkt in diesem Projekt anlegen (ID aus project_list); alle Mitglieder können dann mitarbeiten'),
+    ordner: z.string().max(80).optional().describe('Mit projekt: in diesen Ordner des Projekts legen (ID oder Name)')
+  }, async ({ kind, title, markdown, cells, auswahl, slides, gliederung, html, fields, records, einheit, elements, vorlage, folien, fuer_alle, projekt, ordner }) => {
+    const pr = projekt ? projects.get(projekt) : null
+    if (projekt && (!pr || !projects.canSee(actor, pr))) return fail(`Projekt ${projekt} nicht gefunden oder du bist kein Mitglied. Siehe project_list.`)
+    if (ordner && !pr) return fail('ordner geht nur zusammen mit projekt.')
+    const zielOrdner = ordner ? needFolder(pr, ordner) : null
     if (kind === 'slides' && !slides?.length && gliederung) slides = outlineToSlides(gliederung)
     let initial = ''
     if (kind === 'einheit') {
@@ -256,8 +305,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (einheit) u.items = u.items.map(b => (b._k || b.herkunft ? b : { ...b, herkunft: agentOrigin(actor) }))
       initial = JSON.stringify({ meta: u.meta, items: u.items })
     }
+    let board
     if (kind === 'board' && elements?.length) {
-      try { initial = JSON.stringify({ elements: boardOps({}, [{ op: 'add', elements }]).changed, files: {} }) } catch (e) { return fail(e.message) }
+      try { board = boardOps({}, [{ op: 'add', elements }]) } catch (e) { return fail(e.message) }
+      initial = JSON.stringify({ elements: board.changed, files: {} })
     }
     let hinweise
     if (kind === 'presenton') {
@@ -275,7 +326,18 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     if (kind === 'text') initial = markdown || `# ${title}\n\n`
     if (kind === 'skill') initial = JSON.stringify({ md: markdown || starterSkill(title), files: {} })
-    if (kind === 'sheet') initial = Object.fromEntries(Object.entries(cells || {}).map(([k, v]) => [k.toUpperCase(), String(v)]))
+    if (kind === 'sheet') {
+      initial = Object.fromEntries(Object.entries(cells || {}).map(([k, v]) => [k.toUpperCase(), String(v)]))
+      const selects = {}
+      for (const [c, options] of Object.entries(auswahl || {})) {
+        const r = cleanSelect({ col: selectCol(c), options })
+        if (r.error) return fail(`auswahl ${c}: ${r.error}`)
+        selects[r.rule.id] = r.rule
+      }
+      const f = fitCells(selects, initial)
+      if (f.error) return fail(`${f.error}\nNichts wurde angelegt.`)
+      initial = sheetio.initial({ cells: f.cells, selects })
+    }
     if (kind === 'slides') initial = (slides?.length ? slides : [{ layout: 'title', title }]).map(s => ({ ...s, id: undefined }))
     if (kind === 'app') initial = html || APP_BASE(title)
     if (kind === 'slides') initial = JSON.stringify(initial.map(({ id, ...s }) => s))
@@ -288,9 +350,15 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     const meta = docs.createDoc(actor, title, initial, kind)
     if (fuer_alle) { meta.team = true; save() }
+    if (pr) projects.move(meta, pr, zielOrdner)
     if (kind === 'db') {
       const room = docs.getRoom(meta.id); const names = docs.personNames(); const d = JSON.parse(initial)
       for (const f of d.fields.filter(f => f.type === 'person')) for (const r of Object.values(d.records)) if (r[f.id] && names[r[f.id]]) room.dbpeople.set(r[f.id], names[r[f.id]])
+    }
+    if (board) {
+      const pruefung = boardCheck(board.changed)
+      const res = opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], refs: board.refs, ...(board.notes.length ? { angepasst: board.notes } : {}), pruefung: pruefung.length ? pruefung : ['Keine Auffälligkeiten.'], kontrolle: BOARD_LOOK }, null, 2))
+      return withBoardImage(res, board.changed)
     }
     return opened(meta, JSON.stringify({ id: meta.id, art: kind, link: link(meta.id), hinweis: HOW[kind], ...(hinweise ? { warnungen: hinweise } : {}), ...(kind === 'skill' ? { pruefliste: checkSkill(JSON.parse(initial).md, {}).map(w => `${w.level}: ${w.text}`) } : {}), ...(kind === 'app' && appStateHint(initial) ? { achtung: appStateHint(initial) } : {}) }, null, 2))
   }, withUi)
@@ -307,8 +375,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (range && docs.kindOf(meta) !== 'sheet') return fail('range gibt es nur für Tabellen.')
     const room = docs.getRoom(id)
     return ok({
-      id, art: docs.kindOf(meta), titel: meta.title, link: link(id), so_aendern: HOW[docs.kindOf(meta)],
-      gerade_da: docs.presence(id), offene_kommentare: docs.comments(id).filter(c => !c.resolved),
+      id, art: docs.kindOf(meta), titel: meta.title, link: link(id), ...(projectRef(meta) ? { projekt: projectRef(meta) } : {}), so_aendern: HOW[docs.kindOf(meta)],
+      gerade_da: docs.presence(id), offene_kommentare: docs.comments(id).filter(c => !c.resolved), ...(docs.kindOf(meta) === 'text' && docs.suggestions(id).length ? { offene_vorschlaege: docs.suggestions(id) } : {}),
       ...content(room, { range })
     })
   })
@@ -319,6 +387,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   }, async ({ id, content: c }) => {
     need(id, ['text', 'app', 'skill'])
     const room = docs.getRoom(id)
+    docs.checkpoint(room, 'Vor dem Ersetzen durch einen Agenten')
     await docs.agentWrite(id, actor, 0, room.text.length, c)
     const hint = docs.kindOf(docs.getMeta(id)) === 'app' ? appStateHint(c) : ''
     return ok(hint ? `Ersetzt. ${hint}` : 'Ersetzt.')
@@ -334,6 +403,15 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (md.indexOf(find, i + 1) >= 0) return fail('Stelle kommt mehrfach vor. Mehr Kontext angeben.')
     await docs.agentWrite(id, actor, i, i + find.length, replace)
     return ok('Geändert.')
+  })
+
+  tool('suggest', 'Text: schlägt Änderungen vor, statt sie gleich zu machen. Menschen sehen sie im Text (neu unterstrichen, gelöscht durchgestrichen) und nehmen sie an oder lehnen ab. Gut, wenn du um Korrektur oder Feedback gebeten wirst oder der Text jemand anderem gehört. Lieber mehrere kleine Vorschläge als ein großer.', {
+    id: z.string(),
+    vorschlaege: z.array(z.object({ find: z.string().min(1).describe('Stelle, die genau einmal vorkommt'), replace: z.string().max(100000).describe('neuer Text; leer = löschen; zum Ergänzen die Stelle wiederholen und anfügen'), grund: z.string().max(500).optional().describe('ein kurzer Satz, warum') })).max(50).optional(),
+    zurueckziehen: z.array(z.string()).max(200).optional().describe('IDs eigener Vorschläge, die wegfallen sollen')
+  }, async ({ id, vorschlaege, zurueckziehen }) => {
+    need(id, ['text'])
+    try { return ok({ vorschlaege: docs.suggest(id, actor, vorschlaege, zurueckziehen), link: link(id) }) } catch (e) { return fail(e.message) }
   })
 
   tool('replace_section', 'Text: ersetzt den Inhalt unter einer Überschrift (bis zur nächsten gleicher oder höherer Ebene). Die Überschrift bleibt.', {
@@ -374,10 +452,17 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   // ---------- Datenbank (#6) ----------
   // Werte über Feldnamen; Person per Name oder E-Mail
   let dbRoom = null
-  function dbValues (fields, obj) {
+  function dbValues (fields, obj, self) {
     const out = {}
     for (const [k, v] of Object.entries(obj || {})) {
       if (k === '_seite' || k === '_page') { out._page = v == null ? null : String(v).slice(0, 50000); continue }
+      // Verknüpfte Assets: IDs (oder Links …/d/<id>), nur Dokumente, auf die der Agent Zugriff hat
+      if (k === '_assets' || k === '_refs') {
+        const refs = cleanRefs(v, self)
+        for (const r of refs) need(r)
+        out._refs = refs.length ? refs : null
+        continue
+      }
       if (k === 'id') continue
       const f = findField(fields, k)
       if (!f) throw new Error(`Unbekanntes Feld „${k}“. Felder: ${fields.map(x => x.name).join(', ')}`)
@@ -394,7 +479,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     }
     return out
   }
-  tool('db_edit', 'Datenbank: Felder und Einträge ändern. ops nacheinander: {"op":"add_field","name","type","options"}, {"op":"update_field","field","name?","type?","options?"}, {"op":"remove_field","field"}, {"op":"add","values":{"Feldname":Wert,"_seite":"Markdown"}}, {"op":"update","record","values"}, {"op":"remove","record"}, {"op":"move","record","to":Position ab 0}. Leerer Wert (null oder "") löscht ein Feld eines Eintrags. Gibt Felder und Einträge zurück.', {
+  tool('db_edit', 'Datenbank: Felder und Einträge ändern. ops nacheinander: {"op":"add_field","name","type","options"}, {"op":"update_field","field","name?","type?","options?"}, {"op":"remove_field","field"}, {"op":"add","values":{"Feldname":Wert,"_seite":"Markdown","_assets":["Dokument-ID"]}}, {"op":"update","record","values"}, {"op":"remove","record"}, {"op":"move","record","to":Position ab 0}. Leerer Wert (null oder "") löscht ein Feld eines Eintrags. _assets verknüpft den Eintrag (z. B. ein Ticket) mit bis zu 20 anderen Assets (IDs aus list/search; ersetzt die bisherige Liste). Gibt Felder und Einträge zurück.', {
     id: z.string(),
     ops: z.array(z.object({
       op: z.enum(['add_field', 'update_field', 'remove_field', 'add', 'update', 'remove', 'move']),
@@ -432,10 +517,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
           if (room.records.size >= MAX_RECORDS) throw new Error(`Höchstens ${MAX_RECORDS} Einträge.`)
           const nid = newRecordId()
           const max = Math.max(-1, ...[...room.records.values()].map(m => m.get('_o') ?? 0))
-          room.records.set(nid, docs.recordMap({ ...dbValues(fields, o.values), _o: max + 1 })); done.push(`Eintrag ${nid} angelegt`)
+          room.records.set(nid, docs.recordMap({ ...dbValues(fields, o.values, id), _o: max + 1 })); done.push(`Eintrag ${nid} angelegt`)
         } else if (o.op === 'update') {
           const m = recOf(o.record)
-          for (const [k, v] of Object.entries(dbValues(fields, o.values))) { if (v === null) m.delete(k); else m.set(k, v) }
+          for (const [k, v] of Object.entries(dbValues(fields, o.values, id))) { if (v === null) m.delete(k); else m.set(k, v) }
           done.push(`Eintrag ${o.record} geändert`)
         } else if (o.op === 'remove') { recOf(o.record); room.records.delete(o.record); done.push(`Eintrag ${o.record} entfernt`) } else if (o.op === 'move') {
           recOf(o.record)
@@ -472,8 +557,11 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       nr: z.number().int().optional(), id: z.string().max(40).optional(), to: z.number().int().optional(),
       layout: z.string().max(80).optional(), content: z.record(z.string(), z.any()).optional(),
       notes: z.string().max(8000).optional(), hidden: z.boolean().optional()
-    })).min(1).max(200)
-  }, async ({ id, ops }) => {
+    })).max(200).default([]),
+    klasse: KLASSE,
+    jubilaeum: z.boolean().optional().describe('Nur Vorlage fwu: Logo „75 Jahre FWU“ auf den Titelfolien zeigen, Standard true')
+  }, async ({ id, ops, klasse, jubilaeum }) => {
+    if (!ops.length && klasse === undefined && jubilaeum === undefined) return fail('ops, klasse oder jubilaeum angeben.')
     need(id, ['presenton'])
     const room = docs.getRoom(id)
     const d = docs.deckOf(room)
@@ -483,8 +571,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     try { r = presentonOps(t, d.slides, ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
     const missing = presenton.missingIcons(r.slides)
     if (missing.length) return fail(`Diese Icons gibt es nicht: ${missing.join(', ')}. Phosphor-Namen verwenden, z. B. rocket, users, chart-line. Nichts wurde geändert.`)
-    const out = await docs.agentPresenton(id, actor, { slides: r.slides })
-    return ok({ vorlage: out.template, folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
+    const out = await docs.agentPresenton(id, actor, { slides: r.slides, klasse, jubilaeum })
+    return ok({ vorlage: out.template, klassifizierung: out.klasse || '', ...jubiOut(out), folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
   })
 
   tool('presenton_template', 'Präsentation: Vorlage (Design) wechseln. Jede Folie zieht auf das gleichnamige Layout der neuen Vorlage, sonst auf das passendste; was nicht passt, landet in den Notizen.', {
@@ -502,7 +590,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok({ vorlage: out.template, folien: out.slides.map(slideOut), ...(r.warnings.length ? { warnungen: r.warnings } : {}) })
   })
 
-  tool('board_edit', 'Whiteboard: Elemente anlegen, ändern, löschen. ops nacheinander: {"op":"add","elements":[{"type":"rectangle|ellipse|diamond|text|arrow|line|sticky","x","y","width?","height?","text?","strokeColor?","backgroundColor?","ref?"}]} (Pfeile mit "start"/"end" = ID oder ref verbinden Formen), {"op":"update","id","werte":{"x?","y?","width?","height?","text?","strokeColor?","backgroundColor?","link?","locked?"}}, {"op":"remove","id"}, {"op":"clear"}. Alles oder nichts. Gibt die Elemente zurück.', {
+  tool('board_edit', 'Whiteboard: Elemente anlegen, ändern, löschen. ops nacheinander: {"op":"add","elements":[{"type":"rectangle|ellipse|diamond|text|arrow|line|sticky","x","y","width?","height?","text?","fontSize?","strokeColor?","backgroundColor?","ref?"}]} (Pfeile mit "start"/"end" = ID oder ref verbinden Formen), {"op":"update","id","werte":{"x?","y?","width?","height?","text?","fontSize?","strokeColor?","backgroundColor?","link?","locked?"}}, {"op":"remove","id"}, {"op":"clear"}. Texte in Formen werden umgebrochen, die Form wächst bis der Text passt. Alles oder nichts. Gibt die Elemente, eine Prüfung (Text zu groß, Überdeckungen) und ein Vorschaubild zurück: Bild immer ansehen und bei Bedarf korrigieren.', {
     id: z.string(),
     ops: z.array(z.object({
       op: z.enum(['add', 'update', 'remove', 'clear']),
@@ -515,9 +603,24 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     const room = docs.getRoom(id)
     let r
     try { r = boardOps(room.board.toJSON(), ops) } catch (e) { return fail(`${e.message} Nichts wurde geändert.`) }
+    if (ops.some(o => o.op === 'clear')) docs.checkpoint(room, 'Vor dem Leeren durch einen Agenten')
     room.doc.transact(() => { for (const [eid, e] of Object.entries(r.changed)) room.board.set(eid, e) }, { actor: actor.id })
     docs.addVersion(room, [actor.id])
-    return ok({ erledigt: r.done, ...(Object.keys(r.refs).length ? { refs: r.refs } : {}), ...content(room) })
+    const byId = room.board.toJSON()
+    const pruefung = boardCheck(byId, Object.keys(r.changed))
+    return withBoardImage(ok({ erledigt: r.done, ...(r.notes.length ? { angepasst: r.notes } : {}), pruefung: pruefung.length ? pruefung : ['Keine Auffälligkeiten.'], kontrolle: BOARD_LOOK, ...(Object.keys(r.refs).length ? { refs: r.refs } : {}), ...content(room) }), byId)
+  })
+
+  tool('board_preview', 'Whiteboard als Bild ansehen (PNG) und prüfen lassen: Texte, die über ihre Form ragen, und Überdeckungen. Ohne Ausschnitt das ganze Whiteboard; große Whiteboards werden verkleinert, dann mit x, y, width, height einen Ausschnitt in Board-Koordinaten wählen.', {
+    id: z.string(),
+    x: z.number().optional(), y: z.number().optional(),
+    width: z.number().positive().max(20000).optional(), height: z.number().positive().max(20000).optional()
+  }, async ({ id, x, y, width, height }) => {
+    need(id, ['board'])
+    const byId = docs.getRoom(id).board.toJSON()
+    const area = x != null && y != null && width && height ? { x, y, width, height } : null
+    const pruefung = boardCheck(byId)
+    return withBoardImage(ok({ pruefung: pruefung.length ? pruefung : ['Keine Auffälligkeiten.'], ...(area ? { ausschnitt: area } : {}) }), byId, area)
   })
 
   tool('einheit_edit', 'Lerneinheit: Kopf, Abschnitte und Blöcke ändern. ops nacheinander: {"op":"set_meta","werte":{"fach":"…","lernziele":[…]}}, {"op":"add_section","titel","nach?":Abschnitt-ID}, {"op":"update_section","abschnitt","titel?","zusatz?"}, {"op":"remove_section","abschnitt"} (mit seinen Blöcken), {"op":"add_block","block":{"typ":…,…},"abschnitt?":ID (ans Ende),"nach?":Block-ID}, {"op":"update_block","block":ID,"werte":{…}} (null löscht ein Feld), {"op":"remove_block","block"}, {"op":"move_block","block","abschnitt?","nach?"}, {"op":"replace_all","einheit":{…} oder YAML}. Alles oder nichts. Gibt die Einheit und Warnungen zurück.', {
@@ -547,7 +650,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
             const m = cleanMeta({ ...room.lmeta.toJSON(), ...(o.werte || {}) }, false)
             for (const k of [...room.lmeta.keys()]) if (!(k in m)) room.lmeta.delete(k)
             for (const [k, v] of Object.entries(m)) room.lmeta.set(k, v)
-            if (o.werte?.titel) meta.title = String(o.werte.titel).slice(0, 200)
+            if (o.werte?.titel) docs.setTitle(meta, String(o.werte.titel).slice(0, 200))
             done.push('Kopf geändert')
           } else if (o.op === 'add_section') {
             const sid = newSectionId()
@@ -577,7 +680,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
           } else if (o.op === 'replace_all') {
             const u = typeof o.einheit === 'string' ? parseUnit(o.einheit) : fromUnit({ titel: meta.title, ...(o.einheit || {}) })
             docs.restoreContent(room, JSON.stringify({ meta: u.meta, items: u.items }), { actor: actor.id })
-            if (u.title) meta.title = u.title.slice(0, 200)
+            if (u.title) docs.setTitle(meta, u.title.slice(0, 200))
             done.push('Ganze Einheit ersetzt')
           }
         }
@@ -591,7 +694,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok({ erledigt: done, ...content(room) })
   })
 
-  tool('sheet_set', 'Tabelle: setzt Zellen auf Werte oder Formeln. Leerer Wert löscht die Zelle. Gibt die berechnete Tabelle zurück.', {
+  tool('sheet_set', 'Tabelle: setzt Zellen auf Werte oder Formeln. Leerer Wert löscht die Zelle. In Auswahl-Spalten (siehe read: auswahl_spalten) gehen nur die festgelegten Werte. Gibt die berechnete Tabelle zurück.', {
     id: z.string(),
     cells: z.record(z.string(), z.union([z.string(), z.number(), z.null()])).describe('{"A1":"Posten","B2":120,"B5":"=SUMME(B2:B4)"}')
   }, async ({ id, cells }) => {
@@ -601,7 +704,9 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (!parseRef(k)) return fail(`Ungültige Zelle ${k}`)
       clean[k.toUpperCase().replace(/\$/g, '')] = v == null ? '' : String(v)
     }
-    await docs.agentSetCells(id, actor, clean)
+    const f = fitCells(docs.getRoom(id).selects.toJSON(), clean)
+    if (f.error) return fail(`${f.error}\nNichts wurde geändert. Neue Werte ergänzt sheet_select.`)
+    await docs.agentSetCells(id, actor, f.cells)
     return ok(sheetView(docs.getRoom(id).cells.toJSON()).tabelle)
   })
 
@@ -631,6 +736,10 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       if (!Number.isInteger(pos) || pos < 0) return fail(rows ? 'at: Zeilennummer ab 1' : 'at: Spalte wie "C"')
       const n = op.startsWith('insert') ? count : -count
       d = shiftCells(raw, rows ? 'row' : 'col', pos, n)
+      for (const [map, move] of [[room.selects, shiftSelects], [room.formats, shiftFormats]]) {
+        const s = move(map.toJSON(), rows ? 'row' : 'col', pos, n)
+        room.doc.transact(() => { for (const k of s.del) map.delete(k); for (const [k, v] of Object.entries(s.set)) map.set(k, v) }, { actor: actor.id })
+      }
       room.doc.transact(() => room.views.toArray().forEach((v, i) => {
         const r = shiftRangeText(v.range, rows ? 'row' : 'col', pos, n)
         if (r && r !== v.range) { room.views.delete(i, 1); room.views.insert(i, [{ ...v, range: r }]) }
@@ -677,6 +786,91 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok(viewsView(room.cells.toJSON(), room.views.toArray()))
   })
 
+  tool('sheet_select', 'Tabelle: Auswahl-Spalte festlegen, ändern oder entfernen. In der Spalte wählen Menschen dann aus einer Liste fester Werte (z. B. Status, Priorität), andere Eingaben werden abgelehnt; Formeln bleiben erlaubt. options ersetzt die ganze Liste, Reihenfolge = Anzeige. rename benennt Werte um und zieht die Zellen mit. Vorhandene Werte, die nicht in der Liste stehen, bleiben erhalten und werden gemeldet. Ohne options und remove: zeigt die Auswahl-Spalten.', {
+    id: z.string(),
+    column: z.string().optional().describe('Spalte wie "C"'),
+    options: z.array(z.string()).optional().describe('Feste Werte, z. B. ["Offen","In Arbeit","Erledigt"]'),
+    first_row: z.number().int().min(1).optional().describe('Erste Zeile mit Auswahl, Standard 2 (Zeile 1 = Kopfzeile)'),
+    rename: z.record(z.string(), z.string()).optional().describe('{"alter Wert":"neuer Wert"}'),
+    remove: z.boolean().optional().describe('Auswahl aufheben; die Zellen behalten ihre Werte')
+  }, async ({ id, column, options, first_row, rename, remove }) => {
+    need(id, ['sheet'])
+    const room = docs.getRoom(id)
+    const view = () => selectsView(room.selects.toJSON(), room.cells.toJSON())
+    if (!options && !remove && !rename && first_row === undefined) return ok(view())
+    const col = selectCol(column)
+    if (!Number.isInteger(col)) return fail('column: Spalte wie "C"')
+    const old = byColumn(room.selects.toJSON()).get(col)
+    const drop = () => { for (const [k, r] of Object.entries(room.selects.toJSON())) if (r.col === col) room.selects.delete(k) }
+    const origin = { actor: actor.id }
+    if (remove) {
+      if (!old) return fail(`Spalte ${column} ist keine Auswahl-Spalte.`)
+      room.doc.transact(drop, origin)
+    } else {
+      if (!old && !options) return fail(`Spalte ${column} ist noch keine Auswahl-Spalte. options angeben.`)
+      const known = new Map((old?.options || []).map(o => [o.text, o]))
+      for (const a of Object.keys(rename || {})) if (!known.has(a)) return fail(`rename: „${a}“ steht nicht in der Auswahl. Vorhanden: ${[...known.keys()].join(', ')}`)
+      // Farben bekannter Werte behalten, auch nach dem Umbenennen
+      const colors = new Map([...known.values()].map(o => [rename?.[o.text] ?? o.text, o.c]))
+      const texts = options || old.options.map(o => rename?.[o.text] ?? o.text)
+      const r = cleanSelect({ id: old?.id, col, from: first_row ? first_row - 1 : old?.from ?? 1, options: texts.map(t => colors.has(t.trim()) ? { text: t, c: colors.get(t.trim()) } : t) })
+      if (r.error) return fail(r.error)
+      room.doc.transact(() => {
+        if (rename) for (const [k, v] of Object.entries(renameCells(old, room.cells.toJSON(), rename))) room.cells.set(k, v)
+        drop(); room.selects.set(r.rule.id, r.rule)
+      }, origin)
+    }
+    docs.addVersion(room, [actor.id])
+    const rule = byColumn(room.selects.toJSON()).get(col)
+    const bad = rule ? misfits(rule, room.cells.toJSON()).length : 0
+    return ok({ auswahl_spalten: view(), ...(bad ? { hinweis: `${bad} vorhandene Werte in Spalte ${column.toUpperCase()} stehen nicht in der Liste. Sie bleiben stehen und sind in der Tabelle markiert.` } : {}) })
+  })
+
+  tool('sheet_format', 'Tabelle: bedingte Formatierung. Färbt Zellen je nach Wert ein (z. B. Noten ab 5 rot, überfällige Termine, Status „Erledigt“ grün) oder mit whole_row_by die ganze Zeile. Rechnet live mit. Es gilt die erste passende Regel der Reihe nach. Ohne range, rule_id und remove: zeigt die Regeln mit Trefferzahl. Für Farbverläufe nach Größe: sheet_view kind scale.', {
+    id: z.string(),
+    rule_id: z.string().optional().describe('ändern/entfernen: ID einer bestehenden Regel'),
+    remove: z.boolean().optional(),
+    range: z.string().optional().describe('ohne Kopfzeile, z. B. "B2:B20"; "B2:B" gilt bis zum Ende und wächst mit; "A2:D" mit whole_row_by'),
+    condition: z.enum(Object.keys(FORMAT_OPS)).optional().describe(Object.entries(FORMAT_OPS).map(([k, [l]]) => `${k} (${l})`).join(', ')),
+    value: z.union([z.string(), z.number()]).optional().describe('Vergleichswert: Zahl, Text, Datum (31.01.2027, heute, heute+7) oder Formel wie "=$D$1". Bei formula: Formel für die linke obere Zelle des Bereichs, z. B. "=B2>C2" (Bezüge rücken je Zelle mit, $ hält sie fest)'),
+    value2: z.union([z.string(), z.number()]).optional().describe('between: zweiter Wert'),
+    whole_row_by: z.string().optional().describe('Spalte wie "C": ihr Wert entscheidet, eingefärbt wird die ganze Zeile von range. "" hebt das auf'),
+    color: z.enum(FORMAT_COLORS.map(c => c.toLowerCase())).optional().describe('Standard rot'),
+    bold: z.boolean().optional().describe('zusätzlich fett'),
+    position: z.number().int().min(1).optional().describe('Platz in der Reihenfolge, 1 = zuerst; Standard: ans Ende')
+  }, async ({ id, rule_id, remove, range, condition, value, value2, whole_row_by, color, bold, position }) => {
+    need(id, ['sheet'])
+    const room = docs.getRoom(id)
+    const view = () => formatsView(room.formats.toJSON(), computeAll(room.cells.toJSON()))
+    const list = formatList(room.formats.toJSON())
+    const old = rule_id ? list.find(r => r.id === rule_id) : null
+    if (rule_id && !old) return fail(`Keine Regel ${rule_id}. Vorhanden: ${list.map(r => r.id).join(', ') || 'keine'}`)
+    if (!rule_id && !remove && range === undefined && condition === undefined) return ok(view())
+    const origin = { actor: actor.id }
+    if (remove) {
+      if (!old) return fail('remove braucht rule_id')
+      room.doc.transact(() => room.formats.delete(old.id), origin)
+    } else {
+      if (!old && list.length >= MAX_FORMATS) return fail(`Höchstens ${MAX_FORMATS} Regeln je Tabelle`)
+      let by = old?.by ?? null
+      if (whole_row_by !== undefined) { by = whole_row_by === '' ? null : selectCol(whole_row_by); if (Number.isNaN(by)) return fail('whole_row_by: Spalte wie "C"') }
+      const str = v => typeof v === 'number' ? String(v) : v
+      const r = cleanFormat({
+        id: old?.id, o: old?.o ?? nextOrder(room.formats.toJSON()), range: range ?? (old ? areaText(old) : ''), op: condition ?? old?.op,
+        a: str(value) ?? old?.a, b: str(value2) ?? old?.b, by, c: color ? FORMAT_COLORS.findIndex(c => c.toLowerCase() === color) : old?.c ?? 7, bold: bold ?? old?.bold
+      })
+      if (r.error) return fail(r.error)
+      room.doc.transact(() => {
+        room.formats.set(r.rule.id, r.rule)
+        if (position === undefined) return
+        const next = list.filter(x => x.id !== r.rule.id); next.splice(position - 1, 0, r.rule)
+        next.forEach((x, o) => { if (x.o !== o || x === r.rule) room.formats.set(x.id, { ...x, o }) })
+      }, origin)
+    }
+    docs.addVersion(room, [actor.id])
+    return ok(view())
+  })
+
   tool('export_table', 'Tabelle exportieren: gibt CSV (berechnete Werte) zurück und Download-Links für xlsx (mit Formeln) und csv, die Menschen öffnen können.', {
     id: z.string()
   }, async ({ id }) => {
@@ -694,7 +888,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   }, async ({ title, csv, base64, filename, sheet }) => {
     if (!csv && !base64) return fail('csv oder base64 angeben.')
     const r = csv != null ? sheetio.fromFile(Buffer.from(csv, 'utf8'), 'import.csv') : sheetio.fromFile(Buffer.from(base64, 'base64'), filename || 'import.xlsx', sheet)
-    const meta = docs.createDoc(actor, title, r.cells, 'sheet')
+    const meta = docs.createDoc(actor, title, sheetio.initial(r), 'sheet')
     return opened(meta, JSON.stringify({ id: meta.id, art: 'sheet', link: link(meta.id), zellen: Object.keys(r.cells).length, blaetter: r.sheets, hinweise: r.notes }, null, 2))
   }, withUi)
 
@@ -749,18 +943,22 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     font: z.enum(Object.keys(FONTS)).optional().describe(Object.entries(FONTS).map(([k, f]) => `${k} = ${f.label}`).join(', ')),
     logo: z.string().max(500).optional().describe('https-URL eines Bildes oder "" zum Entfernen'),
     logoPos: z.enum(Object.keys(LOGO_POS)).optional(),
-    footer: z.string().max(80).optional(),
+    footer: z.string().max(80).optional().describe('Fußzeile; {datum} darin zeigt immer den heutigen Tag'),
+    klasse: KLASSE,
     numbers: z.boolean().optional().describe('Foliennummern zeigen (beim Master immer an)'),
     logoInv: z.string().max(500).optional().describe('Master: helles Logo für Titel-, Kapitel- und Abschlussfolie (sonst logo)'),
     logo2: z.string().max(500).optional().describe('Master: zweites Logo (Titelfolie unten links), https-URL oder ""'),
+    showLogo2: z.boolean().optional().describe('Master: „75 Jahre FWU“ (oder das eigene zweite Logo) auf der Titelfolie zeigen, Standard true'),
     claim: z.string().max(60).optional().describe('Master: Zeile oben links auf der Titelfolie'),
-    date: z.string().max(30).optional().describe('Master: Datum unten rechts auf der Titelfolie'),
+    date: z.string().max(30).optional().describe('Master: fester Text statt des automatischen Datums unten rechts auf der Titelfolie; besser weglassen'),
+    dateMode: z.enum(Object.keys(DATE_MODES)).optional().describe('Master: Datum der Titelfolie. auto = immer der heutige Tag (Standard, in PowerPoint ein Datumsfeld), fest = Text aus date, aus = keins'),
     transition: z.enum(Object.keys(TRANSITIONS)).optional().describe('Übergang beim Präsentieren: ' + Object.entries(TRANSITIONS).map(([k, l]) => `${k} = ${l}`).join(', '))
   }, async ({ id, preset, ...fields }) => {
     need(id, ['slides'])
     let t = docs.themeOf(id)
     if (preset) t = applyPreset(t, preset)
     for (const [k, v] of Object.entries(fields)) if (v !== undefined) t[k] = v
+    if (fields.date !== undefined && fields.dateMode === undefined) t.dateMode = fields.date ? 'fest' : 'auto'
     if (['bg', 'fg', 'accent', 'titleBg', 'titleFg', 'sectionBg', 'sectionFg', 'font'].some(k => fields[k] !== undefined)) t.preset = 'eigen'
     const n = docs.setTheme(id, actor, t)
     const warn = contrastWarnings(n)
@@ -808,10 +1006,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
 
   tool('restore', 'Stellt eine frühere Version wieder her (als neue Änderung, nichts geht verloren).', { id: z.string(), v: z.number().int() }, async ({ id, v }) => {
     need(id)
-    const ver = docs.versions(id).find(x => x.v === v)
-    if (!ver) return fail('Version nicht gefunden.')
-    docs.restoreContent(docs.getRoom(id), ver.text, { actor: actor.id })
-    docs.snapshot(id, actor, `Version ${v} wiederhergestellt`)
+    if (!docs.restoreVersion(id, actor, v)) return fail('Version nicht gefunden.')
     return ok(`Version ${v} wiederhergestellt.`)
   })
 
@@ -842,16 +1037,17 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
 
   tool('rename', 'Benennt ein Werkzeug um (Titel in Übersicht und Kopfzeile).', { id: z.string(), title: z.string().min(1).max(200) }, async ({ id, title }) => {
     const meta = need(id)
-    meta.title = title.trim()
+    docs.setTitle(meta, title.trim())
     save()
     return ok(`Heißt jetzt „${meta.title}“.`)
   })
 
   // ---------- Skills ----------
-  tool('skill_list', 'Listet Skills (Anleitungen für Agenten im Agent-Skills-Format), auf die du Zugriff hast: name, description, Prüfstatus (geprueft = von Besitzer:in und Admin freigegeben, ungeprueft = nicht oder nicht in dieser Fassung). Lade einen Skill erst mit skill_get, wenn seine description zur Aufgabe passt.', {
-    nur_geprueft: z.boolean().optional().describe('Nur geprüfte Skills')
-  }, async ({ nur_geprueft }) => {
-    const l = skills.list(actor, { nurGeprueft: !!nur_geprueft })
+  tool('skill_list', 'Listet Skills (Anleitungen für Agenten im Agent-Skills-Format), auf die du Zugriff hast, auch die geprüften aus deinen Projekten (ueber_projekt): name, description, Prüfstatus (geprueft = von Besitzer:in und Admin freigegeben, ungeprueft = nicht oder nicht in dieser Fassung). Lade einen Skill erst mit skill_get, wenn seine description zur Aufgabe passt.', {
+    nur_geprueft: z.boolean().optional().describe('Nur geprüfte Skills'),
+    projekt: z.string().max(40).optional().describe('Nur die Skills, die mit diesem Projekt verknüpft sind (ID)')
+  }, async ({ nur_geprueft, projekt }) => {
+    const l = skills.list(actor, { nurGeprueft: !!nur_geprueft, projekt: projekt ? needProject(projekt) : null })
     return ok({ skills: l.map(s => ({ ...s, geaendert: new Date(s.geaendert).toISOString(), link: link(s.id) })), anzahl: l.length, hinweis: 'Ungeprüfte Skills mit Vorsicht nutzen: Niemand außer der Autor:in hat sie freigegeben.' })
   })
 
@@ -863,7 +1059,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
   }, async ({ skill, datei, fassung, alle }) => {
     const meta = skills.find(actor, skill)
     if (!meta) return fail(`Skill „${skill}“ nicht gefunden oder kein Zugriff. skill_list zeigt alle.`)
-    const d = skills.delivery(meta, fassung)
+    // Über ein Projekt gibt es nur die geprüfte Fassung, nie den Arbeitsstand
+    const d = skills.delivery(meta, skills.access(actor, meta) === 'projekt' ? 'geprueft' : fassung)
     const info = skillInfo(d.md)
     const head = { id: meta.id, name: info.name, description: info.description, status: d.status, fassung: d.fassung, hash: d.hash, hinweis: d.hinweis, link: link(meta.id) }
     if (datei) {
@@ -898,6 +1095,111 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     if (fuer_alle) { meta.team = true; save() }
     return opened(meta, JSON.stringify({ id: meta.id, art: 'skill', name: info.name, dateien: Object.keys(r.files), link: link(meta.id), pruefliste: checkSkill(r.md, r.files).map(w => `${w.level}: ${w.text}`) }, null, 2))
   }, withUi)
+
+  // ---------- Projekte ----------
+  tool('project_list', 'Listet Projekte, in denen die Person, für die du arbeitest, Mitglied ist. Ein Projekt hält mehrere Artefakte (Assets) zusammen; alle Mitglieder dürfen an alle Assets.', {}, async () =>
+    ok({ projekte: projects.list(actor).map(projectOut) }))
+
+  tool('project_get', 'Liest ein Projekt mit seinen Ordnern und allen Assets in ihrer Reihenfolge: je Asset ID, Ordner, Art, Titel, Link und Kurzinhalt (die ersten Zeichen als Text). Gut, um mit einem Aufruf den ganzen Kontext zu bekommen; Einzelheiten dann mit read.', {
+    id: z.string().max(40), kurz: z.number().int().min(0).max(4000).optional().describe('Zeichen Kurzinhalt je Asset (Standard 400, 0 = keiner)')
+  }, async ({ id, kurz = 400 }) => {
+    const pr = needProject(id)
+    const assets = projects.items(actor, pr).map(m => {
+      let text = ''
+      if (kurz) { try { text = docs.docText(docs.getRoom(m.id)).replace(/\s+/g, ' ').trim() } catch {} }
+      return { id: m.id, art: docs.kindOf(m), titel: m.title, ...(projects.folderOf(pr, m) ? { ordner: ordnerOut(projects.folderOf(pr, m)) } : {}), besitzer: person(m.owner)?.name, geaendert: new Date(m.updated).toISOString(), link: link(m.id), ...(kurz ? { kurz: text.length > kurz ? text.slice(0, kurz) + ' …' : text } : {}) }
+    })
+    const sk = skills.ofProject(pr).map(m => { const a = skills.access(actor, m); const d = a ? skills.delivery(m) : null; const info = d ? skillInfo(d.md) : {}; return { id: m.id, name: info.name || m.title, description: info.description || '', status: d?.status || 'ungeprueft', nutzbar: !!a } })
+    return ok({ ...projectOut(pr), ordner: projects.folders(pr).map(f => ({ ...ordnerOut(f), assets: assets.filter(a => a.ordner?.id === f.id).length })), assets, skills: sk })
+  })
+
+  tool('project_skill', 'Verknüpft einen Skill mit einem Projekt oder löst ihn (nur die Besitzer:in des Projekts). Verknüpfbar sind eigene Skills und solche, die für alle im Team geteilt sind. Mitglieder bekommen verknüpfte Skills nur lesend und nur in der geprüften Fassung (skill_list, skill_get).', {
+    id: z.string().max(40).describe('Projekt-ID'), skill: z.string().min(1).max(200).describe('ID oder name des Skills'), aktion: z.enum(['verknuepfen', 'loesen'])
+  }, async ({ id, skill, aktion }) => {
+    const pr = needProject(id)
+    if (!projects.isOwner(actor, pr)) return fail('Nur die Besitzer:in des Projekts kann Skills verknüpfen oder lösen.')
+    const meta = aktion === 'loesen' && (pr.skills || []).includes(skill) ? docs.getMeta(skill) : skills.find(actor, skill)
+    if (!meta) return fail(`Skill „${skill}“ nicht gefunden oder kein Zugriff.`)
+    try { aktion === 'loesen' ? projects.unlinkSkill(pr, meta.id) : projects.linkSkill(actor, pr, meta) } catch (e) { return fail(e.message) }
+    audit.log(actor, { tool: aktion === 'loesen' ? 'projekt_skill_loesen' : 'projekt_skill', doc: meta.id, via: 'mcp', note: pr.id })
+    return ok({ projekt: pr.id, skills: skills.ofProject(pr).map(m => ({ id: m.id, titel: m.title })) })
+  })
+
+  tool('project_create', 'Legt ein Projekt an. Besitzer ist die Person, für die du arbeitest. Mitglieder per E-Mail (nur bekannte Personen). Danach Assets mit create (projekt) anlegen oder vorhandene mit project_add hineinlegen.', {
+    titel: z.string().min(1).max(projects.MAX_TITLE), beschreibung: z.string().max(projects.MAX_DESC).optional(),
+    mitglieder: z.array(z.string().max(200)).max(50).optional().describe('E-Mail-Adressen'), fuer_alle: z.boolean().optional()
+  }, async ({ titel, beschreibung, mitglieder = [], fuer_alle }) => {
+    const unknown = mitglieder.filter(e => !personByEmail(e))
+    if (unknown.length) return fail(`Unbekannt: ${unknown.join(', ')}. Nichts wurde angelegt.`)
+    const pr = projects.create(actor, { title: titel, description: beschreibung, team: fuer_alle })
+    projects.setMembers(pr, mitglieder.map(e => personByEmail(e).id))
+    return ok(projectOut(pr))
+  })
+
+  tool('project_update', 'Ändert ein Projekt (nur wenn die Person, für die du arbeitest, es besitzt): Titel, Beschreibung, für alle, Mitglieder hinzufügen oder entfernen (E-Mail). Nur angegebene Felder ändern sich.', {
+    id: z.string().max(40), titel: z.string().min(1).max(projects.MAX_TITLE).optional(), beschreibung: z.string().max(projects.MAX_DESC).optional(), fuer_alle: z.boolean().optional(),
+    hinzufuegen: z.array(z.string().max(200)).max(50).optional().describe('E-Mail-Adressen'), entfernen: z.array(z.string().max(200)).max(50).optional().describe('E-Mail-Adressen')
+  }, async ({ id, titel, beschreibung, fuer_alle, hinzufuegen = [], entfernen = [] }) => {
+    const pr = needProject(id)
+    if (!projects.isOwner(actor, pr)) return fail('Nur die besitzende Person kann das Projekt ändern.')
+    const unknown = [...hinzufuegen, ...entfernen].filter(e => !personByEmail(e))
+    if (unknown.length) return fail(`Unbekannt: ${unknown.join(', ')}. Nichts wurde geändert.`)
+    projects.update(pr, { title: titel, description: beschreibung, team: fuer_alle })
+    const drop = new Set(entfernen.map(e => personByEmail(e).id))
+    projects.setMembers(pr, [...(pr.members || []), ...hinzufuegen.map(e => personByEmail(e).id)].filter(m => !drop.has(m)))
+    return ok(projectOut(pr))
+  })
+
+  tool('project_add', 'Legt ein Artefakt in ein Projekt (projekt = ID) oder nimmt es heraus (projekt weglassen). Hineinlegen: nur eigene Artefakte der Person, für die du arbeitest, und nur in Projekte, in denen sie Mitglied ist; ein Artefakt liegt in höchstens einem Projekt. Herausnehmen löscht nichts. In einen Ordner desselben Projekts: project_folder.', {
+    id: z.string().max(40), projekt: z.string().max(40).optional(), ordner: z.string().max(80).optional().describe('Mit projekt: Ordner darin (ID oder Name)')
+  }, async ({ id, projekt, ordner }) => {
+    const meta = need(id)
+    const pr = projekt ? needProject(projekt) : null
+    if (ordner && !pr) return fail('ordner geht nur zusammen mit projekt.')
+    const f = ordner ? needFolder(pr, ordner) : null
+    if (f && meta.project === pr.id) projects.setFolder(pr, [meta], f)
+    if (pr && meta.project === pr.id) return ok({ id, projekt: projectRef(meta) })
+    if (pr && meta.project) return fail(`„${meta.title}“ liegt schon in einem anderen Projekt. Erst herausnehmen (project_add ohne projekt).`)
+    if (!projects.canMove(actor, meta, pr)) return fail(pr ? 'Nur eigene Artefakte lassen sich in ein Projekt legen.' : 'Herausnehmen dürfen nur die Besitzer:in des Artefakts und die des Projekts.')
+    projects.move(meta, pr, f)
+    return ok({ id, titel: meta.title, projekt: projectRef(meta) })
+  })
+
+  tool('project_folder', 'Ordner in einem Projekt (eine Ebene, keine Ordner in Ordnern). anlegen (name, optional gleich assets hineinlegen), umbenennen (ordner, name), hineinlegen (ordner, assets), herausnehmen (assets liegen danach direkt im Projekt), loeschen (nur der Ordner, seine Assets bleiben im Projekt). Rechte ändern sich dadurch nie.', {
+    id: z.string().max(40).describe('Projekt-ID'), aktion: z.enum(['anlegen', 'umbenennen', 'hineinlegen', 'herausnehmen', 'loeschen']),
+    ordner: z.string().max(80).optional().describe('ID oder Name des Ordners'), name: z.string().max(80).optional().describe('Neuer Name'),
+    assets: z.array(z.string().max(40)).max(200).optional().describe('IDs von Assets dieses Projekts')
+  }, async ({ id, aktion, ordner, name, assets = [] }) => {
+    const pr = needProject(id)
+    const drin = projects.items(actor, pr)
+    const fehlt = assets.filter(a => !drin.some(m => m.id === a))
+    if (fehlt.length) return fail(`Nicht in diesem Projekt: ${fehlt.join(', ')}. Erst mit project_add hineinlegen. Nichts wurde geändert.`)
+    if (['hineinlegen', 'herausnehmen'].includes(aktion) && !assets.length) return fail('assets fehlt (IDs der Assets).')
+    if (['umbenennen', 'hineinlegen', 'loeschen'].includes(aktion) && !ordner) return fail('ordner fehlt (ID oder Name).')
+    const metas = drin.filter(m => assets.includes(m.id))
+    let f = null
+    if (aktion === 'anlegen') f = projects.addFolder(pr, name)
+    else if (aktion !== 'herausnehmen') f = needFolder(pr, ordner)
+    if (aktion === 'umbenennen') projects.renameFolder(pr, f, name)
+    if (aktion === 'loeschen') { const n = projects.removeFolder(pr, f); return ok({ geloescht: f.title, assets_jetzt_direkt_im_projekt: n }) }
+    if (metas.length) projects.setFolder(pr, metas, f)
+    return ok({ projekt: pr.id, ordner: projects.folders(pr).map(x => ({ ...ordnerOut(x), assets: drin.filter(m => projects.folderOf(pr, m) === x).length })), ...(f ? { link: `${plink(pr.id)}/o/${f.id}` } : {}) })
+  })
+
+  tool('project_copy', 'Kopiert ein Projekt als Vorlage (Blaupause): neues Projekt mit Kopien aller Assets, die du siehst, in derselben Reihenfolge. Besitzer ist die Person, für die du arbeitest; Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.', {
+    id: z.string().max(40), titel: z.string().min(1).max(projects.MAX_TITLE).optional()
+  }, async ({ id, titel }) => {
+    const pr = needProject(id)
+    const { project: copy, count } = projectio.copyProject(actor, pr, titel)
+    return ok({ ...projectOut(copy), kopiert: count, aus: pr.id })
+  })
+
+  tool('project_export', 'Gibt den Download-Link für das ganze Projekt als ZIP zurück (jedes Asset im Standardformat: Text .md, Tabelle .xlsx, Folien .pptx, Datenbank .csv, Lerneinheit .yaml, Whiteboard .excalidraw, dazu LIESMICH.md). Der Link funktioniert für angemeldete Menschen mit Zugriff.', {
+    id: z.string().max(40)
+  }, async ({ id }) => {
+    const pr = needProject(id)
+    return ok({ id: pr.id, titel: pr.title, zip: `${plink(pr.id)}/export.zip`, formate: projectio.FORMAT })
+  })
 
   tool('share', 'Teilt ein Werkzeug (nur wenn die Person, für die du arbeitest, es besitzt): für alle im Team oder mit einer Person per E-Mail.', {
     id: z.string(), fuer_alle: z.boolean().optional(), email: z.string().optional()

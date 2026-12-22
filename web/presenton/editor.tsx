@@ -6,6 +6,9 @@ import { Provider } from "react-redux";
 import { store } from "@/store/store";
 import { TemplateV2KonvaSlide } from "@/components/slide-editor/surface/TemplateV2KonvaSlide";
 import { bridge } from "./shims/bridge";
+import { datumEinsetzen, datumZuruecknehmen } from "../../shared/datum.js";
+import { fwuSchrift } from "../../shared/fwuschrift.js";
+import { jubilaeumWeg, jubilaeumZurueck } from "../../shared/presenton/jubilaeum.js";
 import css from "./editor.generated.css";
 
 export { bridge };
@@ -45,6 +48,8 @@ export type SlideProps = {
   channel?: string;
   /** Bilder fremder Websites laden (sonst Platzhalter, wie Docs „Show images“). */
   external?: boolean;
+  /** false blendet „75 Jahre FWU“ aus (Vorlage FWU); in der Folie bleibt es gespeichert. */
+  jubilaeum?: boolean;
   onChange?: (layout: unknown) => void;
 };
 
@@ -120,8 +125,11 @@ export function mountSlide(container: HTMLElement, props: SlideProps) {
   const styleRoot = addStyle(container);
   const root = createRoot(container);
   const render = (p: SlideProps) => {
-    const layout = markImages(resolveTemplatePaths(p.layout, p.template), p);
-    const onChange = p.onChange && ((l: unknown) => p.onChange?.(unresolveTemplatePaths(unmarkImages(l), p.template)));
+    const layout = markImages(resolveTemplatePaths(datumEinsetzen(fwuSchrift(p.jubilaeum === false ? jubilaeumWeg(p.layout) : p.layout, p.template)), p.template), p);
+    const onChange = p.onChange && ((l: unknown) => {
+      const ui = datumZuruecknehmen(unresolveTemplatePaths(unmarkImages(l), p.template));
+      p.onChange?.(p.jubilaeum === false ? jubilaeumZurueck(ui, p.layout) : ui);
+    });
     root.render(<Provider store={store}><Slide {...p} layout={layout} onChange={onChange} /></Provider>);
   };
   render(props);

@@ -7,7 +7,7 @@ const audit = async (page) => {
   return r.violations.map(v => `${v.id} (${v.impact}): ${v.nodes.length}× ${v.nodes[0]?.target?.join(' ')} – ${v.help}`)
 }
 
-const PAGES = [['Übersicht', '/'], ['Agenten', '/agenten'], ['Protokoll', '/protokoll'], ['Neu', '/neu'], ['Hilfe', '/hilfe'], ['Einrichten', '/einrichten'], ['Sicherheit', '/sicherheit'], ['Personen', '/personen'], ['Papierkorb', '/papierkorb'], ['Skills', '/skills']]
+const PAGES = [['Start', '/'], ['Projekte', '/projekte'], ['Assets', '/assets'], ['Agenten', '/agenten'], ['Protokoll', '/protokoll'], ['Neu', '/neu'], ['Hilfe', '/hilfe'], ['Einrichten', '/einrichten'], ['Sicherheit', '/sicherheit'], ['Personen', '/personen'], ['Papierkorb', '/papierkorb'], ['Skills', '/skills'], ['Suche', '/suche?q=a'], ['Kacheln', '/assets?ansicht=kacheln']]
 for (const [name, path] of PAGES) {
   test(`axe: ${name}`, async ({ person }) => {
     const p = await person()
@@ -35,3 +35,21 @@ for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['db', 'Date
     expect(over).toBeLessThanOrEqual(1)
   })
 }
+
+test('axe: Tabelle mit offener Auswahlliste und offenem Auswahl-Fenster', async ({ person }) => {
+  const p = await person({ width: 390 })
+  await createDoc(p, 'sheet', 'A11y Auswahl')
+  await p.locator('td[data-k="B2"]').click()
+  await p.locator('#insmenu > summary').click()
+  await p.getByRole('button', { name: /^Auswahl/ }).click()
+  const form = p.getByRole('dialog', { name: /^Auswahl in Spalte B/ })
+  await form.getByLabel('Wert 1', { exact: true }).fill('Offen')
+  expect(await audit(p)).toEqual([])
+  // Nichts ragt aus dem Fenster
+  const out = await form.evaluate(f => { const b = f.getBoundingClientRect(); return [...f.querySelectorAll('button, input, select')].filter(x => { const r = x.getBoundingClientRect(); return r.right > b.right || r.left < b.left }).map(x => x.textContent || x.className) })
+  expect(out).toEqual([])
+  await form.getByRole('button', { name: 'Speichern' }).click()
+  await p.keyboard.press('Space')
+  await expect(p.getByRole('option', { name: 'Offen' })).toBeVisible()
+  expect(await audit(p)).toEqual([])
+})

@@ -1,6 +1,9 @@
 // Folien-Design (wie ein Master): gilt für alle Folien eines Satzes.
 // Gespeichert als Y.Map 'theme' im Dokument (live für alle), genutzt von Editor, Präsentieren, PDF, PPTX und MCP.
 
+import { klasseOf, MARKE, FELD, platzFolien, tonAus } from './klassifizierung.js'
+import { SW } from './slideels.js'
+
 export const FONTS = {
   sans: { label: 'Serifenlos', css: 'Geist, system-ui, -apple-system, "Segoe UI", sans-serif', pptx: 'Arial' },
   serif: { label: 'Serif', css: 'Georgia, Cambria, "Times New Roman", serif', pptx: 'Georgia' },
@@ -31,6 +34,8 @@ export const PRESETS = {
 }
 // Folienrahmen wie eine PowerPoint-Masterfolie: Raster, Kapitelblock, Logo-Plätze, Fußzeile, Abschlussfolie
 export const MASTERS = { fwu: 'FWU-Master' }
+// Datum der Titelfolie: ohne Angabe automatisch
+export const DATE_MODES = { auto: 'Automatisch (heute)', fest: 'Fester Text', aus: 'Kein Datum' }
 export const DEFAULT_PRESET = 'minze'
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -48,18 +53,25 @@ export function normalizeTheme (t = {}) {
   out.logo = safeLogo(t.logo)
   out.logoPos = LOGO_POS[t.logoPos] ? t.logoPos : 'tr'
   out.footer = String(t.footer ?? '').replace(/[\r\n]+/g, ' ').slice(0, 80)
+  out.klasse = klasseOf(t.klasse) // Klassifizierung, steht auf jeder Folie
   out.numbers = t.numbers === true || t.numbers === 'true'
   out.transition = TRANSITIONS[t.transition] && t.transition !== 'none' ? t.transition : 'none'
   // Master-Rahmen: helles Logo für Farbflächen, zweites Logo (Titelfolie unten links), Zeile oben links auf Titelfolien, Datum der Titelfolie
   // ohne Angabe: Rahmen der Vorlage (ältere FWU-Sätze bekommen so den Master)
   out.master = MASTERS[t.master] ? t.master : t.master == null ? (base.master || '') : ''
   out.logo2 = safeLogo(t.logo2)
+  out.showLogo2 = !(t.showLogo2 === false || t.showLogo2 === 'false') // „75 Jahre FWU“ bzw. eigenes zweites Logo
   out.logoInv = safeLogo(t.logoInv) // Logo auf Farbflächen (Titel, Kapitel, Abschluss); leer = logo
   const line = (v, n) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, n)
   out.claim = line(t.claim ?? base.claim, 60)
   out.date = line(t.date, 30)
+  // ältere Sätze ohne dateMode: eingetragenes Datum bleibt fest, sonst automatisch
+  out.dateMode = Object.hasOwn(DATE_MODES, t.dateMode ?? '') ? t.dateMode : out.date ? 'fest' : 'auto'
   return out
 }
+
+// Datum der Titelfolie; heute = Text für das automatische Datum (shared/datum.js)
+export const themeDate = (th, heute) => (th.dateMode === 'auto' ? heute : th.dateMode === 'fest' ? th.date : '')
 
 // Vorlage wählen: setzt Farben, Schrift und Rahmen, behält Logo, Fußzeile, Nummern
 export const applyPreset = (t, preset) => {
@@ -78,6 +90,14 @@ export function contrast (a, b) {
   return (x + 0.05) / (y + 0.05)
 }
 // Hinweise für schwer lesbare Kombinationen (Text unter 4,5:1, Akzent unter 3:1)
+// Farbe der Klassifizierung nach dem Hintergrund der Folie. Liegt dort ein eigenes Bild oder eine Fläche: weißes Feld
+export function markeTon (th, layout, els = []) {
+  const { x, y } = platzFolien(th, layout); const k = SW / 1280
+  const [l, t, r, b] = [x - FELD.x, y - FELD.y, x + MARKE.breite + FELD.x, y + MARKE.wort + MARKE.zeile + FELD.y].map(v => v * k)
+  if (els.some(e => e.type !== 'line' && e.type !== 'arrow' && (e.type !== 'text' || (e.fill && e.fill !== 'none')) && e.fill !== 'none' && e.x < r && e.x + e.w > l && e.y < b && e.y + e.h > t)) return { farbe: MARKE.farbe, feld: true }
+  if (layout === 'imagebox') return { farbe: MARKE.farbe, feld: true } // Bild über die ganze Folie
+  return tonAus(lum(layout === 'title' || layout === 'end' ? th.titleBg : layout === 'section' || layout === 'sectionimg' ? th.sectionBg : layout === 'titlenude' || layout === 'sectionnude' ? th.titleFg : th.bg))
+}
 export function contrastWarnings (t) {
   const n = normalizeTheme(t)
   const w = []

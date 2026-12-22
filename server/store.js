@@ -16,7 +16,8 @@ const empty = () => ({
   pending: {},     // id -> { clientId, params, expires }
   codes: {},       // hash -> { clientId, personId, agentId, challenge, redirectUri, resource, expires }
   tokens: {},      // hash -> { type: 'access'|'refresh'|'key', agentId, clientId, expires }
-  docs: {}         // id -> { id, title, owner, team, editors: [], created, updated }
+  docs: {},        // id -> { id, title, owner, team, editors: [], project?, created, updated }
+  projects: {}     // id -> { id, title, description, owner, members: [], team, items: [Dokument-IDs in Reihenfolge], buzz?, trashed?, created, updated }
 })
 
 let state = empty()
@@ -63,8 +64,8 @@ export const principalOf = p => { const q = p && p.kind === 'agent' ? person(p.p
 
 export function gc () {
   const t = now()
-  for (const key of ['sessions', 'loginLinks', 'pending', 'codes', 'tokens']) {
-    for (const [k, v] of Object.entries(state[key])) if (v.expires && v.expires < t) delete state[key][k]
+  for (const key of ['sessions', 'loginLinks', 'pending', 'codes', 'tokens', 'nostrChallenges', 'nostrPending']) {
+    for (const [k, v] of Object.entries(state[key] || {})) if (v.expires && v.expires < t) delete state[key][k]
   }
   save()
 }

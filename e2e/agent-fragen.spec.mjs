@@ -14,7 +14,7 @@ test('Für Agent kopieren: ein Klick, aus Kommentar und nach Erwähnung', async 
   await btn.click()
   await expect(btn).toHaveText(/Kopiert ✓/)
   await expect(p.locator('#side')).toBeHidden() // kein Formular, keine Seitenleiste
-  expect(await clip(p)).toMatch(new RegExp(`^Artefakt in KI-CollabHub: „${T}“ \\(Text\\)\\n\\S+/d/${id}\\n[\\s\\S]*read \\(id ${id}\\)`))
+  expect(await clip(p)).toMatch(new RegExp(`^Artefakt in CollabHub: „${T}“ \\(Text\\)\\n\\S+/d/${id}\\n[\\s\\S]*read \\(id ${id}\\)`))
 
   // Kommentar ohne Kanal: Erwähnung kopiert nichts von selbst, „An Agent“ kopiert den Kommentar als Auftrag
   await p.getByRole('button', { name: /^Kommentare/ }).click()

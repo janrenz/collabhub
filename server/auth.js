@@ -262,9 +262,9 @@ export function denyPending (reqId) {
   return u.toString()
 }
 export const pendingInfo = reqId => {
-  const p = db().pending[reqId]
+  const p = Object.hasOwn(db().pending, reqId) ? db().pending[reqId] : null
   if (!p || p.expires < now()) return null
-  return { client: db().clients[p.clientId] }
+  return { client: db().clients[p.clientId], redirectUri: p.params?.redirectUri }
 }
 
 // ---------- Nostr-Anmeldung (Buzz-Plugins) ----------
@@ -286,11 +286,15 @@ const store = name => (db()[name] ||= {})
 // Das Ereignis liegt danach öffentlich auf dem Relay. Damit es niemand abfängt und selbst
 // einlöst, gehört zur Herausforderung ein Geheimnis, das nur der Anfragende kennt und
 // beim Login mitschickt (es steht nie im Ereignis).
+// Obergrenze für offene Herausforderungen und Verbindungsanfragen (#75): beide entstehen ohne Anmeldung
+export const NOSTR_MAX_OPEN = Number(process.env.NOSTR_MAX_OPEN) || 5000
+const BUSY = 'Gerade laufen zu viele Anmeldungen. Bitte gleich noch einmal.'
 export function nostrChallenge () {
-  const c = secret('nc_')
-  const k = secret('nk_')
   const all = store('nostrChallenges')
   for (const [h, v] of Object.entries(all)) if (v.expires < now()) delete all[h]
+  if (Object.keys(all).length >= NOSTR_MAX_OPEN) throw new Error(BUSY)
+  const c = secret('nc_')
+  const k = secret('nk_')
   all[hash(c)] = { expires: now() + CHALLENGE_TTL, key: hash(k) }
   save()
   return { challenge: c, secret: k }
@@ -333,8 +337,11 @@ export function nostrLogin (pubkey) {
   const link = nostrLinkOf(pubkey)
   const p = link && person(link.personId)
   if (!p || p.blocked || (p.kind === 'agent' && (!person(p.principal) || person(p.principal).blocked))) {
+    const pend = store('nostrPending')
+    for (const [h, v] of Object.entries(pend)) if (v.expires < now()) delete pend[h]
+    if (Object.keys(pend).length >= NOSTR_MAX_OPEN) throw new Error(BUSY)
     const r = secret('nl_')
-    store('nostrPending')[hash(r)] = { pubkey, expires: now() + LINK_TTL }
+    pend[hash(r)] = { pubkey, expires: now() + LINK_TTL }
     save()
     return { needsLink: true, link: `${PUBLIC_URL}/nostr/verbinden?r=${r}` }
   }

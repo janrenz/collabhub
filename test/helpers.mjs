@@ -69,6 +69,6 @@ export function mcpClient (srv, key) {
     if (msg.error) return { text: msg.error.message, isError: true }
     const text = msg.result?.content?.[0]?.text ?? ''
     let json = null; try { json = JSON.parse(text) } catch {}
-    return { text, json, isError: !!msg.result?.isError }
+    return { text, json, isError: !!msg.result?.isError, content: msg.result?.content ?? [] }
   }
 }

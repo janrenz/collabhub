@@ -5,6 +5,7 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { normalizeEl, normalizeEls, normalizeFmt, fmtStyle, elHtml, newEl, snap, elBox, MAX_ELS } from '../shared/slideels.js'
 import { htmlToMd, inlineMd } from '../shared/htmlmd.js'
 import { normalizeTheme } from '../shared/theme.js'
+import { heute } from '../shared/datum.js'
 import { startServer, session, mcpClient, loginLink } from './helpers.mjs'
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -163,6 +164,27 @@ test('FWU-Master: PowerPoint im Raster der Vorlage (Punktlinien, Kapitelnummer, 
   const slide = n => strFromU8(files[`ppt/slides/slide${n}.xml`])
   const n = Object.keys(files).filter(f => /^ppt\/slides\/slide\d+\.xml$/.test(f)).length
   const sec = slide(n - 2); const txt = slide(n - 1); const end = slide(n)
+  // Datum: eingetragener Text bleibt fest, sonst ein Datumsfeld mit dem heutigen Tag; {datum} in der Fußzeile ebenso
+  assert.match(slide(1), />20\.02\.2026</); assert.doesNotMatch(slide(1), /<a:fld/)
+  const auto = await call('slides_theme', { id, dateMode: 'auto', footer: 'Stand {datum}, Stg AIS' })
+  assert.equal(auto.json.design.dateMode, 'auto')
+  const f2 = unzipSync(new Uint8Array(await (await s.req(`/d/${id}/export.pptx`)).arrayBuffer()))
+  const feld = new RegExp(`<a:fld id="\\{[0-9A-F-]{36}\\}" type="datetime1"><a:rPr lang="de-DE"[\\s\\S]*?<a:t>${heute().replaceAll('.', '\\.')}</a:t></a:fld>`)
+  assert.match(strFromU8(f2['ppt/slides/slide1.xml']), feld)
+  const fuss = strFromU8(f2[`ppt/slides/slide${n - 1}.xml`])
+  assert.match(fuss, feld); assert.match(fuss, />Stand </); assert.match(fuss, />, Stg AIS</); assert.doesNotMatch(fuss, /\u2060/)
+  // „75 Jahre FWU“ auf der Titelfolie: Standard an, abschaltbar
+  const bilder = f => (strFromU8(f['ppt/slides/slide1.xml']).match(/<p:pic>/g) || []).length
+  assert.equal(auto.json.design.showLogo2, true)
+  assert.equal((await call('slides_theme', { id, showLogo2: false })).json.design.showLogo2, false)
+  const f4 = unzipSync(new Uint8Array(await (await s.req(`/d/${id}/export.pptx`)).arrayBuffer()))
+  assert.equal(bilder(f4), bilder(f2) - 1)
+  // Klassifizierung: auf jeder Folie, unbekannte Stufe wird abgelehnt
+  assert.equal((await call('slides_theme', { id, klasse: 'geheim' })).isError, true)
+  assert.equal((await call('slides_theme', { id, klasse: 'streng' })).json.design.klasse, 'streng')
+  const f3 = unzipSync(new Uint8Array(await (await s.req(`/d/${id}/export.pptx`)).arrayBuffer()))
+  for (let i = 1; i <= n; i++) assert.match(strFromU8(f3[`ppt/slides/slide${i}.xml`]), />Streng vertraulich</)
+  assert.doesNotMatch(sec, /vertraulich/)
   assert.match(sec, />01</, 'große Kapitelnummer')
   assert.match(sec, /FE7235/i, 'orange Kapitelfolie')
   assert.match(txt, /custDash/, 'Punktlinien des Rasters')

@@ -1,5 +1,5 @@
 // Datenbank (#6, wie Notion): Felder mit Typ, Einträge, Ansichten Tabelle und Board.
-// Im Y.Doc: fields = Y.Array von Feldern { id, name, type, options? }, records = Y.Map id -> Y.Map { [feldId]: Wert, _o: Reihenfolge, _page: Text }
+// Im Y.Doc: fields = Y.Array von Feldern { id, name, type, options? }, records = Y.Map id -> Y.Map { [feldId]: Wert, _o: Reihenfolge, _page: Text, _refs: [Dokument-IDs] }
 // Hier nur reine Hilfsfunktionen (Server und Browser).
 
 export const FIELD_TYPES = { text: 'Text', number: 'Zahl', date: 'Datum', select: 'Auswahl', person: 'Person', link: 'Link', checkbox: 'Häkchen' }
@@ -78,9 +78,18 @@ export function recordsByName (fields, records, people = {}) {
     const o = { id: r.id }
     for (const f of fields) if (r[f.id] != null && r[f.id] !== '') o[f.name] = f.type === 'person' ? showValue(f, r[f.id], people) : r[f.id]
     if (r._page) o._seite = r._page
+    if (Array.isArray(r._refs) && r._refs.length) o._assets = r._refs
     return o
   })
 }
 
 // Feld per Name oder ID finden
 export const findField = (fields, key) => fields.find(f => f.id === key) || fields.find(f => f.name.toLowerCase() === String(key).trim().toLowerCase())
+
+// Verknüpfte Assets eines Eintrags (_refs): Liste von Dokument-IDs, ohne Doppelte, höchstens MAX_REFS
+export const MAX_REFS = 20
+export const isDocId = s => typeof s === 'string' && /^[0-9a-f]{16}$/.test(s)
+export function cleanRefs (v, self = '') {
+  const list = Array.isArray(v) ? v : (v == null || v === '' ? [] : String(v).split(/[\s,]+/))
+  return [...new Set(list.map(x => String(x ?? '').trim().replace(/^.*\/d\/([0-9a-f]{16}).*$/, '$1')).filter(x => isDocId(x) && x !== self))].slice(0, MAX_REFS)
+}

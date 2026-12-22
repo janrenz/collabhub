@@ -3,6 +3,8 @@
 // Inhalte bleiben in denselben Feldern (data-field), damit Bearbeiten, Export und MCP unverändert funktionieren.
 
 import { FWU_ART } from '../../shared/masterart.js'
+import { themeDate } from '../../shared/theme.js'
+import { heute } from '../../shared/datum.js'
 
 const two = n => String(n).padStart(2, '0')
 const get = (s, k) => (typeof s?.get === 'function' ? s.get(k) : s?.[k]) // Y.Map oder einfaches Objekt
@@ -41,15 +43,16 @@ export function fwuSlide (s, th, pos, inner, h) {
   // eigene Logos (hochgeladen) vor den Logos der Vorlage; Farbflächen bekommen die helle Fassung, Nude die orange
   const src = big && !nude ? (safeUrl(th.logoInv) || safeUrl(th.logo) || FWU_ART.logoInv) : (safeUrl(th.logo) || FWU_ART.logo)
   const logo = `<img class="fm-logo" src="${esc(src)}" alt="">`
-  const logo2 = `<img class="fm-logo2" src="${esc(safeUrl(th.logo2) || (nude ? FWU_ART.logo2Orange : FWU_ART.logo2))}" alt="">`
+  const logo2 = th.showLogo2 === false ? '' : `<img class="fm-logo2" src="${esc(safeUrl(th.logo2) || (nude ? FWU_ART.logo2Orange : FWU_ART.logo2))}" alt="">`
   const T = F('title'); const B = F('body')
   const ch = pos.chapter
   const lines = '<i class="fm-v"></i><i class="fm-h"></i>'
+  const date = themeDate(th, heute())
   switch (s.layout) {
     case 'title': case 'titlenude':
       return {
         inner: `<div class="fm-over" ${B}>${md(s.body)}</div><h1 ${T}>${esc(s.title)}</h1>`,
-        frame: `${lines}${th.claim ? `<div class="fm-claim">${esc(th.claim)}</div>` : ''}${logo}${logo2}${th.date ? `<div class="fm-date">${esc(th.date)}</div>` : ''}`
+        frame: `${lines}${th.claim ? `<div class="fm-claim">${esc(th.claim)}</div>` : ''}${logo}${logo2}${date ? `<div class="fm-date">${esc(date)}</div>` : ''}`
       }
     case 'section': case 'sectionimg': case 'sectionnude':
       return {

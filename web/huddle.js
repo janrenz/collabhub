@@ -9,7 +9,8 @@ export function mountHuddle (ctx) {
   if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) return
   const btn = app.querySelector('#huddle-btn')
   const bar = app.querySelector('#huddle-bar')
-  btn.hidden = false
+  const punkt = app.querySelector('#huddle-menu') // neuer Kopf: Start im „…“-Menü, Knopf nur bei laufendem Huddle
+  if (punkt) { punkt.hidden = false; punkt.onclick = () => btn.click() } else btn.hidden = false
   let ws = null; let myId = null; let peers = []; let joined = false; let muted = false
   let stream = null; let actx = null
   const pcs = new Map() // peerId -> { pc, audio, meter }
@@ -29,6 +30,7 @@ export function mountHuddle (ctx) {
     btn.classList.toggle('live', joined)
     btn.classList.toggle('primary', !joined && inCall.length > 0)
     btn.title = joined ? 'Du bist im Huddle' : inCall.length ? `${inCall.map(p => p.name).join(', ')} sprechen gerade` : 'Audio-Huddle in diesem Dokument starten'
+    if (punkt) { btn.hidden = !joined && !inCall.length; punkt.querySelector('span').textContent = joined ? 'Huddle verlassen' : inCall.length ? 'Huddle beitreten' : 'Huddle starten' }
     bar.hidden = !joined
     if (!joined) return
     bar.innerHTML = `<span class="hlabel">Huddle</span>

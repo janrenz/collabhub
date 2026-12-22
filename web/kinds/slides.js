@@ -3,6 +3,8 @@
 // Folie bearbeiten (WYSIWYG, gespeichert als Markdown), freie Elemente (Textfelder, Bilder, Formen, Linien, Pfeile)
 // zum Verschieben und Skalieren mit Hilfslinien, Folienleiste mit „+“, Mehrfachauswahl, Kopieren/Einfügen,
 // Ausblenden und Kontextmenü, Notizen unter der Folie.
+import { icon } from '../../shared/icons.js'
+import { praesentierKnopf, klasseChip, klasseInhalt } from '../kopf.js'
 import * as Y from 'yjs'
 import { marked } from 'marked'
 import { clean } from '../purify.js'
@@ -10,10 +12,12 @@ import { esc, api } from '../core.js'
 import { parseTable, parseItems, parseTiles, slideChartSvg, EXAMPLES, CHART_TYPES, MAX_ROWS, MAX_COLS } from '../../shared/slidedata.js'
 import { outlineToSlides } from '../../shared/outline.js'
 import { toggleInline, toggleLines, insertLink } from './mdformat.js'
-import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS, MASTERS } from '../../shared/theme.js'
+import { normalizeTheme, applyPreset, themeStyle, contrastWarnings, PRESETS, FONTS, LOGO_POS, COLOR_FIELDS, TRANSITIONS, MASTERS, DATE_MODES, markeTon } from '../../shared/theme.js'
 import { normalizeEls, normalizeFmt, fmtStyle, elHtml, newEl, elBox, snap, EL_LABEL, SW, SH, hexOr, MAX_ELS } from '../../shared/slideels.js'
 import { makeRich, caretEnd, RICH, richState, tableToMd } from './richtext.js'
 import { fwuSlide, chapters, tocEntries, FWU_LAYOUTS } from './slidemaster.js'
+import { FUSS_NEBEN_MARKE, markeHtml, platzFolien } from '../../shared/klassifizierung.js'
+import { mitDatum, heute } from '../../shared/datum.js'
 export { chapters, tocEntries }
 
 export const LAYOUTS = [
@@ -67,6 +71,7 @@ const layoutFg = (l, th) => l === 'title' || l === 'end' ? th.titleFg : l === 't
 // theme: Design des Foliensatzes (wie ein Master); pos: { nr, total, chapter, toc } für Foliennummern, Kapitel und Inhaltsverzeichnis
 export function renderSlide (s, theme = {}, pos = {}) {
   const th = normalizeTheme(theme)
+  th.footer = mitDatum(th.footer)
   // data-field: welches Feld ein Bereich zeigt (für das Bearbeiten direkt auf der Folie); fmt: Größe/Farbe/Ausrichtung
   const F = f => { const st = fmtStyle(s.fmt, f); return `data-field="${f}"${st ? ` style="${esc(st)}"` : ''}` }
   const T = F('title'); const B = F('body')
@@ -117,15 +122,17 @@ export function renderSlide (s, theme = {}, pos = {}) {
   }
   const fg = layoutFg(s.layout, th)
   const els = normalizeEls(s.els)
+  const platz = platzFolien(th, s.layout)
+  const marke = markeHtml(th.klasse, platz, markeTon(th, s.layout, els))
   const layer = els.length ? `<div class="els">${els.map(e => elHtml(e, { md, esc, accent: th.accent, fg })).join('')}</div>` : ''
   // Master-Rahmen (z. B. FWU): eigenes Raster, Logo-Plätze, Kapitelblock, Fußzeile und Nummer statt der allgemeinen
   if (th.master === 'fwu') {
     const m = fwuSlide(s, th, pos, inner, { esc, md, F, safeUrl, fig })
-    return `<div class="slide m-fwu l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="fm" aria-hidden="true">${m.frame}</div><div class="slide-in">${m.inner}</div>${layer}</div>`
+    return `<div class="slide m-fwu l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="fm" aria-hidden="true">${m.frame}</div><div class="slide-in">${m.inner}</div>${layer}${marke}</div>`
   }
   const logo = th.logo && safeUrl(th.logo) ? `<img class="slide-logo pos-${th.logoPos}" src="${esc(safeUrl(th.logo))}" alt="">` : ''
-  const foot = th.footer || (th.numbers && pos.nr) ? `<div class="slide-foot"><span>${esc(th.footer)}</span>${th.numbers && pos.nr ? `<span class="slide-nr">${pos.nr}${pos.total ? ` / ${pos.total}` : ''}</span>` : ''}</div>` : ''
-  return `<div class="slide l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="slide-in">${inner}</div>${layer}${logo}${foot}</div>`
+  const foot = th.footer || (th.numbers && pos.nr) ? `<div class="slide-foot${th.klasse ? ' neben' : ''}"${th.klasse ? ` style="--fl:${(platz.x + FUSS_NEBEN_MARKE) / 12.8}cqw"` : ''}><span>${esc(th.footer)}</span>${th.numbers && pos.nr ? `<span class="slide-nr">${pos.nr}${pos.total ? ` / ${pos.total}` : ''}</span>` : ''}</div>` : ''
+  return `<div class="slide l-${esc(s.layout || 'text')}" style="${esc(themeStyle(th))}"><div class="slide-in">${inner}</div>${layer}${logo}${foot}${marke}</div>`
 }
 
 // Kleine Symbole (SVG, currentColor) für die Leiste
@@ -161,31 +168,33 @@ export function mount (ctx) {
   let tab = 'slide' // Seitenbereich: Folie oder Design
   work.classList.add('slides-work')
   const layoutBtns = attr => LAYOUTS.map(([v, l]) => `<button type="button" class="lay" ${attr}="${v}" title="${l}"${FWU_LAYOUTS.has(v) ? ` data-fwu${theme.master === 'fwu' ? '' : ' hidden'}` : ''}><span class="lay-mini" data-mini="${v}" aria-hidden="true"></span><span class="lay-l">${l}</span></button>`).join('')
+  // Web-Ansicht (design/redesign-v2, 115): Ausrichtung und Liste sind je ein Menü, sonst stehen die Knöpfe nebeneinander
+  const gruppe = (id, label, ic, knoepfe) => ctx.zeile ? `<details class="dropdown" id="${id}"><summary class="rb" title="${label}" aria-label="${label}">${ic}${icon('chev', 14)}</summary><div class="dropdown-menu quer">${knoepfe}</div></details>` : knoepfe
   work.innerHTML = `<nav class="rail" id="rail" aria-label="Folien" aria-describedby="rail-help"></nav>
     <p id="rail-help" class="sr-only">Pfeiltasten wählen, Umschalt oder ${KM} für Mehrfachauswahl, ${KM}D dupliziert, Entf löscht, ${MAC ? '⌥' : 'Alt+'}Pfeil verschiebt, ${KM}C und ${KM}V kopieren und einfügen. Rechtsklick öffnet das Menü.</p>
     <div class="stage-col">
       <div class="ribbon" role="toolbar" aria-label="Folien bearbeiten">
         <div class="rg">${rb('data-act="undo"', 'Rückgängig', I.undo, `${KM}Z`)}${rb('data-act="redo"', 'Wiederholen', I.redo, `${KM}${SHK}Z`)}</div>
         <span class="rsep"></span>
-        <div class="rg"><button type="button" class="btn small primary" id="addslide" title="Neue Folie (${KM}${SHK}M)">${I.plus} Neue Folie</button><details class="dropdown" id="newmenu"><summary class="btn small" title="Layout wählen oder aus einer Gliederung" aria-label="Weitere Arten, Folien anzulegen">▾</summary><div class="dropdown-menu layout-menu"><div class="lgrid">${layoutBtns('data-new')}</div><hr><button type="button" class="btn ghost small" id="outline" title="Stichpunkte oder Gliederung einfügen, daraus werden Folien">Aus Gliederung …</button></div></details></div>
+        <div class="rg"><button type="button" class="btn small primary" id="addslide" title="Neue Folie (${KM}${SHK}M)">${I.plus} Neue Folie</button><details class="dropdown" id="newmenu"><summary class="btn small" title="Layout wählen oder aus einer Gliederung" aria-label="Weitere Arten, Folien anzulegen">${ctx.zeile ? icon('chev', 14) : '▾'}</summary><div class="dropdown-menu layout-menu"><div class="lgrid">${layoutBtns('data-new')}</div><hr><button type="button" class="btn ghost small" id="outline" title="Stichpunkte oder Gliederung einfügen, daraus werden Folien">Aus Gliederung …</button></div></details></div>
         <span class="rsep"></span>
         <div class="rg" role="group" aria-label="Einfügen">
           ${rb('data-ins="text"', 'Textfeld einfügen', `${I.text}<span>Textfeld</span>`)}
           ${rb('data-ins="image"', 'Bild einfügen', `${I.image}<span>Bild</span>`)}
-          <details class="dropdown" id="shapemenu"><summary class="rb" title="Form einfügen" aria-label="Form einfügen">${I.shape}<span>Form</span></summary><div class="dropdown-menu shapes">${['rect', 'round', 'ellipse', 'line', 'arrow'].map(k => `<button type="button" class="btn ghost small" data-ins="${k}">${I[k]} ${EL_LABEL[k]}</button>`).join('')}</div></details>
+          <details class="dropdown" id="shapemenu"><summary class="rb" title="Form einfügen" aria-label="Form einfügen">${I.shape}<span>Form</span>${ctx.zeile ? icon('chev', 14) : ''}</summary><div class="dropdown-menu shapes">${['rect', 'round', 'ellipse', 'line', 'arrow'].map(k => `<button type="button" class="btn ghost small" data-ins="${k}">${I[k]} ${EL_LABEL[k]}</button>`).join('')}</div></details>
           <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" id="elimg" hidden>
         </div>
         <span class="rsep"></span>
-        <div class="rg" role="group" aria-label="Text">
-          ${rb('data-box="smaller"', 'A− Schrift verkleinern', '<span class="aa">A<small>−</small></span>', `${KM}${SHK}<`)}${rb('data-box="bigger"', 'A+ Schrift vergrößern', '<span class="aa">A<small>+</small></span>', `${KM}${SHK}>`)}
+        <div class="rg" role="group" aria-label="Text" id="textgruppe">
+          ${rb('data-box="smaller"', 'A− Schrift verkleinern', '<span class="aa">A<small>−</small></span>', `${KM}${SHK}<`)}${ctx.zeile ? '<output id="slpt" class="slpt" aria-label="Schriftgröße in Punkt"></output>' : ''}${rb('data-box="bigger"', 'A+ Schrift vergrößern', '<span class="aa">A<small>+</small></span>', `${KM}${SHK}>`)}
           ${rb('data-rich="bold"', 'Fett', '<b>F</b>', `${KM}B`)}${rb('data-rich="italic"', 'Kursiv', '<i>K</i>', `${KM}I`)}${rb('data-rich="underline"', 'Unterstrichen', '<u>U</u>', `${KM}U`)}${rb('data-rich="strike"', 'Durchgestrichen', '<s>S</s>', `${KM}${SHK}X`)}
           <details class="dropdown" id="colormenu"><summary class="rb" title="Textfarbe" aria-label="Textfarbe"><span class="tcol">A<i id="tcolbar"></i></span></summary><div class="dropdown-menu colors-menu" id="colors"></div></details>
-          ${rb('data-box="align-left"', 'Linksbündig', I.left)}${rb('data-box="align-center"', 'Zentriert', I.center)}${rb('data-box="align-right"', 'Rechtsbündig', I.right)}
-          ${rb('data-rich="bullet"', 'Aufzählung', I.bullet)}${rb('data-rich="number"', 'Nummerierung', I.number)}${rb('data-rich="outdent"', 'Einzug verkleinern', I.outdent, `${SHK}Tab`)}${rb('data-rich="indent"', 'Einzug vergrößern', I.indent, 'Tab')}${rb('data-rich="link"', 'Link', I.link, `${KM}K`)}
+          ${gruppe('alignmenu', 'Ausrichtung', I.left, rb('data-box="align-left"', 'Linksbündig', I.left) + rb('data-box="align-center"', 'Zentriert', I.center) + rb('data-box="align-right"', 'Rechtsbündig', I.right))}
+          ${gruppe('listmenu', 'Liste und Einzug', I.bullet, rb('data-rich="bullet"', 'Aufzählung', I.bullet) + rb('data-rich="number"', 'Nummerierung', I.number) + rb('data-rich="outdent"', 'Einzug verkleinern', I.outdent, `${SHK}Tab`) + rb('data-rich="indent"', 'Einzug vergrößern', I.indent, 'Tab'))}${rb('data-rich="link"', 'Link', I.link, `${KM}K`)}
         </div>
       </div>
-      <div class="stage-wrap" id="stagewrap"><div class="stage" id="stage"></div></div>
-      <div class="notes-pane"><textarea id="slnotes" rows="3" aria-label="Sprechernotizen" placeholder="Klicken, um Notizen hinzuzufügen"></textarea></div>
+      <div class="folienzeile"><p class="foliennr muted small" id="foliennr"></p></div><div class="stage-wrap" id="stagewrap"><div class="stage" id="stage"></div></div>
+      <div class="notes-pane"><textarea id="slnotes" rows="3" aria-label="Sprechernotizen" placeholder="${ctx.zeile ? 'Notizen, nur für Vortragende' : 'Klicken, um Notizen hinzuzufügen'}"></textarea></div>
     </div>
     <div class="inspector" id="insp"></div>
     <div class="sl-toast" id="sltoast" role="status" aria-live="polite" hidden></div>`
@@ -194,11 +203,26 @@ export function mount (ctx) {
   const stageWrap = work.querySelector('#stagewrap')
   const insp = work.querySelector('#insp')
   const ribbon = work.querySelector('.ribbon')
+  const T = s => (ctx.zeile ? ctx.app : ctx.tools).querySelector(s)
   const notes = work.querySelector('#slnotes')
   const toastEl = work.querySelector('#sltoast')
   const elImg = work.querySelector('#elimg')
+  const inspOffen = an => { work.classList.toggle('insp-zu', !an); T('#inspbtn')?.setAttribute('aria-pressed', String(an)) }
 
-  {
+  if (ctx.zeile) {
+    ctx.zeile.classList.add('unten', 'menues')
+    ctx.tools.replaceChildren(ribbon)
+    for (const b of ribbon.querySelectorAll('#addslide, #newmenu > summary')) b.classList.replace('primary', 'ghost') || b.classList.add('ghost')
+    ctx.tools.insertAdjacentHTML('beforeend', `<button type="button" class="ibtn" id="inspbtn" title="Folie und Design" aria-label="Folie und Design" aria-pressed="true">${icon('layout')}</button>`)
+    ctx.haupt.innerHTML = praesentierKnopf({ start: 'present', anfang: 'fromstart', referent: cfg.embed ? '' : 'presenter' })
+    ctx.haupt.querySelector('[data-start]').onclick = () => ctx.haupt.querySelector('#present').click()
+    ctx.menue(`${cfg.embed && cfg.exportPptx ? '' : `<button type="button" id="pdf">${icon('download', 18)}<span>Herunterladen: PDF (Drucken)</span></button>`}`)
+    // Rechts steht immer nur eine Leiste: Folie/Design oder Kommentare. Schmal liegt sie als Blatt unten.
+    const schmal = matchMedia('(max-width: 759px)')
+    inspOffen(!schmal.matches)
+    schmal.addEventListener('change', () => inspOffen(!schmal.matches))
+    T('#inspbtn').onclick = () => { const an = work.classList.contains('insp-zu') || !ctx.side.hidden; if (!ctx.side.hidden) ctx.schliesse(); inspOffen(an) }
+  } else {
     const base = cfg.embed ? (cfg.base || '') : ''
     ctx.tools.innerHTML =
       // Einbettung (z. B. Buzz-Plugin): Download über cfg.exportPptx (eigener Netzweg); kein Druckfenster, Plugins dürfen keine Fenster öffnen
@@ -206,6 +230,8 @@ export function mount (ctx) {
       `<button class="btn small primary" id="present" title="Präsentieren ab dieser Folie (F5)">Präsentieren</button>` +
       `${cfg.embed ? '' : '<details class="dropdown"><summary class="btn small primary" title="Weitere Arten zu präsentieren" aria-label="Weitere Arten zu präsentieren">▾</summary><div class="dropdown-menu"><button class="btn ghost small" id="fromstart">Von Anfang an</button><button class="btn ghost small" id="presenter" title="Zweites Fenster mit Notizen, nächster Folie und Zeit">Mit Referentenansicht</button></div></details>'}`
   }
+
+  const klasse = klasseChip(ctx, { hole: () => themeMap.get('klasse'), setze: v => { step(); themeMap.set('klasse', v); step() } })
 
   let current = null // aktive Folie
   let picked = [] // Mehrfachauswahl in der Leiste (enthält current)
@@ -240,6 +266,7 @@ export function mount (ctx) {
   // ---------- Folienleiste ----------
   const slotHtml = new WeakMap()
   function renderRail () {
+    const nr = work.querySelector('#foliennr'); if (nr) nr.textContent = list().length ? `Folie ${idx(current) + 1} von ${list().length}` : ''
     const byFocus = new Map(peers.filter(p => p.focus?.slide).map(p => [p.focus.slide, p]))
     const open = ctx.openComments?.() || new Map()
     const all = list()
@@ -876,7 +903,7 @@ export function mount (ctx) {
       ['paste', 'Einfügen', `${KM}V`, !readClip(), () => pasteClip(readClip())],
       '-',
       ['hide', m.get('hidden') ? 'Folie einblenden' : 'Folie ausblenden', '', false, () => { picked = [current]; toggleHidden() }],
-      ['design', 'Design ändern …', '', false, () => { tab = 'design'; renderInspector(true) }]
+      ['design', 'Design ändern …', '', false, () => { tab = 'design'; inspOffen(true); renderInspector(true) }]
     ])
   })
 
@@ -935,17 +962,17 @@ export function mount (ctx) {
       if (editing && editing.kind !== 'title' && editing.kind !== 'md') { RICH[r](); syncRibbon() }
     }
   })
-  work.querySelector('#colormenu').addEventListener('toggle', e => {
+  ribbon.querySelector('#colormenu').addEventListener('toggle', e => {
     if (!e.target.open) return
     const sw = [...new Set([theme.fg, theme.accent, theme.titleBg, theme.sectionBg, theme.bg, '#191919', '#ffffff', '#e5484d', '#f76b15', '#ffc53d', '#30a46c', '#0090ff', '#8e4ec6'])]
-    work.querySelector('#colors').innerHTML = `<div class="swatches">${sw.map(c => `<button type="button" class="swatch" data-color="${c}" style="background:${c}" title="${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
+    ribbon.querySelector('#colors').innerHTML = `<div class="swatches">${sw.map(c => `<button type="button" class="swatch" data-color="${c}" style="background:${c}" title="${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
       <button type="button" class="btn ghost small" data-color="">Automatisch (Design)</button>
       <label class="small colorpick">Eigene Farbe <input type="color" id="owncolor" value="${esc(theme.accent)}"></label>`
-    work.querySelector('#owncolor').addEventListener('change', ev => { applyBox('color', ev.target.value); e.target.removeAttribute('open') })
+    ribbon.querySelector('#owncolor').addEventListener('change', ev => { applyBox('color', ev.target.value); e.target.removeAttribute('open') })
   })
-  for (const sel of ['#newmenu', '#shapemenu', '#colormenu']) {
-    const d = work.querySelector(sel)
-    d.addEventListener('toggle', () => { if (d.open) for (const o of work.querySelectorAll('.ribbon details[open]')) if (o !== d) o.removeAttribute('open') })
+  for (const sel of ['#newmenu', '#shapemenu', '#colormenu', '#alignmenu', '#listmenu']) {
+    const d = ribbon.querySelector(sel); if (!d) continue
+    d.addEventListener('toggle', () => { if (d.open) for (const o of ribbon.querySelectorAll('details[open]')) if (o !== d) o.removeAttribute('open') })
   }
   function syncRibbon () {
     const rich = editing && ['rich', 'el', 'table', 'md'].includes(editing.kind)
@@ -956,8 +983,15 @@ export function mount (ctx) {
       b.disabled = !(textOk && !(editing?.kind === 'title') && !(editing?.kind === 'md' && !SLIDE_FMT[r]) && !(box?.f === 'title'))
     }
     for (const b of ribbon.querySelectorAll('[data-box]')) b.disabled = !box || (box.noText && !b.dataset.box.startsWith('color'))
-    work.querySelector('#colormenu summary').classList.toggle('off', !box || (box.noText && box.e?.type === 'image'))
+    ribbon.querySelector('#colormenu summary').classList.toggle('off', !box || (box.noText && box.e?.type === 'image'))
     for (const b of ribbon.querySelectorAll('[data-ins]')) b.disabled = !cur()
+    if (ctx.zeile) {
+      ribbon.querySelector('#textgruppe').hidden = !(editing || (box && !box.noText))
+      // Größe in Punkt, bezogen auf eine 13,33 Zoll breite Folie (960 pt)
+      const n = editing?.el || (box?.f ? stage.querySelector(`[data-field="${box.f}"]`) : box?.e ? stage.querySelector(`[data-el="${cssId(box.e.id)}"] .el-text`) : null)
+      const w = stage.getBoundingClientRect().width
+      ribbon.querySelector('#slpt').textContent = n && w ? String(Math.round(parseFloat(getComputedStyle(n).fontSize) / w * 960)) : ''
+    }
     ribbon.querySelector('[data-act=undo]').disabled = !undo.canUndo()
     ribbon.querySelector('[data-act=redo]').disabled = !undo.canRedo()
     // gedrückter Zustand
@@ -966,7 +1000,7 @@ export function mount (ctx) {
     let al = null; let col = ''
     if (box?.e) { al = box.e.align; col = box.e.color || box.e.stroke || '' } else if (box?.f) { const f = normalizeFmt(box.m.get('fmt'))[box.f] || {}; al = f.align || null; col = f.color || '' }
     for (const k of ['left', 'center', 'right']) ribbon.querySelector(`[data-box="align-${k}"]`).setAttribute('aria-pressed', String(al === k))
-    work.querySelector('#tcolbar').style.background = col || 'currentColor'
+    ribbon.querySelector('#tcolbar').style.background = col || 'currentColor'
   }
   document.addEventListener('selectionchange', () => { if (editing && work.isConnected) syncRibbon() })
 
@@ -983,7 +1017,7 @@ export function mount (ctx) {
   }
 
   // ---------- Seitenbereich (Inspektor) ----------
-  const tabs = () => `<div class="seg" role="tablist"><button class="btn small${tab === 'slide' ? ' on' : ' ghost'}" data-tab="slide" role="tab" aria-selected="${tab === 'slide'}">Folie</button><button class="btn small${tab === 'design' ? ' on' : ' ghost'}" data-tab="design" role="tab" aria-selected="${tab === 'design'}" title="Design für alle Folien (wie ein Master)">Design</button></div>`
+  const tabs = () => `<div class="seg" role="tablist"><button class="btn small${tab === 'slide' ? ' on' : ' ghost'}" data-tab="slide" role="tab" aria-selected="${tab === 'slide'}">Folie</button><button class="btn small${tab === 'design' ? ' on' : ' ghost'}" data-tab="design" role="tab" aria-selected="${tab === 'design'}" title="Design für alle Folien (wie ein Master)">Design</button></div>${ctx.zeile ? `<button type="button" class="ibtn insp-x" data-inspx aria-label="Leiste schließen">${icon('x', 20)}</button>` : ''}`
   function renderDesign (force) {
     const t = theme
     if (!force && insp.dataset.id === '__design') {
@@ -993,11 +1027,12 @@ export function mount (ctx) {
         if (el.type === 'checkbox') el.checked = !!v; else if (el.value !== String(v ?? '')) el.value = v ?? ''
       }
       for (const b of insp.querySelectorAll('[data-preset]')) b.classList.toggle('on', b.dataset.preset === t.preset)
+      const kl = insp.querySelector('[data-act=klasse]'); if (kl) kl.innerHTML = klasseInhalt(t.klasse)
       const w = insp.querySelector('[data-warn]'); if (w) w.innerHTML = warnHtml()
       const lg = insp.querySelector('[data-logo]'); if (lg) lg.innerHTML = logoHtml()
-      const lg2 = insp.querySelector('[data-logo2]'); if (lg2) lg2.innerHTML = logoHtml('logo2')
+      const lg2 = insp.querySelector('[data-logo2]'); if (lg2) { lg2.innerHTML = logoHtml('logo2'); insp.querySelector('[data-logo2w]').hidden = !t.showLogo2 }
       const lgi = insp.querySelector('[data-logoinv]'); if (lgi) lgi.innerHTML = logoHtml('logoInv')
-      if (!!insp.querySelector('[data-master]') !== !!t.master) return renderDesign(true)
+      if (!!insp.querySelector('[data-master]') !== !!t.master || (t.master && !!insp.querySelector('[data-t=date]') !== (t.dateMode === 'fest'))) return renderDesign(true)
       return
     }
     insp.dataset.id = '__design'
@@ -1011,11 +1046,14 @@ export function mount (ctx) {
         ${t.master ? '<p class="muted small">Steht an den Plätzen des Masters: groß auf Titel-, Kapitel- und Abschlussfolie, klein oben rechts.</p>' : `<label>Position<select data-t="logoPos">${Object.entries(LOGO_POS).map(([k, l]) => `<option value="${k}"${k === t.logoPos ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
       ${t.master ? `<div class="stack small" data-master><b>Master ${esc(MASTERS[t.master])}</b>
         <span class="muted">Logo auf Farbflächen (Titel, Kapitel, Abschluss)</span><div data-logoinv>${logoHtml('logoInv')}</div>
-        <span class="muted">Zweites Logo (Titelfolie unten links)</span><div data-logo2>${logoHtml('logo2')}</div>
+        <label class="check"><input type="checkbox" data-t="showLogo2"${t.showLogo2 ? ' checked' : ''}> „75 Jahre FWU“ auf der Titelfolie</label>
+        <div class="stack small" data-logo2w${t.showLogo2 ? '' : ' hidden'}><span class="muted">Eigenes Logo stattdessen (Titelfolie unten links)</span><div data-logo2>${logoHtml('logo2')}</div></div>
         <label>Zeile oben links (Titelfolie)<input data-t="claim" maxlength="60" value="${esc(t.claim)}"></label>
-        <label>Datum (Titelfolie unten rechts)<input data-t="date" maxlength="30" placeholder="z. B. 20.02.2026" value="${esc(t.date)}"></label>
+        <label>Datum (Titelfolie unten rechts)<select data-t="dateMode">${Object.entries(DATE_MODES).map(([k, l]) => `<option value="${k}"${k === t.dateMode ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        ${t.dateMode === 'fest' ? `<label>Text für das Datum<input data-t="date" maxlength="30" placeholder="z. B. 20.02.2026" value="${esc(t.date)}"></label>` : `<span class="muted">${t.dateMode === 'auto' ? `Zeigt immer den heutigen Tag (${heute()}), auch in PowerPoint.` : 'Die Titelfolie zeigt kein Datum.'}</span>`}
         <span class="muted">Kapitelnummer und Kapiteltext oben links kommen von der letzten Kapitelfolie davor.</span></div>` : ''}
-      <label>Fußzeile<input data-t="footer" maxlength="80" placeholder="z. B. Name der Veranstaltung" value="${esc(t.footer)}"></label>
+      <div class="stack small"><b>Klassifizierung</b><button type="button" class="klasse-chip" data-act="klasse" aria-haspopup="dialog">${klasseInhalt(t.klasse)}</button></div>
+      <label>Fußzeile<input data-t="footer" maxlength="80" placeholder="z. B. Name der Veranstaltung" value="${esc(t.footer)}"><span class="muted small">{datum} zeigt den heutigen Tag.</span></label>
       <label class="check"><input type="checkbox" data-t="numbers"${t.numbers ? ' checked' : ''}> Foliennummern</label>
       <label>Übergang beim Präsentieren<select data-t="transition">${Object.entries(TRANSITIONS).map(([k, l]) => `<option value="${k}"${k === t.transition ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
   }
@@ -1072,8 +1110,8 @@ export function mount (ctx) {
   }
   // (große Zahl in Textfarbe: in der winzigen Vorschau wäre die Akzentfarbe zu kontrastarm)
   const MINI_TOC = [{ nr: '01', title: 'Kapitel', slide: 3 }, { nr: '02', title: 'Kapitel', slide: 7 }, { nr: '03', title: 'Kapitel', slide: 12 }]
-  const layoutMini = v => renderSlide({ layout: v, title: v === 'number' ? '87 %' : v === 'quote' ? 'Quelle' : LNAME[v], body: EXAMPLES[v] || SAMPLE[v]?.body || '', body2: SAMPLE[v]?.body2 || '', ...(v === 'number' ? { fmt: { title: { color: theme.fg } } } : {}) }, theme, v === 'toc' ? { toc: MINI_TOC } : {})
-  work.querySelector('#newmenu').addEventListener('toggle', e => {
+  const layoutMini = v => renderSlide({ layout: v, title: v === 'number' ? '87 %' : v === 'quote' ? 'Quelle' : LNAME[v], body: EXAMPLES[v] || SAMPLE[v]?.body || '', body2: SAMPLE[v]?.body2 || '', ...(v === 'number' ? { fmt: { title: { color: theme.fg } } } : {}) }, { ...theme, klasse: '' }, v === 'toc' ? { toc: MINI_TOC } : {})
+  ribbon.querySelector('#newmenu').addEventListener('toggle', e => {
     if (!e.target.open) return
     for (const b of e.target.querySelectorAll('[data-fwu]')) b.hidden = theme.master !== 'fwu' // FWU-Layouts nur beim FWU-Master
     for (const mini of e.target.querySelectorAll('[data-mini]')) mini.innerHTML = layoutMini(mini.dataset.mini)
@@ -1135,6 +1173,8 @@ export function mount (ctx) {
     if (tk) {
       conn.ydoc.transact(() => {
         themeMap.set(tk, e.target.type === 'checkbox' ? e.target.checked : e.target.value)
+        // ältere Sätze: Datum gelöscht heißt weiter „fester Text“, nicht plötzlich automatisch
+        if (tk === 'date') themeMap.set('dateMode', 'fest')
         if (tk === 'font' || COLOR_FIELDS.some(([k]) => k === tk)) themeMap.set('preset', 'eigen') // eigene Farben/Schrift
       })
       return
@@ -1165,6 +1205,7 @@ export function mount (ctx) {
   insp.addEventListener('click', e => {
     const tb = e.target.closest('[data-tab]')?.dataset.tab
     if (tb) { tab = tb; renderInspector(true); return }
+    if (e.target.closest('[data-inspx]')) { inspOffen(false); T('#inspbtn').focus(); return }
     const pr = e.target.closest('[data-preset]')?.dataset.preset
     if (pr) { step(); const n = applyPreset(themeMap.toJSON(), pr); conn.ydoc.transact(() => { for (const [k, v] of Object.entries(n)) themeMap.set(k, v) }); step(); return }
     const m = cur()
@@ -1185,6 +1226,7 @@ export function mount (ctx) {
     const au = e.target.closest('[data-auto]')?.dataset.auto
     if (au && m) { setEls(m, a => a.map(x => x.id === selEl ? { ...x, [au]: '' } : x)); renderInspector(true); return }
     const act = e.target.closest('[data-act]')?.dataset.act
+    if (act === 'klasse') { klasse.oeffne(); return }
     if (['logo-del', 'logo2-del', 'logoInv-del'].includes(act)) { themeMap.set(act.slice(0, -4), ''); return }
     if (act === 'from-sheet') { fromSheet(); return }
     if (act === 'dup') { picked = [current]; duplicateSlides(); return }
@@ -1223,7 +1265,7 @@ export function mount (ctx) {
     const mod = e.metaKey || e.ctrlKey
     const k = e.key.toLowerCase()
     if (mod && e.shiftKey && k === 'm') { e.preventDefault(); addSlide('text'); return }
-    if (e.key === 'F5' || (mod && e.key === 'Enter')) { e.preventDefault(); present(false, e.shiftKey || e.key === 'F5' ? 0 : null); return }
+    if (e.key === 'F5' || (mod && e.key === 'Enter')) { e.preventDefault(); present(false, e.shiftKey ? 0 : null); return }
     if (inField(e.target)) return
     if (mod && k === 'z') { e.preventDefault(); (e.shiftKey ? undo.redo() : undo.undo()); renderInspector(true); return }
     if (mod && k === 'y') { e.preventDefault(); undo.redo(); renderInspector(true); return }
@@ -1276,19 +1318,19 @@ export function mount (ctx) {
   document.addEventListener('cut', onCopy)
 
   // ---------- PDF ----------
-  const pptxBtn = ctx.tools.querySelector('#pptx')
+  const pptxBtn = T('#pptx')
   if (pptxBtn) {
     pptxBtn.onclick = async () => {
-      ctx.tools.querySelector('.dropdown[open]')?.removeAttribute('open')
+      T('.dropdown[open]')?.removeAttribute('open')
       const label = pptxBtn.textContent
       pptxBtn.disabled = true; pptxBtn.textContent = 'Wird erstellt …'
       try { await cfg.exportPptx() } catch (err) { alert('PowerPoint-Export fehlgeschlagen: ' + err.message) } finally { pptxBtn.disabled = false; pptxBtn.textContent = label }
     }
   }
-  const pdfBtn = ctx.tools.querySelector('#pdf')
+  const pdfBtn = T('#pdf')
   if (pdfBtn) {
     pdfBtn.onclick = () => {
-      ctx.tools.querySelector('.dropdown')?.removeAttribute('open')
+      T('.dropdown')?.removeAttribute('open')
       const w = window.open('', '_blank')
       if (!w) { alert('Das Druckfenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.'); return }
       const css = [...document.querySelectorAll('link[rel=stylesheet]')].map(l => `<link rel="stylesheet" href="${esc(l.href)}">`).join('')
@@ -1304,7 +1346,7 @@ export function mount (ctx) {
   }
 
   // Gliederung → Foliensatz: Stichpunkte einfügen, Vorschau sehen, Folien anhängen oder ersetzen
-  work.querySelector('#outline').onclick = e => {
+  ribbon.querySelector('#outline').onclick = e => {
     e.target.closest('details')?.removeAttribute('open')
     const dlg = document.createElement('dialog')
     dlg.className = 'outline-dlg'
@@ -1428,17 +1470,17 @@ export function mount (ctx) {
     const fsOff = () => { if (!document.fullscreenElement) { document.removeEventListener('fullscreenchange', fsOff); if (ov.isConnected) close() } }
     if (!cfg.embed) ov.requestFullscreen?.().then(() => document.addEventListener('fullscreenchange', fsOff)).catch(() => {})
   }
-  ctx.tools.querySelector('#present').onclick = () => present(false)
-  ctx.tools.querySelector('#fromstart')?.addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(false, 0) })
-  ctx.tools.querySelector('#presenter')?.addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(true) })
+  T('#present').onclick = () => present(false)
+  T('#fromstart')?.addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(false, 0) })
+  T('#presenter')?.addEventListener('click', e => { e.target.closest('details')?.removeAttribute('open'); present(true) })
 
   // Größe der Bühne geändert: Auswahlrahmen neu setzen
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => drawSel()).observe(stage)
 
   slides.observeDeep(all)
   slides.observeDeep(() => ctx.refreshComments?.())
-  themeMap.observe(() => { theme = normalizeTheme(themeMap.toJSON()); renderRail(); renderStage(); renderInspector() })
-  conn.provider.on('sync', () => { theme = normalizeTheme(themeMap.toJSON()); all() })
+  themeMap.observe(() => { theme = normalizeTheme(themeMap.toJSON()); klasse.zeige(); renderRail(); renderStage(); renderInspector() })
+  conn.provider.on('sync', () => { theme = normalizeTheme(themeMap.toJSON()); klasse.zeige(); all() })
   ctx.onPresence(ps => {
     const next = ps.filter(p => !p.self && p.focus?.slide)
     if (JSON.stringify(next.map(p => [p.name, p.focus.slide])) !== JSON.stringify(peers.map(p => [p.name, p.focus.slide]))) { peers = next; renderRail() }

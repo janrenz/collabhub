@@ -38,7 +38,8 @@ test('Seiten haben eine CSP mit Nonce; Inline-Skripte tragen das Nonce', async (
   assert.match(csp, /object-src 'none'/); assert.match(csp, /base-uri 'none'/)
   assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/)
   const html = await r.text()
-  const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0])
+  // Eigene Inline-Skripte; Skripte mit src lädt 'self', JSON-Blöcke laufen nicht (#78)
+  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]).filter(t => !/\ssrc=|type="application\/json"/.test(t))
   assert.ok(scripts.length > 0)
   for (const s of scripts) assert.ok(s.includes(`nonce="${nonce}"`), s)
   const r2 = await me.req('/agenten')
@@ -53,8 +54,9 @@ test('Live-Verbindung: zu viele Nachrichten trennen die Verbindung', async () =>
   const enc = encoding.createEncoder(); encoding.writeVarUint(enc, 1); encoding.writeVarUint8Array(enc, new Uint8Array([0]))
   const msg = encoding.toUint8Array(enc)
   const closed = new Promise(resolve => ws.on('close', code => resolve(code)))
-  for (let i = 0; i < 400; i++) ws.send(msg)
-  assert.equal(await closed, 1008)
+  // Gezählt wird je Sekunde: bei Last können 400 Nachrichten auf zwei Sekunden fallen, deshalb weiter senden bis zur Trennung
+  const flut = setInterval(() => { if (ws.readyState === WebSocket.OPEN) for (let i = 0; i < 400; i++) ws.send(msg) }, 200)
+  try { assert.equal(await closed, 1008) } finally { clearInterval(flut) }
 })
 
 test('KI-Proxy nimmt nur Text-Nachrichten in Grenzen an', async () => {

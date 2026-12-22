@@ -43,7 +43,7 @@ export function mount (ctx) {
   const host = work.querySelector('#boardhost')
   const errEl = work.querySelector('#boarderr')
   const showErr = msg => { errEl.textContent = msg; errEl.hidden = !msg; if (msg) setTimeout(() => { if (errEl.textContent === msg) errEl.hidden = true }, 6000) }
-  ctx.tools.innerHTML = `<a class="btn small" href="${esc(base)}/d/${encodeURIComponent(cfg.docId || '')}/export.excalidraw${cfg.token ? '?t=' + encodeURIComponent(cfg.token) : ''}" target="_blank" rel="noopener" title="Als Excalidraw-Datei herunterladen (lässt sich in excalidraw.com oder hier wieder importieren)">↓ excalidraw</a>`
+  if (!ctx.zeile) ctx.tools.innerHTML = `<a class="btn small" href="${esc(base)}/d/${encodeURIComponent(cfg.docId || '')}/export.excalidraw${cfg.token ? '?t=' + encodeURIComponent(cfg.token) : ''}" target="_blank" rel="noopener" title="Als Excalidraw-Datei herunterladen (lässt sich in excalidraw.com oder hier wieder importieren)">↓ excalidraw</a>`
 
   // Hell/dunkel wie die Seite (MCP App: data-theme vom Host). Im Schatten-DOM (Buzz-Plugin) entscheidet
   // die Klasse "dark" am Wirt, weil der Host das Thema selbst schaltet.

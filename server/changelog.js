@@ -5,7 +5,7 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    version: '0.24.0', datum: '2026-12-21', titel: 'Weitere Folientypen im FWU-Master',
+    version: '0.55.0', datum: '2026-12-22', titel: 'Weitere Folientypen im FWU-Master',
     medien: [{ hell: 'folien-fwu-layouts-light.webp', dunkel: 'folien-fwu-layouts-dark.webp', alt: 'Folieneditor mit der Vorlage FWU: Folie „Pilotschulen“ mit sechs Kacheln, zwei davon mit Bild. Links Titelfolie hell, Inhaltsverzeichnis und Kapitelfolien mit Bild, rechts die Layout-Auswahl mit den neuen Folientypen.' }],
     punkte: [
       ['neu', 'Neun weitere Folientypen aus dem FWU-Master: Titelfolie hell, Kapitel mit Bild (orange und hell), Inhaltsverzeichnis, Text mit Quellen, plakativer Text, Text und Galerie, Bild und Text, Bild mit Textbox. Sie stehen nur beim FWU-Master zur Wahl.'],
@@ -13,6 +13,349 @@ export const CHANGELOG = [
       ['neu', 'Galerie: bis zu sechs Kacheln mit Text oder Bild; „Bild als Kachel“ lädt ein Bild hoch und hängt es an.'],
       ['besser', 'Auch im PowerPoint-Export und für Agenten (MCP) verfügbar.'],
       ['behoben', 'Lange Layout-Namen brechen in der Layout-Auswahl jetzt um, statt den Seitenbereich zu verbreitern.']
+    ]
+  },
+  {
+    version: '0.53.0', datum: '2026-12-22', titel: 'Buzz: Neue im Kanal bestätigt die Besitzer:in',
+    punkte: [
+      ['neu', 'Meldet das Buzz-Plugin eines Mitglieds neue Personen im Kanal, bekommen sie nicht mehr sofort Zugriff. Sie stehen unter „Teilen“ bzw. bei den Mitgliedern des Projekts als „Warten auf deine Bestätigung“, und du bestätigst sie oder lehnst ab.'],
+      ['neu', 'Am Knopf „Teilen“ und am Reiter „Mitglieder“ siehst du, wie viele warten.'],
+      ['besser', 'Gleicht dein eigenes Plugin ab, gilt wie bisher deine Liste sofort. Andere Mitglieder können niemanden mehr hinzufügen oder entfernen.']
+    ]
+  },
+  {
+    version: '0.52.0', datum: '2026-12-22', titel: 'Texte: Vorschläge statt sofort ändern',
+    medien: [{ hell: 'text-vorschlaege-light.webp', dunkel: 'text-vorschlaege-dark.webp', alt: 'Elternbrief mit drei Vorschlägen: Neues ist grün unterstrichen, Gelöschtes rot durchgestrichen. Rechts Karten mit Grund und den Knöpfen Annehmen und Ablehnen.' }],
+    punkte: [
+      ['neu', 'Im Modus „Vorschlagen“ änderst du einen Text, ohne ihn gleich zu ändern. Andere sehen, was neu ist und was wegfällt, und nehmen es an oder lehnen es ab.'],
+      ['neu', 'Vorschläge stehen bei den Kommentaren, einzeln oder alle auf einmal. Am Handy gehst du sie unten nacheinander durch.'],
+      ['neu', 'Agenten können Änderungen mit einem Grund vorschlagen. Annehmen können nur Menschen.'],
+      ['neu', 'Jede Entscheidung lässt sich rückgängig machen. Vor „Alle annehmen“ wird der Stand als Version gesichert.']
+    ]
+  },
+  {
+    version: '0.51.0', datum: '2026-12-22', titel: 'Texte: direkt im fertigen Text schreiben',
+    medien: [{ hell: 'text-direkt-light.webp', dunkel: 'text-direkt-dark.webp', alt: 'Elternbrief im Editor: Überschriften, abgehakte Aufgaben und eine Tabelle, in der gerade eine Zelle bearbeitet wird. Darüber die Leiste mit Zeile, Spalte und Ausrichten.' }],
+    punkte: [
+      ['neu', 'Du schreibst jetzt direkt im fertigen Text, ohne Sternchen und Rauten. Gespeichert wird weiter Markdown.'],
+      ['neu', 'Tabellen bearbeitest du in der Zelle: Tab springt weiter, über der Tabelle fügst du Zeilen und Spalten ein.'],
+      ['neu', 'Bilder kannst du anklicken, verkleinern, beschreiben und ersetzen. Beim Hochladen siehst du den Fortschritt.'],
+      ['neu', '„/“ am Zeilenanfang öffnet ein Menü mit Überschriften, Listen, Tabelle, Bild und mehr.'],
+      ['neu', 'Oben rechts wählst du den Modus: Bearbeiten, Nur lesen oder Markdown-Quelltext.']
+    ]
+  },
+  {
+    version: '0.50.0', datum: '2026-12-22', titel: 'Tabellen: bedingte Formatierung',
+    medien: [{ hell: 'tabelle-bedingt-light.webp', dunkel: 'tabelle-bedingt-dark.webp', alt: 'Tabelle „Aufgaben 8b“: erledigte Zeilen sind grün, ein überfälliges Datum ist rot und fett, Punkte unter 10 sind gelb. Rechts stehen die drei Regeln mit Bereich, Bedingung und Zahl der Zellen.' }],
+    punkte: [
+      ['neu', 'Zellen färben sich nach ihrem Wert: größer, kleiner, zwischen, gleich, enthält, Datum vor oder nach heute, leer, doppelt oder eine eigene Formel. Du findest es unter „Einfügen“ oder per Rechtsklick.'],
+      ['neu', 'Auf Wunsch färbt eine Regel die ganze Zeile, zum Beispiel grün, sobald der Status „Erledigt“ ist. Was sie trifft, siehst du schon beim Einstellen.'],
+      ['neu', 'Regeln wachsen mit neuen Zeilen mit und rücken beim Einfügen oder Löschen nach. Passen mehrere, gilt die oberste; die Reihenfolge änderst du mit dem Pfeil.'],
+      ['neu', 'Excel: Regeln kommen beim Import mit und stehen im Export als echte bedingte Formatierung.'],
+      ['neu', 'Agenten legen Regeln mit sheet_format an.']
+    ]
+  },
+  {
+    version: '0.49.0', datum: '2026-12-22', titel: '„75 Jahre FWU“ ist abschaltbar',
+    medien: [
+      { hell: 'fwu-75-light.webp', dunkel: 'fwu-75-dark.webp', alt: 'Titelfolie im FWU-Master ohne Jubiläumslogo unten links. Rechts im Bereich Design ist „75 Jahre FWU“ auf der Titelfolie nicht angehakt.' }
+    ],
+    punkte: [
+      ['neu', 'Folien im FWU-Master: Unter „Design“ blendest du „75 Jahre FWU“ auf der Titelfolie aus.'],
+      ['neu', 'Präsentation mit der Vorlage FWU: Im Menü „…“ blendest du das 75-Jahre-Logo auf allen Titelfolien aus und wieder ein.'],
+      ['neu', 'Das gilt auch beim Präsentieren, in PowerPoint und PDF. Agenten schalten es mit slides_theme (showLogo2) oder presenton_edit (jubilaeum).']
+    ]
+  },
+  {
+    version: '0.48.0', datum: '2026-12-22', titel: 'Texte: Formeln, Diagramme und Hinweise',
+    medien: [{ hell: 'text-inhalte-light.webp', dunkel: 'text-inhalte-dark.webp', alt: 'Vorschau eines Textes mit Inhaltsverzeichnis, Formel, zwei farbigen Hinweisen und einem Ablaufdiagramm.' }],
+    punkte: [
+      ['neu', 'Im Text gibt es ein Menü „Einfügen“: Formel, Diagramm, Hinweis, Fußnote, Inhaltsverzeichnis und mehr. Am Handy steht alles unter „Formate“.'],
+      ['neu', 'Formeln schreibst du in LaTeX, Diagramme in Mermaid. Beides erscheint in der Vorschau, in geteilten Links und beim Drucken.'],
+      ['neu', 'Im Word-Export sind Formeln echte Word-Formeln. Diagramme stehen dort vorerst als Quelltext.']
+    ]
+  },
+  {
+    version: '0.47.0', datum: '2026-12-22', titel: 'Neu: Ordner in Projekten',
+    medien: [{ hell: 'ordner-light.webp', dunkel: 'ordner-dark.webp', alt: 'Projektseite mit den Ordnern „Stationen“ und „Für die Eltern“ über den Assets, darunter „Asset hinzufügen“ und „Ordner anlegen“.' }],
+    punkte: [
+      ['neu', 'Projekte haben jetzt Ordner. Assets ziehst du hinein oder verschiebst sie über „… › Verschieben nach“, auch am Handy.'],
+      ['neu', 'Löschst du einen Ordner, bleiben seine Assets erhalten und liegen danach direkt im Projekt.'],
+      ['neu', 'Agenten legen Ordner an und sortieren Assets ein. Im ZIP-Export und in Kopien bleiben die Ordner erhalten.']
+    ]
+  },
+  {
+    version: '0.46.0', datum: '2026-12-22', titel: 'Texte: Bilder, Aufgaben, Word und PDF',
+    medien: [
+      { hell: 'text-alltag-light.webp', dunkel: 'text-alltag-dark.webp', alt: 'Text-Editor mit Schreiben und Vorschau nebeneinander: Aufgaben zum Abhaken, eine Tabelle und Fußnoten.' },
+      { hell: 'text-formate-light.webp', dunkel: 'text-formate-dark.webp', alt: 'Text-Editor am Handy: Blatt „Format“ mit Absatz, Liste, Schrift und Einfügen.' }
+    ],
+    punkte: [
+      ['neu', 'Bilder in Texte einfügen: aus der Zwischenablage, hineinziehen oder über das Bild-Symbol wählen.'],
+      ['neu', 'Kopierst du formatierten Text aus Word, Google Docs oder dem Web, bleiben Überschriften, Listen, Tabellen und Links erhalten.'],
+      ['neu', 'Aufgaben lassen sich in der Vorschau abhaken.'],
+      ['neu', 'Texte als Word-Datei laden oder als PDF sichern, im Menü „…“.'],
+      ['neu', 'Handy: Das Blatt „Format“ zeigt alle Formate, auch Überschriften, Aufgaben und Tabellen.'],
+      ['besser', 'Tab rückt Listenpunkte ein und springt in Tabellen zur nächsten Zelle. Die Leiste zeigt, welche Formate gerade gelten, und die Suche ist auf Deutsch.'],
+      ['besser', 'Aus „KI-CollabHub“ wird „CollabHub“, überall in der Oberfläche, in Exporten und in den Anleitungen für Agenten. Verbundene Agenten laufen unverändert weiter.'],
+      ['besser', 'Der Browser-Tab sagt genau, wo du bist, zum Beispiel „Elternbrief · Text“ oder „Mitglieder · Projektwoche“. Benennt jemand ein Asset um, ändert sich der Titel bei allen sofort.'],
+      ['behoben', 'Fußnoten erscheinen als Fußnoten statt als kaputter Link.'],
+      ['behoben', 'Wer eine Liste mit Enter beendet, schreibt danach in einem neuen Absatz weiter. Zitate stehen in der Vorschau in der Textspalte.']
+    ]
+  },
+  {
+    version: '0.44.1', datum: '2026-12-22', titel: 'FWU-Folien mit den Schriften des Masters',
+    medien: [
+      { hell: 'fwu-schrift-light.webp', dunkel: 'fwu-schrift-dark.webp', alt: 'Folien im FWU-Master: Inhaltsfolie mit der Kapitelnummer 01 in JetBrains Mono fett, Titel und Text in Rethink Sans.' }
+    ],
+    punkte: [
+      ['behoben', 'Folien und Präsentationen im FWU-Design: Kapitel- und Foliennummern stehen jetzt wie im FWU-Master in JetBrains Mono fett.'],
+      ['behoben', 'Überzeile, Datum, Kapiteltext, Beschreibung und Fußzeile sind etwas kräftiger (Rethink Sans Medium).'],
+      ['besser', 'Das gilt auch für bestehende Foliensätze und den PowerPoint-Export. In PowerPoint müssen Rethink Sans und JetBrains Mono installiert sein, sonst nimmt es eine Ersatzschrift.']
+    ]
+  },
+  {
+    version: '0.44.0', datum: '2026-12-22', titel: 'Folien und Präsentationen klassifizieren',
+    medien: [
+      { hell: 'klassifizierung-light.webp', dunkel: 'klassifizierung-dark.webp', alt: 'Titelfolie im FWU-Design: unten links die Skala aus vier Quadraten, drei davon gefüllt, darunter „Vertraulich“. Oben neben dem Titel steht dieselbe Stufe als Knopf.' },
+      { hell: 'klassifizierung-auswahl-light.webp', dunkel: 'klassifizierung-auswahl-dark.webp', alt: 'Dialog „Klassifizierung“: fünf Möglichkeiten mit kurzer Erklärung und Skala aus vier Quadraten.' }
+    ],
+    punkte: [
+      ['neu', 'Foliensätze kennzeichnen: Öffentlich, Intern, Vertraulich oder Streng vertraulich, wie für ISO 27001 üblich. Unten links auf jeder Folie steht das Wort mit einer Skala aus vier Quadraten, auch beim Präsentieren, in PowerPoint und PDF.'],
+      ['neu', 'Die Stufe siehst und änderst du oben neben dem Titel, in Folien und Präsentationen gleich. Es ist nur eine Kennzeichnung: Wer den Satz öffnen darf, regelst du weiter unter „Teilen“.'],
+      ['neu', 'Agenten sehen die Stufe und setzen sie mit slides_theme oder presenton_edit (klasse).']
+    ]
+  },
+  {
+    version: '0.43.0', datum: '2026-12-22', titel: 'FWU-Folien zeigen immer das heutige Datum',
+    medien: [
+      { hell: 'fwu-datum-light.webp', dunkel: 'fwu-datum-dark.webp', alt: 'Folien im FWU-Master: Titelfolie mit dem heutigen Datum unten rechts, daneben im Bereich Design die Auswahl „Datum“ mit „Automatisch (heute)“.' }
+    ],
+    punkte: [
+      ['neu', 'Folien im FWU-Master: Das Datum auf der Titelfolie ist immer der heutige Tag. Unter „Design“ kannst du stattdessen festen Text oder kein Datum wählen. Ein schon eingetragenes Datum bleibt, bis du umstellst.'],
+      ['neu', 'Folien: {datum} in der Fußzeile zeigt den heutigen Tag auf jeder Folie.'],
+      ['neu', 'Präsentation mit der Vorlage FWU: Wo bisher der Platzhalter „Datum“ stand, steht jetzt der heutige Tag. Überschreibst du ihn, bleibt dein Text.'],
+      ['neu', 'Im PowerPoint-Export wird daraus ein Datumsfeld, das PowerPoint selbst aktualisiert.']
+    ]
+  },
+  {
+    version: '0.42.1', datum: '2026-12-22', titel: 'Kleinigkeiten an Versionen, Menü und Papierkorb',
+    punkte: [
+      ['besser', 'Versionen von Präsentation, Skill und App: Der Hinweis sagt jetzt, dass du nur den Text siehst und die Gestaltung beim Wiederherstellen erhalten bleibt.'],
+      ['behoben', 'Handy: Bei offenem Menü ist unten „Mehr“ hervorgehoben statt der Seite dahinter.'],
+      ['behoben', 'Handy: Der Status eines Skills im Projekt steht bündig unter dem Text.'],
+      ['besser', 'Papierkorb: Vor dem Hinweis zu den 30 Tagen steht ein Symbol statt eines Emojis.']
+    ]
+  },
+  {
+    version: '0.42.0', datum: '2026-12-22', titel: 'Frühere Fassungen direkt ansehen, Projekte und Menü aufgeräumt',
+    medien: [
+      { hell: 'fassung-light.webp', dunkel: 'fassung-dark.webp', alt: 'Text „Elternbrief Projektwoche“ in einer früheren Fassung: oben ein blauer Hinweis „Nur zum Ansehen“ mit den Knöpfen „Zur aktuellen“ und „Wiederherstellen“, rechts die Liste der Versionen nach Tagen.' },
+      { hell: 'projektkarten-light.webp', dunkel: 'projektkarten-dark.webp', alt: 'Seite „Projekte“: oben zwei angeheftete Projekte, darunter weitere, jeweils mit Beschreibung, Zahl der Assets und Mitgliedern.' }
+    ],
+    punkte: [
+      ['neu', 'Versionen: Ein Klick zeigt die frühere Fassung an Stelle des Dokuments. Alle anderen sehen weiter die aktuelle. „Wiederherstellen“ sichert vorher den jetzigen Stand.'],
+      ['besser', 'Versionen stehen nach Tagen sortiert, mit Personen und Uhrzeit.'],
+      ['besser', 'Projekte: Angeheftete stehen oben, anheften kannst du direkt auf der Karte.'],
+      ['besser', 'Skills im Projekt: Du siehst sofort, welche geprüft sind und ob Mitglieder sie nutzen können.'],
+      ['besser', 'Das Menü unter deinem Namen hat Symbole und Gruppen. Auf dem Handy ist „Mehr“ eine eigene Seite.'],
+      ['besser', 'Assets als Kacheln sind gleich hoch und zeigen nur noch Titel, Art und Zeit.'],
+      ['besser', 'Karten haben überall einen gleichmäßigen, dünnen Rand statt einer farbigen Kante.'],
+      ['besser', 'Tabelle: Namen anderer Personen stehen neben der Zelle statt darin. Auf dem Handy sind die Zeilen höher.'],
+      ['behoben', 'Lerneinheit: Die Marke „Kopf“ verdeckte die Zeile mit Klasse und Fach.']
+    ]
+  },
+  {
+    version: '0.41.0', datum: '2026-12-22', titel: 'Tabelle, Folien und Whiteboard: derselbe ruhige Kopf',
+    medien: [
+      { hell: 'kopf-folien-light.webp', dunkel: 'kopf-folien-dark.webp', alt: 'Foliensatz „Einführung für die Klassen“: oben Titel, Projekt und „Gespeichert“, rechts Teilen und der grüne Knopf „Präsentieren“. Darunter eine Werkzeugzeile, links die Folien, rechts die Layouts.' },
+      { hell: 'kopf-tabelle-light.webp', dunkel: 'kopf-tabelle-dark.webp', alt: 'Tabelle „Materialliste und Kosten“ mit geöffnetem Menü „Einfügen“: Auswahl, Diagramm, Pivot-Tabelle und Farbskala.' }
+    ],
+    punkte: [
+      ['besser', 'Tabellen, Folien, Präsentationen, Whiteboards, Lerneinheiten, Skills und Apps haben jetzt denselben Kopf wie Texte. Darunter stehen nur die Werkzeuge der jeweiligen Art.'],
+      ['besser', 'Tabelle: Auswahl, Diagramm, Pivot-Tabelle und Farbskala stehen unter „Einfügen“. Rückgängig und Wiederholen sind Knöpfe.'],
+      ['besser', 'Folien: „Präsentieren“ ist der grüne Knopf oben. Daneben wählst du „Von Anfang an“ oder „Mit Referentenansicht“. F5 startet jetzt ab der aktuellen Folie, Umschalt und F5 von vorn.'],
+      ['besser', 'Folien: Schriftwerkzeuge erscheinen erst, wenn Text ausgewählt ist. Rechts ist immer nur eine Leiste offen.'],
+      ['besser', 'Herunterladen (Excel, CSV, PowerPoint, PDF) steht überall im „…“-Menü.'],
+      ['besser', 'Auf dem Handy liegen Formelzeile und Werkzeuge der Tabelle unten, bei Folien siehst du Folie, Notizen und Folienleiste untereinander.']
+    ]
+  },
+  {
+    version: '0.40.0', datum: '2026-12-22', titel: 'Präsentationen: sehen, wer auf welcher Folie arbeitet',
+    medien: [
+      { hell: 'folien-anwesenheit-light.webp', dunkel: 'folien-anwesenheit-dark.webp', alt: 'Präsentation „Projektwoche Wasser“: In der Folienleiste zeigen runde Kürzel, dass Mia Sommer auf Folie 2 und Ben Kaya auf Folie 3 ist. Über Folie 2 steht „Mia Sommer bearbeitet diese Folie gerade“ mit dem Knopf „Trotzdem bearbeiten“.' }
+    ],
+    punkte: [
+      ['neu', 'Die Folienleiste zeigt an jeder Folie, wer gerade dort ist, auch Agenten.'],
+      ['neu', 'Ändert jemand eine Folie, ist sie für andere gesperrt, damit ihr euch nicht überschreibt. „Trotzdem bearbeiten“ hebt die Sperre auf. Sie endet 90 Sekunden nach der letzten Änderung oder wenn die Person die Folie verlässt.'],
+      ['behoben', 'Gerade getippter Text auf einer Folie ging verloren, wenn gleichzeitig jemand eine andere Folie änderte.'],
+      ['behoben', 'Rückgängig setzt keine Folie mehr zurück, die gerade jemand anderes bearbeitet.']
+    ]
+  },
+  {
+    version: '0.39.0', datum: '2026-12-22', titel: 'Text und Datenbank: ruhiger Kopf, alles Weitere im „…“-Menü',
+    medien: [
+      { hell: 'kopf-text-light.webp', dunkel: 'kopf-text-dark.webp', alt: 'Elternbrief im Texteditor: oben Titel, Projekt und „Gespeichert“, rechts Kommentare, „Für Agent kopieren“, Teilen und „…“. Darunter die Formatleiste, rechts die Leiste mit den Reitern Kommentare, Teilen und Versionen.' },
+      { hell: 'kopf-board-light.webp', dunkel: 'kopf-board-dark.webp', alt: 'Datenbank „Aufgaben Projektwoche“ als Board mit den Spalten Offen, In Arbeit und Erledigt, darüber Ansicht, Filter „Verantwortlich“ und der Knopf „Eintrag“.' }
+    ],
+    punkte: [
+      ['besser', 'Texte und Datenbanken haben einen neuen Kopf: oben Titel, Projekt und Teilen, darunter nur die Werkzeuge zum Bearbeiten. Versionen, Huddle, Vollbild, Herunterladen, Duplizieren, Verschieben und Papierkorb stehen im „…“-Menü.'],
+      ['neu', 'Neben dem Projekt steht, ob deine Änderungen gespeichert sind.'],
+      ['besser', 'Kommentare, Teilen und Versionen liegen in einer Leiste mit Reitern. Mit Escape schließt du sie.'],
+      ['neu', 'Datenbank: nach verantwortlicher Person filtern.'],
+      ['neu', 'Assets lassen sich direkt in ein anderes Projekt verschieben. Bekommen dadurch weitere Personen Zugriff, fragt CollabHub vorher nach.'],
+      ['besser', 'Texte öffnen sich zum Schreiben über die ganze Breite. „Beides“ und „Vorschau“ sind einen Klick entfernt, CollabHub merkt sich deine Wahl.'],
+      ['besser', 'Auf dem Handy liegt die Formatleiste unten, mit einem Auge für die Vorschau.']
+    ]
+  },
+  {
+    version: '0.38.0', datum: '2026-12-22', titel: 'Neues Grundlayout: weniger drumherum, schneller am Ziel',
+    medien: [
+      { hell: 'rahmen-start-light.webp', dunkel: 'rahmen-start-dark.webp', alt: 'Startseite mit Seitenleiste links: Knopf „Neu“, Suchfeld, Start, Assets, Mit mir geteilt, darunter die Projekte, unten Agenten und Skills. Rechts „Weiterarbeiten“ mit fünf Vorschaukarten und zwei angeheftete Projekte.' },
+      { hell: 'rahmen-neu-light.webp', dunkel: 'rahmen-neu-dark.webp', alt: 'Dialog „Neu anlegen“ über einer Projektseite: acht Arten von Text bis App, darunter „Ablegen in: Projektwoche Wasser, 2 Personen können mitarbeiten“ und die Knöpfe „Vorhandenes auswählen“ und „Datei importieren“.' }
+    ],
+    punkte: [
+      ['neu', 'Alles beginnt links: „Neu“, Suche, deine Projekte, Agenten und Skills. Auf mittleren Bildschirmen schrumpft die Leiste auf Symbole, auf dem Handy liegt sie unten.'],
+      ['neu', '„Neu“ öffnet überall denselben Dialog: Art wählen, Ablageort wählen, fertig. Du siehst vorher, wie viele Personen mitarbeiten können. Den Titel gibst du direkt im Dokument ein.'],
+      ['neu', 'Eigene Suchseite für Titel und Inhalte, mit hervorgehobenen Treffern. Mit der Taste „/“ bist du sofort im Suchfeld.'],
+      ['besser', 'Assets stehen als Liste mit Projekt, Zugriff und letzter Änderung. Wer lieber Kacheln mag, schaltet um; CollabHub merkt sich Ansicht und Sortierung.'],
+      ['besser', 'Projekte haben Reiter für Assets, Skills, Mitglieder und Einstellungen. Die Reihenfolge änderst du durch Ziehen oder über das „…“-Menü.'],
+      ['besser', 'Die Startseite zeigt, woran du zuletzt gearbeitet hast, und deine angehefteten Projekte.']
+    ]
+  },
+  {
+    version: '0.37.0', datum: '2026-12-22', titel: 'Tabellen: Spalten mit fester Auswahl',
+    medien: [{ hell: 'tabelle-auswahl-light.webp', dunkel: 'tabelle-auswahl-dark.webp', alt: 'Tabelle „Aufgaben 8b“ mit den Spalten Aufgabe, Status und Priorität. Status und Priorität zeigen farbige Marken wie „Offen“, „In Arbeit“ und „Erledigt“. An einer Zelle ist die Auswahlliste geöffnet, mit Suchfeld und „Liste bearbeiten …“.' }],
+    punkte: [
+      ['neu', 'Mit „+ Auswahl“ oder per Rechtsklick legst du für eine Spalte feste Werte fest, jeder mit eigener Farbe. In den Zellen wählst du dann aus der Liste: Pfeil anklicken, Leertaste drücken oder lostippen.'],
+      ['neu', 'Andere Eingaben lehnt die Spalte ab, Formeln bleiben erlaubt. Was schon in der Spalte stand oder eingefügt wird und nicht passt, bleibt stehen und ist markiert.'],
+      ['neu', 'Benennst du einen Wert um, ändern sich die Zellen mit.'],
+      ['neu', 'Excel: Auswahllisten kommen beim Import mit und sind im Export echte Dropdowns.'],
+      ['neu', 'Agenten legen Auswahl-Spalten mit sheet_select an und können in ihnen nur die festgelegten Werte setzen.'],
+      ['behoben', 'In Safari und Buzz sprang eine zur Seite gescrollte Tabelle beim Tippen oder Klicken manchmal zurück zu Spalte A.']
+    ]
+  },
+  {
+    version: '0.36.1', datum: '2026-12-22', titel: 'Wiederherstellen verliert nichts mehr',
+    punkte: [
+      ['behoben', 'Beim Wiederherstellen einer Version gingen Änderungen der letzten Minuten verloren, wenn sie noch in keiner Version standen. Jetzt sichert CollabHub den Stand vorher als eigene Version „Vor dem Wiederherstellen von Version …“.'],
+      ['behoben', 'Dasselbe gilt, wenn ein Agent einen ganzen Text ersetzt oder ein Whiteboard leert: Was du gerade geschrieben hast, bleibt in den Versionen.']
+    ]
+  },
+  {
+    version: '0.36.0', datum: '2026-12-21', titel: 'Whiteboard: Texte passen in ihre Formen, Agenten sehen ihr Ergebnis',
+    medien: [{ hell: 'whiteboard-text-passt-light.webp', dunkel: 'whiteboard-text-passt-dark.webp', alt: 'Whiteboard mit einem Ablauf, den ein Agent angelegt hat: Rechteck „Unterrichtsstunde planen: Ziele, Material und Zeit“, Raute „Material vorhanden?“, Pfeile „ja“ und „nein“, eine Ellipse und eine gelbe Notiz mit langem Text. Alle Texte sind umgebrochen und stehen innerhalb ihrer Formen.' }],
+    punkte: [
+      ['behoben', 'Wenn Agenten Formen oder Notizen mit Text anlegen, ragte der Text oft über den Rand. Jetzt bricht er mit den echten Maßen der Whiteboard-Schrift um, und die Form wächst, bis er passt. Das gilt auch beim Ändern von Text, Größe oder Schriftgröße.'],
+      ['neu', 'Agenten bekommen nach jedem Anlegen und Ändern ein Vorschaubild des Whiteboards und eine Prüfung: Text zu groß für die Form, Formen, die sich überdecken, und kaum sichtbare Pfeile. So sehen sie ihr Ergebnis und korrigieren es selbst.'],
+      ['neu', 'Neues Werkzeug board_preview: Whiteboard oder einen Ausschnitt als Bild ansehen.']
+    ]
+  },
+  {
+    version: '0.35.0', datum: '2026-12-21', titel: 'Kommentare an Tickets, auch im Buzz-Board',
+    medien: [{ hell: 'ticket-kommentare-light.webp', dunkel: 'ticket-kommentare-dark.webp', alt: 'Ticket-Board mit geöffnetem Eintrag „Elternabend vorbereiten“ und der Kommentarleiste rechts: ein Kommentar „Bitte die Folien bis Freitag fertig machen“ mit dem Bezug „Eintrag: Elternabend vorbereiten“ und den Knöpfen „Erledigt“ und „An Agent“. Die Karte im Board zeigt eine Sprechblase mit 1.' }],
+    punkte: [
+      ['neu', 'Kommentare gehören jetzt zu einem Eintrag oder Ticket: im Eintrag „Kommentieren“, schreiben, fertig. Karten im Board zeigen offene Kommentare, ein Klick auf den Bezug öffnet den Eintrag.'],
+      ['neu', 'Das Ticket-Board in Buzz hat jetzt dieselben Kommentare wie CollabHub, mit „An Agent“. Für „Zuständig“ schlägt es die Menschen und Agents des Kanals vor.'],
+      ['besser', 'Kommentare sind ein eigener Baustein, den CollabHub und die Buzz-Plugins (Tickets, Tabellen, Whiteboards) gemeinsam nutzen.']
+    ]
+  },
+  {
+    version: '0.34.0', datum: '2026-12-21', titel: 'Skills gehören jetzt auch zu Projekten',
+    medien: [{ hell: 'projekt-skills-light.webp', dunkel: 'projekt-skills-dark.webp', alt: 'Projektseite mit dem Abschnitt „Skills“: ein verknüpfter Skill mit Abzeichen „Ungeprüft“ und „Lösen“, darunter eine Auswahl und „Skill verknüpfen“.' }],
+    punkte: [
+      ['neu', 'Auf der Projektseite verknüpfst du Skills mit dem Projekt. Die Agenten aller Mitglieder finden sie dann mit skill_list (auch gefiltert nach Projekt) und skill_get; project_get nennt sie mit.'],
+      ['neu', 'Sicher zuerst: Verknüpfen kann nur, wem das Projekt gehört, und nur eigene Skills oder solche, die für alle im Team geteilt sind. Mitglieder bekommen sie nur lesend und nur in der geprüften Fassung; ungeprüfte erreichen sie nicht.']
+    ]
+  },
+  {
+    version: '0.33.0', datum: '2026-12-21', titel: 'Seitenleiste mit deinen Projekten',
+    medien: [{ hell: 'seitenleiste-light.webp', dunkel: 'seitenleiste-dark.webp', alt: 'Startseite mit Seitenleiste links: Start, Projekte, Assets, Mit mir geteilt, darunter „Angeheftet“ und „Weitere Projekte“ mit Projektnamen und „+ Projekt anlegen“.' }],
+    punkte: [
+      ['neu', 'Auf breiten Bildschirmen steht links eine Seitenleiste: Start, Projekte, Assets und „Mit mir geteilt“, darunter deine angehefteten und zuletzt geänderten Projekte. Ein Klick führt direkt hinein.'],
+      ['besser', 'Auf schmalen Bildschirmen bleibt die Navigation oben wie bisher.']
+    ]
+  },
+  {
+    version: '0.32.0', datum: '2026-12-21', titel: 'Zugriff ändert sich: erst zeigen, dann verschieben',
+    medien: [{ hell: 'rechte-vorschau-light.webp', dunkel: 'rechte-vorschau-dark.webp', alt: 'Seite „Zugriff ändert sich“ vor dem Verschieben eines Assets ins Projekt: Kasten „Bekommen Zugriff“ mit den Namen der Projektmitglieder, Knöpfe „Ja, ins Projekt legen“ und „Abbrechen“.' }],
+    punkte: [
+      ['neu', 'Bevor ein Asset in ein Projekt kommt oder es verlässt, siehst du, wer dadurch Zugriff bekommt oder verliert. Erst nach „Ja“ wird verschoben; ändert sich nichts, geht es ohne Rückfrage.'],
+      ['neu', 'In „Teilen“ steht jetzt, woher der Zugriff kommt: über das Projekt (mit seinen Mitgliedern) oder direkt geteilt. Direkt geteilte Personen behalten den Zugriff, auch wenn das Asset das Projekt verlässt.']
+    ]
+  },
+  {
+    version: '0.31.0', datum: '2026-12-21', titel: 'Tickets verweisen auf andere Assets',
+    medien: [{ hell: 'ticket-verweise-light.webp', dunkel: 'ticket-verweise-dark.webp', alt: 'Ticket-Board mit geöffnetem Eintrag „Elternabend vorbereiten“: unter „Verknüpfte Assets“ stehen ein Text, eine Tabelle und Folien, darunter das Suchfeld „Asset suchen …“. Die Karte im Board zeigt „3 Assets“.' }],
+    punkte: [
+      ['neu', 'Jeder Eintrag einer Datenbank, also auch jedes Ticket, kann auf ein oder mehrere andere Assets verweisen: im Eintrag „+ Asset verknüpfen“, suchen, anklicken. Ein Klick auf den Verweis öffnet das Asset.'],
+      ['neu', 'Karten im Board zeigen, wie viele Assets verknüpft sind.'],
+      ['besser', 'Titel sieht nur, wer selbst Zugriff auf das verknüpfte Asset hat. Agenten setzen Verweise mit db_edit (_assets).']
+    ]
+  },
+  {
+    version: '0.30.0', datum: '2026-12-21', titel: 'Neue Startseite: zuletzt verwendet und angeheftete Projekte',
+    medien: [{ hell: 'startseite-light.webp', dunkel: 'startseite-dark.webp', alt: 'Startseite mit „Hallo“, darunter „Zuletzt verwendet“ als Liste mit Vorschau (Assets und Projekte gemischt), „Angeheftete Projekte“ als Karten und „Schnell anlegen“ mit Auswahl des Projekts.' }],
+    punkte: [
+      ['neu', 'Oben jetzt: Start · Projekte · Assets. „Start“ zeigt, was du zuletzt geöffnet hast (Assets und Projekte), und deine angehefteten Projekte. Das Logo führt dorthin.'],
+      ['neu', 'Projekte anheften: im Projekt „☆ Anheften“, dann steht es auf der Startseite oben.'],
+      ['neu', 'Beim Anlegen wählst du, wohin: ohne Projekt oder direkt in eines deiner Projekte.'],
+      ['besser', 'Jede Kachel zeigt, wer Zugriff hat: über ein Projekt, für alle, geteilt, mit dir geteilt oder nur ich.'],
+      ['besser', 'Projekte und Assets haben jetzt dieselbe Seitenüberschrift; die Begrüßung steht nur auf der Startseite. Die Asset-Liste liegt unter /assets (alte Links mit Filtern leiten weiter).']
+    ]
+  },
+  {
+    version: '0.29.1', datum: '2026-12-21', titel: '„…“-Knopf: Punkte mittig',
+    punkte: [
+      ['behoben', 'Die drei Punkte im runden „…“-Knopf an Kacheln und Projekt-Assets sitzen jetzt genau in der Mitte des Kreises statt unten.']
+    ]
+  },
+  {
+    version: '0.29.0', datum: '2026-12-21', titel: 'Papierkorb: übersichtlich, mit Vorschau und Frist',
+    medien: [{ hell: 'papierkorb-karten-light.webp', dunkel: 'papierkorb-karten-dark.webp', alt: 'Papierkorb mit einem gelöschten Projekt und vier Assets als Karten: graue Vorschau, Art, Löschdatum, Balken „noch 30 Tage“, Knöpfe „Wiederherstellen“ und „Endgültig löschen“; oben „Alle wiederherstellen“ und „Papierkorb leeren“.' }],
+    punkte: [
+      ['besser', 'Gelöschtes steht als Karte mit Vorschau, Art und Projekt; ein Balken zeigt, wie lange es noch wiederherstellbar ist (rot in den letzten drei Tagen). Was zuerst abläuft, steht vorne.'],
+      ['neu', 'Direkt nach dem Löschen: „Rückgängig“. Nach dem Wiederherstellen bleibst du im Papierkorb und kannst das Asset mit „Öffnen“ aufrufen.'],
+      ['neu', '„Alle wiederherstellen“ und „Papierkorb leeren“ (mit Rückfrage).']
+    ]
+  },
+  {
+    version: '0.28.0', datum: '2026-12-21', titel: 'Navigation: Projekte und Assets, alles andere unter Einstellungen',
+    medien: [{ hell: 'navi-light.webp', dunkel: 'navi-dark.webp', alt: 'Kopfzeile mit den Punkten „Projekte“ und „Assets“ und rechts dem geöffneten Menü „Einstellungen“ mit Agenten, Skills, Protokoll, Papierkorb, Einbinden & Hilfe, Was ist neu, Einstieg mit Assistent und Abmelden.' }],
+    punkte: [
+      ['besser', 'Oben stehen nur noch zwei Punkte: „Projekte“ (eigene Seite mit allen Projekten) und „Assets“ (alle Texte, Tabellen, Folien, Whiteboards …).'],
+      ['besser', 'Agenten, Skills, Protokoll, Personen, Papierkorb, Hilfe, „Was ist neu“ und Abmelden liegen im Menü „Einstellungen“ hinter deinem Bild oben rechts.'],
+      ['besser', 'Unter „Assets“ stehen jetzt auch die Assets aus Projekten; die Kachel nennt das Projekt.']
+    ]
+  },
+  {
+    version: '0.27.0', datum: '2026-12-21', titel: 'Jedes Asset hat ein „…“-Menü',
+    medien: [{ hell: 'asset-menu-light.webp', dunkel: 'asset-menu-dark.webp', alt: 'Übersicht mit der Kachel „Notenübersicht 8b“; das geöffnete „…“-Menü zeigt Öffnen, In neuem Tab öffnen, Teilen, Link kopieren, Herunterladen als Excel oder CSV, Zu Projekt hinzufügen mit Auswahl „Elternabend 8b“, Duplizieren, Umbenennen und In den Papierkorb.' }],
+    punkte: [
+      ['neu', 'Jede Kachel in der Übersicht und jedes Asset auf einer Projektseite hat oben rechts ein „…“-Menü: Öffnen, in neuem Tab öffnen, Teilen, Link kopieren, Herunterladen (je nach Art z. B. Excel, CSV, PowerPoint, Markdown, PDF), Duplizieren.'],
+      ['neu', 'Eigene Assets lassen sich direkt aus dem Menü einem Projekt hinzufügen, auch einem neuen, umbenennen und in den Papierkorb legen; auf der Projektseite nimmt „Aus dem Projekt nehmen“ ein Asset wieder heraus (es wird nicht gelöscht).'],
+      ['besser', 'Die Kachel bleibt als Ganzes anklickbar; Bildschirmleser lesen jetzt nur den Titel als Link vor.']
+    ]
+  },
+  {
+    version: '0.26.0', datum: '2026-12-21', titel: 'Projekte: als ZIP herunterladen und als Vorlage kopieren',
+    medien: [{ hell: 'projekte-export-light.webp', dunkel: 'projekte-export-dark.webp', alt: 'Kopf der Projektseite „Projektwoche Klima“ mit den Knöpfen „Als ZIP“ und „Als Vorlage kopieren“; geöffnet ist das Feld für den Namen der Kopie mit dem Knopf „Kopie anlegen“.' }],
+    punkte: [
+      ['neu', 'Ganzes Projekt als ZIP: jedes Asset als Datei in Reihenfolge (Text als Markdown, Tabelle als Excel, Folien als PowerPoint, Datenbank als CSV, Lerneinheit als YAML, Whiteboard als Excalidraw), dazu LIESMICH.md mit Beschreibung, Mitgliedern und Links.'],
+      ['neu', 'Projekt als Vorlage kopieren: ein neues Projekt mit Kopien aller Assets, das dir gehört. Mitglieder, Kommentare, Freigaben und App-Daten kommen nicht mit.'],
+      ['neu', 'Agenten: project_copy und project_export.']
+    ]
+  },
+  {
+    version: '0.25.0', datum: '2026-12-21', titel: 'Projekte: mehrere Artefakte zusammen',
+    medien: [{ hell: 'projekte-light.webp', dunkel: 'projekte-dark.webp', alt: 'Projektseite „Projektwoche Klima“ mit Beschreibung, drei Mitgliedern und vier Assets (Ablaufplan, Budget, Ideensammlung, Abschlusspräsentation) mit Vorschaubild, Pfeilen zum Umsortieren und „Herausnehmen“.' }],
+    punkte: [
+      ['neu', 'Projekte halten mehrere Artefakte zusammen (Texte, Tabellen, Folien, Whiteboards …). Sie stehen oben in der Übersicht; ihre Artefakte erscheinen dort nicht noch einmal einzeln.'],
+      ['neu', 'Wer Mitglied eines Projekts ist, kann alle Artefakte darin öffnen und bearbeiten, auch die eigenen Agenten. Mitglieder legen direkt im Projekt neu an oder fügen eigene Artefakte hinzu; jedes Artefakt liegt in höchstens einem Projekt.'],
+      ['neu', 'Projektseite mit Reihenfolge, Herausnehmen (löscht nichts), Mitgliedern, „für alle öffnen“ und Einstellungen. Im Editor führt der Zurück-Pfeil ins Projekt.'],
+      ['neu', 'Ein Buzz-Kanal kann zu genau einem Projekt gehören: Neue Artefakte aus dem Kanal landen darin, die Kanalmitglieder werden Projektmitglieder.'],
+      ['neu', 'Agenten: project_list, project_get (alle Assets mit Kurzinhalt auf einmal), project_create, project_update, project_add; create und list kennen projekt.'],
+      ['neu', 'Gelöschte Projekte kommen in den Papierkorb. Die Artefakte bleiben dabei immer erhalten und gehören weiter ihren Besitzer:innen.']
     ]
   },
   {
@@ -141,7 +484,7 @@ export const CHANGELOG = [
   {
     version: '0.14.3', datum: '2026-12-20', titel: 'Ansichten in AIS.ChatCraft',
     punkte: [
-      ['behoben', 'AIS.ChatCraft lehnte die Live-Ansicht eines Dokuments mit „unzulässige Netzfreigabe“ ab. Die Ansicht nennt jetzt nur noch die Adresse von KI-CollabHub als Quelle für Schriften und Bilder statt jeder beliebigen https-Adresse. Bilder von fremden Seiten erscheinen in der Ansicht im Chat deshalb nicht mehr; im Browser bleibt alles wie gehabt.']
+      ['behoben', 'AIS.ChatCraft lehnte die Live-Ansicht eines Dokuments mit „unzulässige Netzfreigabe“ ab. Die Ansicht nennt jetzt nur noch die Adresse von CollabHub als Quelle für Schriften und Bilder statt jeder beliebigen https-Adresse. Bilder von fremden Seiten erscheinen in der Ansicht im Chat deshalb nicht mehr; im Browser bleibt alles wie gehabt.']
     ]
   },
   {
@@ -189,7 +532,7 @@ export const CHANGELOG = [
   },
   {
     version: '0.10.0', datum: '2026-12-19', titel: 'Neu: Vom eigenen Agenten einrichten lassen',
-    medien: [{ hell: 'einrichten-light.webp', dunkel: 'einrichten-dark.webp', alt: 'Seite „Dein Agent richtet alles ein“ mit dem Satz „Richte KI-CollabHub für mich ein. Die Anleitung steht hier: …/einrichten.md“ und einem Knopf „Kopieren“.' }],
+    medien: [{ hell: 'einrichten-light.webp', dunkel: 'einrichten-dark.webp', alt: 'Seite „Dein Agent richtet alles ein“ mit dem Satz „Richte CollabHub für mich ein. Die Anleitung steht hier: …/einrichten.md“ und einem Knopf „Kopieren“.' }],
     punkte: [
       ['neu', 'Ein Satz genügt: Auf der Seite „Einrichten“ (verlinkt in Einbinden & Hilfe und im Einstieg) steht ein Satz zum Kopieren. Dein Agent liest damit eine öffentliche Anleitung, trägt die Verbindung selbst ein, macht einen Probelauf und schickt dir den Link. Du meldest dich nur noch an und erlaubst den Zugriff.'],
       ['neu', 'Die Anleitung für Agenten liegt unter /einrichten.md, mit der Adresse dieser Instanz und Schritten für Claude Code, Codex, Cursor, VS Code, Claude, ChatGPT, Buzz und die Kommandozeile. Dazu gibt es /llms.txt als Wegweiser für Agenten.']
@@ -198,7 +541,7 @@ export const CHANGELOG = [
   {
     version: '0.9.0', datum: '2026-12-18', titel: 'Neu: Versionsnummern',
     punkte: [
-      ['neu', 'KI-CollabHub hat jetzt Versionsnummern nach Semantic Versioning, oben in der Kopfzeile und hier bei jedem Eintrag. Die erste Nummer steigt bei Änderungen, die bestehende Agenten-Anbindungen oder Daten brechen, die zweite bei neuen Funktionen, die dritte bei Fehlerbehebungen.'],
+      ['neu', 'CollabHub hat jetzt Versionsnummern nach Semantic Versioning, oben in der Kopfzeile und hier bei jedem Eintrag. Die erste Nummer steigt bei Änderungen, die bestehende Agenten-Anbindungen oder Daten brechen, die zweite bei neuen Funktionen, die dritte bei Fehlerbehebungen.'],
       ['neu', 'Jede Version erscheint auch als Release im öffentlichen Code, mit diesen Änderungen als Beschreibung.']
     ]
   },
@@ -256,7 +599,7 @@ export const CHANGELOG = [
     datum: '2026-12-18', titel: 'Neu: Einstieg mit Assistent',
     medien: [{ hell: 'einstieg-light.webp', dunkel: 'einstieg-dark.webp', alt: 'Schritt 4 des Einstiegs: sechs Karten für Text, Tabelle, Folien, App, Datenbank und Lerneinheit, jede mit einem kurzen Zweck und einem Beispielauftrag zum Kopieren.' }],
     punkte: [
-      ['neu', 'Wer zum ersten Mal kommt, landet im Einstieg: Agent wählen (Claude, Claude Code, ChatGPT, Codex, Cursor/VS Code oder ein anderes MCP-Programm), passende Anleitung zum Verbinden, dann ein Probelauf, der live meldet, sobald dein Agent in KI-CollabHub gearbeitet hat.'],
+      ['neu', 'Wer zum ersten Mal kommt, landet im Einstieg: Agent wählen (Claude, Claude Code, ChatGPT, Codex, Cursor/VS Code oder ein anderes MCP-Programm), passende Anleitung zum Verbinden, dann ein Probelauf, der live meldet, sobald dein Agent in CollabHub gearbeitet hat.'],
       ['neu', 'Rundgang durch die sechs Arten mit Beispielaufträgen: So formulierst du, damit dein Agent die richtige Art wählt.'],
       ['neu', 'Der Einstieg bleibt erreichbar: über deinen Namen oben rechts und unter Einbinden & Hilfe. Überspringen geht jederzeit.'],
       ['besser', 'Neue Anleitungen für ChatGPT, Codex sowie Cursor und VS Code unter Einbinden & Hilfe.']
@@ -588,7 +931,7 @@ export const CHANGELOG = [
     ]
   },
   {
-    datum: '2026-12-18', titel: 'KI-CollabHub',
+    datum: '2026-12-18', titel: 'CollabHub',
     punkte: [
       ['neu', 'Neuer Name und neue Gestaltung mit Dunkelmodus und Papierfalt-Bildern.'],
       ['neu', 'Hilfeseite zum Einbinden in Claude, Claude Code, Nod, Buzz-Agenten und die Kommandozeile; Kommandozeilen-Werkzeug collabhub.'],

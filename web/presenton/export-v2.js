@@ -4,6 +4,7 @@ import PptxGenJS from "pptxgenjs";
 import { captureSlide } from "./capture";
 import { bridge, SLIDE_W, SLIDE_H } from "./editor";
 import { loadTemplate } from "./assets";
+import { pptxDatumsfelder } from "../../shared/datum.js";
 
 const IN = 96; // 1280 px = 13,333 in (LAYOUT_WIDE)
 const inch = (px) => Math.round((px / IN) * 1000) / 1000;
@@ -53,18 +54,20 @@ export async function deckToPptxV2(title, deck, onProgress = () => {}) {
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
   pptx.title = title || "Folien";
-  pptx.company = "KI-CollabHub";
+  pptx.company = "CollabHub";
   const slides = deck.slides ?? [];
   for (let k = 0; k < slides.length; k++) {
     const s = slides[k];
-    const cap = await captureSlide({ layout: s.ui, template, fonts, slideId: `export-${s.id}`, index: k }, { texts: true, pixelRatio: 2 });
+    const cap = await captureSlide({ layout: s.ui, template, fonts, slideId: `export-${s.id}`, index: k, klasse: deck.klasse, jubilaeum: deck.jubilaeum }, { texts: true, pixelRatio: 2 });
     const slide = pptx.addSlide();
     slide.addImage({ data: cap.image, x: 0, y: 0, w: inch(SLIDE_W), h: inch(SLIDE_H) });
     for (const box of cap.texts) { const t = pptxText(box); slide.addText(t.runs, t.options); }
     if (s.notes) slide.addNotes(String(s.notes));
     onProgress(k + 1, slides.length);
   }
-  return await pptx.write({ outputType: "blob" });
+  // automatisches Datum als PowerPoint-Datumsfeld
+  const bytes = pptxDatumsfelder(await pptx.write({ outputType: "uint8array" }));
+  return new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
 }
 
 // ---------- PDF ----------
@@ -96,7 +99,7 @@ export function pdfFromJpegs(pages, title = "") {
   const pageId = (i) => 4 + i * 3;
   obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
   obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => `${pageId(i)} 0 R`).join(" ")}] >>`));
-  obj(3, () => push(`<< /Title ${pdfString(title)} /Producer ${pdfString("KI-CollabHub")} >>`));
+  obj(3, () => push(`<< /Title ${pdfString(title)} /Producer ${pdfString("CollabHub")} >>`));
   pages.forEach((p, i) => {
     const id = pageId(i);
     obj(id, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`));
@@ -124,7 +127,7 @@ export async function deckToPdf(title, deck, onProgress = () => {}) {
   const pages = [];
   for (let k = 0; k < slides.length; k++) {
     const s = slides[k];
-    const cap = await captureSlide({ layout: s.ui, template, fonts, slideId: `export-${s.id}`, index: k }, { pixelRatio: 2, type: "image/jpeg" });
+    const cap = await captureSlide({ layout: s.ui, template, fonts, slideId: `export-${s.id}`, index: k, klasse: deck.klasse, jubilaeum: deck.jubilaeum }, { pixelRatio: 2, type: "image/jpeg" });
     pages.push({ jpeg: b64bytes(cap.image), w: SLIDE_W * 2, h: SLIDE_H * 2 });
     onProgress(k + 1, slides.length);
   }

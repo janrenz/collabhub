@@ -8,7 +8,7 @@ import { toUnit, fromUnit, check } from '../shared/lehrmodel.js'
 export const DRUCK_URL = (process.env.DRUCK_URL || '').replace(/\/$/, '')
 const SECRET = process.env.DRUCK_SECRET || ''
 export const druckBereit = () => !!(DRUCK_URL && SECRET.length >= 24)
-const HERAUSGEBER = process.env.DRUCK_HERAUSGEBER || 'KI-CollabHub'
+const HERAUSGEBER = process.env.DRUCK_HERAUSGEBER || 'CollabHub'
 const TTL = 120_000
 const marks = new Map() // Marke -> { unit, until }
 

@@ -46,3 +46,46 @@ test('Die Ansicht sagt dem Host, welches Dokument offen ist', async ({ person })
   expect(ctx.content[0].text).toContain(id)
   expect(JSON.stringify(ctx)).not.toContain(created._meta['werkzeuge/embed'].token)
 })
+
+test('Eingebettet: kein Kopf, Werkzeuge in der Zeile, „Präsentieren“ dabei', async ({ person }) => {
+  const page = await person({ width: 900 })
+  const fehler = []; page.on('pageerror', e => fehler.push(e.message))
+  const key = await (await session({ base: BASE() })).agentKey('Einbetten-Test')
+  const html = (await rpc(key, 'resources/read', { uri: 'ui://werkzeuge/view.html' })).contents[0].text
+  await page.route('**/__host', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0"></body>' }))
+  for (const [kind, knopf] of [['sheet', /^Einfügen/], ['slides', /^Präsentieren/], ['presenton', /^Präsentieren/]]) {
+    const created = await rpc(key, 'tools/call', { name: 'create', arguments: { kind, title: `Eingebettet ${kind}` } })
+    await page.goto('/__host')
+    await page.evaluate(({ html, result }) => {
+      const f = document.createElement('iframe')
+      f.srcdoc = html; f.style.cssText = 'width:880px;height:600px;border:0'
+      window.addEventListener('message', ev => {
+        const m = ev.data
+        if (ev.source !== f.contentWindow || m?.jsonrpc !== '2.0') return
+        const an = o => f.contentWindow.postMessage({ jsonrpc: '2.0', ...o }, '*')
+        if (m.method === 'ui/initialize') an({ id: m.id, result: { protocolVersion: '2026-01-26', hostContext: { theme: 'light' } } })
+        else if (m.method === 'ui/notifications/initialized') an({ method: 'ui/notifications/tool-result', params: result })
+        else if (m.id != null) an({ id: m.id, result: {} })
+      })
+      document.body.append(f)
+    }, { html, result: created })
+    const f = page.frameLocator('iframe')
+    await expect(f.locator('.ezeile').getByText(knopf).first(), kind).toBeVisible({ timeout: 15_000 })
+    await expect(f.locator('.ekopf')).toHaveCount(0)
+    // Nichts überlappt oder ragt heraus, auch in schmalen Fenstern
+    for (const breite of [880, 765, 700, 390]) {
+      await page.locator('iframe').evaluate((el, b) => { el.style.width = b + 'px' }, breite)
+      const eng = () => f.locator('#ezeile').evaluate(z => {
+        const k = [...z.querySelectorAll('button, summary, select')].filter(b => b.checkVisibility({ visibilityProperty: true }) && !b.closest('.dropdown-menu, .amenu-list')).map(b => ({ n: b.id || b.title || b.textContent.trim(), r: b.getBoundingClientRect() })).filter(x => x.r.width)
+        const aus = k.filter(x => x.r.right > innerWidth + 1 || x.r.left < 0).map(x => 'raus: ' + x.n)
+        for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) if (Math.min(k[i].r.right, k[j].r.right) - Math.max(k[i].r.left, k[j].r.left) > 1) aus.push(`${k[i].n} über ${k[j].n}`)
+        return aus
+      })
+      await expect.poll(eng, `${kind} bei ${breite} px`).toEqual([])
+      if (process.env.BILD) await page.screenshot({ path: `${process.env.BILD}/embed-${kind}-${breite}.png` })
+    }
+    await f.getByLabel('Weitere Aktionen').click()
+    await expect(f.locator('#emenu').getByText(/Herunterladen/).first(), kind).toBeVisible()
+  }
+  expect(fehler).toEqual([])
+})

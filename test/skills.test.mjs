@@ -160,7 +160,7 @@ test('Katalog /skills, Suche, Versionen und Kopie', async () => {
 
 test('Übersicht zeigt keine Skills (nur /skills)', async () => {
   await call('create', { kind: 'text', title: 'Beispieltext neben Skills', markdown: 'beispiel' })
-  const home = await (await owner.req('/?seite=1')).text()
+  const home = await (await owner.req('/assets?seite=1')).text()
   assert.match(home, /Beispieltext neben Skills/)
   assert.doesNotMatch(home, /Protokoll \(Kopie\)/)
   assert.doesNotMatch(home, /value="skill"|data-k="skill"/)

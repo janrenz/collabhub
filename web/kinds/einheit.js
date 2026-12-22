@@ -2,6 +2,7 @@
 // (oder Lehrkräfte) sie sehen, Aufgaben lassen sich direkt prüfen. Ein Klick auf Kopf, Abschnitt oder
 // Block wählt ihn aus; rechts öffnet der Inspektor seine Felder. Ohne Auswahl zeigt er die Prüfliste.
 // Y.Doc: lmeta (Y.Map Kopf), litems (Y.Array von Y.Map: Abschnitt-Köpfe {_k:'abschnitt'} und Blöcke)
+import { icon } from '../../shared/icons.js'
 import * as Y from 'yjs'
 import { esc, store } from '../core.js'
 import { TYPES, GROUPS, META, NIVEAUS, LAENDER, fieldsOf, typeName, isTask, newBlock, newSectionId, newBlockId, check, tableText, parseTable, MAX_ITEMS } from '../../shared/lehrmodel.js'
@@ -61,7 +62,9 @@ export function mount (ctx) {
   })
   split.addEventListener('dblclick', () => setW(W_DEF))
   const druck = cfg.druck
-  ctx.tools.innerHTML = `<button type="button" class="btn small lu-warnbtn" id="warns" hidden></button>
+  if (ctx.zeile) {
+    ctx.tools.innerHTML = `<button type="button" class="ibtn" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>${icon('undo')}</button><button type="button" class="ibtn" id="redo" title="Wiederholen" aria-label="Wiederholen" disabled>${icon('redo')}</button><span class="spacer"></span><button type="button" class="btn lu-warnbtn" id="warns" hidden></button>`
+  } else ctx.tools.innerHTML = `<button type="button" class="btn small lu-warnbtn" id="warns" hidden></button>
     <button type="button" class="btn ghost small" id="undo" title="Rückgängig (${MOD}Z)" aria-label="Rückgängig" disabled>↶</button><button type="button" class="btn ghost small" id="redo" title="Wiederholen" aria-label="Wiederholen" disabled>↷</button>
     <span class="lu-exp"><button type="button" class="btn small" id="expbtn" aria-haspopup="true" aria-expanded="false" aria-controls="expmenu">Export ▾</button>
     <span class="dropdown-menu" id="expmenu" hidden>
@@ -425,7 +428,7 @@ export function mount (ctx) {
   // ---------- Warnungen ----------
   function refreshWarnings () {
     warns = check(meta(), items())
-    const b = $('#warns'); b.hidden = !warns.length; b.textContent = `⚠ ${warns.length} ${warns.length === 1 ? 'Hinweis' : 'Hinweise'}`
+    const b = $('#warns'); b.hidden = !warns.length; b.innerHTML = `⚠ ${warns.length}<span class="nur-breit"> ${warns.length === 1 ? 'Hinweis' : 'Hinweise'}</span>`
     b.title = 'Prüfliste zeigen'
   }
   $('#warns').onclick = () => select(null)
@@ -560,16 +563,16 @@ export function mount (ctx) {
   })
   const expMenu = $('#expmenu'); const expBtn = $('#expbtn')
   const closeExp = () => { expMenu.hidden = true; expBtn.setAttribute('aria-expanded', 'false') }
-  expBtn.onclick = () => { expMenu.hidden = !expMenu.hidden; expBtn.setAttribute('aria-expanded', String(!expMenu.hidden)) }
-  expMenu.addEventListener('click', e => { if (e.target.closest('a')) closeExp() })
+  if (expBtn) expBtn.onclick = () => { expMenu.hidden = !expMenu.hidden; expBtn.setAttribute('aria-expanded', String(!expMenu.hidden)) }
+  expMenu?.addEventListener('click', e => { if (e.target.closest('a')) closeExp() })
   document.addEventListener('mousedown', e => {
     if (!pick.hidden && !pick.contains(e.target) && !e.target.closest('[data-act="add"]')) pick.hidden = true
-    if (!expMenu.hidden && !e.target.closest('.lu-exp')) closeExp()
+    if (expMenu && !expMenu.hidden && !e.target.closest('.lu-exp')) closeExp()
   })
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return
     if (!pick.hidden) { pick.hidden = true; return }
-    if (!expMenu.hidden) { closeExp(); expBtn.focus(); return }
+    if (expMenu && !expMenu.hidden) { closeExp(); expBtn.focus(); return }
     if (sel && (work.contains(document.activeElement) || document.activeElement === document.body)) select(null)
   })
   work.addEventListener('keydown', e => {
