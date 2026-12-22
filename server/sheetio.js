@@ -7,6 +7,7 @@ import { parseRange as parseSheetRange } from '../shared/analysis.js'
 import { pivotTable } from '../shared/analysis.js'
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 import { byColumn, cleanSelect } from '../shared/sheetselect.js'
+import { formatList, cleanFormat, parseArea, excelArea, excelCondition, excelFill, fromExcelFormula, fromExcelCell, nearestColor, MAX_FORMATS } from '../shared/sheetformat.js'
 
 export const MAX_IMPORT_CELLS = 50000
 
@@ -43,7 +44,7 @@ function worksheet (cells) {
 }
 
 // Pivots kommen als eigene Blätter mit Werten dazu (Diagramme kann SheetJS CE nicht schreiben).
-export function toXlsx (cells, title = 'Tabelle', views = [], selects = {}) {
+export function toXlsx (cells, title = 'Tabelle', views = [], selects = {}, formats = {}) {
   const wb = XLSX.utils.book_new()
   const main = safeSheetName(title)
   XLSX.utils.book_append_sheet(wb, worksheet(cells), main)
@@ -68,7 +69,13 @@ export function toXlsx (cells, title = 'Tabelle', views = [], selects = {}) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), listName)
   }
   const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx', compression: true })
-  return rules.length ? addValidations(buf, rules, long, listName) : buf
+  // Reihenfolge im Blatt ist vorgeschrieben: erst bedingte Formatierung, dann Datenüberprüfung
+  const cond = formatList(formats).filter(r => ![r.a, r.b].some(x => String(x).startsWith('=') && RISKY.test(x)))
+  if (!rules.length && !cond.length) return buf
+  const zip = unzipSync(new Uint8Array(buf))
+  if (rules.length) addValidations(zip, rules, long, listName)
+  if (cond.length) addFormats(zip, cond)
+  return Buffer.from(zipSync(zip))
 }
 
 // ---------- Auswahl-Spalten als Excel-Datenüberprüfung ----------
@@ -80,18 +87,67 @@ function inlineList (rule) {
   const t = rule.options.map(o => o.text).join(',')
   return t.length <= 255 && !rule.options.some(o => /[,"]/.test(o.text)) ? `"${t}"` : null
 }
-function addValidations (buf, rules, long, listName) {
-  const zip = unzipSync(new Uint8Array(buf))
-  const file = 'xl/worksheets/sheet1.xml' // die Tabelle ist immer das erste Blatt
-  const xml = strFromU8(zip[file])
+const MAIN_SHEET = 'xl/worksheets/sheet1.xml' // die Tabelle ist immer das erste Blatt
+const afterData = (zip, xml) => { zip[MAIN_SHEET] = strToU8(strFromU8(zip[MAIN_SHEET]).replace('</sheetData>', () => '</sheetData>' + xml)) }
+function addValidations (zip, rules, long, listName) {
   const dv = rules.map(r => {
     const i = long.indexOf(r)
     const f = i < 0 ? inlineList(r) : `'${listName}'!$${colName(i)}$1:$${colName(i)}$${r.options.length}`
     const c = colName(r.col)
     return `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="Auswahl" error="Bitte einen Wert aus der Liste wählen." sqref="${c}${r.from + 1}:${c}${EXCEL_ROWS}"><formula1>${xesc(f)}</formula1></dataValidation>`
   })
-  zip[file] = strToU8(xml.replace('</sheetData>', () => `</sheetData><dataValidations count="${dv.length}">${dv.join('')}</dataValidations>`))
-  return Buffer.from(zipSync(zip))
+  afterData(zip, `<dataValidations count="${dv.length}">${dv.join('')}</dataValidations>`)
+}
+
+// ---------- Bedingte Formatierung ----------
+// Die Farben stehen als „dxf“ in styles.xml, die Regeln verweisen über deren Nummer darauf.
+function addFormats (zip, rules) {
+  const dxfs = rules.map(r => `<dxf>${r.bold ? '<font><b/></font>' : ''}<fill><patternFill patternType="solid"><fgColor rgb="FF${excelFill(r.c)}"/><bgColor rgb="FF${excelFill(r.c)}"/></patternFill></fill></dxf>`)
+  zip['xl/styles.xml'] = strToU8(strFromU8(zip['xl/styles.xml']).replace(/<dxfs count="0"\s*(?:\/>|><\/dxfs>)/, () => `<dxfs count="${dxfs.length}">${dxfs.join('')}</dxfs>`))
+  afterData(zip, rules.map((r, i) => `<conditionalFormatting sqref="${excelArea(r)}"><cfRule type="expression" dxfId="${i}" priority="${i + 1}" stopIfTrue="1"><formula>${xesc(excelCondition(r))}</formula></cfRule></conditionalFormatting>`).join(''))
+}
+const attrOf = (tag, a) => { const m = new RegExp(`\\s${a}="([^"]*)"`).exec(' ' + tag); return m ? xun(m[1]) : undefined }
+// Regeln eines xlsx-Blatts: { formats, notes }
+function readFormats (buf, sheet) {
+  const formats = {}; const notes = []
+  const u8 = new Uint8Array(buf)
+  if (u8[0] !== 0x50 || u8[1] !== 0x4b) return { formats, notes }
+  const meta = unzipSync(u8, { filter: f => ['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml'].includes(f.name) })
+  const file = sheetFile(meta, sheet)
+  const raw = file && unzipSync(u8, { filter: f => f.name === file })[file]
+  if (!raw) return { formats, notes }
+  const styles = meta['xl/styles.xml'] ? strFromU8(meta['xl/styles.xml']) : ''
+  const dxfs = (/<(?:\w+:)?dxfs[^>]*>([\s\S]*?)<\/(?:\w+:)?dxfs>/.exec(styles)?.[1] || '').split(/<\/(?:\w+:)?dxf>/)
+  const found = []; let skipped = 0
+  for (const block of strFromU8(raw).matchAll(/<(?:\w+:)?conditionalFormatting\s([^>]*[^/>])>([\s\S]*?)<\/(?:\w+:)?conditionalFormatting>/g)) {
+    const areas = (attrOf(block[1], 'sqref') || '').split(/\s+/).filter(Boolean)
+    for (const m of block[2].matchAll(/<(?:\w+:)?cfRule\s([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?cfRule>)/g)) {
+      const f = [...(m[2] || '').matchAll(/<(?:\w+:)?formula>([\s\S]*?)<\/(?:\w+:)?formula>/g)].map(x => xun(x[1]))
+      found.push({ areas, tag: m[1], f, prio: Number(attrOf(m[1], 'priority')) || 0 })
+    }
+  }
+  found.sort((a, b) => a.prio - b.prio)
+  for (const { areas, tag, f } of found) {
+    const type = attrOf(tag, 'type'); const text = attrOf(tag, 'text')
+    const dxf = dxfs[Number(attrOf(tag, 'dxfId') ?? -1)] || ''
+    // Füllung zählt, sonst die Schriftfarbe; Designfarben ohne Farbwert werden grau
+    const rgb = /<(?:\w+:)?bgColor\s[^>]*rgb="(?:[0-9A-F]{2})?([0-9A-F]{6})"/i.exec(dxf)?.[1] ?? /<(?:\w+:)?color\s[^>]*rgb="(?:[0-9A-F]{2})?([0-9A-F]{6})"/i.exec(dxf)?.[1]
+    for (const [i, a] of areas.entries()) {
+      const area = parseArea(a.replace(/\d+$/, n => Math.min(Number(n), MAX_ROWS)))
+      if (!area) { skipped++; continue }
+      if (new RegExp(`${EXCEL_ROWS}$`).test(a)) area.r2 = null
+      // Bei mehreren Bereichen beziehen sich Formeln auf den ersten
+      const cond = i > 0 && type === 'expression' ? null
+        : type === 'cellIs' ? (i > 0 && f.some(x => /[A-Z]\$?\d/i.test(x)) ? null : fromExcelCell(attrOf(tag, 'operator'), f[0], f[1]))
+        : type === 'expression' && f[0] ? fromExcelFormula(f[0], area)
+        : { containsText: text && { op: 'contains', a: text }, notContainsText: text && { op: 'lacks', a: text }, beginsWith: text && { op: 'starts', a: text }, containsBlanks: { op: 'empty' }, notContainsBlanks: { op: 'filled' }, duplicateValues: { op: 'duplicate' } }[type]
+      const r = cond && Object.keys(formats).length < MAX_FORMATS ? cleanFormat({ ...area, ...cond, c: rgb ? nearestColor(rgb) : 4, bold: /<(?:\w+:)?b(?:\s+val="(?:1|true)")?\s*\/>/.test(dxf), o: Object.keys(formats).length }) : null
+      if (r?.rule) formats[r.rule.id] = r.rule; else skipped++
+    }
+  }
+  if (Object.keys(formats).length) notes.push('Bedingte Formatierung aus Excel übernommen, mit den nächstliegenden Farben von hier.')
+  if (skipped) notes.push(`${skipped} Regeln der bedingten Formatierung ließen sich nicht übernehmen.`)
+  return { formats, notes }
 }
 
 // Pfad der XML-Datei eines Blatts über workbook.xml und seine Verweise
@@ -153,8 +209,9 @@ function listValues (f, wb, sheet) {
   return out.size ? [...out] : null
 }
 
-// Anfangsinhalt für createDoc aus Zellen und Auswahl-Spalten
-export const initial = ({ cells, selects }) => selects && Object.keys(selects).length ? { ...cells, __selects: selects } : cells
+// Anfangsinhalt für createDoc aus Zellen, Auswahl-Spalten und bedingter Formatierung
+const some = o => o && Object.keys(o).length > 0
+export const initial = ({ cells, selects, formats }) => ({ ...cells, ...(some(selects) ? { __selects: selects } : {}), ...(some(formats) ? { __formats: formats } : {}) })
 
 // Text, der in Excel/LibreOffice als Formel starten würde (=, +, -, @, Tab, CR), bekommt ein ' davor
 // (CSV-Injection, OWASP). Zahlen bleiben Zahlen.
@@ -209,7 +266,9 @@ export function fromFile (buf, name = '', sheetName) {
   if (ws?.['!merges']?.length) notes.push('Verbundene Zellen wurden aufgelöst.')
   let selects = {}
   try { const v = readValidations(buf, wb, sheet); selects = v.selects; notes.push(...v.notes) } catch { notes.push('Auswahllisten ließen sich nicht lesen.') }
-  return { cells, selects, sheets: wb.SheetNames, sheet, notes }
+  let formats = {}
+  try { const v = readFormats(buf, sheet); formats = v.formats; notes.push(...v.notes) } catch { notes.push('Bedingte Formatierung ließ sich nicht lesen.') }
+  return { cells, selects, formats, sheets: wb.SheetNames, sheet, notes }
 }
 
 const stripBom = s => s.replace(/^\uFEFF/, '')

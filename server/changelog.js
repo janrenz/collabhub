@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.50.0', datum: '2026-12-22', titel: 'Tabellen: bedingte Formatierung',
+    medien: [{ hell: 'tabelle-bedingt-light.webp', dunkel: 'tabelle-bedingt-dark.webp', alt: 'Tabelle „Aufgaben 8b“: erledigte Zeilen sind grün, ein überfälliges Datum ist rot und fett, Punkte unter 10 sind gelb. Rechts stehen die drei Regeln mit Bereich, Bedingung und Zahl der Zellen.' }],
+    punkte: [
+      ['neu', 'Zellen färben sich nach ihrem Wert: größer, kleiner, zwischen, gleich, enthält, Datum vor oder nach heute, leer, doppelt oder eine eigene Formel. Du findest es unter „Einfügen“ oder per Rechtsklick.'],
+      ['neu', 'Auf Wunsch färbt eine Regel die ganze Zeile, zum Beispiel grün, sobald der Status „Erledigt“ ist. Was sie trifft, siehst du schon beim Einstellen.'],
+      ['neu', 'Regeln wachsen mit neuen Zeilen mit und rücken beim Einfügen oder Löschen nach. Passen mehrere, gilt die oberste; die Reihenfolge änderst du mit dem Pfeil.'],
+      ['neu', 'Excel: Regeln kommen beim Import mit und stehen im Export als echte bedingte Formatierung.'],
+      ['neu', 'Agenten legen Regeln mit sheet_format an.']
+    ]
+  },
+  {
     version: '0.49.0', datum: '2026-12-22', titel: '„75 Jahre FWU“ ist abschaltbar',
     medien: [
       { hell: 'fwu-75-light.webp', dunkel: 'fwu-75-dark.webp', alt: 'Titelfolie im FWU-Master ohne Jubiläumslogo unten links. Rechts im Bereich Design ist „75 Jahre FWU“ auf der Titelfolie nicht angehakt.' }

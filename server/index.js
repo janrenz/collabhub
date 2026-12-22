@@ -936,7 +936,7 @@ app.get('/d/:id/export.:fmt', needLogin, async (req, res) => {
   if (kind === 'db') { const room = docs.getRoom(meta.id); return res.type('text/csv; charset=utf-8').send(toCsv(room.fields.toArray(), room.records.toJSON(), docs.personNames())) }
   const cells = docs.getRoom(meta.id).cells.toJSON()
   if (fmt === 'csv') return res.type('text/csv; charset=utf-8').send(sheetio.toCsv(cells))
-  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray(), docs.getRoom(meta.id).selects.toJSON()))
+  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(sheetio.toXlsx(cells, meta.title, docs.getRoom(meta.id).views.toArray(), docs.getRoom(meta.id).selects.toJSON(), docs.getRoom(meta.id).formats.toJSON()))
 })
 // Text drucken oder als PDF sichern: Leseansicht, die gleich den Druckdialog des Browsers öffnet
 app.get('/d/:id/druck', needLogin, (req, res) => {
@@ -1171,7 +1171,7 @@ app.get('/s/:token', (req, res) => {
   // Nur, was man sieht: keine Notizen, Kommentare, Versionen, Personen
   const data = kind === 'slides'
     ? { slides: d.slides.filter(s => !s.hidden).map(({ notes, ...s }) => s), theme: d.theme } // ausgeblendete Folien bleiben privat
-    : kind === 'sheet' ? { cells: d.cells, views: d.views, selects: d.selects }
+    : kind === 'sheet' ? { cells: d.cells, views: d.views, selects: d.selects, formats: d.formats }
       : kind === 'db' ? pubDb(d)
         : kind === 'board' ? { elements: orderedElements(d.board), files: boardFiles(d.bfiles) }
         : kind === 'einheit' ? { title: meta.title, meta: d.lmeta, items: (d.litems || []).filter(b => b.typ !== 'lehrkraft-hinweis' && b.fuer !== 'lehrkraft').map(({ herkunft, ...b }) => b) } : { md: d.text }
@@ -1210,10 +1210,10 @@ app.get('/d/:id/fassung/:v', needLogin, (req, res) => {
   const kind = docs.kindOf(a.meta)
   if (!ver || !publink.KINDS.includes(kind)) return res.status(404).send(pages.message('Nicht gefunden', 'Diese Fassung gibt es nicht mehr.'))
   let d = {}; if (kind !== 'text') try { d = JSON.parse(ver.text || '{}') } catch {}
-  const { __views, __selects, ...cells } = d
+  const { __views, __selects, __formats, ...cells } = d
   const data = kind === 'text' ? { md: ver.text }
     : kind === 'slides' ? { slides: Array.isArray(d) ? d : [], theme: docs.peek(a.meta.id).theme }
-      : kind === 'sheet' ? { cells, views: __views || [], selects: __selects || {} }
+      : kind === 'sheet' ? { cells, views: __views || [], selects: __selects || {}, formats: __formats || {} }
         : kind === 'db' ? fassungDb(d)
           : kind === 'board' ? { elements: orderedElements(d.elements || {}), files: boardFiles(d.files) }
             : { title: a.meta.title, meta: d.meta || {}, items: d.items || [] }

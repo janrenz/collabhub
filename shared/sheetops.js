@@ -17,6 +17,22 @@ function shiftPos (p, at, n) {
   return p + n
 }
 
+// Formel um Spalten und Zeilen versetzt, wie beim Ausfüllen in Excel: Bezüge mit $ bleiben stehen.
+export function moveFormula (raw, dc, dr) {
+  const s = String(raw ?? '')
+  if (!s.startsWith('=') || (!dc && !dr)) return s
+  return s.split(/("(?:[^"]|"")*")/).map((part, i) => i % 2 ? part : part.replace(REF, (m, pre, d1, c1, d2, r1, d3, c2, d4, r2) => {
+    let bad = false
+    const cell = (dc1, col, dr1, row) => {
+      const c = colNum(col) + (dc1 ? 0 : dc); const r = Number(row) + (dr1 ? 0 : dr)
+      if (c < 0 || r < 1) bad = true
+      return bad ? '' : `${dc1}${colName(c)}${dr1}${r}`
+    }
+    const out = cell(d1, c1, d2, r1) + (c2 === undefined ? '' : ':' + cell(d3, c2, d4, r2))
+    return pre + (bad ? REF_ERROR : out)
+  })).join('')
+}
+
 // Passt alle Bezüge in einer Formel an. Text in Anführungszeichen bleibt unverändert.
 export function shiftFormula (raw, axis, at, n) {
   const s = String(raw ?? '')
