@@ -122,6 +122,8 @@ export function mount (ctx) {
 
   const T = s => (ctx.zeile ? ctx.app : ctx.tools).querySelector(s)
   const ribbon = $('.pres-ribbon')
+  // Fertiges PDF vom Server (Text markierbar) steht schon im Menü; ohne PDF-Dienst und in Einbettungen entsteht es hier im Browser
+  const pdfFertig = !cfg.embed && !!cfg.menu?.downloads?.some(([f]) => f === 'pdf')
   if (ctx.zeile) {
     // Kopf der Web-Ansicht (design/redesign-v2, 113): Werkzeuge in der Zeile, Export im „…“-Menü
     ctx.zeile.classList.add('unten', 'menues')
@@ -130,7 +132,7 @@ export function mount (ctx) {
     ctx.haupt.innerHTML = praesentierKnopf({ start: 'pres-present', anfang: 'pres-fromstart', referent: cfg.embed ? '' : 'pres-presenter' })
     ctx.haupt.querySelector('[data-start]').onclick = () => ctx.haupt.querySelector('#pres-present').click()
     const eintrag = (attr, ic, text, cls = '') => `<button type="button" ${attr}${cls ? ` class="${cls}"` : ''}>${icon(ic, 18)}<span>${text}</span></button>`
-    ctx.menue((readonly ? '' : eintrag('id="pres-jubi" hidden', 'image', '75-Jahre-Logo ausblenden')) + eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF') +
+    ctx.menue((readonly ? '' : eintrag('id="pres-jubi" hidden', 'image', '75-Jahre-Logo ausblenden')) + eintrag('id="pres-pptx"', 'download', 'Herunterladen: PowerPoint (.pptx)') + (pdfFertig ? '' : eintrag('id="pres-pdf"', 'download', 'Herunterladen: PDF')) +
       (readonly ? '' : eintrag('data-folie="dup"', 'copy', 'Folie duplizieren', 'nur-schmal') + eintrag('data-folie="hide"', 'eyeoff', 'Folie aus-/einblenden', 'nur-schmal') + eintrag('data-folie="del"', 'trash', 'Folie löschen', 'nur-schmal')))
     ctx.app.querySelector('#emenu').addEventListener('click', e => { const b = e.target.closest('[data-folie]'); if (b) ribbon.querySelector(`[data-act="${b.dataset.folie}"]`).click() })
   } else {
@@ -699,7 +701,7 @@ export function mount (ctx) {
     } catch (err) { toast(`Export fehlgeschlagen: ${err.message}`) } finally { btn.disabled = false; beschr.textContent = lbl }
   }
   T('#pres-pptx').onclick = e => exportAs('pptx', e.currentTarget)
-  T('#pres-pdf').onclick = e => exportAs('pdf', e.currentTarget)
+  if (T('#pres-pdf')) T('#pres-pdf').onclick = e => exportAs('pdf', e.currentTarget)
 
   // ---------- Präsentieren ----------
   // Vollbild mit Folienbildern (Presentons Darstellung); mit Referentenansicht ein zweites Fenster mit aktueller und

@@ -43,6 +43,7 @@ Lokal mit dem Beispiel: `PLUGINS_DIR=beispiele/plugins npm run dev`
 | `vorschau(inhalt, meta)` | | Kachelbild: SVG oder Liste von Textzeilen |
 | `oeffentlich(inhalt, meta)` | | Daten für den öffentlichen Link. Fehlt es, lässt sich die Art nicht öffentlich teilen. Nur zurückgeben, was alle sehen dürfen |
 | `fassung(text, meta)` | | Daten für die Ansicht früherer Fassungen |
+| `pdfAnsicht(inhalt, meta)` | | Daten für das PDF, gezeichnet mit `lesen` aus `web/view.js`. Fehlt es, gelten die Daten aus `oeffentlich`. Ein eigener Eintrag `pdf` in `exporte` geht vor |
 | `downloads`, `exporte`, `zip` | | Menüeinträge `[format, Beschriftung]`, je Format eine Funktion `({ room, meta, name, query }) => ({ typ, daten })`, Format im Projekt-ZIP |
 | `importe` | | `[{ endungen, lesen({ buf, filename, name }) => ({ titel, inhalt, hinweise? }) }]` |
 | `anlegen` | | `felder` (zod) und `bauen(args, k) => ({ inhalt, antwort? })` für `create` |
