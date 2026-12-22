@@ -49,3 +49,15 @@ test('Text: Menü „Einfügen“', async ({ person }) => {
   await setze(p, 'Satz'); await p.keyboard.press('ControlOrMeta+End'); await nimm(/^Fußnote/); await p.keyboard.type('Quelle')
   await expect.poll(() => inhalt(p, url)).toMatch(/^Satz\[\^1\]\n\n\[\^1\]: Quelle/)
 })
+
+test('Text: Diagramm lädt nichts von fremden Servern', async ({ person }) => {
+  const p = await person()
+  const url = await createDoc(p, 'text', 'Fremdes Bild')
+  const fremd = []
+  p.on('request', r => { if (r.url().includes('boese.example')) fremd.push(r.url()) })
+  await setze(p, '```mermaid\nflowchart LR\n  A@{ img: "https://boese.example/a.png", label: "Bild", w: 60, h: 60 }\n  A --> B[Ziel]\n```\n')
+  await expect.poll(() => inhalt(p, url)).toContain('Ziel')
+  await modus(p, 'Nur lesen')
+  await expect.poll(() => p.locator('.preview-pane .md-diagramm img').evaluate(i => i.naturalWidth), { timeout: 15_000 }).toBeGreaterThan(50)
+  expect(fremd).toEqual([])
+})

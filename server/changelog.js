@@ -5,6 +5,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.63.2', datum: '2026-12-22', titel: 'Diagramme in Texten: besser lesbar',
+    punkte: [
+      ['besser', 'Diagramme in Texten sind besser lesbar, vor allem im dunklen Modus. Beschriftungen an Pfeilen stehen frei, und Mindmaps sind übersichtlicher angeordnet.'],
+      ['behoben', 'Ein Diagramm lädt keine Bilder von fremden Servern mehr nach.']
+    ]
+  },
+  {
     version: '0.63.1', datum: '2026-12-22', titel: 'Fehlerbehebungen: Bilder in Buzz, Rückgängig in Lerneinheiten',
     punkte: [
       ['behoben', 'Folien mit hochgeladenen Bildern zeigen in Buzz jetzt wieder ihre Miniaturen und lassen sich als PowerPoint und PDF herunterladen.'],
