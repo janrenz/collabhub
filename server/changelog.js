@@ -5,6 +5,24 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.42.0', datum: '2026-12-22', titel: 'Frühere Fassungen direkt ansehen, Projekte und Menü aufgeräumt',
+    medien: [
+      { hell: 'fassung-light.webp', dunkel: 'fassung-dark.webp', alt: 'Text „Elternbrief Projektwoche“ in einer früheren Fassung: oben ein blauer Hinweis „Nur zum Ansehen“ mit den Knöpfen „Zur aktuellen“ und „Wiederherstellen“, rechts die Liste der Versionen nach Tagen.' },
+      { hell: 'projektkarten-light.webp', dunkel: 'projektkarten-dark.webp', alt: 'Seite „Projekte“: oben zwei angeheftete Projekte, darunter weitere, jeweils mit Beschreibung, Zahl der Assets und Mitgliedern.' }
+    ],
+    punkte: [
+      ['neu', 'Versionen: Ein Klick zeigt die frühere Fassung an Stelle des Dokuments. Alle anderen sehen weiter die aktuelle. „Wiederherstellen“ sichert vorher den jetzigen Stand.'],
+      ['besser', 'Versionen stehen nach Tagen sortiert, mit Personen und Uhrzeit.'],
+      ['besser', 'Projekte: Angeheftete stehen oben, anheften kannst du direkt auf der Karte.'],
+      ['besser', 'Skills im Projekt: Du siehst sofort, welche geprüft sind und ob Mitglieder sie nutzen können.'],
+      ['besser', 'Das Menü unter deinem Namen hat Symbole und Gruppen. Auf dem Handy ist „Mehr“ eine eigene Seite.'],
+      ['besser', 'Assets als Kacheln sind gleich hoch und zeigen nur noch Titel, Art und Zeit.'],
+      ['besser', 'Karten haben überall einen gleichmäßigen, dünnen Rand statt einer farbigen Kante.'],
+      ['besser', 'Tabelle: Namen anderer Personen stehen neben der Zelle statt darin. Auf dem Handy sind die Zeilen höher.'],
+      ['behoben', 'Lerneinheit: Die Marke „Kopf“ verdeckte die Zeile mit Klasse und Fach.']
+    ]
+  },
+  {
     version: '0.41.0', datum: '2026-12-22', titel: 'Tabelle, Folien und Whiteboard: derselbe ruhige Kopf',
     medien: [
       { hell: 'kopf-folien-light.webp', dunkel: 'kopf-folien-dark.webp', alt: 'Foliensatz „Einführung für die Klassen“: oben Titel, Projekt und „Gespeichert“, rechts Teilen und der grüne Knopf „Präsentieren“. Darunter eine Werkzeugzeile, links die Folien, rechts die Layouts.' },

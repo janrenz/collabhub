@@ -398,7 +398,7 @@ app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
 })
 
 // ---------- Projekte (mehrere Assets, Rechte über die Mitgliedschaft) ----------
-app.get('/projekte', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.projectsPage({ me: req.person, projects: projects.list(req.person).map(pr => ({ ...projects.summary(req.person, pr), pinned: merken.isPinned(req.person.id, pr.id) })) })))
+app.get('/projekte', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.projectsPage({ me: req.person, projects: projects.list(req.person).map(pr => ({ ...projects.summary(req.person, pr), people: [pr.owner, ...(pr.members || [])].map(person).filter(Boolean), changed: Math.max(pr.updated || 0, ...projects.items(req.person, pr).map(m => m.updated || 0)), pinned: merken.isPinned(req.person.id, pr.id) })) })))
 app.post('/projekte', needLogin, form, sameOrigin, (req, res) => {
   const pr = projects.create(req.person, { title: req.body.title, description: req.body.description })
   audit.log(req.person, { tool: 'project_create', via: 'web', note: pr.title })
@@ -1097,7 +1097,30 @@ app.post('/s/:token', form, sameOrNull, (req, res) => {
 app.options(/^\/(d|api)\//, cors)
 app.get('/d/:id/versions', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
-  res.json(docs.versions(a.meta.id).reverse().map(v => ({ v: v.v, at: v.at, by: v.by, note: v.note, text: v.text })))
+  const jetzt = docs.serialize(docs.getRoom(a.meta.id))
+  res.json(docs.versions(a.meta.id).reverse().map((v, i) => ({ v: v.v, at: v.at, by: v.by.map(b => ({ ...b, color: person(b.id)?.color || '' })), note: v.note, text: v.text, ...(i === 0 && v.text === jetzt ? { aktuell: true } : {}) })))
+})
+// Datenbank: Personenfelder als Namen statt Kennungen
+const fassungDb = d => {
+  const fields = Array.isArray(d.fields) ? d.fields : []
+  const namen = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(id => person(id)?.name || String(id)).join(', ')
+  return { fields: fields.map(f => f.type === 'person' ? { ...f, type: 'text' } : f), records: orderedRecords(d.records || {}).map(r => ({ ...r, ...Object.fromEntries(fields.filter(f => f.type === 'person').map(f => [f.id, namen(r[f.id])])) })) }
+}
+// Eine frühere Fassung zum Ansehen, im Rahmen des Editors (nur mit Anmeldung, nicht mit Einbett-Schlüssel)
+app.get('/d/:id/fassung/:v', needLogin, (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  const ver = docs.versions(a.meta.id).find(x => x.v === Number(req.params.v))
+  const kind = docs.kindOf(a.meta)
+  if (!ver || !publink.KINDS.includes(kind)) return res.status(404).send(pages.message('Nicht gefunden', 'Diese Fassung gibt es nicht mehr.'))
+  let d = {}; if (kind !== 'text') try { d = JSON.parse(ver.text || '{}') } catch {}
+  const { __views, __selects, ...cells } = d
+  const data = kind === 'text' ? { md: ver.text }
+    : kind === 'slides' ? { slides: Array.isArray(d) ? d : [], theme: docs.peek(a.meta.id).theme }
+      : kind === 'sheet' ? { cells, views: __views || [], selects: __selects || {} }
+        : kind === 'db' ? fassungDb(d)
+          : kind === 'board' ? { elements: orderedElements(d.elements || {}), files: boardFiles(d.files) }
+            : { title: a.meta.title, meta: d.meta || {}, items: d.items || [] }
+  res.set('Cache-Control', 'no-store').send(pages.versionView({ title: a.meta.title, kind, data }))
 })
 app.get('/d/:id/activity', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return

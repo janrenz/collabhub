@@ -7,7 +7,7 @@ import { CHANGELOG } from './changelog.js'
 import { APP_VERSION, COMMIT } from './version.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
-import { icon, kindTile } from '../shared/icons.js'
+import { icon, kindIcon, kindTile } from '../shared/icons.js'
 
 // Versionskennung der gebauten Dateien, damit Cloudflare nach einem Deploy keine alten Stände ausliefert.
 // Version im Kopf: Git-Commit des Deploys (Coolify gibt SOURCE_COMMIT mit), sonst Hash der gebauten Dateien
@@ -60,7 +60,11 @@ export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!
 // Die Daten liefert index.js (setSideData), pages.js liest nichts aus dem Speicher.
 let sideData = () => null
 export const setSideData = fn => { sideData = fn }
-const MENU = [['/protokoll', 'Protokoll'], ['/personen', 'Personen', 'admin'], ['/papierkorb', 'Papierkorb'], null, ['/hilfe', 'Einbinden & Hilfe'], ['/neu', 'Was ist neu'], ['/los', 'Einstieg mit Assistent']]
+// Konto-Menü in Gruppen: [Adresse, Name, Symbol, Zusatz, nur für Admins]
+const MENU = [
+  [['/protokoll', 'Protokoll', 'list', 'Wer hat was gelesen oder geändert'], ['/papierkorb', 'Papierkorb', 'trash'], ['/personen', 'Personen verwalten', 'user', 'Nur für Admins sichtbar', 'admin']],
+  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Einbinden und Hilfe', 'help'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield']]
+]
 const cur1 = on => on ? ' aria-current="page"' : ''
 const navA = (cur, href, label, ic, cls = '', short = '') => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${cur1(cur === href)}>${icon(ic)}<span class="lang">${esc(label)}</span>${short ? `<span class="kurz" aria-hidden="true">${esc(short)}</span>` : ''}</a>`
 // Arten in der Reihenfolge des Dialogs „Neu anlegen“
@@ -69,14 +73,14 @@ const kindButton = ([k, label, text]) => `<button class="kwahl" name="kind" valu
 
 // Konto-Menü: ein Popover für alle Breiten (Knopf in der Leiste, „Mehr“, Bild oben am Handy)
 const kontoMenu = (me, cur) => {
-  const link = ([href, label], cls = '') => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${cur1(cur === href)}>${esc(label)}</a>`
-  const items = MENU.filter(n => !n || !n[2] || me.admin || me.orgAdmin)
+  const zeile = (href, label, ic, zusatz = '', attr = '') => `<a href="${esc(href)}"${attr}${cur1(cur === href)}>${icon(ic)}<span>${esc(label)}${zusatz ? `<small>${esc(zusatz)}</small>` : ''}</span><span class="konto-pfeil">${icon('chevr', 18)}</span></a>`
+  const gruppen = MENU.map(g => g.filter(n => !n[4] || me.admin || me.orgAdmin).map(([h, l, ic, z]) => zeile(h, l, ic, z)).join(''))
   return `<div id="konto" class="konto" popover aria-label="Einstellungen"><div class="konto-wer">${avatar(me)} <b>${esc(me.name)}</b></div>
-    ${link(['/assets?von=shared', 'Mit mir geteilt'], 'nur-handy')}${link(['/agenten', 'Agenten'], 'nicht-breit')}${link(['/skills', 'Skills'], 'nicht-breit')}<hr class="nicht-breit">
-    ${items.map(n => n ? link(n) : '<hr>').join('')}<hr>
-    ${link(['/sicherheit', 'Sicherheit und Löschung'])}${LEGAL.map(([t, u]) => `<a href="${esc(u)}" rel="noopener">${t}</a>`).join('')}<a href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a><hr>
-    <form method="post" action="/logout"><button>Abmelden</button></form>
-    <p class="muted small konto-v">Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></p></div>`
+    <div class="konto-g nicht-breit">${zeile('/assets?von=shared', 'Mit mir geteilt', 'users', '', ' class="nur-handy"')}${zeile('/agenten', 'Agenten', 'sparkle')}${zeile('/skills', 'Skills', 'book')}</div>
+    <div class="konto-g">${gruppen[0]}</div>
+    <div class="konto-g">${gruppen[1]}${zeile(FEEDBACK_URL, 'Fehler oder Idee melden', 'melden', '', ' target="_blank" rel="noopener"')}${LEGAL.map(([t, u]) => zeile(u, t, 'file', '', ' rel="noopener"')).join('')}</div>
+    <div class="konto-ende"><form method="post" action="/logout"><button>${icon('logout')}<span>Abmelden</span></button></form>
+    <p class="muted small konto-v">KI-CollabHub Beta ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></p></div></div>`
 }
 // Dialoge „Neu anlegen“ und „Neues Projekt“. loose: eigene Assets ohne Projekt (nur auf der Projektseite)
 const IMPORT_ACCEPT = '.xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pptx,.html,.htm,.md,.yaml,.yml,.excalidraw'
@@ -88,8 +92,8 @@ const neuDialog = (d, { project = '', loose = [] } = {}) => {
     <div class="dlg-fuss">${project && loose.length ? `<details class="vorhanden"><summary class="btn">${icon('folder', 18)} Vorhandenes auswählen</summary><form class="inline" method="post" action="/p/${esc(project)}/add"><select name="doc" aria-label="Vorhandenes Asset">${loose.map(x => `<option value="${esc(x.id)}">${esc(x.title)} (${(HOME_KIND[x.kind] || HOME_KIND.text)[1]})</option>`).join('')}</select><button class="btn">Hinzufügen</button></form><p class="muted small">Zur Auswahl stehen deine Assets, die noch in keinem Projekt liegen.</p></details>` : ''}
       <button type="button" class="btn" data-import>${icon('import', 18)} Datei importieren</button><input type="file" id="neu-datei" accept="${IMPORT_ACCEPT}" aria-label="Datei importieren" hidden></div>
     <p class="muted small" id="neu-status" role="status"></p></dialog>
-  <dialog id="neuproj" class="dlg schmal" aria-labelledby="neuproj-t"><div class="dlg-kopf"><h2 id="neuproj-t">Neues Projekt</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
-    <form method="post" action="/projekte" class="pform"><label>Name des Projekts <input name="title" required maxlength="200" placeholder="z. B. Projektwoche Klima"></label><label>Beschreibung <textarea name="description" rows="3" maxlength="2000" placeholder="Worum geht es? (optional)"></textarea></label><button class="btn primary">Projekt anlegen</button></form></dialog>`
+  <dialog id="neuproj" class="dlg schmal" aria-labelledby="neuproj-t"><div class="dlg-kopf"><h2 id="neuproj-t">Projekt anlegen</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
+    <form method="post" action="/projekte" class="pform"><label>Name <input name="title" required maxlength="200" placeholder="z. B. Projektwoche Klima"></label><label>Beschreibung (freiwillig) <textarea name="description" rows="3" maxlength="2000" placeholder="Worum geht es?"></textarea></label><p class="muted small">Zuerst siehst nur du das Projekt. Mitglieder lädst du danach ein.</p><div class="dlg-ende"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button class="btn primary">Anlegen</button></div></form></dialog>`
 }
 const FRAME_SCRIPT = `<script>(()=>{const $=i=>document.getElementById(i),neu=$('neu'),np=$('neuproj'),sel=$('neu-projekt'),wer=$('neu-wer'),datei=$('neu-datei'),st=$('neu-status')
 const sag=()=>{wer.textContent=sel.selectedOptions[0]?.dataset.n||''};sel.onchange=sag;sag()
@@ -112,7 +116,7 @@ export const sideBar = (me, cur = '', opts = {}) => {
   <button type="button" class="btn primary sbar-neu" data-neu aria-label="Neu">${icon('plus')}<span class="lang">Neu</span></button>
   <form class="sbar-suche" role="search" action="/suche">${icon('search', 18)}<input type="search" name="q" data-suche placeholder="Suchen" aria-label="Suchen" autocomplete="off" value="${esc(opts.q || '')}"><kbd aria-hidden="true">/</kbd></form>
   <nav class="sbar-nav" aria-label="Hauptnavigation">${navA(cur, '/suche', 'Suchen', 'search', 'nur-rail')}${navA(cur, '/', 'Start', 'home')}${navA(cur, '/assets', 'Assets', 'file')}<a href="/projekte" class="nur-rail"${cur1(inProj)}>${icon('folder')}<span>Projekte</span></a>${navA(cur, '/assets?von=shared', 'Mit mir geteilt', 'users', '', 'Geteilt')}<button type="button" class="nur-rail" popovertarget="konto">${icon('list')}<span>Mehr</span></button></nav>
-  <nav class="sbar-proj" aria-label="Projekte"><div class="sbar-h"><a href="/projekte"${cur1(cur === '/projekte')}>Projekte</a><button type="button" class="ibtn" data-neuproj aria-label="Neues Projekt">${icon('plus', 18)}</button></div>
+  <nav class="sbar-proj" aria-label="Projekte"><div class="sbar-h"><a href="/projekte"${cur1(cur === '/projekte')}>Projekte</a><button type="button" class="ibtn" data-neuproj aria-label="Projekt anlegen">${icon('plus', 18)}</button></div>
     ${pinned.length || rest.length ? `<ul class="sbar-list">${pinned.map(proj('pin')).join('')}${rest.map(proj('folder')).join('')}</ul>${d.more ? '<a class="sbar-more" href="/projekte">Alle anzeigen</a>' : ''}` : '<p class="muted small sbar-leer">Noch keine Projekte. Ein Projekt hält Assets und Menschen zusammen.</p>'}</nav>
   <nav class="sbar-unten" aria-label="Agenten und Skills">${navA(cur, '/agenten', 'Agenten', 'sparkle')}${navA(cur, '/skills', 'Skills', 'book')}</nav>
   <button type="button" class="sbar-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="lang" aria-hidden="true">${esc(me.name)}</span><span class="sr-only">Einstellungen, angemeldet als ${esc(me.name)}</span><span class="lang sbar-regler">${icon('sliders')}</span></button>
@@ -209,13 +213,11 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 for(const o of document.querySelectorAll('details.amenu[open]'))if(!o.contains(e.target))o.open=false})
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const o=document.querySelector('details.amenu[open]');if(o){o.open=false;o.querySelector('summary').focus()}})})()</script>`
 
-const tile = (d, ctx) => { const me = ctx.me; const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<div class="tile" data-kind="${esc(d.kind || 'text')}" data-own="${d.owner === me.id ? 'mine' : 'shared'}">
-      <div class="tile-thumb"><img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async"></div>
-      <div class="tile-top"><span class="tile-art" title="${k[1]}">${kindArt(d.kind || 'text', 28)}</span><span class="badge">${k[1]}</span></div>
-      <div class="tile-title"><a class="tile-link" href="/d/${esc(d.id)}">${esc(d.title)}</a></div>
-      <div class="muted small">${esc(d.ownerName)} · ${when(d.updated)}${d.team ? ' · für alle' : ''}</div>
-      ${accessTag(d)}
-      <div class="avs">${(d.here || []).map(u => avatar(u)).join('')}</div>
+const tile = (d, ctx) => { const k = HOME_KIND[d.kind] || HOME_KIND.text; return `<div class="tile akachel" data-kind="${esc(d.kind || 'text')}" data-own="${d.owner === ctx.me.id ? 'mine' : 'shared'}">
+      <div class="tile-thumb">${thumb(d)}</div>
+      <div class="akachel-text"><div class="tile-title"><a class="tile-link" href="/d/${esc(d.id)}" title="${esc(d.title)}">${esc(d.title)}</a></div>
+      <div class="muted small akachel-art">${kindIcon(d.kind || 'text', 16)}<span>${k[1]}, ${time(d.updated)}</span></div></div>
+      ${(d.here || []).length ? `<div class="avs">${d.here.map(u => avatar(u)).join('')}</div>` : ''}
       ${assetMenu(d, ctx)}</div>` }
 // Woher der Zugriff kommt: Projekt, für alle, eigenes geteilt, mit dir geteilt, nur ich
 const LIST_ACCESS = { projekt: ['users', 'Projektmitglieder'], alle: ['globe', 'Alle im Team'], geteilt: ['share', 'Geteilt'], mitdir: ['share', 'Mit mir geteilt'], ich: ['lock', 'Nur ich'] }
@@ -229,13 +231,6 @@ const listRow = (d, ctx, note = '') => { const k = HOME_KIND[d.kind] || HOME_KIN
       <div class="arow-when muted">${time(d.updated)}</div>
       ${assetMenu(d, ctx)}</li>` }
 const listHtml = rows => `<div class="alist-kopf muted small" aria-hidden="true"><span>Name</span><span>Projekt</span><span>Zugriff</span><span>Geändert</span></div><ul class="alist">${rows}</ul>`
-const ACCESS = { alle: ['◎', 'Für alle', 'Alle im Team können es öffnen'], geteilt: ['⇄', 'Geteilt', 'Du hast es mit anderen geteilt'], mitdir: ['⇄', 'Mit dir geteilt', 'Jemand hat es direkt mit dir geteilt'], ich: ['◌', 'Nur ich', 'Nur du (und deine Agenten) können es öffnen'] }
-const accessTag = d => {
-  if (d.projectTitle) return `<div class="small tile-acc tile-proj" title="Liegt im Projekt „${esc(d.projectTitle)}“; alle Mitglieder können es öffnen"><span aria-hidden="true">▤</span> ${esc(d.projectTitle)}</div>`
-  const a = ACCESS[d.access]
-  return a ? `<div class="small tile-acc acc-${esc(d.access)}" title="${a[2]}"><span aria-hidden="true">${a[0]}</span> ${a[1]}</div>` : ''
-}
-
 // Suchtreffer (#1): Titel, Art, Ausschnitt mit markiertem Suchwort
 const mark = (text, q) => { const t = String(text || ''); const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length))}` }
 export function searchHits (hits, q) {
@@ -288,24 +283,19 @@ export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, curs
 
 
 // ---------- Projekte ----------
-// Karte eines Projekts in der Übersicht: Titel, Zahl und Arten der Assets, Mitglieder
-const projectTile = p => `<a class="tile ptile" href="/p/${esc(p.id)}">
-      <div class="tile-top"><span class="badge">Projekt${p.pinned ? ' <span title="Angeheftet">★</span>' : ''}</span><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}</span></div>
-      <div class="tile-title">${esc(p.title)}</div>
-      ${p.description ? `<div class="muted small ptile-desc">${esc(p.description.slice(0, 140))}${p.description.length > 140 ? ' …' : ''}</div>` : ''}
-      <div class="ptile-kinds" aria-hidden="true">${p.kinds.slice(0, 6).map(k => `<span class="tile-art mini">${kindArt(k, 20)}</span>`).join('')}</div>
-      <div class="muted small">${esc(p.owner)}${p.members.length ? ` + ${p.members.length} ${p.members.length === 1 ? 'Mitglied' : 'Mitglieder'}` : ''}${p.team ? ' · für alle' : ''}${p.buzz ? ' · Buzz-Kanal' : ''} · ${when(p.updated)}</div></a>`
+// Karte eines Projekts in der Übersicht: Titel, Beschreibung, Zahl der Assets, Mitglieder, Anheften
+const projectTile = p => `<li class="tile ptile"><div class="ptile-kopf"><span class="ktile gross">${icon('folder', 22)}</span><h3 class="tile-title"><a class="tile-link" href="/p/${esc(p.id)}">${esc(p.title)}</a></h3>
+        <form method="post" action="/p/${esc(p.id)}/pin"><input type="hidden" name="zurueck" value="projekte"><button class="ibtn rund${p.pinned ? ' on' : ''}" aria-pressed="${p.pinned ? 'true' : 'false'}" aria-label="„${esc(p.title)}“ anheften" title="${p.pinned ? 'Angeheftet. Klick löst es.' : 'In der Leiste und auf Start oben zeigen'}">${icon('pin')}</button></form><span class="ptile-pfeil">${icon('chevr')}</span></div>
+      ${p.description ? `<p class="muted ptile-desc">${esc(p.description.slice(0, 300))}</p>` : ''}
+      <div class="ptile-fuss"><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}, geändert ${time(p.changed || p.updated)}${p.team ? ', für alle im Team' : ''}</span><span class="avs" role="group" aria-label="Mitglieder">${(p.people || []).slice(0, 4).map(x => avatar(x)).join('')}${(p.people || []).length > 4 ? `<span class="muted small">+${p.people.length - 4}</span>` : ''}</span></div></li>`
 export function projectsPage ({ me, projects = [] }) {
+  const pins = projects.filter(p => p.pinned); const rest = projects.filter(p => !p.pinned)
+  const teil = (id, titel, list) => list.length ? `<section aria-labelledby="${id}"><h2 id="${id}"${titel ? '' : ' class="sr-only"'}>${titel || 'Alle Projekte'}</h2><ul class="ptiles">${list.map(projectTile).join('')}</ul></section>` : ''
   return layout('Projekte', `${top(me, '', '/projekte')}
-<main>
-  <section class="projects" aria-labelledby="projekte-h">
-    <div class="section-head"><h1 id="projekte-h">Projekte <span class="muted small">${projects.length || ''}</span></h1>
-      <button type="button" class="btn primary" data-neuproj>${icon('plus', 18)} Neues Projekt</button>
-    </div>
-    <p class="muted small">Ein Projekt hält mehrere Assets zusammen (Texte, Tabellen, Folien, Whiteboards …). Wer Mitglied ist, kann an alle, auch mit seinen Agenten.</p>
-    ${projects.length ? `<div class="tiles" id="ptiles">${projects.map(projectTile).join('')}</div>` : `<div class="empty">${emptyArt()}<p class="muted">Noch kein Projekt. Lege eines an und sammle darin, was zusammengehört.</p></div>`}
-    <p class="small trash-link"><a href="/papierkorb">Papierkorb</a></p>
-  </section>
+<main class="projekte">
+  <div class="section-head"><div><h1>Projekte</h1><p class="muted">Ein Projekt hält Assets und Menschen zusammen.</p></div>
+    <button type="button" class="btn" data-neuproj aria-label="Projekt anlegen">${icon('plus', 18)} <span><span class="nur-breit-text">Projekt </span><span class="anlegen">anlegen</span></span></button></div>
+  ${projects.length ? `${teil('pp-h', 'Angeheftet', pins)}${teil('pr-h', pins.length ? 'Weitere' : '', rest)}` : `<div class="empty">${emptyArt()}<p class="muted">Noch kein Projekt. Lege eines an und sammle darin, was zusammengehört.</p></div>`}
 </main>`)
 }
 
@@ -325,11 +315,17 @@ export function projectPage ({ me, project: pr, reiter = 'assets', pinned = fals
     assets: () => items.length
       ? `<ol class="pitems" id="pitems" data-move="${url}/move">${items.map(row).join('')}</ol><p class="padd"><button type="button" class="btn" data-neu>${icon('plus', 18)} Asset hinzufügen</button> <span class="muted small">Neu anlegen${loose.length ? ' oder ein vorhandenes auswählen' : ' oder eine Datei importieren'}</span></p>${SORT_SCRIPT}`
       : `<div class="card leer"><h2>Dieses Projekt ist noch leer</h2><p class="muted">Lege ein Asset an oder hole ein vorhandenes dazu. Alle Mitglieder können dann daran arbeiten.</p><p><button type="button" class="btn" data-neu>${icon('plus', 18)} Asset hinzufügen</button></p></div>`,
-    skills: () => `<p class="muted small">Anleitungen für Agenten, die zu diesem Projekt gehören. Mitglieder bekommen sie nur lesend und nur in der geprüften Fassung; ungeprüfte erreichen nur die, die selbst Zugriff haben.</p>
-    ${skills.length ? `<ul class="skill-list pskills">${skills.map(k => `<li class="skill-row"><div class="pskill-head">${k.access === 'voll' ? `<a href="/d/${esc(k.id)}"><b>${esc(k.name || k.title)}</b></a>` : `<b>${esc(k.name || k.title)}</b>`} ${k.status === 'geprueft' ? '<span class="skill-badge ok">✓ Geprüft</span>' : '<span class="skill-badge">Ungeprüft</span>'}${k.access ? '' : ' <span class="muted small">für dich noch nicht nutzbar</span>'}</div>
-      <div class="muted small">${esc(k.description || '')}${k.description ? ' · ' : ''}${esc(k.owner)}</div>
-      ${isOwner ? `<form method="post" action="${url}/skills"><input type="hidden" name="skill" value="${esc(k.id)}"><input type="hidden" name="aktion" value="loesen"><button class="btn ghost small" aria-label="Skill „${esc(k.name || k.title)}“ vom Projekt lösen">Lösen</button></form>` : ''}</li>`).join('')}</ul>` : '<p class="muted small">Noch keine Skills verknüpft.</p>'}
-    ${isOwner ? (skillChoices.length ? `<form class="inline" method="post" action="${url}/skills"><select name="skill" aria-label="Skill zum Verknüpfen">${skillChoices.map(k => `<option value="${esc(k.id)}">${esc(k.title)}</option>`).join('')}</select><button class="btn">Skill verknüpfen</button></form>` : '<p class="muted small">Verknüpfen lassen sich eigene Skills und solche, die für alle im Team geteilt sind. Neue legst du unter <a href="/skills">Skills</a> an.</p>') : ''}`,
+    skills: () => {
+      const verknuepfen = !isOwner ? '' : skillChoices.length
+        ? `<details class="dropdown skill-dazu"><summary class="btn">${icon('plus', 18)} Skill verknüpfen</summary><form class="dropdown-menu" method="post" action="${url}/skills"><label class="stack small">Skill <select name="skill">${skillChoices.map(k => `<option value="${esc(k.id)}">${esc(k.title)}</option>`).join('')}</select></label><button class="btn primary">Verknüpfen</button><p class="muted small">Zur Auswahl stehen deine eigenen Skills und die für alle im Team.</p></form></details>`
+        : `<a class="btn" href="/skills">${icon('book', 18)} Zu den Skills</a>`
+      if (!skills.length) return `<div class="leer-mitte">${icon('book', 32)}<h2>Noch keine Skills in diesem Projekt</h2><p class="muted">${isOwner ? skillChoices.length ? 'Verknüpfe eine Anleitung, damit die Agenten aller Mitglieder gleich arbeiten.' : 'Lege zuerst unter „Skills“ eine Anleitung an. Danach kannst du sie hier verknüpfen.' : `Skills verknüpft ${esc(owner?.name || 'die besitzende Person')}, der das Projekt gehört.`}</p>${verknuepfen}</div>`
+      const zeile = k => { const name = esc(k.name || k.title); const ok = k.status === 'geprueft'; return `<li class="pskill">${kindTile('einheit', 'gross')}
+        <div class="pskill-text"><b>${k.access === 'voll' ? `<a href="/d/${esc(k.id)}">${name}</a>` : name}</b>${k.description ? `<span class="muted small">${esc(k.description)}</span>` : ''}<span class="muted small">Von ${esc(k.owner)}</span></div>
+        <div class="pskill-stand"><span class="marke ${ok ? 'gut' : 'offen'}">${icon(ok ? 'check' : 'info', 16)} ${ok ? 'Geprüft' : 'Ungeprüft'}</span><span class="muted small">${ok ? 'Für alle Mitglieder nutzbar' : 'Für Mitglieder noch nicht nutzbar'}</span></div>
+        ${isOwner ? `<form method="post" action="${url}/skills"><input type="hidden" name="skill" value="${esc(k.id)}"><input type="hidden" name="aktion" value="loesen"><button class="btn ghost" aria-label="Skill „${name}“ vom Projekt lösen">Lösen</button></form>` : ''}</li>` }
+      return `<div class="pskill-kopf"><p class="muted">Skills sind Anleitungen für Agenten. Mitglieder können sie lesen, aber nicht ändern.</p>${verknuepfen}</div><ul class="pskills">${skills.map(zeile).join('')}</ul>`
+    },
     mitglieder: () => `${isOwner && candidates.length ? `<form class="inline" method="post" action="${settings}"><select name="add" aria-label="Person hinzufügen">${candidates.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.domain ? ` (${esc(p.domain)})` : ''}</option>`).join('')}</select><button class="btn">${icon('plus', 18)} Hinzufügen</button></form>` : ''}
     <p class="muted small">Mitglieder können alle Assets dieses Projekts öffnen und bearbeiten, auch mit ihren Agenten.${isOwner ? '' : ` Verwaltet von ${esc(owner?.name || '')}.`}</p>
     <ul class="plist">${people.map(p => `<li>${avatar(p)} <span class="plist-wer"><b>${esc(p.name)}</b><span class="muted small">${p.id === pr.owner ? 'Besitzt das Projekt' : 'Mitglied'}</span></span>${p.id !== pr.owner && isOwner ? `<form method="post" action="${settings}"><input type="hidden" name="remove" value="${esc(p.id)}"><button class="btn ghost" aria-label="${esc(p.name)} entfernen">Entfernen</button></form>` : ''}</li>`).join('')}</ul>
@@ -411,8 +407,8 @@ export function moveConfirm ({ me, title, from, to, diff, action, fields = {}, c
   <div class="card stack">
     <span class="badge">Zugriff ändert sich</span>
     <h1>${what}</h1>
-    ${diff.gain.length ? `<div class="mvc-box mvc-gain"><h2>Bekommen Zugriff <span class="muted small">${diff.gain.length}</span></h2><p>${diff.everyoneGain ? '<b>Alle im Team</b> (das Projekt ist für alle geöffnet)' : nameList(diff.gain)}</p><p class="muted small">Sie können es öffnen und bearbeiten, auch mit ihren Agenten.</p></div>` : ''}
-    ${diff.lose.length ? `<div class="mvc-box mvc-lose"><h2>Verlieren Zugriff <span class="muted small">${diff.lose.length}</span></h2><p>${diff.everyoneLose ? '<b>Alle im Team</b> außer den direkt Geteilten' : nameList(diff.lose)}</p><p class="muted small">Sie (und ihre Agenten) können es danach nicht mehr öffnen. Direkt geteilte Personen behalten ihren Zugriff.</p></div>` : ''}
+    ${diff.gain.length ? `<div class="mvc-box mvc-gain"><h2>${icon('userplus')} Bekommen Zugriff <span class="muted small">${diff.gain.length}</span></h2><p>${diff.everyoneGain ? '<b>Alle im Team</b> (das Projekt ist für alle geöffnet)' : nameList(diff.gain)}</p><p class="muted small">Sie können es öffnen und bearbeiten, auch mit ihren Agenten.</p></div>` : ''}
+    ${diff.lose.length ? `<div class="mvc-box mvc-lose"><h2>${icon('userminus')} Verlieren Zugriff <span class="muted small">${diff.lose.length}</span></h2><p>${diff.everyoneLose ? '<b>Alle im Team</b> außer den direkt Geteilten' : nameList(diff.lose)}</p><p class="muted small">Sie (und ihre Agenten) können es danach nicht mehr öffnen. Direkt geteilte Personen behalten ihren Zugriff.</p></div>` : ''}
     <form method="post" action="${esc(action)}" class="row">${hidden}<input type="hidden" name="bestaetigt" value="1"><button class="btn primary">${to ? 'Ja, ins Projekt legen' : 'Ja, herausnehmen'}</button><a class="btn ghost" href="${esc(cancel)}">Abbrechen</a></form>
   </div>
 </main>`)
@@ -592,8 +588,8 @@ export function trashPage ({ me, docs, projects = [], days, neu = '', wieder = n
       <details class="trash-kill"><summary class="btn ghost danger-text">Papierkorb leeren</summary>
         <form method="post" action="/papierkorb/alle" class="trash-confirm trash-confirm-all"><input type="hidden" name="aktion" value="leeren"><input type="hidden" name="confirm" value="1"><span class="small">${n === 1 ? 'Ein Eintrag wird' : `Alle ${n} Einträge werden`} endgültig gelöscht. Das lässt sich nicht rückgängig machen.</span><button class="btn small danger">Ja, Papierkorb leeren</button></form></details>
     </div>` : ''}</div>
-  ${fresh ? `<div class="trash-note" role="status"><span>„${esc(fresh.title)}“ liegt jetzt im Papierkorb.</span><form method="post" action="/papierkorb/${freshKind}${esc(fresh.id)}"><input type="hidden" name="aktion" value="wiederherstellen"><button class="btn small">Rückgängig</button></form></div>` : ''}
-  ${wieder ? `<div class="trash-note ok" role="status"><span>„${esc(wieder.title)}“ ist wiederhergestellt.</span><a class="btn small" href="${esc(wieder.href)}">Öffnen</a></div>` : ''}
+  ${fresh ? `<div class="trash-note" role="status">${icon('trash')}<span>„${esc(fresh.title)}“ liegt jetzt im Papierkorb.</span><form method="post" action="/papierkorb/${freshKind}${esc(fresh.id)}"><input type="hidden" name="aktion" value="wiederherstellen"><button class="btn small">Rückgängig</button></form></div>` : ''}
+  ${wieder ? `<div class="trash-note ok" role="status">${icon('check')}<span>„${esc(wieder.title)}“ ist wiederhergestellt.</span><a class="btn small" href="${esc(wieder.href)}">Öffnen</a></div>` : ''}
   <p class="trash-info muted small"><span aria-hidden="true">🕑</span> Gelöschtes bleibt ${days} Tage hier, danach wird es automatisch endgültig gelöscht. Du siehst nur, was dir gehört. Solange etwas hier liegt, kann es niemand öffnen, auch kein Agent und kein öffentlicher Link.</p>
   ${projects.length ? `<section aria-labelledby="tp-h"><h2 id="tp-h">Projekte</h2><ul class="tcards">${[...projects].sort(soon).map(pcard).join('')}</ul></section>` : ''}
   ${docs.length ? `<section aria-labelledby="td-h">${projects.length ? '<h2 id="td-h">Assets</h2>' : '<h2 id="td-h" class="sr-only">Assets</h2>'}<ul class="tcards">${[...docs].sort(soon).map(dcard).join('')}</ul></section>` : ''}
@@ -646,6 +642,11 @@ export const publicView = ({ title, kind, data, expires }) => layout(title, `${p
 <main class="pub pub-${esc(kind)}" id="pub"><noscript><p>Bitte JavaScript einschalten.</p></noscript></main>
 <script type="application/json" id="pub-data">${json({ kind, data })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body' })
+
+// Frühere Fassung im Editor ansehen: dieselbe Leseansicht wie der öffentliche Link, im Rahmen und nur für Berechtigte
+export const versionView = ({ title, kind, data }) => layout(title, `<main class="pub pub-${esc(kind)}" id="pub"></main>
+<script type="application/json" id="pub-data">${json({ kind, data, alles: true })}</script>
+<script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body fassung-seite full' })
 
 // ---------- Hilfe: Einbinden in Claude, Nod, Kommandozeile ----------
 // Skill-Katalog: alle Skills, auf die man Zugriff hat, mit Prüfstatus und Einrichtung für Agenten

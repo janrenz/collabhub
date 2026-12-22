@@ -70,6 +70,6 @@ test('Start: ohne Assets die Auswahl „Womit möchtest du anfangen?“, sonst W
   // Projekte und Assets haben keine Begrüßung, nur die gleiche Seitenüberschrift
   for (const [u, h] of [['/assets', 'Assets'], ['/projekte', 'Projekte']]) {
     const t = await (await s.req(u)).text()
-    assert.doesNotMatch(t, /Hallo Leer/, u); assert.match(t, new RegExp(`<div class="section-head"><h1 id="[a-z]+-h">${h}`), u)
+    assert.doesNotMatch(t, /Hallo Leer/, u); assert.match(t, new RegExp(`<div class="section-head">(<div>)?<h1( id="[a-z]+-h")?>${h}`), u)
   }
 })

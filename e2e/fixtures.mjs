@@ -33,11 +33,11 @@ export { expect }
 
 export async function createProject (page, title, text = '') {
   await page.goto('/projekte')
-  await page.locator('main').getByRole('button', { name: 'Neues Projekt' }).first().click()
-  const dlg = page.getByRole('dialog', { name: 'Neues Projekt' })
-  await dlg.getByLabel('Name des Projekts').fill(title)
+  await page.locator('main').getByRole('button', { name: 'Projekt anlegen' }).first().click()
+  const dlg = page.getByRole('dialog', { name: 'Projekt anlegen' })
+  await dlg.getByLabel('Name', { exact: true }).fill(title)
   if (text) await dlg.getByLabel('Beschreibung').fill(text)
-  await dlg.getByRole('button', { name: 'Projekt anlegen' }).click()
+  await dlg.getByRole('button', { name: 'Anlegen' }).click()
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 }
 
