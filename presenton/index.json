@@ -1,1 +1,11 @@
-{"v": 1, "templates": [{"id": "general", "name": "Allgemein"}, {"id": "modern", "name": "Modern"}, {"id": "executive", "name": "Executive"}, {"id": "fwu", "name": "FWU"}, {"id": "petrol", "name": "Petrol"}]}
+{"v": 1, "templates": [{"id": "general", "name": "Allgemein"},
+  {"id": "modern", "name": "Modern"},
+  {"id": "executive", "name": "Executive"},
+  {"id": "fwu", "name": "FWU"},
+  {"id": "petrol", "name": "Petrol"},
+  {"id": "momentum", "name": "Welle (weiß, blau)"},
+  {"id": "verdant", "name": "Natur (hell, grün)"},
+  {"id": "swift", "name": "Leicht (weiß, hellblau)"},
+  {"id": "standard", "name": "Klassisch (Serifen, grün)"},
+  {"id": "editorial", "name": "Nacht (dunkel, blau)"},
+  {"id": "dynamic", "name": "Glut (dunkel, orange)"}]}

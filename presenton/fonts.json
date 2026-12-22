@@ -192,6 +192,130 @@
     "weight": "200 900",
     "style": "italic"
    }
+  ],
+  "Lato": [
+   {
+    "file": "_shared/fonts/sans_serif/lato/Lato-Regular.ttf",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/lato/Lato-Bold.ttf",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/lato/Lato-Black.ttf",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/lato/Lato-Italic.ttf",
+    "weight": "400",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/lato/Lato-BoldItalic.ttf",
+    "weight": "700",
+    "style": "italic"
+   }
+  ],
+  "Lato Bold": [
+   {
+    "file": "_shared/fonts/sans_serif/lato/Lato-Bold.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "Lato Heavy": [
+   {
+    "file": "_shared/fonts/sans_serif/lato/Lato-Black.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "DM Sans": [
+   {
+    "file": "_shared/fonts/sans_serif/dmsans/DMSans-Italic[opsz,wght].ttf",
+    "weight": "100 1000",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/dmsans/DMSans[opsz,wght].ttf",
+    "weight": "100 1000",
+    "style": "normal"
+   }
+  ],
+  "Albert Sans": [
+   {
+    "file": "_shared/fonts/sans_serif/albertsans/AlbertSans-Italic[wght].ttf",
+    "weight": "100 900",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/sans_serif/albertsans/AlbertSans[wght].ttf",
+    "weight": "100 900",
+    "style": "normal"
+   }
+  ],
+  "Tinos": [
+   {
+    "file": "_shared/fonts/serif/tinos/Tinos-Regular.ttf",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "_shared/fonts/serif/tinos/Tinos-Bold.ttf",
+    "weight": "700",
+    "style": "normal"
+   }
+  ],
+  "Tinos Bold": [
+   {
+    "file": "_shared/fonts/serif/tinos/Tinos-Bold.ttf",
+    "weight": "400",
+    "style": "normal"
+   }
+  ],
+  "Playfair Display": [
+   {
+    "file": "_shared/fonts/serif/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
+    "weight": "400 900",
+    "style": "italic"
+   },
+   {
+    "file": "_shared/fonts/serif/playfairdisplay/PlayfairDisplay[wght].ttf",
+    "weight": "400 900",
+    "style": "normal"
+   }
+  ],
+  "Playfair Display Bold": [
+   {
+    "file": "_shared/fonts/serif/playfairdisplay/PlayfairDisplay[wght].ttf",
+    "weight": "400 900",
+    "style": "normal"
+   }
+  ],
+  "Playfair Display Bold Italics": [
+   {
+    "file": "_shared/fonts/serif/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
+    "weight": "400 900",
+    "style": "italic"
+   }
+  ],
+  "Playfair Display Semi-Bold Italics": [
+   {
+    "file": "_shared/fonts/serif/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
+    "weight": "400 900",
+    "style": "italic"
+   }
+  ],
+  "Montserrat Italics": [
+   {
+    "file": "_shared/fonts/sans_serif/montserrat/Montserrat-Italic[wght].ttf",
+    "weight": "100 900",
+    "style": "italic"
+   }
   ]
  }
 }

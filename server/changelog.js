@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.61.0', datum: '2026-12-22', titel: 'Präsentationen: sechs neue Vorlagen, Beispieltexte auf Deutsch',
+    medien: [{ hell: 'praesentation-vorlagen-light.webp', dunkel: 'praesentation-vorlagen-dark.webp', alt: 'Sechs Folien aus den neuen Vorlagen: Welle in Weiß und Blau, Natur in Grün, Nacht in dunklem Blau, Glut in Schwarz und Orange, Leicht in Hellblau und Klassisch mit Serifenschrift und Grün.' }],
+    punkte: [
+      ['neu', 'Sechs weitere Vorlagen mit zusammen über 130 Layouts: Welle, Natur, Leicht, Klassisch, Nacht und Glut. Du wählst sie in der Leiste unter „Vorlage“.'],
+      ['besser', 'Die Beispieltexte in „Allgemein“, „Modern“ und „Executive“ sind jetzt deutsch, Zahlen stehen in deutscher Schreibweise.'],
+      ['besser', 'Leere Bildfelder zeigen ein Bildsymbol statt einer englischen Aufschrift.']
+    ]
+  },
+  {
     version: '0.60.0', datum: '2026-12-22', titel: 'Präsentationen: Bilder bei MUNDO suchen',
     medien: [{ hell: 'praesentation-mundo-light.webp', dunkel: 'praesentation-mundo-dark.webp', alt: 'Dialog „Bild einfügen“ mit dem Knopf „Vom Gerät hochladen“, einem Suchfeld für MUNDO und Treffern als Kacheln. Unter jedem Bild stehen Titel, Lizenz und Urheber.' }],
     punkte: [

@@ -434,3 +434,32 @@ test('Präsentation: Bild bei MUNDO suchen, einfügen, ersetzen, Nachweis kommt 
   }).toPass({ timeout: 10_000 })
   expect(JSON.stringify(await teile())).not.toContain('/media/')
 })
+
+test('Präsentation: alle Vorlagen lassen sich wählen, jede Titelfolie zeichnet sich ohne fehlende Dateien', async ({ person }) => {
+  test.slow()
+  const p = await person()
+  const fehlt = []
+  p.on('response', r => { if (r.status() >= 400 && r.url().includes('/static/')) fehlt.push(r.url()) })
+  const url = await createDoc(p, 'presenton', `Vorlagen ${Date.now()}`)
+  await ready(p)
+  const ids = await p.locator('#pres-tpl option').evaluateAll(o => o.map(x => x.value))
+  expect(ids).toHaveLength(11)
+  for (const id of [...ids.filter(x => x !== 'general'), 'general']) {
+    await p.selectOption('#pres-tpl', id)
+    await expect.poll(async () => (await deck(p, url)).template, { timeout: 15_000 }).toBe(id)
+  }
+  // jede Titelfolie als Bild, wie Miniatur und Export sie zeichnen
+  const leer = await p.evaluate(async ids => {
+    const eng = await import(`${location.origin}/static/presenton-engine/engine.js`)
+    const schlecht = []
+    for (const id of ids) {
+      eng.bridge.template = id
+      const t = await eng.loadTemplate(id)
+      const { image } = await eng.captureSlide({ layout: t.layouts[0], template: id, fonts: t.fonts, external: true, slideId: `v-${id}`, index: 0 }, { pixelRatio: 0.3, type: 'image/jpeg' })
+      if (image.length < 4000) schlecht.push(id)
+    }
+    return schlecht
+  }, ids)
+  expect(leer).toEqual([])
+  expect(fehlt).toEqual([])
+})

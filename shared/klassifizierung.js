@@ -23,10 +23,10 @@ export const platzFolien = (th, layout) => th.master === 'fwu'
 // Wo die Fußzeile neben der Marke beginnt (nur Vorlagen ohne Master)
 export const FUSS_NEBEN_MARKE = MARKE.breite + 24
 // Präsentation (Presenton): Layoutnamen aus presenton/<vorlage>/template.json
-const PRES = { general: 80, modern: 64, executive: 52, petrol: 80 }
+const PRES = { general: 80, modern: 64, executive: 52, petrol: 80, momentum: 56, verdant: 44, editorial: 80, swift: 48, standard: 48, dynamic: 72 }
 export const platzPresenton = (vorlage, layout) => vorlage === 'fwu'
   ? FWU[{ titel_orange: 'titel', titel_nude: 'titel', kapitel: 'kapitel', abschluss: 'abschluss' }[layout] || 'inhalt']
-  : { x: layout === 'centered_title_metadata_6418' ? 60 : PRES[vorlage] ?? PRES.general, y: 678 }
+  : { x: layout === 'centered_title_metadata_6418' ? 60 : PRES[vorlage] ?? PRES.general, y: { swift: 689, verdant: 684 }[vorlage] ?? 678 } // dort steht links unten schon Text
 
 // Farbe nach der hellsten und dunkelsten Stelle (relative Leuchtdichte 0 bis 1) unter der Marke: dunkel, sonst weiß,
 // jeweils ab 4,5:1; sonst dunkel auf einem weißen Feld
