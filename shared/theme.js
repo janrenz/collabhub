@@ -60,6 +60,7 @@ export function normalizeTheme (t = {}) {
   // ohne Angabe: Rahmen der Vorlage (ältere FWU-Sätze bekommen so den Master)
   out.master = MASTERS[t.master] ? t.master : t.master == null ? (base.master || '') : ''
   out.logo2 = safeLogo(t.logo2)
+  out.showLogo2 = !(t.showLogo2 === false || t.showLogo2 === 'false') // „75 Jahre FWU“ bzw. eigenes zweites Logo
   out.logoInv = safeLogo(t.logoInv) // Logo auf Farbflächen (Titel, Kapitel, Abschluss); leer = logo
   const line = (v, n) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, n)
   out.claim = line(t.claim ?? base.claim, 60)

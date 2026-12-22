@@ -5,7 +5,7 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    version: '0.51.0', datum: '2026-12-22', titel: 'Texte: Vorschläge statt sofort ändern',
+    version: '0.52.0', datum: '2026-12-22', titel: 'Texte: Vorschläge statt sofort ändern',
     medien: [{ hell: 'text-vorschlaege-light.webp', dunkel: 'text-vorschlaege-dark.webp', alt: 'Elternbrief mit drei Vorschlägen: Neues ist grün unterstrichen, Gelöschtes rot durchgestrichen. Rechts Karten mit Grund und den Knöpfen Annehmen und Ablehnen.' }],
     punkte: [
       ['neu', 'Im Modus „Vorschlagen“ änderst du einen Text, ohne ihn gleich zu ändern. Andere sehen, was neu ist und was wegfällt, und nehmen es an oder lehnen es ab.'],
@@ -15,7 +15,7 @@ export const CHANGELOG = [
     ]
   },
   {
-    version: '0.49.0', datum: '2026-12-22', titel: 'Texte: direkt im fertigen Text schreiben',
+    version: '0.51.0', datum: '2026-12-22', titel: 'Texte: direkt im fertigen Text schreiben',
     medien: [{ hell: 'text-direkt-light.webp', dunkel: 'text-direkt-dark.webp', alt: 'Elternbrief im Editor: Überschriften, abgehakte Aufgaben und eine Tabelle, in der gerade eine Zelle bearbeitet wird. Darüber die Leiste mit Zeile, Spalte und Ausrichten.' }],
     punkte: [
       ['neu', 'Du schreibst jetzt direkt im fertigen Text, ohne Sternchen und Rauten. Gespeichert wird weiter Markdown.'],
@@ -23,6 +23,17 @@ export const CHANGELOG = [
       ['neu', 'Bilder kannst du anklicken, verkleinern, beschreiben und ersetzen. Beim Hochladen siehst du den Fortschritt.'],
       ['neu', '„/“ am Zeilenanfang öffnet ein Menü mit Überschriften, Listen, Tabelle, Bild und mehr.'],
       ['neu', 'Oben rechts wählst du den Modus: Bearbeiten, Nur lesen oder Markdown-Quelltext.']
+    ]
+  },
+  {
+    version: '0.49.0', datum: '2026-12-22', titel: '„75 Jahre FWU“ ist abschaltbar',
+    medien: [
+      { hell: 'fwu-75-light.webp', dunkel: 'fwu-75-dark.webp', alt: 'Titelfolie im FWU-Master ohne Jubiläumslogo unten links. Rechts im Bereich Design ist „75 Jahre FWU“ auf der Titelfolie nicht angehakt.' }
+    ],
+    punkte: [
+      ['neu', 'Folien im FWU-Master: Unter „Design“ blendest du „75 Jahre FWU“ auf der Titelfolie aus.'],
+      ['neu', 'Präsentation mit der Vorlage FWU: Im Menü „…“ blendest du das 75-Jahre-Logo auf allen Titelfolien aus und wieder ein.'],
+      ['neu', 'Das gilt auch beim Präsentieren, in PowerPoint und PDF. Agenten schalten es mit slides_theme (showLogo2) oder presenton_edit (jubilaeum).']
     ]
   },
   {

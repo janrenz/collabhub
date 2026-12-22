@@ -95,6 +95,11 @@ test('Präsentation: im Browser anlegen hat Titelfolie, MCP liest und ändert, S
   r = await mcp('presenton_edit', { id, ops: [{ op: 'insert', layout: 'karten', content: { } }, { op: 'insert', layout: 'kapitel', content: { kapitel: { kapitel_titel: 'Chlorophyll' } } }] })
   assert.ok(!r.isError, r.text)
   assert.equal(r.json.folien.length, 3)
+  // „75 Jahre FWU“: Standard an, ohne ops abschaltbar, steht im Export
+  assert.equal(r.json.jubilaeum, true)
+  assert.equal((await mcp('presenton_edit', { id, jubilaeum: false })).json.jubilaeum, false)
+  assert.equal((await mcp('read', { id })).json.jubilaeum, false)
+  assert.equal((await (await s.req(`/d/${id}/export.json`)).json()).jubilaeum, false)
   const bad = await mcp('presenton_edit', { id, ops: [{ op: 'delete', nr: 1 }, { op: 'set', nr: 7 }] })
   assert.ok(bad.isError); assert.match(bad.text, /Nichts wurde geändert/)
   assert.equal((await mcp('read', { id })).json.folien.length, 3)

@@ -25,7 +25,7 @@ export function fwuSlide (s, th, pos, inner, h) {
   // eigene Logos (hochgeladen) vor den Logos der Vorlage; Farbflächen bekommen die helle Fassung
   const src = big ? (safeUrl(th.logoInv) || safeUrl(th.logo) || FWU_ART.logoInv) : (safeUrl(th.logo) || FWU_ART.logo)
   const logo = `<img class="fm-logo" src="${esc(src)}" alt="">`
-  const logo2 = `<img class="fm-logo2" src="${esc(safeUrl(th.logo2) || FWU_ART.logo2)}" alt="">`
+  const logo2 = th.showLogo2 === false ? '' : `<img class="fm-logo2" src="${esc(safeUrl(th.logo2) || FWU_ART.logo2)}" alt="">`
   const T = F('title'); const B = F('body')
   const ch = pos.chapter
   const date = themeDate(th, heute())
