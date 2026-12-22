@@ -1791,7 +1791,7 @@ body.druck-seite { color-scheme: light; background: #fff; color: #1f2328; --bg: 
 /* PDF-Dienst (server/pdf.js, web/share.js): nur im Druck, Papierformat setzt das Skript */
 @media print {
   .pdf-seite, .pdf-seite * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.pdf-seite { height: auto; overflow: visible; } .pdf-seite > main.pub { max-width: none; margin: 0; }
+  body.pdf-seite { height: auto; overflow: visible; } .pdf-seite > main.pub { width: auto; max-width: none; margin: 0; padding: 0; overflow: visible; }
   .pdf-titel { margin: 0 0 6mm; font-size: 18pt; line-height: 1.2; } .pdf-zusatz { font-size: 12pt; color: var(--muted); } .pdf-leer { color: var(--muted); }
   .pdf-seite table.grid, .pdf-seite table.dbt { min-width: 0; border-collapse: collapse; font-size: 13px; border: 1px solid var(--border); }
   .pdf-seite :is(.grid, .dbt) :is(th, td) { position: static; min-width: 0; max-width: 340px; height: auto; padding: 5px 9px; border: 1px solid var(--border); text-align: left; vertical-align: top; white-space: normal; overflow: visible; overflow-wrap: anywhere; color: var(--text); font-size: inherit; cursor: auto; }

@@ -34,6 +34,14 @@ export const CHANGELOG = [
     ]
   },
   {
+    version: '0.58.1', datum: '2026-12-22', titel: 'PDF auch in den Buzz-Plugins',
+    punkte: [
+      ['neu', 'Tabellen, Tickets und Whiteboards speicherst du jetzt auch in Buzz mit einem Klick als PDF. Dafür das Plugin in Buzz einmal aktualisieren.'],
+      ['behoben', 'Im PDF einer Datenbank brechen lange Texte in den Einträgen um, statt am Seitenrand abgeschnitten zu werden.'],
+      ['behoben', 'Sicherheit: Exporte wie PDF, Excel und CSV werden unterwegs nirgends mehr zwischengespeichert. Jeder Abruf prüft wieder Anmeldung und Freigabe.']
+    ]
+  },
+  {
     version: '0.58.0', datum: '2026-12-22', titel: 'Export: fertige PDFs für alle Arten und ganze Projekte',
     medien: [{ hell: 'export-projekt.webp', dunkel: 'export-projekt.webp', alt: 'Seiten eines Projekt-PDFs: Deckblatt mit Inhaltsverzeichnis, Text, Tabelle, Folien und Whiteboard' }],
     punkte: [
