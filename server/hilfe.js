@@ -34,16 +34,17 @@ const MODULE = [
   },
   {
     id: 'praesentation', art: 'presenton', name: 'Präsentation', kurz: 'Fertig gestaltete Vorlagen, du füllst nur den Inhalt',
-    wofuer: 'Für Vorträge, die schnell gut aussehen sollen. Du wählst eine von elf Vorlagen, jede bringt 9 bis 32 Layouts mit. Wer jede Folie frei gestalten will, nimmt „Folien“.',
+    wofuer: 'Für Vorträge, die schnell gut aussehen sollen. Du wählst eine von elf Vorlagen, jede bringt 9 bis 32 Layouts mit. Wer eine Folie frei gestalten will, nimmt die leere Folie.',
     bild: 'hilfe-praesentation', alt: 'Präsentation mit Vorlage: links die Folienleiste, in der Mitte die Folie, darunter die Notizen, oben der Knopf Präsentieren.',
     start: ['**Neu → Präsentation** wählen, dann in der Leiste die **Vorlage**.', '**Neue Folie** öffnet die Layouts der Vorlage, etwa Titel, Karten, Kennzahlen, Zeitstrahl oder Diagramm.', 'Text direkt auf der Folie anklicken und überschreiben.'],
     teile: [
       ['Bearbeiten', ['**Layout** wechselt die Anordnung, der Inhalt zieht mit. Auch die Vorlage lässt sich später wechseln.', 'Folien ordnest du links durch Ziehen oder in der **Rasteransicht**.', 'Ändert gerade jemand eine Folie, ist sie für andere kurz gesperrt. **Trotzdem bearbeiten** hebt das auf.', '**Klassifizieren** oben neben dem Titel kennzeichnet alle Folien, zum Beispiel als „Intern“.']],
       ['Einfügen', ['**Bild** lädt ein Bild hoch oder sucht bei MUNDO, der freien Mediathek der Länder. Der Bildnachweis kommt automatisch auf die Folie.', 'Ein vorhandenes Bild per Doppelklick wählen, dann **Bild ersetzen**.', '**Element** bringt Tabellen, Diagramme, Infografiken, Formeln und Icons auf die Folie, in den Farben der Vorlage.', 'Icons suchst du auf Deutsch oder Englisch, zum Beispiel „Schule“ oder „Rakete“.', 'Eingefügtes anklicken öffnet eine Leiste zum Ändern, etwa für die Daten eines Diagramms. Eine Formel änderst du per Doppelklick.']],
+      ['Frei gestalten', ['**Neue Folie → Leere Folie** oder **Nur Titel**: Texte, Bilder und Formen legst du ab, wo du willst.', '**Anordnen → Layout auflösen** macht aus einer fertigen Folie einzelne Teile, die du verschieben kannst. **Layout** ordnet den Inhalt wieder ein.', 'Mehrere Teile mit Umschalt + Klick wählen, dann unter **Anordnen** ausrichten oder verteilen. Ein einzelnes Teil richtet sich an der Folie aus.', 'Der Hintergrund liegt fest und verrutscht nicht.']],
       ['Präsentieren', ['**Präsentieren** startet ab der aktuellen Folie. Im Pfeil daneben: von Anfang an oder mit Referentenansicht (Notizen, nächste Folie, Zeit).']],
       ['Mitnehmen', ['Im Menü **…**: PowerPoint oder PDF.', 'Ein öffentlicher Link unter **Teilen** zeigt die Folien zum Ansehen und Präsentieren, ohne Notizen und ausgeblendete Folien.']]
     ],
-    tasten: [['F5', 'ab der aktuellen Folie präsentieren'], ['Umschalt + F5', 'von Anfang an präsentieren']],
+    tasten: [['Pfeiltasten', 'gewähltes Teil verschieben, mit Umschalt in größeren Schritten'], ['Strg/⌘ + A', 'alle Teile der Folie auswählen'], ['Strg/⌘ + D', 'gewähltes Teil duplizieren'], ['F5', 'ab der aktuellen Folie präsentieren'], ['Umschalt + F5', 'von Anfang an präsentieren']],
     agent: ['Mach aus diesem Text eine Präsentation in CollabHub: acht Folien mit Sprechernotizen.']
   },
   {

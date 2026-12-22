@@ -762,7 +762,7 @@ export const TOOLS = [
   ['replace_section / insert', 'Abschnitt unter einer Überschrift ersetzen, Markdown einfügen', 'ändert'],
   ['db_edit', 'Datenbank: Felder und Einträge anlegen, ändern, verschieben, löschen (alles oder nichts)', 'ändert'],
   ['presenton_templates', 'Präsentation: Vorlagen, ihre Layouts und Felder', 'liest'],
-  ['presenton_edit', 'Präsentation: Folien mit Layouts der Vorlage anlegen, ändern, verschieben, löschen (alles oder nichts)', 'ändert'],
+  ['presenton_edit', 'Präsentation: Folien mit Layouts der Vorlage anlegen, ändern, verschieben, löschen, Teile frei platzieren (alles oder nichts)', 'ändert'],
   ['presenton_template', 'Präsentation: Vorlage wechseln, Inhalte ziehen mit', 'ändert'],
   ['board_edit', 'Whiteboard: Formen, Notizen, Texte und Pfeile anlegen, ändern, löschen (alles oder nichts)', 'ändert'],
   ['board_preview', 'Whiteboard als Bild ansehen und prüfen lassen (Text zu groß, Überdeckungen)', 'liest'],

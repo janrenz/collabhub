@@ -6,6 +6,7 @@
 // Eigene eingefügte Elemente bleiben.
 import { contentSchema, readContent, applyContent, checkContent } from "./content.js";
 import { slideFromLayout } from "./model.js";
+import { istEigen, istAufgeloest, istFreiesLayout } from "./frei.js";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -190,8 +191,14 @@ export function relayout(slide, from, to, { notes = true } = {}) {
   const next = slideFromLayout(to);
   if (slide?.id) next.id = slide.id;
   if (slide?.notes) next.notes = slide.notes;
-  const own = (Array.isArray(slide?.ui?.components) ? slide.ui.components : []).filter((c) => String(c?.id ?? "").startsWith("user_"));
-  const prev = readContent(slide?.ui ? { ...slide.ui, components: slide.ui.components?.filter((c) => !own.includes(c)) } : slide?.ui);
+  const eigene = (Array.isArray(slide?.ui?.components) ? slide.ui.components : []).filter(istEigen);
+  // Aufgelöstes Layout: Auf einer freien Folie bleiben die Teile, wo sie sind. Sonst fließt ihr Inhalt ins neue Layout zurück.
+  const zurueck = slide?.ui?.frei && !istFreiesLayout(to) ? eigene.filter(istAufgeloest) : [];
+  const own = eigene.filter((c) => !zurueck.includes(c));
+  if (slide?.ui?.frei && !zurueck.length) next.ui = { ...next.ui, frei: true };
+  const rest0 = slide?.ui?.components?.filter((c) => !eigene.includes(c)) ?? [];
+  if (zurueck.length) rest0.push({ id: "frei", elements: zurueck.flatMap((c) => c.elements ?? []) });
+  const prev = readContent(slide?.ui ? { ...slide.ui, components: rest0 } : slide?.ui);
   const defaults = from ? readContent(slideFromLayout(from).ui) : {};
   const schema = contentSchema(next.ui);
   const example = readContent(next.ui);
