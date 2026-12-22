@@ -5,7 +5,7 @@ Stand 22.12.2026, Entwurf von Pixel. Datei: `collabhub-text-ordner-v3.figcraft`,
 **Abgenommen von Jan am 22.12.2026:** Schreiben nach Richtung A (mit „/“-Menü), Vorschläge, Ordner mit einer Ebene. B und C bleiben nur als Vergleich in der Datei.
 
 ## 1 Ordner (Bilder 1xx, 2xx)
-- Annahme: eine Ebene, keine Ordner in Ordnern. Rechte bleiben die des Projekts.
+- Eine Ebene, keine Ordner in Ordnern. Rechte bleiben die des Projekts.
 - Ordner stehen über den Assets. Ein Klick öffnet den Ordner als eigene Ansicht mit eigener Adresse und Pfadzeile „Projektwoche Wasser › Stationen“.
 - „Ordner anlegen“ öffnet eine Zeile mit Namensfeld. Enter legt an, Esc bricht ab, der Fokus springt danach auf den neuen Ordner.
 - Verschieben geht mit Ziehen und immer auch über das Menü „⋯ › Verschieben nach“ (Tastatur, Handy). Beim Ziehen zeigt das Ziel Rand, Fläche und den Text „Loslassen, um hierher zu verschieben“.
