@@ -199,6 +199,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   }
   for (const b of app.querySelectorAll('[data-panel]')) b.onclick = () => openPanel(b.dataset.panel)
   ctx.openPanel = openPanel
+  ctx.zeigePanel = p => { if (panel !== p) openPanel(p) }
   ctx.zeile = $('#ezeile', app)
   // Plätze für die Art: Hauptknopf im Kopf (eingebettet: in der Zeile) und eigene Einträge im „…“-Menü
   ctx.haupt = $('#ek-haupt', app)
@@ -221,7 +222,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   menu.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus() } })
 
   // Kommentare und „Für Agent kopieren“ (web/comments.js, auch in eingebetteten Ansichten)
-  const comments = mountComments(side, ctx, { isOpen: () => panel === 'comments', open: p => { if (panel !== p) openPanel(p) }, onCount: n => { $('#ccount', app).textContent = n ? String(n) : ''; $('[data-panel=comments]', app).setAttribute('aria-label', n ? `Kommentare, ${n} offen` : 'Kommentare') } })
+  const comments = mountComments(side, ctx, { isOpen: () => panel === 'comments', open: p => { if (panel !== p) openPanel(p) }, onCount: (n, v) => { $('#ccount', app).textContent = n + v ? String(n + v) : ''; $('[data-panel=comments]', app).setAttribute('aria-label', ['Kommentare', n && `${n} offen`, v && (v === 1 ? '1 Vorschlag' : `${v} Vorschläge`)].filter(Boolean).join(', ')) } })
   const renderComments = comments.render
   const askBtn = $('#askagent', app)
   for (const b of [askBtn, $('#askagent2', app)].filter(Boolean)) {

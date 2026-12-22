@@ -1,4 +1,5 @@
 // Dokumente: Yjs-Räume mit Live-Sync (y-websocket-Protokoll), Rechte, Versionen, Kommentare und Agenten-Präsenz.
+import * as vorschlag from '../shared/vorschlag.js'
 import { normalizeTheme } from '../shared/theme.js'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -594,6 +595,23 @@ export function addComment (docId, actor, quote, body, { slide } = {}) {
   if (actor.kind === 'agent' && i >= 0) agentPresence(room, actor, i, quote.length)
   return entry
 }
+// Vorschläge eines Agenten (nur Texte): liste [{ find, replace, grund }], jede Stelle genau einmal im Text. Alles oder nichts.
+export function suggest (docId, actor, eintraege = [], weg = []) {
+  const room = getRoom(docId); const md = room.text.toString()
+  const fertig = eintraege.map(({ find, replace, grund }, i) => {
+    const p = md.indexOf(find)
+    if (p < 0) throw new Error(`Vorschlag ${i + 1}: Stelle nicht gefunden. Erst read aufrufen.`)
+    if (md.indexOf(find, p + 1) >= 0) throw new Error(`Vorschlag ${i + 1}: Stelle kommt mehrfach vor. Mehr Kontext angeben.`)
+    const k = vorschlag.kuerze(find, replace)
+    if (!k.alt && !k.neu) throw new Error(`Vorschlag ${i + 1}: find und replace sind gleich.`)
+    return { id: newId(), from: p + k.von, to: p + k.von + k.alt.length, neu: k.neu, ...(grund ? { grund } : {}) }
+  })
+  const eigene = vorschlag.liste(room.doc).filter(v => v.author === actor.id).map(v => v.id)
+  room.doc.transact(() => { vorschlag.entferne(room.doc, weg.filter(id => eigene.includes(id))); for (const f of fertig) vorschlag.setze(room.doc, f, actor) }, { actor: actor.id })
+  if (actor.kind === 'agent' && fertig.length) agentPresence(room, actor, fertig[0].from, fertig[0].to - fertig[0].from)
+  return fertig.map(f => f.id)
+}
+export const suggestions = docId => vorschlag.liste(getRoom(docId).doc).map(v => ({ id: v.id, von: v.name, alt: v.alt, neu: v.neu, ...(v.grund ? { grund: v.grund } : {}), ...(v.passt ? {} : { hinweis: 'Der Text an dieser Stelle hat sich geändert.' }) }))
 export const comments = docId => getRoom(docId).comments.toArray().map(m => m.toJSON())
 
 export function presence (docId) {

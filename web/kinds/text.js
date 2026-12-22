@@ -17,6 +17,7 @@ import { clean } from '../purify.js'
 import { belebe } from '../mdbelebt.js'
 import { frage } from '../dialog.js'
 import { live, liveErweiterung, linkFrage, offen, stilKnopf, umgebendeStile } from './mdlive.js'
+import { vorschlaege } from './mdvorschlag.js'
 import { karten, karteAuf, karteNeu } from './mdupload.js'
 
 // Suche und Meldungen von CodeMirror auf Deutsch
@@ -89,7 +90,7 @@ const FMTBAR = `<div class="fmtbar" role="toolbar" aria-label="Formatieren">
 const AKTIV = { StrongEmphasis: 'bold', Emphasis: 'italic', Strikethrough: 'strike', InlineCode: 'code', FencedCode: 'code', Link: 'link', Blockquote: 'quote', ListItem: 'li' }
 
 export const defaultView = () => 'edit'
-export const VIEWS = [['edit', 'Bearbeiten', 'pen', 'Änderungen gelten sofort'], ['preview', 'Nur lesen', 'eye', 'Zum Durchlesen, ohne Schreibmarke'], ['source', 'Markdown-Quelltext', 'code', 'Für alle, die Markdown direkt schreiben']]
+export const VIEWS = [['edit', 'Bearbeiten', 'pen', 'Änderungen gelten sofort'], ['vorschlag', 'Vorschlagen', 'vorschlag', 'Andere nehmen an oder lehnen ab'], ['preview', 'Nur lesen', 'eye', 'Zum Durchlesen, ohne Schreibmarke'], ['source', 'Markdown-Quelltext', 'code', 'Für alle, die Markdown direkt schreiben']]
 // „/“-Menü: dieselben Einträge wie „Einfügen“, davor die Absatzformate
 const ABSATZ = [['h1', 'h1', 'Überschrift 1'], ['h2', 'h2', 'Überschrift 2'], ['h3', 'text', 'Überschrift 3'], ['bullet', 'list', 'Aufzählung'], ['number', 'olist', 'Nummerierte Liste'], ['task', 'task', 'Aufgabenliste'], ['quote', 'quote', 'Zitat']]
 
@@ -112,12 +113,15 @@ export function mount (ctx) {
     const auge = document.createElement('button')
     auge.type = 'button'; auge.className = 'fmt fmt-auge'; auge.innerHTML = `<span class="auge-zu">${icon('eye', 22)}</span><span class="auge-text">${icon('pen', 20)} Weiterschreiben</span>`
     auge.setAttribute('aria-label', 'Vorschau')
-    auge.onclick = () => ctx.setView(work.dataset.view === 'preview' ? 'edit' : 'preview')
+    auge.onclick = () => ctx.setView(work.dataset.view === 'preview' ? zuletzt : 'preview')
     ctx.zeile.append(auge)
     ctx.zeile.classList.add('unten')
   }
   // Rückgängig über Yjs: nur eigene Änderungen, nicht die anderer Personen oder Agenten
   const undoManager = new Y.UndoManager(ytext)
+  const abgleich = new Compartment(); const NORMAL = yCollab(ytext, conn.awareness, { undoManager })
+  let zuletzt = 'edit'
+  const vs = vorschlaege({ ctx, work, abgleich, normal: NORMAL, undoManager, meldung: (t, ms) => toast(t, ms) })
   const run = fn => v => { const s = v.state.selection.main; const r = fn(v.state.doc.toString(), s.from, s.to); if (!r) return false; v.dispatch({ changes: r.changes || { from: r.from, to: r.to, insert: r.insert }, selection: { anchor: r.anchor, head: r.head }, scrollIntoView: true, userEvent: 'input.format' }); return true }
   const istLive = v => !!v.state.field(live, false)
   const imText = (fertig, quelle) => v => (istLive(v) ? fertig : quelle)(v)
@@ -136,8 +140,8 @@ export function mount (ctx) {
     ...Object.fromEntries(['table', 'hr', 'hinweis', 'formel', 'diagramm', 'inhalt', 'codeblock'].map(k => [k, run((t, a, b) => insertBlock(t, a, b, k))])),
     fussnote: run(insertFootnote),
     image: () => { gewaehlt = null; dateiEl.click(); return true },
-    undo: () => { undoManager.undo(); return true },
-    redo: () => { undoManager.redo(); return true }
+    undo: () => { if (!vs.zurueck()) vs.undoManager().undo(); return true },
+    redo: () => { vs.undoManager().redo(); return true }
   }
   const heading = level => run((t, a, b) => setHeading(t, a, b, level))
   const still = fn => v => { const s = v.state.selection.main; const r = v.state.selection.ranges.length === 1 && fn(v.state.doc.toString(), s.from, s.to); if (!r) return false; v.dispatch({ ...(r.insert || r.from !== r.to ? { changes: { from: r.from, to: r.to, insert: r.insert } } : {}), selection: { anchor: r.anchor, head: r.head }, scrollIntoView: true, userEvent: 'input' }); return true }
@@ -146,7 +150,7 @@ export function mount (ctx) {
   const fmtKeys = Prec.highest(keymap.of([
     { key: 'Tab', run: tab(1), shift: tab(-1) },
     { key: 'Enter', run: v => !istLive(v) && !imCode(v) && still(endList)(v) },
-    ...yUndoManagerKeymap,
+    { key: 'Mod-z', run: () => ACTIONS.undo(), preventDefault: true }, ...yUndoManagerKeymap,
     { key: 'Mod-b', run: ACTIONS.bold }, { key: 'Mod-i', run: ACTIONS.italic }, { key: 'Mod-k', run: ACTIONS.link },
     { key: 'Mod-Shift-x', run: ACTIONS.strike }, { key: 'Mod-e', run: ACTIONS.code },
     { key: 'Mod-Shift-8', run: ACTIONS.bullet }, { key: 'Mod-Shift-7', run: ACTIONS.number }, { key: 'Mod-Shift-9', run: ACTIONS.task },
@@ -287,11 +291,11 @@ export function mount (ctx) {
   const vorschlagen = autocompletion({ icons: false, addToOptions: [{ position: 20, render: o => { const s = document.createElement('span'); s.className = 'lv-ac-icon'; s.innerHTML = icon(o.type, 20); return s } }], tooltipClass: () => 'lv-ac', activateOnTypingDelay: 0, interactionDelay: 0 })
   const modus = new Compartment()
   const wurzel = work.getRootNode()
-  const LIVE = [liveErweiterung({ base: ctx.cfg.base, slash: slashDirekt, undo: () => undoManager.undo(), redo: () => undoManager.redo(), frage: o => frage(wurzel, o, ctx.cfg.base), bildErsetzen: fn => waehle(async ([f]) => { const nein = pruefe(f); if (nein) { toast(nein, 8000); return } toast('Bild wird hochgeladen …', 0); try { fn(await hochladen(f)); toast('Bild ersetzt', 2500) } catch (e) { toast(`Hochladen nicht möglich: ${e.message}`, 8000) } }) }), EditorView.contentAttributes.of({ 'aria-label': 'Text' })]
+  const LIVE = [liveErweiterung({ base: ctx.cfg.base, slash: slashDirekt, undo: () => ACTIONS.undo(), redo: () => ACTIONS.redo(), frage: o => frage(wurzel, o, ctx.cfg.base), bildErsetzen: fn => waehle(async ([f]) => { const nein = pruefe(f); if (nein) { toast(nein, 8000); return } toast('Bild wird hochgeladen …', 0); try { fn(await hochladen(f)); toast('Bild ersetzt', 2500) } catch (e) { toast(`Hochladen nicht möglich: ${e.message}`, 8000) } }) }), EditorView.contentAttributes.of({ 'aria-label': 'Text' })]
   const QUELLE = [ctx.zeile ? schreibStil : [], EditorView.contentAttributes.of({ 'aria-label': 'Text (Markdown)' })]
   const view = new EditorView({
     parent: edEl,
-    state: EditorState.create({ doc: ytext.toString(), extensions: [fmtKeys, einfuegen, basicSetup, markdown({ base: markdownLanguage }), EditorView.lineWrapping, modus.of(LIVE), karten, vorschlagen, EditorState.languageData.of(() => [slash]), editorTheme, ...(ctx.zeile ? [Prec.highest(schreibTheme)] : []), yCollab(ytext, conn.awareness, { undoManager }), syncBar] })
+    state: EditorState.create({ doc: ytext.toString(), extensions: [fmtKeys, einfuegen, basicSetup, markdown({ base: markdownLanguage }), EditorView.lineWrapping, modus.of(LIVE), karten, vorschlagen, EditorState.languageData.of(() => [slash]), editorTheme, ...(ctx.zeile ? [Prec.highest(schreibTheme)] : []), abgleich.of(NORMAL), vs.erweiterung, syncBar] })
   })
   // Handy: alle Formate als Blatt von unten (design/text-ordner-v3, Bild 404)
   function formatBlatt () {
@@ -307,12 +311,12 @@ export function mount (ctx) {
       ${gruppe('Liste', [['bullet', 'list', 'Punkte'], ['number', 'olist', 'Nummern'], ['task', 'task', 'Aufgaben']])}
       ${gruppe('Schrift', [['bold', 'bold', 'Fett'], ['italic', 'ital', 'Kursiv'], ['strike', 'strike', 'Gestrichen'], ['code', 'code', 'Code']])}
       ${gruppe('Einfügen', [['link', 'link', 'Link'], ...EINFUEGEN.map(([f, ic, t]) => [f, ic, t === 'Inhaltsverzeichnis' ? 'Inhalt' : t])])}
-      <h3>Mehr</h3><div role="group" aria-label="Mehr">${[['undo', 'undo', 'Rückgängig'], ['redo', 'redo', 'Wiederholen'], ['quelle', 'code', work.dataset.view === 'source' ? 'Fertiger Text' : 'Markdown']].map(([f, ic, t]) => `<button type="button" data-f="${f}">${icon(ic, 24)}<span>${t}</span></button>`).join('')}</div>`
+      <h3>Mehr</h3><div role="group" aria-label="Mehr">${[['undo', 'undo', 'Rückgängig'], ['redo', 'redo', 'Wiederholen'], ['vorschlag', 'vorschlag', vs.an ? 'Bearbeiten' : 'Vorschlagen'], ['quelle', 'code', work.dataset.view === 'source' ? 'Fertiger Text' : 'Markdown']].map(([f, ic, t]) => `<button type="button" data-f="${f}">${icon(ic, 24)}<span>${t}</span></button>`).join('')}</div>`
     dlg.onclick = e => {
       const f = e.target.closest('[data-f]')?.dataset.f
       if (!f && e.target !== dlg && !e.target.closest('[data-zu]')) return
       dlg.close()
-      if (f === 'quelle') ctx.setView(work.dataset.view === 'source' ? 'edit' : 'source'); else if (f) (/^h\d$/.test(f) ? heading(Number(f[1])) : ACTIONS[f])(view)
+      if (f === 'quelle') ctx.setView(work.dataset.view === 'source' ? 'edit' : 'source'); else if (f === 'vorschlag') ctx.setView(vs.an ? 'edit' : 'vorschlag'); else if (f) (/^h\d$/.test(f) ? heading(Number(f[1])) : ACTIONS[f])(view)
       view.focus()
     }
     dlg.addEventListener('close', () => dlg.remove())
@@ -369,6 +373,8 @@ export function mount (ctx) {
   ytext.observe(render)
   let alsQuelle = false
   ctx.onView = v => {
+    if (v !== 'preview') zuletzt = v
+    vs.modus(v === 'vorschlag')
     if (v !== 'preview' && (v === 'source') !== alsQuelle) { alsQuelle = v === 'source'; view.dispatch({ effects: modus.reconfigure(alsQuelle ? QUELLE : LIVE) }) }
     ctx.zeile?.querySelector('.fmt-auge').setAttribute('aria-pressed', String(v === 'preview')); render(); if (v !== 'preview') view.requestMeasure() }
 
@@ -376,8 +382,9 @@ export function mount (ctx) {
   view.dom.addEventListener('mouseup', pickQuote)
   view.dom.addEventListener('keyup', pickQuote)
   ctx.reveal = q => {
-    const i = ytext.toString().indexOf(q)
+    const i = view.state.doc.toString().indexOf(q)
     if (i >= 0) { view.dispatch({ selection: { anchor: i, head: i + q.length }, scrollIntoView: true }); view.focus() }
   }
+  vs.starte(view)
   ctx.initView()
 }
