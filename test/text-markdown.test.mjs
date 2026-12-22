@@ -9,7 +9,7 @@ import { taskMarks, indentList, endList, tableAt, tableTab } from '../web/kinds/
 import { startServer, session, mcpClient } from './helpers.mjs'
 
 const tu = (text, r) => text.slice(0, r.from) + r.insert + text.slice(r.to)
-const bei = (text, fn, ...a) => { const i = text.indexOf('|'); const t = text.replace('|', ''); const r = fn(t, i, i, ...a); if (!r) return r; const n = tu(t, r); return n.slice(0, r.head) + '|' + n.slice(r.head) }
+const bei = (text, fn, ...a) => { const i = text.indexOf('|'); const t = text.slice(0, i) + text.slice(i + 1); const r = fn(t, i, i, ...a); if (!r) return r; const n = tu(t, r); return n.slice(0, r.head) + '|' + n.slice(r.head) }
 
 test('Fußnoten: Nummern in Lesereihenfolge, mehrfach genutzt, ohne Erklärung bleibt der Text', () => {
   const h = mdToHtml('A[^b] und B[^a], noch einmal[^b], leer[^x].\n\n[^a]: Erste **Erklärung**\n[^b]: Zweite\n  weiter <b>\n\nDanach')

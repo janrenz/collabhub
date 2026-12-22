@@ -56,6 +56,13 @@ const TIEFE = 6
 const EIN = 360
 const stufen = (format, zeichen, start) => Array.from({ length: TIEFE }, (_, level) => ({ level, format, text: zeichen(level), start: level ? 1 : start, alignment: AlignmentType.START, style: { paragraph: { indent: { left: EIN * (level + 1), hanging: EIN } } } }))
 
+// Nur der Text aus HTML; wiederholt, bis nichts mehr übrig ist (verschachtelte Reste wie <<b>script>)
+const ohneTags = html => {
+  let s = html.replace(/<br\s*\/?>/gi, ' ')
+  for (let alt = ''; alt !== s;) { alt = s; s = s.replace(/<!--[\s\S]*?-->|<[^>]+>/g, '') }
+  return s
+}
+
 export async function toDocx (md, title) {
   const tokens = tokensOf(md)
   const noten = fussnotenOf(tokens)
@@ -124,7 +131,7 @@ export async function toDocx (md, title) {
         case 'blockquote': out.push(...await bloecke(t.tokens, { ...o, absatz: { ...abs, style: 'Zitatblock' } })); break
         case 'list': out.push(...await liste(t, o)); break
         case 'table': out.push(await tabelle(t, f), new Paragraph({ spacing: { after: 80 }, children: [] })); break
-        case 'html': { const r = text(t.text.replace(/<!--[\s\S]*?-->/g, '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')).trim(); if (r) out.push(new Paragraph({ ...abs, children: [new TextRun(r.replace(/\s+/g, ' '))] })); break }
+        case 'html': { const r = text(ohneTags(t.text)).trim(); if (r) out.push(new Paragraph({ ...abs, children: [new TextRun(r.replace(/\s+/g, ' '))] })); break }
         default: break // Leerraum, Link-Definitionen, Fußnotentexte
       }
     }
