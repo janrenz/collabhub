@@ -298,6 +298,7 @@ async function fwuSlideBlocks (s, th, toc = []) {
       out.push(frect(gx, gy, 2.56, 1.77, '#fef3e9', 10))
       const src = x.img ? await imageData(x.img) : null
       if (src) out.push(fimg(gx, gy, 2.56, 1.77, src, x.alt || plain(x.text), 'cover'))
+      if (src && x.text) out.push(frect(gx + 0.08, gy + 1.29, Math.min(2.4, 0.16 + plain(x.text).length * 0.11), 0.36, '#ffffff', 4)) // heller Grund wie im Browser
       if (x.text) out.push(ftxt(gx + 0.12, src ? gy + 1.3 : gy + 0.1, 2.32, src ? 0.4 : 1.57, plain(x.text), 14, th.fg, th, { lineHeight: 1.25 }))
     }
     return out
