@@ -99,6 +99,7 @@ function kopfHtml (cfg, k, views) {
   // Text: ein Modus-Knopf mit Erklärungen statt der Reiter (Einträge mit Symbol und Zusatz)
   const sicht = views?.[0].length > 2 ? `<details class="dropdown modus"><summary class="btn" aria-label="Modus"></summary><div class="dropdown-menu mzeilen">${views.map(([v, l, ic, info]) => `<button type="button" data-view="${v}">${icon(ic)}<span><b>${l}</b><small>${info}</small></span><i>${icon('check', 18)}</i></button>`).join('')}</div></details>` : views ? `<div class="seg" role="group" aria-label="Ansicht">${views.map(([v, l]) => `<button type="button" class="btn small" data-view="${v}">${l}</button>`).join('')}</div>` : ''
   const pub = cfg.share?.pub?.url || cfg.share?.pub?.on
+  const wartet = (cfg.share?.waiting || []).length // über Buzz gemeldet, wartet auf die Bestätigung der Besitzer:in
   const zurueck = cfg.project?.ordner ? [`/p/${cfg.project.id}/o/${cfg.project.ordner.id}`, `Zum Ordner „${cfg.project.ordner.title}“`] : cfg.project ? [`/p/${cfg.project.id}`, `Zum Projekt „${cfg.project.title}“`] : ['/assets', 'Zu den Assets']
   const kopf = cfg.embed ? '' : `<header class="top doc ekopf${PRAESENTIERT.has(cfg.kind) ? ' praes' : ''}">
       ${cfg.popout ? '' : `<a class="ibtn" href="${esc(zurueck[0])}" aria-label="${esc(zurueck[1])}" title="${esc(zurueck[1])}">${icon('back', 22)}</a>`}
@@ -111,7 +112,7 @@ function kopfHtml (cfg, k, views) {
       <button type="button" class="btn huddle-btn" id="huddle-btn" hidden>Huddle</button>
       ${kommentare}
       <button type="button" class="btn ek-agent" id="askagent" title="Kopiert Titel, Link und markierte Stelle für deinen Agenten. Einfügen, Auftrag dazuschreiben, fertig.">${icon('sparkle', 20)}<span data-label>Für Agent kopieren</span></button>
-      <button type="button" class="btn${PRAESENTIERT.has(cfg.kind) ? '' : ' primary'} ek-teilen" data-panel="share"${pub ? ' title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann"' : ''}>${icon('share', 20)}<span class="ek-text">Teilen</span>${pub ? `<span class="ek-pub">${icon('globe', 16)}<span class="sr-only">, öffentlich</span></span>` : ''}</button>
+      <button type="button" class="btn${PRAESENTIERT.has(cfg.kind) ? '' : ' primary'} ek-teilen" data-panel="share"${pub ? ' title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann"' : ''}>${icon('share', 20)}<span class="ek-text">Teilen</span>${wartet ? `<span class="ek-wartet">${wartet}<span class="sr-only"> ${wartet === 1 ? 'Person wartet' : 'Personen warten'} auf Bestätigung</span></span>` : ''}${pub ? `<span class="ek-pub">${icon('globe', 16)}<span class="sr-only">, öffentlich</span></span>` : ''}</button>
       <span class="ek-haupt" id="ek-haupt"></span>
       ${menuHtml(cfg)}
     </header>
@@ -382,6 +383,8 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       ? `<form method="post" action="${action}" class="stack"><input type="hidden" name="team" value="${sh.team ? '0' : '1'}">
           <label class="check"><input type="checkbox" ${sh.team ? 'checked' : ''} class="autosubmit"> Für alle im Team</label></form>
         ${via ? `<h4 class="small share-direct-h">Direkt geteilt${(sh.editors || []).length ? '' : ' <span class="muted">(noch niemand)</span>'}</h4><p class="muted small">Auch Personen außerhalb des Projekts; sie behalten den Zugriff, wenn das Asset das Projekt verlässt.</p>` : ''}
+        ${(sh.waiting || []).length ? `<div class="share-wartet"><h4 class="small" id="wartet-h">Warten auf deine Bestätigung</h4><p class="muted small">Über Buzz gemeldet, noch ohne Zugriff. Bestätige nur, wen du kennst.</p>
+          <ul class="stack" aria-labelledby="wartet-h">${sh.waiting.map(w => `<li class="row">${avatar(w)} <span class="wartet-wer">${esc(w.name)}${w.by ? `<span class="muted small">gemeldet von ${esc(w.by)}</span>` : ''}</span><span class="spacer"></span><form method="post" action="${action}"><input type="hidden" name="bestaetigen" value="${esc(w.id)}"><button class="btn small" aria-label="${esc(w.name)} bestätigen">Bestätigen</button></form><form method="post" action="${action}"><input type="hidden" name="ablehnen" value="${esc(w.id)}"><button class="btn ghost small" aria-label="${esc(w.name)} ablehnen">Ablehnen</button></form></li>`).join('')}</ul></div>` : ''}
         <div class="stack">${(sh.editors || []).map(e => `<form method="post" action="${action}" class="row">${avatar(e)} ${esc(e.name)}${via ? ' <span class="badge small">direkt</span>' : ''}<span class="spacer"></span><input type="hidden" name="remove" value="${esc(e.id)}"><button class="btn ghost small">Entfernen</button></form>`).join('')}</div>
         ${(sh.candidates || []).length ? `<form method="post" action="${action}" class="row" id="addform"><select name="add" aria-label="Person"></select><button class="btn small">Hinzufügen</button></form>${sh.candidates.some(p => !p.own) ? `<label class="check small"><input type="checkbox" id="alldomains"> Auch andere Domains (${sh.candidates.filter(p => !p.own).length})</label>` : ''}` : ''}
         <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>`
