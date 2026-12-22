@@ -4,6 +4,8 @@
 import { contentSchema, readContent, applyContent, checkContent } from './content.js'
 import { relayout } from './relayout.js'
 import { cleanSlide, slideFromLayout, newSlideId, MAX_SLIDES } from './model.js'
+import { LEER, istEigen, istFreiesLayout, leseElemente, setzeElemente } from './frei.js'
+import { themeOf } from './insert.js'
 
 export const ICON_DATA = /^\/?static\/icons\/([a-z]+)\/([a-z0-9-]+\.svg)$/
 
@@ -34,7 +36,9 @@ export function layoutInfo (t, id) {
   const ui = slideFromLayout(l).ui
   return { vorlage: t.id, layout: l.id, beschreibung: l.description, schema: contentSchema(ui), beispiel: readContent(ui) }
 }
-export const slideOut = (s, i) => ({ nr: i + 1, id: s.id, layout: s.layout, content: readContent(s.ui), ...(s.notes ? { notes: s.notes } : {}), ...(s.hidden ? { hidden: true } : {}) })
+const ohneEigene = ui => (Array.isArray(ui?.components) ? { ...ui, components: ui.components.filter(c => !istEigen(c)) } : ui)
+// Freie Elemente stehen in elemente, nicht noch einmal in content
+export const slideOut = (s, i) => ({ nr: i + 1, id: s.id, layout: s.layout, ...(s.ui?.frei ? { aufgeloest: true } : {}), content: readContent(ohneEigene(s.ui)), ...(s.ui?.components?.some(istEigen) ? { elemente: leseElemente(s.ui) } : {}), ...(s.notes ? { notes: s.notes } : {}), ...(s.hidden ? { hidden: true } : {}) })
 
 // Eingaben → Folie: Layout aus der Vorlage, Inhalt einsetzen, prüfen.
 export function build (t, spec, base) {
@@ -54,6 +58,7 @@ export function build (t, spec, base) {
     warnings.push(...w)
     slide.ui = applyContent(slide.ui, spec.content)
   }
+  if (spec.elemente !== undefined) slide.ui = setzeElemente(slide.ui, spec.elemente, themeOf(t))
   if (typeof spec.notes === 'string') { if (spec.notes.trim()) slide.notes = spec.notes.slice(0, 8000); else delete slide.notes }
   if (typeof spec.hidden === 'boolean') { if (spec.hidden) slide.hidden = true; else delete slide.hidden }
   return { slide, warnings }
@@ -101,9 +106,10 @@ export function switchTemplate (from, to, input) {
   const warnings = []
   const slides = input.map((s, i) => {
     const old = (from?.layouts || []).find(l => l?.id === s.layout)
-    const same = to.layouts.find(l => l?.id === s.layout)
+    // Aufgelöste Folien bleiben frei, sonst nur gestaltete Layouts probieren
+    const same = to.layouts.find(l => l?.id === (s.ui?.frei ? LEER : s.layout))
     let best = null
-    for (const l of same ? [same] : to.layouts) {
+    for (const l of same ? [same] : to.layouts.filter(x => !istFreiesLayout(x))) {
       const r = relayout(s, old, l, { notes: true })
       if (!best || r.dropped.length < best.dropped.length) best = r
       if (!r.dropped.length) break

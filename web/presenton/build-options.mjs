@@ -20,6 +20,9 @@ const SHIM = {
   "@/components/slide-editor/images/ImagePickerModal": "image-picker.tsx",
   "@/components/slide-editor/math/LatexRunNode": "latex-run-node.tsx",
 };
+const FOLIE = "components/slide-editor/surface/TemplateV2KonvaSlide.tsx";
+const KNOTEN = "components/slide-editor/surface/nodes.tsx";
+const LOESEN = "components/slide-editor/model/template-v2-ungroup.ts";
 // Kleine Eingriffe in vendor-Dateien beim Bauen (die Kopie bleibt unverändert). [Datei, gesucht, ersetzt]
 const PATCHES = [
   // Schatten-DOM (Buzz-Plugin): event.target ist dort der Schatten-Wirt, jeder Klick gälte als „außerhalb“ und
@@ -40,6 +43,19 @@ const PATCHES = [
   // Schriften nicht per @font-face-URL (CSP der App blockiert das), sondern als FontFace aus Bytes der Host-Anfrage.
   ["components/slide-editor/text/local-fonts.ts", "function ensureFontOptionLoaded(fontOption: LocalFontOption) {\n  if (typeof document === \"undefined\") return null;",
     "import { presLoadFontOption as __presLoadFont } from \"" + path.join(shims, "fonts.ts") + "\";\nfunction ensureFontOptionLoaded(fontOption: LocalFontOption) {\n  if (typeof document === \"undefined\") return null;\n  return __presLoadFont(fontOption);"],
+  // Freier Modus (shims/frei.ts): Ausrichten, Pfeiltasten, Alles auswählen, Layout auflösen, fester Hintergrund
+  [FOLIE, "import type Konva from \"konva\";", "import { ohneFeste as __ohneFeste, useFrei as __useFrei } from \"" + path.join(shims, "frei.ts") + "\";\nimport type Konva from \"konva\";"],
+  [FOLIE, "  const targetComponentActions =\n    useMemo<", "  const __frei = __useFrei({ an: isEditMode, aktiv: isSurfaceActive, tippt: isEditableTarget, uiRef: currentUiRef, auswahl: selection, setze: commitUi, waehle: select, leere: clearEditorUiState, dupliziere: duplicateSelection });\n  const targetComponentActions =\n    useMemo<"],
+  [FOLIE, "    (nextSelection: Selection, options?: SelectOptions) => {\n", "    (nextSelection: Selection, options?: SelectOptions) => {\n      if (__ohneFeste(currentUiRef.current, nextSelection, options)) return;\n"],
+  [FOLIE, "              selectedKey={selectedKey}\n              selectedKeys={selectedKeys}\n", "              selectedKey={__frei.fest ? null : selectedKey}\n              selectedKeys={__frei.fest ? [] : selectedKeys}\n"],
+  // Gruppe lösen: Formen in Zeilen und Spalten rückten auf den ersten Platz, weil ihre Punkte um die Lage im Raster verschoben wurden
+  [LOESEN, "translatePointArray(cloned.points, -sourceBox.x, -sourceBox.y)", "translatePointArray(cloned.points, -__formRahmen(cloned).x, -__formRahmen(cloned).y)"],
+  [LOESEN, "type RawRecord", "import { formRahmen as __formRahmen } from \"" + path.join(shims, "frei.ts") + "\";\ntype RawRecord"],
+  ["components/slide-editor/shortcuts/editorShortcuts.ts", "return \"Ctrl\";", "return \"Strg\";"],
+  [KNOTEN, "import ", "import { fest as __fest, volleFlaeche as __volleFlaeche } from \"" + path.join(shims, "frei.ts") + "\";\nimport "],
+  [KNOTEN, "      draggable={isEditMode}\n", "      draggable={isEditMode && !__fest(component)}\n"],
+  [KNOTEN, "    isEditMode && isSelected && isVector && !editing && !showVectorPointHandles;", "    isEditMode && isSelected && isVector && !editing && !showVectorPointHandles && !__volleFlaeche(box);"],
+  [KNOTEN, "            isSingleVectorElementComponent &&\n            elementIndex === 0\n", "            isSingleVectorElementComponent && !__fest(component) &&\n            elementIndex === 0\n"],
 ];
 // Overlays in einen Container mit Klasse .pres-engine statt direkt in document.body.
 const PORTAL_IMPORT = `import { presPortalRoot as __presPortal } from ${JSON.stringify(path.join(shims, "portal.ts"))};\n`;

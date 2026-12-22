@@ -16,6 +16,7 @@ import { relayout } from '../../shared/presenton/relayout.js'
 import { moveSlides, nudgeSlides, duplicateSlides, deleteSlides, selectAfterClick, createHistory } from '../../shared/presenton/rail.js'
 import { EDIT_IDLE, peersOf, lockOf, lockedChange, keepLocked } from '../../shared/presenton/presence.js'
 import { insertElement, makeElement, themeOf } from '../../shared/presenton/insert.js'
+import { mitFreien, istFreiesLayout, LEER } from '../../shared/presenton/frei.js'
 import { farbenFuer } from '../../shared/presenton/einfuegen.js'
 import { oeffneEinfuegen, waehleIcon } from './presenton-einfuegen.js'
 import { waehleBild } from './presenton-bild.js'
@@ -37,6 +38,19 @@ const I = {
   text: ico('<path d="M5 5h10M10 5v10"/>'),
   image: ico('<rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.5" cy="8.5" r="1.2"/><path d="m3 14 4-4 3 3 2-2 5 5"/>'),
   rect: ico('<rect x="3" y="5" width="14" height="10" rx="1.5"/>'),
+  round: ico('<rect x="3" y="5" width="14" height="10" rx="4"/>'),
+  line: ico('<path d="M3 15 17 5"/>'),
+  ordnen: ico('<path d="M3 3v14M6 5h8v3H6zM6 12h11v3H6z"/>'),
+  loesen: ico('<path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z"/>'),
+  alles: ico('<path d="M3 6V3h3M14 3h3v3M17 14v3h-3M6 17H3v-3M7 7h6v6H7z"/>'),
+  links: ico('<path d="M3 3v14M6 5h10v3H6zM6 12h6v3H6z"/>'),
+  mitte: ico('<path d="M10 3v14M4 5h12v3H4zM7 12h6v3H7z"/>'),
+  rechts: ico('<path d="M17 3v14M4 5h10v3H4zM8 12h6v3H8z"/>'),
+  oben: ico('<path d="M3 3h14M5 6v10h3V6zM12 6v6h3V6z"/>'),
+  hoehe: ico('<path d="M3 10h14M5 4v12h3V4zM12 7v6h3V7z"/>'),
+  unten: ico('<path d="M3 17h14M5 4v10h3V4zM12 8v6h3V8z"/>'),
+  waagerecht: ico('<path d="M3 3v14M17 3v14M8 6h4v8H8z"/>'),
+  senkrecht: ico('<path d="M3 3h14M3 17h14M6 8h8v4H6z"/>'),
   ellipse: ico('<ellipse cx="10" cy="10" rx="7" ry="5"/>'),
   arrow: ico('<path d="M3 10h13M12 6l4 4-4 4"/>'),
   dup: ico('<rect x="6" y="6" width="10" height="10" rx="1.5"/><path d="M4 13V5a1 1 0 0 1 1-1h8"/>'),
@@ -44,6 +58,8 @@ const I = {
   hide: ico('<path d="M3 10s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z"/><path d="M4 16 16 4"/>'),
   grid: ico('<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/>')
 }
+// Menü „Anordnen“ (freier Modus): [Aktion für shims/frei.ts, Beschriftung, Taste, ab so vielen ausgewählten Teilen]
+const ORDNEN = [['alles', 'Alles auswählen', `${KM}A`, 0], null, ['links', 'Links ausrichten', '', 1], ['mitte', 'Waagerecht zentrieren', '', 1], ['rechts', 'Rechts ausrichten', '', 1], ['oben', 'Oben ausrichten', '', 1], ['hoehe', 'Senkrecht zentrieren', '', 1], ['unten', 'Unten ausrichten', '', 1], null, ['waagerecht', 'Waagerecht verteilen', '', 3], ['senkrecht', 'Senkrecht verteilen', '', 3]]
 const rb = (attrs, label, inner, key = '') => `<button type="button" class="rb" ${attrs} title="${label}${key ? ` (${key})` : ''}" aria-label="${label}">${inner}</button>`
 
 // Inhalt für die Versionsliste: Texte je Folie statt JSON
@@ -88,10 +104,16 @@ export function mount (ctx) {
           ${rb('data-ins="text"', 'Textfeld einfügen', `${I.text}<span>Textfeld</span>`)}
           ${rb('data-ins="image" aria-haspopup="dialog"', 'Bild einfügen', `${I.image}<span>Bild</span>`)}
           ${ctx.zeile
-            ? `<details class="dropdown" id="formmenu"><summary class="rb" title="Form einfügen" aria-label="Form einfügen">${icon('shape', 18)}<span>Form</span>${icon('chev', 14)}</summary><div class="dropdown-menu shapes">${[['rect', 'Rechteck'], ['ellipse', 'Ellipse'], ['arrow', 'Pfeil']].map(([k, l]) => `<button type="button" class="btn ghost small" data-ins="${k}">${I[k]} ${l}</button>`).join('')}</div></details>`
-            : `${rb('data-ins="rect"', 'Rechteck einfügen', I.rect)}${rb('data-ins="ellipse"', 'Ellipse einfügen', I.ellipse)}${rb('data-ins="arrow"', 'Pfeil einfügen', I.arrow)}`}
+            ? `<details class="dropdown" id="formmenu"><summary class="rb" title="Form einfügen" aria-label="Form einfügen">${icon('shape', 18)}<span>Form</span>${icon('chev', 14)}</summary><div class="dropdown-menu shapes">${[['rect', 'Rechteck'], ['round', 'Abgerundetes Rechteck'], ['ellipse', 'Ellipse'], ['line', 'Linie'], ['arrow', 'Pfeil']].map(([k, l]) => `<button type="button" class="btn ghost small" data-ins="${k}">${I[k]} ${l}</button>`).join('')}</div></details>`
+            : `${rb('data-ins="rect"', 'Rechteck einfügen', I.rect)}${rb('data-ins="round"', 'Abgerundetes Rechteck einfügen', I.round)}${rb('data-ins="ellipse"', 'Ellipse einfügen', I.ellipse)}${rb('data-ins="line"', 'Linie einfügen', I.line)}${rb('data-ins="arrow"', 'Pfeil einfügen', I.arrow)}`}
           ${rb('data-ins="mehr" aria-haspopup="dialog"', 'Tabelle, Diagramm, Infografik, Formel oder Icon einfügen', `${icon('chart', 18)}<span>Element</span>`)}
         </div>
+        <span class="rsep"></span>
+        <div class="rg" data-inline-edit-ignore="true"><details class="dropdown" id="ordnenmenu"><summary class="rb" title="Frei anordnen" aria-label="Frei anordnen">${I.ordnen}<span>Anordnen</span>${icon('chev', 14)}</summary><div class="dropdown-menu shapes pres-ordnen">
+          <button type="button" class="btn ghost small" data-frei="aufloesen">${I.loesen} <span>Layout auflösen</span></button>
+          <p class="muted small">Danach lässt sich jedes Teil der Folie einzeln verschieben.</p><hr>
+          ${ORDNEN.map(o => o ? `<button type="button" class="btn ghost small" data-frei="${o[0]}" data-ab="${o[3]}">${I[o[0]]} <span>${o[1]}</span>${o[2] ? `<kbd>${o[2]}</kbd>` : ''}</button>` : '<hr>').join('')}
+        </div></details></div>
         <span class="rsep"></span>
         <div class="rg folie-akt">${rb('data-act="dup"', 'Folie duplizieren', I.dup, `${KM}D`)}${rb('data-act="hide"', 'Folie aus-/einblenden', I.hide)}${rb('data-act="del"', 'Folie löschen', I.del, 'Entf')}</div>
         <span class="rsep"></span>
@@ -266,7 +288,7 @@ export function mount (ctx) {
     lockEl.innerHTML = by ? `${avatar(by)}<span class="pres-locktext"><b>${esc(by.name)}</b> bearbeitet diese Folie gerade. Damit ihr euch nicht überschreibt, ist sie für dich gesperrt.</span><button type="button" class="btn small" id="pres-anyway">Trotzdem bearbeiten</button>` : ''
     const anyway = lockEl.querySelector('#pres-anyway')
     if (anyway) anyway.onclick = () => { allowed.add(current); markEdit(current); applyLock(); work.querySelector('.pres-ri.on .pres-thumb')?.focus() }
-    document.querySelectorAll('.pres-ribbon [data-act="relayout"], .pres-ribbon [data-act="hide"], .pres-ribbon [data-act="del"], .pres-ribbon [data-ins], #emenu [data-folie="hide"], #emenu [data-folie="del"]').forEach(b => { b.disabled = !!by })
+    document.querySelectorAll('.pres-ribbon [data-act="relayout"], .pres-ribbon [data-act="hide"], .pres-ribbon [data-act="del"], .pres-ribbon [data-ins], .pres-ribbon [data-frei="aufloesen"], #emenu [data-folie="hide"], #emenu [data-folie="del"]').forEach(b => { b.disabled = !!by })
     if (!readonly) notes.readOnly = !!by
     renderStage()
   }
@@ -315,9 +337,27 @@ export function mount (ctx) {
   let eng = null
   const tpls = new Map() // Vorlagen-ID -> template.json
   async function tplOf (id) {
-    if (!tpls.has(id)) tpls.set(id, await eng.loadTemplate(id).catch(() => ({ id, layouts: [], fonts: {} })))
+    if (!tpls.has(id)) tpls.set(id, await eng.loadTemplate(id).then(t => mitFreien({ ...t, id })).catch(() => ({ id, layouts: [], fonts: {} })))
     return tpls.get(id)
   }
+  // Freier Modus: Befehle an den Folien-Editor (shims/frei.ts), Antwort = Zahl der Teile. auswahl = Teile, die gerade gewählt sind
+  let freiSchritt = false
+  let auswahl = { anzahl: 0, beweglich: 0 }
+  function frei (aktion) {
+    const detail = { aktion }
+    freiSchritt = true
+    try { window.dispatchEvent(new CustomEvent('presenton:frei', { detail })) } finally { freiSchritt = false }
+    return detail.ergebnis || 0
+  }
+  const onAuswahl = e => {
+    if (!stage.isConnected) { window.removeEventListener('presenton:frei-auswahl', onAuswahl); return }
+    auswahl = e.detail
+    ribbon?.querySelectorAll('[data-ab]').forEach(b => { b.disabled = auswahl.beweglich < Number(b.dataset.ab) })
+  }
+  window.addEventListener('presenton:frei-auswahl', onAuswahl)
+  onAuswahl({ detail: auswahl })
+  // Eingefügtes gleich auswählen, sobald der Editor es gezeichnet hat
+  const waehleNeues = () => setTimeout(() => { if (stage.isConnected) frei('letztes') }, 80)
   const layName = l => String(l?.name || l?.id || '').replace(/_+/g, ' ').replace(/^./, c => c.toUpperCase())
   const layoutOf = (t, id) => (t?.layouts || []).find(l => l?.id === id)
 
@@ -486,7 +526,7 @@ export function mount (ctx) {
       onChange: !edit ? undefined : l => {
         const id = s.id; const neu = mitNachweisen(find(id)?.ui, l, nachweise, stil)
         shown = l
-        setField(id, 'ui', neu, 'edit')
+        setField(id, 'ui', neu, freiSchritt ? 'rail' : 'edit') // Anordnen ist ein eigener Schritt beim Rückgängigmachen
         if (neu !== l) renderStage() // Bildnachweis kam dazu oder fiel weg: auch auf der Folie zeigen
       }
     })
@@ -540,9 +580,9 @@ export function mount (ctx) {
     dlg.className = 'outline-dlg pres-dlg'
     dlg.setAttribute('aria-labelledby', 'pres-gal-h')
     dlg.innerHTML = `<h2 id="pres-gal-h">${mode === 'add' ? 'Neue Folie' : 'Layout wechseln'}</h2>
-      <p class="muted small">${mode === 'add' ? 'Layout der Vorlage wählen.' : 'Der Inhalt wird nach Bedeutung ins neue Layout übernommen; was keinen Platz findet, landet in den Notizen.'}</p>
+      <p class="muted small">${mode === 'add' ? 'Layout der Vorlage wählen oder auf einer leeren Folie alles frei platzieren.' : 'Der Inhalt wird nach Bedeutung ins neue Layout übernommen; was keinen Platz findet, landet in den Notizen.'}</p>
       ${ctx.zeile && mode !== 'add' ? `<label class="wahl${cfg.embed ? '' : ' nur-schmal-zeile'}"><span class="muted">Vorlage:</span> <select id="pres-tpl2">${tplSel.innerHTML}</select></label>` : ''}
-      <div class="pres-gal">${(t.layouts || []).map(l => `<button type="button" class="pres-lay" data-l="${esc(l.id)}" title="${esc(layName(l))}"><span class="pres-layimg"><img alt="" hidden></span><span>${esc(layName(l))}</span></button>`).join('') || '<p class="muted">Diese Vorlage hat keine Layouts.</p>'}</div>
+      <div class="pres-gal">${[...(t.layouts || [])].sort((a, b) => istFreiesLayout(b) - istFreiesLayout(a)).map(l => `<button type="button" class="pres-lay" data-l="${esc(l.id)}" title="${esc(layName(l))}"><span class="pres-layimg"><img alt="" hidden></span><span>${esc(layName(l))}</span></button>`).join('') || '<p class="muted">Diese Vorlage hat keine Layouts.</p>'}</div>
       <div class="row"><span class="spacer"></span><button type="button" class="btn small" id="pres-gal-x">Abbrechen</button></div>`
     work.append(dlg)
     dlg.querySelectorAll('.pres-lay').forEach(b => { const l = layoutOf(t, b.dataset.l); if (l) fillShot(b.querySelector('img'), slideFromLayout(l), tid, 0.2, klasse(), true) })
@@ -584,7 +624,7 @@ export function mount (ctx) {
     const busySlide = before.find(s => isLocked(s.id))
     if (busySlide) { toast(`Vorlage jetzt nicht wechselbar: ${lockFor(busySlide.id).name} bearbeitet Folie ${idx(busySlide.id) + 1}.`); tplSel.value = from; return }
     const next = before.map((s, i) => {
-      const target = layoutOf(b, s.layout) || b.layouts[Math.min(i === 0 ? 0 : 1, b.layouts.length - 1)]
+      const target = layoutOf(b, s.ui?.frei ? LEER : s.layout) || b.layouts[Math.min(i === 0 ? 0 : 1, b.layouts.length - 1)] // Aufgelöste Folien bleiben frei
       const r = relayout(s, layoutOf(a, s.layout), target, { notes: true })
       dropped += r.dropped?.length || 0
       return { ...r.slide, ...(s.hidden ? { hidden: true } : {}) }
@@ -609,6 +649,13 @@ export function mount (ctx) {
       if (a === 'dup') duplicate()
       if (a === 'del') remove()
       if (a === 'hide' && current) { const s = find(current); setField(current, 'hidden', !s?.hidden, 'rail'); renderRail() }
+      const fr = e.target.closest('[data-frei]')?.dataset.frei
+      if (fr) {
+        ribbon.querySelector('#ordnenmenu').removeAttribute('open')
+        if (fr === 'aufloesen') window.dispatchEvent(new Event('presenton:commit-template-v2-inline-text')) // offenen Text erst übernehmen
+        const n = frei(fr)
+        if (fr === 'aufloesen') toast(n ? 'Layout aufgelöst: Jedes Teil lässt sich jetzt einzeln verschieben. „Layout“ ordnet den Inhalt wieder ein.' : 'Auf dieser Folie ist schon alles frei verschiebbar.')
+      }
       const ins = e.target.closest('[data-ins]')?.dataset.ins
       if (ins) ribbon.querySelector('#formmenu')?.removeAttribute('open')
       if (ins === 'mehr') { if (current && eng) await einfuegen() } else if (ins === 'image') { if (current && eng) await bildEinfuegen() }
@@ -616,7 +663,7 @@ export function mount (ctx) {
         const t = await tplOf(template())
         const s = find(current); if (!s) return
         setField(current, 'ui', insertElement(s.ui, makeElement(ins, themeOf(t))), 'rail')
-        renderStage()
+        renderStage(); waehleNeues()
       }
     })
     tplSel.addEventListener('change', () => switchTemplate(tplSel.value))
@@ -654,7 +701,7 @@ export function mount (ctx) {
     const s = find(id); if (!s) return
     const el = { ...makeElement('image', themeOf(t), b), ...(b.titel ? { prompt: b.titel } : {}) }
     setField(id, 'ui', mitNachweisen(s.ui, insertElement(s.ui, el), nachweise, stil), 'rail')
-    renderStage()
+    renderStage(); if (!b.titel) waehleNeues() // mit Bildnachweis ist das Bild nicht das letzte Teil
   }
   const dialogHost = { get eng () { return eng }, work, esc,
     farben: async () => farbenFuer(await tplOf(template()), eng.grundfarbe(stage)),
@@ -666,7 +713,7 @@ export function mount (ctx) {
     return oeffneEinfuegen(dialogHost, el => {
       const s = find(id); if (!s) return
       setField(id, 'ui', insertElement(s.ui, el), 'rail')
-      renderStage()
+      renderStage(); waehleNeues()
     }).catch(e => toast(`Einfügen ging nicht: ${e.message}`))
   }
   function duplicate () {
@@ -691,6 +738,8 @@ export function mount (ctx) {
   const onKey = e => {
     if (!work.isConnected || document.querySelector('.pres-show') || inField(e.target) || e.target.closest?.('dialog')) return
     if (e.target.closest?.('.pres-stage')) return // Tasten gehören dem Folien-Editor
+    // Ist auf der Folie etwas ausgewählt, gehört die Taste dem Editor. Sonst löschte Entf die ganze Folie statt des Teils.
+    if (auswahl.anzahl && e.target === document.body && (e.key === 'Delete' || e.key === 'Backspace')) return
     const mod = e.metaKey || e.ctrlKey
     if (e.key === 'F5' || (mod && e.key === 'Enter')) { e.preventDefault(); present(false, e.shiftKey ? 0 : null); return }
     if (readonly) return

@@ -34,10 +34,15 @@ export function makeElement(kind, theme, opts = {}) {
         rotation: 0, data: opts.url, fit: "cover", is_icon: false };
     }
     case "rect":
-      return { type: "vector", name: "rectangle", shape: "polygon", closed: true, points: rect(240, 160),
+      return { type: "vector", name: "rectangle", shape: "polygon", closed: true, points: rect(240, 160), fill: { color: theme.primary } };
+    case "round":
+      return { type: "vector", name: "rounded", shape: "polygon", closed: true, points: rect(240, 160),
         fill: { color: theme.primary }, corner_radii: [12, 12, 12, 12] };
     case "ellipse":
       return { type: "vector", name: "ellipse", shape: "ellipse", closed: true, points: rect(180, 180), fill: { color: theme.primary } };
+    case "line":
+      return { type: "vector", name: "line", shape: "polygon", closed: false, points: [{ x: 0, y: 0 }, { x: 240, y: 0 }],
+        stroke: { color: theme.text, width: 4, line_cap: "round" } };
     case "arrow":
       return { type: "vector", name: "arrow", shape: "polygon", closed: false, points: [{ x: 0, y: 0 }, { x: 240, y: 0 }],
         stroke: { color: theme.text, width: 4, line_cap: "round" }, end_marker: "arrow" };

@@ -125,6 +125,7 @@ export const VORLAGEN = [
   [E, "`Move ${label} up`", "`${label} nach oben`"], [E, "`Move ${label} down`", "`${label} nach unten`"],
   ...Object.entries(NAMEN).flatMap(([en, de]) => [[E, "`" + en + " ${", "`" + de + " ${"], [G, "`" + en + " ${", "`" + de + " ${"]]).filter(([f, en]) => !(f === E && /Workstream/.test(en)) && !(f === G && /(Row|Column|Criterion|Item|Before|After) /.test(en))),
   [B, "`Image type: ${FIT_LABELS[fit]}`", "`Bild im Rahmen: ${FIT_LABELS[fit]}`"], [B, "`Crop image. Zoom ${Math.round(cropDraft.scale * 100)} percent.`", "`Bild zuschneiden. Vergrößerung ${Math.round(cropDraft.scale * 100)} Prozent.`"],
+  [ORDNER + "selection/MultiSelectionToolbar.tsx", "{count} selected", "{count} ausgewählt"],
   [T, "`Align ${nextAlignmentLabel(activeCellAlignment)}`", '`Ausrichten: ${({ left: "links", center: "zentriert", right: "rechts", justify: "Blocksatz" } as Record<string, string>)[nextAlignmentLabel(activeCellAlignment)] ?? ""}`'],
 ];
 

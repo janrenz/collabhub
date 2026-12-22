@@ -7,5 +7,6 @@ export { listTemplates, loadTemplate, loadFonts, assetBlobUrl, getJson } from ".
 export const loadExport = () => import("./export-v2.js");
 export { prepareImage } from "./image-prep.js";
 export { setPortalHost } from "./shims/portal";
+export { loeseLayout } from "./shims/frei";
 // Tabellen, Diagramme, Infografiken und Formeln zum Einfügen, erst beim Öffnen des Dialogs
 export const loadInsert = () => import("./insert");

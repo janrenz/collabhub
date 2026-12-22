@@ -5,6 +5,17 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.62.0', datum: '2026-12-22', titel: 'Präsentationen: Folien frei gestalten',
+    medien: [{ hell: 'praesentation-frei-light.webp', dunkel: 'praesentation-frei-dark.webp', alt: 'Präsentation mit einer frei gestalteten Folie: Formen, Pfeile und Texte einzeln platziert. Offen ist das Menü „Anordnen“ mit Layout auflösen, Ausrichten und Verteilen.' }],
+    punkte: [
+      ['neu', 'Jede Vorlage hat jetzt eine leere Folie und „Nur Titel“. Darauf platzierst du Texte, Bilder und Formen, wo du willst.'],
+      ['neu', '„Anordnen → Layout auflösen“ macht aus einer fertigen Folie einzelne Teile zum Verschieben. „Layout“ ordnet den Inhalt wieder ein.'],
+      ['neu', 'Teile ausrichten und verteilen, mit den Pfeiltasten verschieben, alles auswählen und duplizieren. Neue Formen: Linie und Rechteck mit scharfen Ecken.'],
+      ['neu', 'Agenten platzieren Texte, Bilder und Formen frei auf der Folie, auf Wunsch auch als Schaubild.'],
+      ['behoben', 'Die Entf-Taste löscht das gewählte Teil und nicht mehr die ganze Folie. Der Hintergrund lässt sich nicht mehr versehentlich verschieben.']
+    ]
+  },
+  {
     version: '0.61.0', datum: '2026-12-22', titel: 'Präsentationen: sechs neue Vorlagen, Beispieltexte auf Deutsch',
     medien: [{ hell: 'praesentation-vorlagen-light.webp', dunkel: 'praesentation-vorlagen-dark.webp', alt: 'Sechs Folien aus den neuen Vorlagen: Welle in Weiß und Blau, Natur in Grün, Nacht in dunklem Blau, Glut in Schwarz und Orange, Leicht in Hellblau und Klassisch mit Serifenschrift und Grün.' }],
     punkte: [

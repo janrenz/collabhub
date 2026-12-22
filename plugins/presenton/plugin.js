@@ -12,13 +12,25 @@ import { presentonThumb } from '../../server/thumbs.js'
 import { klasseOf } from '../../shared/klassifizierung.js'
 import { jubilaeumAn } from '../../shared/presenton/jubilaeum.js'
 import { deckText, cleanSlide, slideTexts, DEFAULT_TEMPLATE, TEMPLATE_ID } from '../../shared/presenton/model.js'
+import { ELEMENT_ARTEN, MAX_ELEMENTE } from '../../shared/presenton/frei.js'
 import { templateInfo, layoutInfo, slideOut, buildSlides, applyOps as presentonOps, switchTemplate } from '../../shared/presenton/ops.js'
 
 // 75-Jahre-Logo nur bei der Vorlage nennen, die es hat
 const jubiOut = d => (d.template === 'fwu' ? { jubilaeum: d.jubilaeum !== false } : {})
 // Angaben zum ganzen Deck für die Leseansicht
 const deckKopf = (m = {}) => ({ template: TEMPLATE_ID.test(m.template || '') ? m.template : DEFAULT_TEMPLATE, klasse: klasseOf(m.klasse) || '', jubilaeum: jubilaeumAn(m.jubilaeum) })
-const hilfe = 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext; Ausnahme: das Feld datum der Vorlage fwu weglassen, „Datum“ zeigt dort immer den heutigen Tag), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse; freie Bilder finden: mundo_suche, dann mundo_bild. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.'
+// Freie Elemente (freier Modus), Maße in Folienpunkten: links oben ist 0,0, die Folie ist 1280 × 720 groß
+const ELEMENTE = z.array(z.object({
+  id: z.string().max(80).optional().describe('vorhandenes freies Element ändern (id aus der Rückgabe); ohne id entsteht ein neues'),
+  weg: z.boolean().optional().describe('mit id: Element löschen'),
+  art: z.enum(ELEMENT_ARTEN).optional().describe('Pflicht bei neuen Elementen'),
+  x: z.number().optional(), y: z.number().optional(), b: z.number().optional().describe('Breite; bei linie und pfeil der Weg nach rechts'), h: z.number().optional().describe('Höhe; bei linie und pfeil der Weg nach unten'),
+  drehung: z.number().optional().describe('Grad'), text: z.string().max(4000).optional().describe('Text; bei bild die Beschreibung'),
+  groesse: z.number().optional().describe('Schriftgröße, Fließtext ab 20'), farbe: z.string().max(9).optional().describe('#RRGGBB: Schrift, Fläche oder Linie; ohne Angabe die Farbe der Vorlage'),
+  fett: z.boolean().optional(), kursiv: z.boolean().optional(), ausrichtung: z.enum(['links', 'mitte', 'rechts']).optional(), senkrecht: z.enum(['oben', 'mitte', 'unten']).optional(),
+  rand: z.string().max(9).optional().describe('Randfarbe #RRGGBB'), randbreite: z.number().optional(), url: z.string().max(2000).optional().describe('Bildadresse')
+})).max(MAX_ELEMENTE)
+const hilfe = 'Präsentation mit Presenton-Vorlagen: fertig gestaltete Layouts (Titel, Kapitel, Karten, Spalten, Zahlen, Diagramme, Zitate …) einer Vorlage (Design). Inhalt je Folie hat die Form des Layouts: {<Bereich>: {<Feld>: Text | {icon} | {url} | [Einträge]}}. Ablauf: presenton_templates (Vorlagen), presenton_templates mit vorlage (Layouts mit Feldern), mit vorlage + layout (Schema und Beispiel); anlegen mit create (kind presenton, vorlage, folien [{layout, content, notes}]); ändern mit presenton_edit (set/insert/delete/move, Layout wechseln), Vorlage wechseln mit presenton_template. Fülle alle Textfelder (sonst bleibt Beispieltext; Ausnahme: das Feld datum der Vorlage fwu weglassen, „Datum“ zeigt dort immer den heutigen Tag), halte die Längen ein, Icons sind Phosphor-Namen (rocket, users, chart-line, lightbulb …), Bilder nur als Adresse; freie Bilder finden: mundo_suche, dann mundo_bild. Freier Modus: Die Layouts leer und nur_titel lassen die Folie frei, dort (und zusätzlich auf jeder anderen Folie) platzierst du mit elemente Text, Bilder, Formen, Linien und Pfeile nach Koordinaten auf 1280 × 720. Nimm dafür zuerst ein gestaltetes Layout und elemente nur, wenn keins passt, etwa für eine Skizze oder ein Schaubild. Eine Aussage pro Folie, Details in notes. Präsentieren und Export (PowerPoint, PDF) machen Menschen im Editor.'
 
 export default {
   id: 'presenton', rang: 30, name: 'Präsentation', plural: 'Präsentationen', zeichen: '◩', symbol: 'slides', kurz: 'Fertig gestaltete Vorlagen',
@@ -58,7 +70,7 @@ export default {
   anlegen: {
     felder: {
       vorlage: z.string().max(40).optional().describe('presenton: Vorlage (Design), siehe presenton_templates; Standard general'),
-      folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, notes}], content in der Form des Layouts (presenton_templates)')
+      folien: z.array(z.object({ layout: z.string().max(80), content: z.record(z.string(), z.any()).optional(), elemente: ELEMENTE.optional(), notes: z.string().max(8000).optional() })).max(200).optional().describe('presenton: Folien [{layout, content, elemente, notes}], content in der Form des Layouts (presenton_templates), elemente = frei platzierte Teile')
     },
     bauen ({ vorlage, folien }) {
       const tid = vorlage || 'general'
@@ -83,12 +95,12 @@ export default {
       try { return ok(layout ? layoutInfo(t, layout) : templateInfo(t)) } catch (e) { return fail(e.message) }
     })
 
-    tool('presenton_edit', 'Präsentation ändern. ops nacheinander, Folien über nr (ab 1) oder id: {"op":"set","nr"|"id","content?","layout?","notes?","hidden?"} ändert nur angegebene Felder (layout wechselt das Layout, passender Inhalt zieht mit; besser gleich den vollständigen content im neuen Layout mitgeben); {"op":"insert","nr?","layout","content","notes?"} fügt vor nr ein (ohne nr ans Ende); {"op":"delete","nr"|"id"}; {"op":"move","nr"|"id","to"}. content in der Form des Layouts (presenton_templates), Listen (Karten, Punkte) als Ganzes. Alles oder nichts. Gibt die Folien zurück.', {
+    tool('presenton_edit', 'Präsentation ändern. ops nacheinander, Folien über nr (ab 1) oder id: {"op":"set","nr"|"id","content?","layout?","notes?","hidden?"} ändert nur angegebene Felder (layout wechselt das Layout, passender Inhalt zieht mit; besser gleich den vollständigen content im neuen Layout mitgeben); {"op":"insert","nr?","layout","content","elemente?","notes?"} fügt vor nr ein (ohne nr ans Ende); {"op":"delete","nr"|"id"}; {"op":"move","nr"|"id","to"}. content in der Form des Layouts (presenton_templates), Listen (Karten, Punkte) als Ganzes. elemente (bei set und insert) platziert Text, Bilder, Formen, Linien und Pfeile frei auf der Folie (1280 × 720), mit id ändert es vorhandene, was nicht genannt ist, bleibt. Leere Folie dafür: layout leer oder nur_titel. Alles oder nichts. Gibt die Folien zurück.', {
       id: z.string(),
       ops: z.array(z.object({
         op: z.enum(['set', 'insert', 'delete', 'move']),
         nr: z.number().int().optional(), id: z.string().max(40).optional(), to: z.number().int().optional(),
-        layout: z.string().max(80).optional(), content: z.record(z.string(), z.any()).optional(),
+        layout: z.string().max(80).optional(), content: z.record(z.string(), z.any()).optional(), elemente: ELEMENTE.optional(),
         notes: z.string().max(8000).optional(), hidden: z.boolean().optional()
       })).max(200).default([]),
       klasse: KLASSE,

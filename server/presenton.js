@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { TEMPLATE_ID, DEFAULT_TEMPLATE, slideFromLayout, cleanDeck } from '../shared/presenton/model.js'
+import { mitFreien } from '../shared/presenton/frei.js'
 import { iconPaths, iconName } from '../shared/presenton/ops.js'
 
 const DIR = new URL('../presenton', import.meta.url).pathname
@@ -26,7 +27,7 @@ export function loadTemplate (id) {
   try {
     t = JSON.parse(fs.readFileSync(path.join(DIR, known.id, 'template.json'), 'utf8'))
     if (!Array.isArray(t?.layouts)) t = null
-    else t.id = known.id
+    else { t.id = known.id; t = mitFreien(t) }
   } catch { t = null }
   cache.set(known.id, t)
   return t

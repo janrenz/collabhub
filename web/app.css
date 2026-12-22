@@ -268,6 +268,7 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .lay-mini { display: block; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; container-type: inline-size; pointer-events: none; }
 .lay-l { overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; }
 .shapes .btn { gap: 8px; }
+.pres-ordnen { min-width: 250px; } .pres-ordnen .btn { justify-content: flex-start !important; } .pres-ordnen .btn:disabled { opacity: .4; cursor: default; } .pres-ordnen p { margin: 0 10px 4px; max-width: 230px; } .pres-ordnen kbd { margin-left: auto; padding-left: 12px; font: 12px var(--sans); color: var(--muted); }
 .colors-menu { width: 214px; }
 .swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 2px; }
 .swatch { all: unset; width: 24px; height: 24px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--text) 25%, transparent); cursor: pointer; }
