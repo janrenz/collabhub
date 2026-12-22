@@ -1075,11 +1075,9 @@ app.get('/d/:id/verweise/suche', cors, (req, res) => {
 })
 app.post('/d/:id/restore', cors, textJson, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
-  const ver = docs.versions(a.meta.id).find(x => x.v === Number(body(req).v))
+  const ver = docs.restoreVersion(a.meta.id, a.who, Number(body(req).v))
   if (!ver) return res.status(404).json({ error: 'Version nicht gefunden' })
-  docs.restoreContent(docs.getRoom(a.meta.id), ver.text, { actor: a.who.id })
   audit.log(a.who, { tool: 'restore', doc: a.meta.id, via: req.query.t ? 'embed' : 'web', who: req.query.t ? 'both' : 'human' })
-  docs.snapshot(a.meta.id, a.who, `Version ${ver.v} wiederhergestellt`)
   res.json({ ok: true })
 })
 
