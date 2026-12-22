@@ -255,7 +255,7 @@ const PDF = {
     const vorlage = await eng.loadTemplate(data.template).catch(() => ({ fonts: {} }))
     root.innerHTML = data.slides?.length ? '' : leer('Keine Folien.').outerHTML
     for (const [i, s] of (data.slides || []).entries()) {
-      const c = await eng.captureSlide({ layout: s.ui, template: data.template, fonts: vorlage.fonts, slideId: `pdf-${s.id}`, index: i, klasse: data.klasse, jubilaeum: data.jubilaeum }, { textlage: true, pixelRatio: 2, type: 'image/jpeg' })
+      const c = await eng.captureSlide({ layout: s.ui, template: data.template, fonts: vorlage.fonts, slideId: `pdf-${i}`, index: i, klasse: data.klasse, jubilaeum: data.jubilaeum }, { textlage: true, pixelRatio: 2, type: 'image/jpeg' })
       // Der Text liegt unter dem Folienbild: nicht zu sehen, aber zu markieren, zu suchen und vorzulesen
       const zeilen = c.texts.flatMap(b => b.lines.filter(l => l.w > 0 && l.runs.length).map(l => `<text x="${l.x}" y="${l.y + l.h * 0.8}" font-size="${l.runs[0].size}" textLength="${l.w}" lengthAdjust="spacingAndGlyphs"${b.rotation ? ` transform="rotate(${Number(b.rotation)} ${b.x} ${b.y})"` : ''}>${esc(l.runs.map(r => r.text).join(''))}</text>`)).join('')
       const f = document.createElement('div'); f.className = 'pdf-folie'

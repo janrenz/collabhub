@@ -5,7 +5,7 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
-    version: '0.59.0', datum: '2026-12-22', titel: 'Export: fertige PDFs für alle Arten und ganze Projekte',
+    version: '0.58.0', datum: '2026-12-22', titel: 'Export: fertige PDFs für alle Arten und ganze Projekte',
     medien: [{ hell: 'export-projekt.webp', dunkel: 'export-projekt.webp', alt: 'Seiten eines Projekt-PDFs: Deckblatt mit Inhaltsverzeichnis, Text, Tabelle, Folien und Whiteboard' }],
     punkte: [
       ['neu', 'Texte, Tabellen, Datenbanken, Folien, Präsentationen, Whiteboards und Skills lassen sich direkt als PDF herunterladen, ohne Druckdialog. Du findest das im „…“-Menü.'],

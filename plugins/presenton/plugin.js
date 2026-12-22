@@ -45,7 +45,6 @@ export default {
     if (!m) throw new Error('Folie nicht gefunden.')
     return { anchor: `slide:${m.get('id')}`, quote: slideTexts(m.get('ui'))[0] }
   },
-  pdfAnsicht: (c, meta) => { const d = docs.deckOf(docs.getRoom(meta.id)); return { ...d, slides: d.slides.filter(s => !s.hidden).map(({ notes, ...s }) => s) } },
   vorschau: c => presentonThumb(c.pslides),
   downloads: [['json', 'JSON']],
   dateiname: 'praesentation',
