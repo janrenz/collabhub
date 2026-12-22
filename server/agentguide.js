@@ -132,7 +132,7 @@ Frag deine Person, ob du dir die Verbindung merken sollst. Wenn ja, schreib eine
 ## CollabHub
 - Gemeinsame Dokumente (Texte, Tabellen, Folien, Präsentationen, Apps, Datenbanken, Whiteboards, Lerneinheiten, Skills) liegen in CollabHub: ${b}
 - Verbindung: MCP-Server \`collabhub\` (${mcp}). Anleitung: ${b}/einrichten.md
-- Vor dem Ändern lesen (read), gezielt ändern statt alles ersetzen, Rückfragen als comment, Ergebnis mit open zeigen oder den Link nennen.
+- Vor dem Ändern lesen (read), gezielt ändern statt alles ersetzen, Rückfragen als comment, Ergebnis mit open zeigen oder den Link nennen. Bei der Bitte um Korrektur oder Feedback zu einem Text: suggest statt edit, dann entscheidet der Mensch.
 \`\`\`
 
 ## So arbeitest du gut mit CollabHub

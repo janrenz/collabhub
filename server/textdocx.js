@@ -2,7 +2,7 @@
 // Bilder kommen nur aus den eigenen Medien (kein Abruf fremder Adressen), andere bleiben als Link stehen.
 import katex from 'katex'
 import { Math as Formel, MathRun, MathFraction, MathSuperScript, MathSubScript, MathSubSuperScript, MathRadical, AlignmentType, BorderStyle, CheckBox, Document, ExternalHyperlink, FootnoteReferenceRun, HeadingLevel, ImageRun, LevelFormat, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
-import { tokensOf, fussnotenOf, kapitelOf } from '../shared/markdown.js'
+import { tokensOf, fussnotenOf, kapitelOf, bildGroesse } from '../shared/markdown.js'
 import { localMedia } from './media.js'
 import { alsPng } from './boardrender.js'
 
@@ -39,12 +39,12 @@ const BREITE = 600 // nutzbare Breite einer A4-Seite in Pixeln (96 dpi)
 async function bild (t) {
   const alt = text(t.text) || 'Bild'
   const ersatz = () => /^https?:\/\//i.test(t.href || '') ? new ExternalHyperlink({ link: t.href, children: [new TextRun({ text: `[Bild: ${alt}]`, style: 'Hyperlink' })] }) : new TextRun({ text: `[Bild: ${alt}]` })
-  const m = localMedia(t.href)
+  const m = localMedia(String(t.href || '').replace(/#(klein|mittel)$/, ''))
   if (!m) return ersatz()
   try {
     const [w, h] = bildMass(m.data)
     if (!(w > 0 && h > 0)) return ersatz()
-    const s = Math.min(1, BREITE / w, 800 / h)
+    const s = Math.min(1, BREITE * ({ klein: 0.35, mittel: 0.65 }[bildGroesse(t.href)] || 1) / w, 800 / h)
     const webp = m.type === 'image/webp'
     if (webp && w * h > 40e6) return ersatz() // Umwandeln bräuchte zu viel Speicher
     const data = webp ? await alsPng(m.data, m.type, w, h) : m.data

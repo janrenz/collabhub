@@ -1,6 +1,6 @@
 // Formeln, Diagramme, Hinweise und Inhaltsverzeichnis im Text
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, createDoc } from './fixtures.mjs'
+import { test, expect, createDoc, modus } from './fixtures.mjs'
 
 const inhalt = async (p, url) => (await p.request.get(url + '/export.md')).text()
 async function setze (p, text) {
@@ -18,7 +18,7 @@ test('Text: Formeln, Diagramm, Hinweis und Inhaltsverzeichnis in Vorschau und Dr
   const url = await createDoc(p, 'text', 'Inhalte')
   await setze(p, MD)
   await expect.poll(() => inhalt(p, url)).toContain('quatsch')
-  await p.getByRole('button', { name: 'Vorschau', exact: true }).first().click()
+  await modus(p, 'Nur lesen')
   const v = p.locator('.preview-pane')
   await expect(v.locator('.md-diagramm img')).toHaveCount(1, { timeout: 15_000 })
   await expect.poll(() => v.locator('.md-diagramm img').evaluate(i => i.naturalWidth)).toBeGreaterThan(50)

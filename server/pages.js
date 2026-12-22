@@ -744,6 +744,7 @@ export const TOOLS = [
   ['create', 'Text, Tabelle, Folien, Präsentation, App, Datenbank, Lerneinheit, Whiteboard oder Skill anlegen', 'ändert'],
   ['copy', 'als Vorlage kopieren (Blaupause)', 'ändert'],
   ['write / edit', 'Text oder App-Code ersetzen bzw. gezielt ändern', 'ändert'],
+  ['suggest', 'Änderungen am Text vorschlagen, Menschen nehmen sie an', 'ändert'],
   ['replace_section / insert', 'Abschnitt unter einer Überschrift ersetzen, Markdown einfügen', 'ändert'],
   ['db_edit', 'Datenbank: Felder und Einträge anlegen, ändern, verschieben, löschen (alles oder nichts)', 'ändert'],
   ['presenton_templates', 'Präsentation: Vorlagen, ihre Layouts und Felder', 'liest'],

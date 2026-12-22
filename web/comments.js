@@ -11,6 +11,7 @@ const MENTION = /(^|\s)@[\p{L}\p{N}_.-]{2,}/u
 
 // Abschnitte für die Seitenleiste (data-p="comments" und data-p="agent")
 export const commentsHtml = () => `<section data-p="comments" hidden>
+    <div class="vs" data-vorschlaege hidden></div>
     <h3>Kommentare</h3>
     <form id="cform" class="stack"><div class="quote small muted" id="cquote" hidden></div>
       <textarea id="ctext" rows="3" placeholder="Kommentar schreiben" aria-label="Kommentar"></textarea>
@@ -43,9 +44,12 @@ export function mountComments (side, ctx, o = {}) {
   ctx.anchor = ctx.anchor || null
   const refOf = c => c.anchor && ctx.anchorLabel ? ctx.anchorLabel(c.anchor, c.quote) : c.quote
 
+  const zaehle = () => o.onCount?.(ycomments.toArray().filter(m => !m.get('resolved')).length, ctx.zusatz?.() || 0) // zusatz: offene Vorschläge (Texte)
+  ctx.zaehle = zaehle
+  ctx.side = side
   function render () {
     const all = ycomments.toArray().map((m, i) => ({ ...m.toJSON(), i }))
-    o.onCount?.(all.filter(c => !c.resolved).length)
+    zaehle()
     if (o.isOpen && !o.isOpen()) return
     clist.innerHTML = all.reverse().map(c => `<div class="comment${c.resolved ? ' resolved' : ''}">
       <div class="row small"><span class="av${c.kind === 'agent' ? ' agent' : ''}" style="--c:${esc(c.color)}">${c.kind === 'agent' ? '✦' : esc(initials(c.name))}</span><b>${esc(c.name)}</b><span class="muted">${when(c.at)}</span></div>
