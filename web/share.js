@@ -8,6 +8,7 @@ import { showValue } from '../shared/dbmodel.js'
 import { unitHtml, attach } from './kinds/einheit-view.js'
 import { computeAll, display, isErr, colName, parseRef, ref, spills } from '../shared/formula.js'
 import { byColumn, ruleAt, optionOf } from '../shared/sheetselect.js'
+import { formatMap } from '../shared/sheetformat.js'
 import { chartData, chartSvg, pivotTable, pivotHtml, scaleLegend } from '../shared/analysis.js'
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -41,6 +42,8 @@ function sheet () {
     void a
   }
   const rules = byColumn(data.selects)
+  let cf = new Map()
+  try { cf = formatMap(vals, data.formats) } catch {}
   let nc = 1; let nr = 1
   for (const k of [...Object.keys(raw), ...Object.keys(vals)]) { const p = parseRef(k); if (p) { nc = Math.max(nc, p[0] + 1); nr = Math.max(nr, p[1] + 1) } }
   nc = Math.min(nc, 52); nr = Math.min(nr, 2000)
@@ -51,8 +54,9 @@ function sheet () {
     h += `<tr><th>${r + 1}</th>`
     for (let c = 0; c < nc; c++) {
       const v = vals[ref(c, r)]
-      const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', spilled.has(ref(c, r)) ? 'spill' : ''].filter(Boolean).join(' ')
-      h += `<td${cls ? ` class="${cls}"` : ''}>${cellHtml(ruleAt(rules, c, r), v)}</td>`
+      const f = cf.get(ref(c, r))
+      const cls = [typeof v === 'number' ? 'num' : '', isErr(v) ? 'err' : '', spilled.has(ref(c, r)) ? 'spill' : '', f ? 'cf' : '', f?.bold ? 'cf-b' : ''].filter(Boolean).join(' ')
+      h += `<td${cls ? ` class="${cls}"` : ''}${f ? ` data-cf="${Number(f.c) || 0}"` : ''}>${cellHtml(ruleAt(rules, c, r), v)}</td>`
     }
     h += '</tr>'
   }

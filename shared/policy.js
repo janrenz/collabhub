@@ -1,10 +1,10 @@
 // App-Rechte: was eine App darf. Die Besitzer:in legt sie fest, der Server erzwingt sie.
 // tools: none (keine Werkzeuge) | read (nur lesende) | write (auch ändernde, jede Änderung bestätigt die Person)
 export const READ_TOOLS = ['whoami', 'list', 'read', 'open', 'history', 'search', 'activity', 'export_table', 'export_slides', 'app_guide', 'skill_list', 'skill_get']
-export const WRITE_TOOLS = ['create', 'copy', 'write', 'edit', 'replace_section', 'insert', 'sheet_set', 'sheet_structure', 'sheet_view', 'sheet_select', 'slides_edit', 'slides_theme', 'app_data', 'comment', 'restore', 'rename', 'import_table', 'import_slides', 'skill_files', 'import_skill']
+export const WRITE_TOOLS = ['create', 'copy', 'write', 'edit', 'replace_section', 'insert', 'sheet_set', 'sheet_structure', 'sheet_view', 'sheet_select', 'sheet_format', 'slides_edit', 'slides_theme', 'app_data', 'comment', 'restore', 'rename', 'import_table', 'import_slides', 'skill_files', 'import_skill']
 // Einbett-Schlüssel (MCP App) gelten für genau ein Dokument: nur Werkzeuge, die allein dieses Dokument lesen oder ändern.
 // Nichts Kontoweites (list, search, create, copy, import_*, project_*, skill_list/skill_get).
-export const EMBED_TOOLS = ['read', 'history', 'activity', 'export_table', 'export_slides', 'board_preview', 'write', 'edit', 'replace_section', 'insert', 'db_edit', 'presenton_edit', 'presenton_template', 'board_edit', 'einheit_edit', 'sheet_set', 'sheet_structure', 'sheet_view', 'sheet_select', 'slides_edit', 'slides_theme', 'app_data', 'comment', 'restore', 'rename', 'skill_files']
+export const EMBED_TOOLS = ['read', 'history', 'activity', 'export_table', 'export_slides', 'board_preview', 'write', 'edit', 'replace_section', 'insert', 'db_edit', 'presenton_edit', 'presenton_template', 'board_edit', 'einheit_edit', 'sheet_set', 'sheet_structure', 'sheet_view', 'sheet_select', 'sheet_format', 'slides_edit', 'slides_theme', 'app_data', 'comment', 'restore', 'rename', 'skill_files']
 // Verweist ein Aufruf auf ein anderes Dokument (Folien: from_sheet, Datenbank: _assets/_refs)?
 export function foreignRef (v, id, depth = 0) {
   if (!v || typeof v !== 'object' || depth > 10) return false
