@@ -11,5 +11,6 @@ Oberflächen-Entwürfe für CollabHub, je Fassung ein Ordner. Alle Inhalte und N
 |---|---|
 | [redesign-v1](redesign-v1/UEBERGABE.md) | Grundlayout, abgenommen am 22.12.2026 |
 | [redesign-v2](redesign-v2/UEBERGABE.md) | Editoren je Art, Konto-Menü, Versionen, Skills, Projekte, Kacheln, abgenommen am 22.12.2026 |
+| [klassifizierung](klassifizierung/UEBERGABE.md) | Stufenskala auf Folien und Auswahl, Richtung gewählt am 22.12.2026 |
 
 Größere Änderungen an der Oberfläche bekommen zuerst einen Entwurf hier und werden nach der Abnahme gebaut.
