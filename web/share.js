@@ -16,7 +16,7 @@ DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.s
 const root = document.getElementById('pub')
 let payload = {}
 try { payload = JSON.parse(document.getElementById('pub-data')?.textContent || '{}') } catch {}
-const { kind, data = {} } = payload
+const { kind, data = {}, alles = false } = payload // alles: frühere Fassung im Editor, auch ausgeblendete Folien
 
 function text () {
   root.innerHTML = `<article class="md pub-md">${clean(marked.parse(String(data.md || '')))}</article>`
@@ -63,7 +63,7 @@ function sheet () {
 }
 
 function slides () {
-  const list = (Array.isArray(data.slides) ? data.slides : []).filter(s => !s.hidden) // ausgeblendete Folien nicht öffentlich zeigen
+  const list = (Array.isArray(data.slides) ? data.slides : []).filter(s => alles || !s.hidden) // ausgeblendete Folien nicht öffentlich zeigen
   const theme = data.theme || {}
   const rs = (s, i) => renderSlide(s, theme, { nr: i + 1, total: list.length, chapter: chapters(list)[i] })
   root.innerHTML = list.length
@@ -103,7 +103,7 @@ function db () {
 
 function einheit () {
   const items = data.items || []
-  root.innerHTML = `<article class="lu-doc">${unitHtml(data.title || '', data.meta || {}, items, { lk: false })}</article>`
+  root.innerHTML = `<article class="lu-doc">${unitHtml(data.title || '', data.meta || {}, items, { lk: alles })}</article>`
   attach(root, id => items.find(b => b.id === id))
 }
 

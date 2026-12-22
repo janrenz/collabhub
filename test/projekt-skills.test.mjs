@@ -37,7 +37,7 @@ test('Verknüpfen: nur Besitzer:in, nur eigene oder Team-Skills; Mitglieder nur 
   // Ungeprüft: Ben bekommt nichts, Projektseite sagt es
   assert.equal((await bCall('skill_list')).json.skills.filter(s => s.id === sk).length, 0)
   assert.ok((await bCall('skill_get', { skill: sk })).isError)
-  assert.match(await (await ben.req(`/p/${pr.id}/skills`)).text(), /für dich noch nicht nutzbar/)
+  assert.match(await (await ben.req(`/p/${pr.id}/skills`)).text(), /Für Mitglieder noch nicht nutzbar/)
   assert.equal((await bCall('project_get', { id: pr.id })).json.skills[0].nutzbar, false)
   // Freigabe: Anna teilt mit Admin, beide geben frei
   const adminEmail = 'admin@schule.example'

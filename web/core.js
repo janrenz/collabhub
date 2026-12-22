@@ -112,11 +112,12 @@ function kopfHtml (cfg, k, views) {
   return `<div class="app neu">${kopf}
     <div class="ebody"><div class="emain">
       <div class="ezeile${cfg.embed ? ' eingebettet' : ''}" id="ezeile">${sicht}<div class="tools" id="kind-tools"></div>${cfg.embed ? `<div class="avs" id="presence"></div><span class="ek-stand" id="status"></span>${kommentare}<span class="ek-haupt" id="ek-haupt"></span>${menuHtml(cfg)}` : ''}</div>
+      <div class="fassung" id="fassung" role="region" aria-label="Frühere Fassung" hidden></div>
       <div class="work" id="work"></div></div>
       <aside class="side" id="side" aria-label="Kommentare, Teilen und Versionen" hidden>
         <div class="side-reiter"><div role="group" aria-label="Bereich">${REITER.filter(([p]) => !cfg.embed || p !== 'share').map(([p, l]) => `<button type="button" data-reiter="${p}">${l}</button>`).join('')}</div><button type="button" class="ibtn" id="side-zu" aria-label="Leiste schließen">${icon('x', 20)}</button></div>
         <div class="side-inhalt">${commentsHtml()}
-        <section data-p="versions" hidden><h3>Versionen</h3><div id="vlist" class="stack"></div><h3 class="mt">Protokoll</h3><div id="alist" class="stack"></div></section>
+        <section data-p="versions" hidden><h3>Versionen</h3><p class="small" id="vmeldung" role="status"></p><div id="vlist"></div><details class="aktionen" id="aktionen"><summary>${icon('sparkle', 18)}<span>Aktionen von Agenten und Apps</span><span class="muted" id="anzahl"></span>${icon('chevr', 18)}</summary><div id="alist"></div></details></section>
         <section data-p="share" hidden></section></div>
       </aside></div>
   </div>`
@@ -212,28 +213,81 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     b.onclick = () => { const q = b._ref ?? ctx.currentRef(); b._ref = null; ctx.copyForAgent(ctx.promptFor('', q, false), askBtn || undefined) }
   }
 
-  // Versionen
+  // Versionen: nach Tagen, Klick zeigt die Fassung über dem Dokument (alle anderen sehen weiter die aktuelle)
   const vlist = $('#vlist', app)
+  const fassung = $('#fassung', app)
+  const emain = $('.emain', app)
+  let fassungen = []
+  let gezeigt = null
+  const TZ = 'Europe/Berlin'
+  const uhr = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: TZ })
+  const tagNr = t => Math.floor(Date.parse(new Date(t).toLocaleDateString('sv-SE', { timeZone: TZ })) / 86400000)
+  const tag = t => { const n = tagNr(Date.now()) - tagNr(t); return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : new Date(t).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', ...(n > 300 ? { year: 'numeric' } : {}), timeZone: TZ }) }
+  const wann = t => { const d = tag(t); return d === 'Heute' || d === 'Gestern' ? `${d.toLowerCase()}, ${uhr(t)}` : `${d}, ${uhr(t)}` }
+  // Automatische Notizen nennen Nummern; die Liste zeigt Zeiten
+  const notiz = n => String(n || '').replace(/Version (\d+)/g, (m, v) => { const x = fassungen.find(f => f.v === Number(v)); return x ? `Fassung von ${wann(x.at)}` : m })
+  const namen = by => by.map(b => esc(b.name)).join(' und ') || 'Unbekannt'
+  function zeichneListe () {
+    let letzter = ''
+    const kopf = d => { if (d === letzter) return ''; const auf = letzter ? '</ul>' : ''; letzter = d; return `${auf}<h4>${esc(d)}</h4><ul class="vliste">` }
+    const jetzt = fassungen.length && !fassungen[0].aktuell ? `${kopf('Heute')}<li><button type="button" class="vzeile" data-v="jetzt" aria-pressed="${!gezeigt}"><span class="av vjetzt">${icon('pen', 16)}</span><span><b>Aktueller Stand</b><small>Seit der letzten Version geändert</small></span><span class="marke gut">Aktuell</span></button></li>` : ''
+    vlist.innerHTML = fassungen.length ? `${jetzt}${fassungen.map(v => `${kopf(tag(v.at))}<li><button type="button" class="vzeile" data-v="${v.v}" aria-pressed="${gezeigt ? gezeigt === v.v : !!v.aktuell}">${v.by[0] ? avatar({ ...v.by[0], color: v.by[0].color || '#64748b' }) : '<span class="av">?</span>'}<span><b>${namen(v.by)}</b><small>${uhr(v.at)}${v.note ? `, ${esc(notiz(v.note))}` : ''}</small></span>${v.aktuell ? '<span class="marke gut">Aktuell</span>' : ''}</button></li>`).join('')}</ul>` : '<p class="muted small">Noch keine Versionen. Während du schreibst, entsteht etwa alle fünf Minuten eine.</p>'
+  }
   async function loadVersions () {
-    vlist.innerHTML = '<p class="muted small">Lädt…</p>'
-    const list = await (await api(cfg, `/d/${cfg.docId}/versions`)).json()
-    vlist.innerHTML = list.map(v => `<div class="version">
-      <div class="row small"><b>v${v.v}</b><span class="muted">${when(v.at)}</span></div>
-      <div class="small">${v.by.map(b => `${b.kind === 'agent' ? '✦ ' : ''}${esc(b.name)}`).join(', ')}${v.note ? ` · ${esc(v.note)}` : ''}</div>
-      <details><summary class="small">Ansehen</summary><pre class="vtext">${esc(ctx.describe ? ctx.describe(v.text) : v.text)}</pre></details>
-      <button class="btn ghost small" data-restore="${v.v}">Wiederherstellen</button>
-    </div>`).join('') || '<p class="muted small">Noch keine Versionen.</p>'
+    if (!fassungen.length) vlist.innerHTML = '<p class="muted small">Lädt …</p>'
+    try { fassungen = await (await api(cfg, `/d/${cfg.docId}/versions`)).json(); zeichneListe() } catch { vlist.innerHTML = '<p class="error small">Die Versionen ließen sich nicht laden.</p>' }
     try {
       const acts = await (await api(cfg, `/d/${cfg.docId}/activity`)).json()
+      $('#anzahl', app).textContent = acts.length || ''
       $('#alist', app).innerHTML = acts.map(e => `<div class="act small">${whoArt(e.by || (e.kind === 'agent' ? 'agent' : 'human'), 24)} <span class="muted">${when(e.at)}</span> <b>${esc(e.who)}</b>${e.for && e.for !== e.who ? ` <span class="muted">für ${esc(e.for)}</span>` : ''} · <code>${esc(e.tool)}</code>${e.via === 'app' || e.via === 'embed' ? ' <span class="badge">App</span>' : ''}${e.ok ? '' : ' <span class="error">fehlgeschlagen</span>'}</div>`).join('') || '<p class="muted small">Noch keine Aktionen von Agenten oder Apps.</p>'
     } catch {}
   }
-  vlist.addEventListener('click', async e => {
-    const b = e.target.closest('[data-restore]')
+  // Arten mit Leseansicht vom Server (server/publink.js KINDS); die übrigen und eingebettete Ansichten zeigen den Text der Fassung
+  const LESEANSICHT = ['text', 'sheet', 'slides', 'db', 'einheit', 'board']
+  function zeigeFassung (v) {
+    gezeigt = v.v
+    const art = !cfg.embed && LESEANSICHT.includes(cfg.kind)
+    fassung.innerHTML = `<div class="fassung-kopf">${icon('history')}<div><b>Fassung von ${esc(wann(v.at))}</b><span class="small">Nur zum Ansehen. Alle anderen sehen weiter die aktuelle Fassung.</span></div><button type="button" class="btn ghost" data-zurueck>Zur aktuellen</button><button type="button" class="btn primary" data-wieder>${icon('history', 18)} Wiederherstellen</button></div>
+      ${art ? `<iframe src="/d/${esc(cfg.docId)}/fassung/${v.v}" title="Fassung von ${esc(wann(v.at))}"></iframe>` : `<pre class="fassung-text" tabindex="0">${esc(ctx.describe ? ctx.describe(v.text) : v.text)}</pre>`}`
+    fassung.hidden = false
+    emain.classList.add('zeigt-fassung')
+    work.inert = true
+    ctx.zeile.inert = !cfg.embed
+    fassung.querySelector('[data-zurueck]').onclick = () => { zurAktuellen(); vlist.querySelector('[aria-pressed="true"]')?.focus() }
+    fassung.querySelector('[data-wieder]').onclick = async e => {
+      const b = e.currentTarget; b.disabled = true
+      try {
+        await api(cfg, `/d/${cfg.docId}/restore`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ v: v.v }) })
+        const text = `Fassung von ${wann(v.at)} ist wiederhergestellt. Der Stand davor steht in der Liste.`
+        zurAktuellen()
+        if (panel !== 'versions') openPanel('versions'); else await loadVersions()
+        $('#vmeldung', app).textContent = text
+      } catch { b.disabled = false; $('.fassung-kopf .small', fassung).textContent = 'Wiederherstellen hat nicht geklappt. Bitte noch einmal versuchen.' }
+    }
+    zeichneListe()
+  }
+  function zurAktuellen () {
+    if (!gezeigt) return
+    gezeigt = null
+    fassung.hidden = true; fassung.innerHTML = ''
+    emain.classList.remove('zeigt-fassung')
+    work.inert = false; ctx.zeile.inert = false
+    zeichneListe()
+  }
+  // Tastenkürzel der Arten hören am Dokument mit: Solange eine Fassung zu sehen ist, dürfen sie nichts ändern
+  window.addEventListener('keydown', e => {
+    if (!gezeigt) return
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); zurAktuellen(); return }
+    if (!(e.target instanceof Element) || !e.target.closest('.side, .fassung, .ekopf, .ezeile')) e.stopImmediatePropagation()
+  }, true)
+  vlist.addEventListener('click', e => {
+    const b = e.target.closest('[data-v]')
     if (!b) return
-    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich wiederherstellen?'; return }
-    await api(cfg, `/d/${cfg.docId}/restore`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ v: Number(b.dataset.restore) }) })
-    loadVersions()
+    $('#vmeldung', app).textContent = ''
+    const v = fassungen.find(x => x.v === Number(b.dataset.v))
+    if (!v || v.aktuell) zurAktuellen(); else zeigeFassung(v)
+    // Schmal liegt die Leiste über dem Dokument: schließen, damit die Fassung zu sehen ist
+    if (gezeigt && matchMedia('(max-width: 759px)').matches) { openPanel('versions'); fassung.querySelector('[data-zurueck]').focus() } else vlist.querySelector(`[data-v="${b.dataset.v}"]`)?.focus()
   })
 
   // App-Rechte: Besitzer:in legt fest, alle sehen sie; die eigene Zustimmung lässt sich zurücksetzen
@@ -392,6 +446,6 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
   }
   ctx.tools = $('#kind-tools', app)
   if (!cfg.embed) import('./huddle.js').then(m => m.mountHuddle(ctx)).catch(e => console.warn('huddle', e))
-  if (!cfg.embed) { const want = new URLSearchParams(location.search).get('panel'); if (want) setTimeout(() => app.querySelector(`[data-panel="${CSS.escape(want)}"]`)?.click(), 0) }
+  if (!cfg.embed) { const want = new URLSearchParams(location.search).get('panel'); if (REITER.some(([p]) => p === want)) setTimeout(() => { if (panel !== want) openPanel(want) }, 0) }
   return ctx
 }

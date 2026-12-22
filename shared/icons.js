@@ -1,5 +1,11 @@
 // Linien-Symbole der Oberfläche (24×24, aus dem Entwurf design/redesign-v1). Farbe kommt aus currentColor.
 const ICONS = {
+  userplus: '<circle cx="10" cy="8" r="3.8"/><path d="M3 20 C3 16.2 6.1 13.6 10 13.6 C12 13.6 13.8 14.3 15 15.4 M18.5 15.5 L18.5 21.5 M15.5 18.5 L21.5 18.5"/>',
+  userminus: '<circle cx="10" cy="8" r="3.8"/><path d="M3 20 C3 16.2 6.1 13.6 10 13.6 C12 13.6 13.8 14.3 15 15.4 M15.5 18.5 L21.5 18.5"/>',
+  shield: '<path d="M12 3.5 L19 6 L19 11.5 C19 16 16 19 12 20.5 C8 19 5 16 5 11.5 L5 6 Z"/>',
+  logout: '<path d="M13.5 4.5 L5 4.5 L5 19.5 L13.5 19.5 M10 12 L20.5 12 M17 8.5 L20.5 12 L17 15.5"/>',
+  melden: '<path d="M4 5 L20 5 L20 16.5 L11 16.5 L7 20 L7 16.5 L4 16.5 Z M12 8 L12 11"/><circle cx="12" cy="13.6" r="1" fill="currentColor" stroke="none"/>',
+  warnung: '<path d="M12 4.5 L21 19.5 L3 19.5 Z M12 10 L12 14"/><circle cx="12" cy="16.7" r="1" fill="currentColor" stroke="none"/>',
   filter: '<path d="M4 5 L20 5 L14 12.5 L14 19 L10 17 L10 12.5 Z"/>',
   chart: '<path d="M4 20 L20 20 M7 16.5 L7 12 M12 16.5 L12 5 M17 16.5 L17 9"/>',
   pivot: '<path d="M4 4.5 L20 4.5 L20 19.5 L4 19.5 Z M4 9.5 L20 9.5 M9.5 4.5 L9.5 19.5 M13 14.5 L16.5 14.5"/>',

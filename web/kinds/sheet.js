@@ -111,7 +111,7 @@ export function mount (ctx) {
         const body = opt ? `<span class="db-chip" data-c="${Number(opt.c) || 0}">${esc(shown)}</span>` : esc(shown)
         const sb = rule && !fb ? `<button type="button" class="sbtn" tabindex="-1" data-sk="${k}" aria-label="Wert für ${k} auswählen" title="Auswählen (Leertaste)">${ARROW}</button>` : ''
         const st = [p ? `--c:${esc(p.color)}` : '', tint.has(k) ? `--tint:${tint.get(k)}` : ''].filter(Boolean).join(';')
-        html += `<td data-k="${k}" class="${cls}${fb ? ' has-f' : ''}${tint.has(k) ? ' tinted' : ''}${sb ? ' has-s' : ''}${bad ? ' misfit' : ''}"${bad ? ' title="Dieser Wert steht nicht in der Auswahl."' : ''}${st ? ` style="${st}"` : ''}${p ? ` data-who="${esc(p.name)}"` : ''}>${body}${fb}${sb}</td>`
+        html += `<td data-k="${k}" class="${cls}${fb ? ' has-f' : ''}${tint.has(k) ? ' tinted' : ''}${sb ? ' has-s' : ''}${bad ? ' misfit' : ''}"${bad ? ' title="Dieser Wert steht nicht in der Auswahl."' : ''}${st ? ` style="${st}"` : ''}${p ? ` data-who="${esc(p.name)}"` : ''}>${p ? `<span class="pz">${body}</span>` : body}${fb}${sb}</td>`
       }
       html += '</tr>'
     }

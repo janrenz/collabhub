@@ -45,7 +45,7 @@ test('Übersicht: Suche und Hauptnavigation', async ({ person }) => {
   const knopf = side.getByRole('button', { name: /Einstellungen, angemeldet als/ })
   await expect(menu).toBeHidden()
   await knopf.click()
-  for (const name of ['Protokoll', 'Papierkorb', 'Einbinden & Hilfe', 'Was ist neu']) await expect(menu.getByRole('link', { name, exact: true })).toBeVisible()
+  for (const name of ['Protokoll', 'Papierkorb', 'Einbinden und Hilfe', 'Was ist neu']) await expect(menu.getByRole('link', { name })).toBeVisible()
   await expect(menu.getByRole('button', { name: 'Abmelden' })).toBeVisible()
   await p.keyboard.press('Escape')
   await expect(menu).toBeHidden()
