@@ -634,6 +634,7 @@ export const TOOLS = [
   ['sheet_set', 'Zellen und Formeln setzen, rund 140 Excel-Funktionen (deutsch oder englisch)', 'ändert'],
   ['sheet_structure', 'Zeilen/Spalten einfügen oder löschen, Bereich sortieren (Formeln passen sich an)', 'ändert'],
   ['sheet_view', 'Diagramm (Balken, gestapelt, Linie, Fläche, Torte, Ring, Streuung, Kennzahl) oder Pivot-Tabelle aus einem Bereich, rechnet live mit', 'ändert'],
+  ['sheet_select', 'Auswahl-Spalte: feste Werte festlegen, aus denen Menschen und Agenten in dieser Spalte wählen', 'ändert'],
   ['slides_edit', 'Folien anlegen, ändern, verschieben, löschen', 'ändert'],
   ['app_data', 'gemeinsamen Speicher einer App lesen oder setzen', 'liest/ändert'],
   ['comment', 'Kommentar an eine Stelle hängen', 'ändert'],

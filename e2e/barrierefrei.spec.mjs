@@ -35,3 +35,20 @@ for (const [kind, name] of [['text', 'Text'], ['sheet', 'Tabelle'], ['db', 'Date
     expect(over).toBeLessThanOrEqual(1)
   })
 }
+
+test('axe: Tabelle mit offener Auswahlliste und offenem Auswahl-Fenster', async ({ person }) => {
+  const p = await person({ width: 390 })
+  await createDoc(p, 'sheet', 'A11y Auswahl')
+  await p.locator('td[data-k="B2"]').click()
+  await p.getByRole('button', { name: '+ Auswahl', exact: true }).click()
+  const form = p.getByRole('dialog', { name: /^Auswahl in Spalte B/ })
+  await form.getByLabel('Wert 1', { exact: true }).fill('Offen')
+  expect(await audit(p)).toEqual([])
+  // Nichts ragt aus dem Fenster
+  const out = await form.evaluate(f => { const b = f.getBoundingClientRect(); return [...f.querySelectorAll('button, input, select')].filter(x => { const r = x.getBoundingClientRect(); return r.right > b.right || r.left < b.left }).map(x => x.textContent || x.className) })
+  expect(out).toEqual([])
+  await form.getByRole('button', { name: 'Speichern' }).click()
+  await p.keyboard.press('Space')
+  await expect(p.getByRole('option', { name: 'Offen' })).toBeVisible()
+  expect(await audit(p)).toEqual([])
+})

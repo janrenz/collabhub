@@ -5,6 +5,18 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.37.0', datum: '2026-12-22', titel: 'Tabellen: Spalten mit fester Auswahl',
+    medien: [{ hell: 'tabelle-auswahl-light.webp', dunkel: 'tabelle-auswahl-dark.webp', alt: 'Tabelle „Aufgaben 8b“ mit den Spalten Aufgabe, Status und Priorität. Status und Priorität zeigen farbige Marken wie „Offen“, „In Arbeit“ und „Erledigt“. An einer Zelle ist die Auswahlliste geöffnet, mit Suchfeld und „Liste bearbeiten …“.' }],
+    punkte: [
+      ['neu', 'Mit „+ Auswahl“ oder per Rechtsklick legst du für eine Spalte feste Werte fest, jeder mit eigener Farbe. In den Zellen wählst du dann aus der Liste: Pfeil anklicken, Leertaste drücken oder lostippen.'],
+      ['neu', 'Andere Eingaben lehnt die Spalte ab, Formeln bleiben erlaubt. Was schon in der Spalte stand oder eingefügt wird und nicht passt, bleibt stehen und ist markiert.'],
+      ['neu', 'Benennst du einen Wert um, ändern sich die Zellen mit.'],
+      ['neu', 'Excel: Auswahllisten kommen beim Import mit und sind im Export echte Dropdowns.'],
+      ['neu', 'Agenten legen Auswahl-Spalten mit sheet_select an und können in ihnen nur die festgelegten Werte setzen.'],
+      ['behoben', 'In Safari und Buzz sprang eine zur Seite gescrollte Tabelle beim Tippen oder Klicken manchmal zurück zu Spalte A.']
+    ]
+  },
+  {
     version: '0.36.1', datum: '2026-12-22', titel: 'Wiederherstellen verliert nichts mehr',
     punkte: [
       ['behoben', 'Beim Wiederherstellen einer Version gingen Änderungen der letzten Minuten verloren, wenn sie noch in keiner Version standen. Jetzt sichert CollabHub den Stand vorher als eigene Version „Vor dem Wiederherstellen von Version …“.'],

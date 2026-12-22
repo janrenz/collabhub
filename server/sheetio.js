@@ -2,9 +2,11 @@
 // Bibliothek: @e965/xlsx (SheetJS Community Edition, Apache-2.0), wie in nod (n8n).
 import { checkZip } from './guard.js'
 import * as XLSX from '@e965/xlsx'
-import { computeAll, excelFormula, parseRef, colName, isErr, spills, display } from '../shared/formula.js'
+import { MAX_ROWS, computeAll, excelFormula, parseRef, colName, isErr, spills, display } from '../shared/formula.js'
 import { parseRange as parseSheetRange } from '../shared/analysis.js'
 import { pivotTable } from '../shared/analysis.js'
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
+import { byColumn, cleanSelect } from '../shared/sheetselect.js'
 
 export const MAX_IMPORT_CELLS = 50000
 
@@ -41,7 +43,7 @@ function worksheet (cells) {
 }
 
 // Pivots kommen als eigene Blätter mit Werten dazu (Diagramme kann SheetJS CE nicht schreiben).
-export function toXlsx (cells, title = 'Tabelle', views = []) {
+export function toXlsx (cells, title = 'Tabelle', views = [], selects = {}) {
   const wb = XLSX.utils.book_new()
   const main = safeSheetName(title)
   XLSX.utils.book_append_sheet(wb, worksheet(cells), main)
@@ -55,8 +57,104 @@ export function toXlsx (cells, title = 'Tabelle', views = []) {
     used.add(name)
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([p.header, ...p.rows]), name)
   })
-  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx', compression: true })
+  const rules = [...byColumn(selects).values()]
+  // Listen, die nicht als Text in die Regel passen (Excel: 255 Zeichen, kein Komma), stehen auf einem eigenen Blatt
+  const long = rules.filter(r => !inlineList(r))
+  let listName
+  if (long.length) {
+    listName = 'Auswahllisten'
+    for (let n = 2; used.has(listName); n++) listName = `Auswahllisten ${n}`
+    const rows = Array.from({ length: Math.max(...long.map(r => r.options.length)) }, (_, i) => long.map(r => r.options[i]?.text ?? null))
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), listName)
+  }
+  const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx', compression: true })
+  return rules.length ? addValidations(buf, rules, long, listName) : buf
 }
+
+// ---------- Auswahl-Spalten als Excel-Datenüberprüfung ----------
+// SheetJS CE liest und schreibt keine Datenüberprüfung, deshalb direkt im XML des Blatts.
+const EXCEL_ROWS = 1048576
+const xesc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const xun = s => String(s).replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+function inlineList (rule) {
+  const t = rule.options.map(o => o.text).join(',')
+  return t.length <= 255 && !rule.options.some(o => /[,"]/.test(o.text)) ? `"${t}"` : null
+}
+function addValidations (buf, rules, long, listName) {
+  const zip = unzipSync(new Uint8Array(buf))
+  const file = 'xl/worksheets/sheet1.xml' // die Tabelle ist immer das erste Blatt
+  const xml = strFromU8(zip[file])
+  const dv = rules.map(r => {
+    const i = long.indexOf(r)
+    const f = i < 0 ? inlineList(r) : `'${listName}'!$${colName(i)}$1:$${colName(i)}$${r.options.length}`
+    const c = colName(r.col)
+    return `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="Auswahl" error="Bitte einen Wert aus der Liste wählen." sqref="${c}${r.from + 1}:${c}${EXCEL_ROWS}"><formula1>${xesc(f)}</formula1></dataValidation>`
+  })
+  zip[file] = strToU8(xml.replace('</sheetData>', () => `</sheetData><dataValidations count="${dv.length}">${dv.join('')}</dataValidations>`))
+  return Buffer.from(zipSync(zip))
+}
+
+// Pfad der XML-Datei eines Blatts über workbook.xml und seine Verweise
+function sheetFile (files, name) {
+  const wb = files['xl/workbook.xml'] ? strFromU8(files['xl/workbook.xml']) : ''
+  const rels = files['xl/_rels/workbook.xml.rels'] ? strFromU8(files['xl/_rels/workbook.xml.rels']) : ''
+  const attr = (tag, a) => xun(new RegExp(`\\s${a}="([^"]*)"`).exec(tag)?.[1] ?? '')
+  const tag = (wb.match(/<(?:\w+:)?sheet\s[^>]*>/g) || []).find(t => attr(t, 'name') === name)
+  const rel = tag && (rels.match(/<Relationship\s[^>]*>/g) || []).find(t => attr(t, 'Id') === attr(tag, 'r:id'))
+  const target = rel && attr(rel, 'Target')
+  return target ? (target.startsWith('/') ? target.slice(1) : 'xl/' + target) : null
+}
+// Auswahllisten eines xlsx-Blatts: { selects, notes }. Excel erlaubt sie je Bereich, CollabHub je Spalte ab einer Zeile.
+function readValidations (buf, wb, sheet) {
+  const selects = {}; const notes = []
+  const u8 = new Uint8Array(buf)
+  if (u8[0] !== 0x50 || u8[1] !== 0x4b) return { selects, notes }
+  const meta = unzipSync(u8, { filter: f => f.name === 'xl/workbook.xml' || f.name === 'xl/_rels/workbook.xml.rels' })
+  const file = sheetFile(meta, sheet)
+  const raw = file && unzipSync(u8, { filter: f => f.name === file })[file]
+  if (!raw) return { selects, notes }
+  let skipped = 0
+  const taken = new Set()
+  for (const m of strFromU8(raw).matchAll(/<(?:\w+:)?dataValidation\s([^>]*[^/>])>([\s\S]*?)<\/(?:\w+:)?dataValidation>/g)) {
+    if (!/\stype="list"/.test(' ' + m[1])) continue
+    const f = xun(/<(?:\w+:)?formula1>([\s\S]*?)<\/(?:\w+:)?formula1>/.exec(m[2])?.[1] ?? '').trim()
+    const sq = (/<xm:sqref>([^<]*)</.exec(m[2])?.[1] ?? /\ssqref="([^"]*)"/.exec(' ' + m[1])?.[1] ?? '').split(/\s+/).filter(Boolean)
+    const options = listValues(f.replace(/^<xm:f>([\s\S]*)<\/xm:f>$/, '$1'), wb, sheet)
+    if (!options) { skipped++; continue }
+    for (const part of sq) {
+      const [a, b] = part.replace(/\$/g, '').split(':'); const p = parseRef(a)
+      const q = parseRef(String(b || a).replace(/\d+$/, n => Math.min(Number(n), MAX_ROWS))) // Excel reicht bis Zeile 1048576
+      if (!p || !q || q[0] - p[0] > 51) { skipped++; continue }
+      for (let c = p[0]; c <= q[0]; c++) {
+        if (taken.has(c)) { skipped++; continue }
+        // Ganze Spalte markiert: eine Überschrift in Zeile 1 gehört nicht zur Auswahl
+        const head = p[1] === 0 ? wb.Sheets[sheet][colName(c) + '1']?.v : undefined
+        const r = cleanSelect({ col: c, from: head != null && !options.includes(String(head)) ? 1 : p[1], options })
+        if (r.error) { skipped++; continue }
+        taken.add(c); selects[r.rule.id] = r.rule
+      }
+    }
+  }
+  if (Object.keys(selects).length) notes.push('Auswahllisten aus Excel übernommen. Sie gelten hier ab ihrer ersten Zeile für die ganze Spalte.')
+  if (skipped) notes.push(`${skipped} Auswahllisten ließen sich nicht übernehmen.`)
+  return { selects, notes }
+}
+// Werte einer Excel-Liste: "a,b,c" oder ein Zellbereich, auch auf einem anderen Blatt
+function listValues (f, wb, sheet) {
+  const text = /^"([\s\S]*)"$/.exec(f)
+  if (text) return [...new Set(text[1].split(',').map(s => s.trim()).filter(Boolean))]
+  const m = /^(?:'((?:[^']|'')+)'|([^'!]+))?!?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)$/i.exec(f)
+  if (!m) return null
+  const ws = wb.Sheets[m[1]?.replace(/''/g, "'") ?? m[2] ?? sheet]
+  const r = parseSheetRange(m[3].replace(/\$/g, ''))
+  if (!ws || !r || (r.c2 - r.c1 + 1) * (r.r2 - r.r1 + 1) > 1000) return null
+  const out = new Set()
+  for (let y = r.r1; y <= r.r2; y++) for (let x = r.c1; x <= r.c2; x++) { const v = ws[colName(x) + (y + 1)]?.v; if (v != null && String(v).trim()) out.add(String(v).trim()) }
+  return out.size ? [...out] : null
+}
+
+// Anfangsinhalt für createDoc aus Zellen und Auswahl-Spalten
+export const initial = ({ cells, selects }) => selects && Object.keys(selects).length ? { ...cells, __selects: selects } : cells
 
 // Text, der in Excel/LibreOffice als Formel starten würde (=, +, -, @, Tab, CR), bekommt ein ' davor
 // (CSV-Injection, OWASP). Zahlen bleiben Zahlen.
@@ -109,7 +207,9 @@ export function fromFile (buf, name = '', sheetName) {
     if (raw !== '') cells[k] = raw
   }
   if (ws?.['!merges']?.length) notes.push('Verbundene Zellen wurden aufgelöst.')
-  return { cells, sheets: wb.SheetNames, sheet, notes }
+  let selects = {}
+  try { const v = readValidations(buf, wb, sheet); selects = v.selects; notes.push(...v.notes) } catch { notes.push('Auswahllisten ließen sich nicht lesen.') }
+  return { cells, selects, sheets: wb.SheetNames, sheet, notes }
 }
 
 const stripBom = s => s.replace(/^\uFEFF/, '')
