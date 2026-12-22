@@ -1,5 +1,6 @@
 @font-face { font-family: "Geist"; src: url(fonts/Geist-Variable.woff2?v=2) format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Rethink Sans"; src: url(fonts/RethinkSans-Variable.woff2?v=1) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/JetBrainsMono-Bold.woff2?v=1) format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url(fonts/GeistMono-Variable.woff2?v=2) format("woff2"); font-weight: 100 900; font-display: swap; }
 /* Gestaltung angelehnt an nod.n8n.io: helle/dunkle Flächen, Grau-Pills, Mono-Großbuchstaben, eine Hauptfarbe. */
 :root {
@@ -388,9 +389,13 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .slide.m-fwu .fm-n { left: 94.43cqw; top: 51cqw; bottom: 0; }
 .slide.m-fwu .fm-logo { position: absolute; left: 93.4cqw; top: 2.4cqw; width: 3.83cqw; height: 3.83cqw; object-fit: contain; }
 .slide.m-fwu .fm-ch { position: absolute; left: 1.43cqw; top: 1.95cqw; width: 9cqw; color: var(--t-accent, #fe7235); display: flex; flex-direction: column; }
-.slide.m-fwu .fm-ch b { font-size: 4.375cqw; font-weight: 500; line-height: 1.15; letter-spacing: -.01em; }
+/* Wie im Master: Nummern in JetBrains Mono fett, kleine Angaben in Rethink Sans Medium */
+.slide.m-fwu .fm-ch b, .slide.m-fwu .fm-bignr, .slide.m-fwu .fm-nr { font-family: "JetBrains Mono", var(--mono); font-weight: 700; letter-spacing: 0; }
+.slide.m-fwu .fm-ch span, .slide.m-fwu .fm-over, .slide.m-fwu .fm-date, .slide.m-fwu.l-section .fm-desc { font-weight: 500; }
+.slide.m-fwu .fm-ch b { font-size: 4.375cqw; line-height: 1.15; }
 .slide.m-fwu .fm-ch span { margin-top: .4cqw; padding-left: .37cqw; width: 7.5cqw; font-size: .83cqw; line-height: 1.2; overflow-wrap: anywhere; }
-.slide.m-fwu .fm-foot, .slide.m-fwu .fm-nr { position: absolute; top: 52.2cqw; height: 3cqw; display: flex; align-items: center; font-size: .94cqw; font-weight: 500; color: var(--t-accent, #fe7235); white-space: nowrap; overflow: hidden; }
+.slide.m-fwu .fm-foot, .slide.m-fwu .fm-nr { position: absolute; top: 52.2cqw; height: 3cqw; display: flex; align-items: center; font-size: .94cqw; color: var(--t-accent, #fe7235); white-space: nowrap; overflow: hidden; }
+.slide.m-fwu .fm-foot { font-weight: 500; }
 .slide.m-fwu .fm-foot { left: 16.8cqw; width: 67cqw; } .slide.m-fwu .fm-nr { left: 94.8cqw; width: 4.6cqw; justify-content: center; }
 /* Inhaltsfolien: Titel 33 pt fett bei 2,24″/0,76″, Inhalt ab 1,92″ bis 6,62″ */
 .slide.m-fwu .slide-in { inset: 5.7cqw 16cqw 6.6cqw 16.8cqw; gap: 1.6cqw; }
@@ -422,7 +427,7 @@ form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; } form.inline
 .slide.m-fwu .fm-over { font-size: calc(1.875cqw * var(--fs, 1)); line-height: 1.3; min-height: 2.4cqw; } .slide.m-fwu .fm-over p { margin: 0; }
 /* Kapitel: orange, Raster bei 4,06″/2,54″, Nummer 110 pt weiß, Titel 32 pt, Beschreibung 12 pt */
 .slide.m-fwu.l-section .fm-v { left: 30.45cqw; } .slide.m-fwu.l-section .fm-h { top: 19.05cqw; }
-.slide.m-fwu .fm-bignr { position: absolute; left: 5.7cqw; top: 3.2cqw; font-size: 11.46cqw; font-weight: 700; line-height: 1; color: #ffffff; letter-spacing: -.02em; }
+.slide.m-fwu .fm-bignr { position: absolute; left: 5.7cqw; top: 3.2cqw; font-size: 11.46cqw; line-height: 1; color: #ffffff; }
 .slide.m-fwu.l-section .slide-in { inset: 34.6cqw 5cqw 5cqw 5.7cqw; display: grid; grid-template-columns: 23.7cqw 29.7cqw; column-gap: 7.8cqw; align-items: start; justify-content: start; }
 .slide.m-fwu.l-section h1 { font-size: calc(3.33cqw * var(--fs, 1)); font-weight: 700; letter-spacing: 0; line-height: 1.1; overflow-wrap: break-word; }
 .slide.m-fwu .fm-desc { font-size: calc(1.25cqw * var(--fs, 1)); line-height: 1.35; }
