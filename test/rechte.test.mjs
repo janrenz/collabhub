@@ -12,7 +12,7 @@ const idOf = r => r.headers.get('location').split('/').pop().split('?')[0]
 test('Ins Projekt legen zeigt, wer Zugriff bekommt; direkt Geteilte behalten ihn beim Herausnehmen', async () => {
   const anna = await fresh('Rechte Anna'); const ben = await fresh('Rechte Ben'); const cem = await fresh('Rechte Cem')
   const pid = idOf(await anna.form('/projekte', { title: 'Rechteprojekt' }))
-  const html = await (await anna.req(`/p/${pid}`)).text()
+  const html = await (await anna.req(`/p/${pid}/mitglieder`)).text()
   const benId = /<option value="([a-f0-9]+)">Rechte Ben/.exec(html)[1]
   const cemId = /<option value="([a-f0-9]+)">Rechte Cem/.exec(html)[1]
   await anna.form(`/p/${pid}/settings`, { add: benId })

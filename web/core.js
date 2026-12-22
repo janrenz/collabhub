@@ -279,6 +279,25 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     if (cfg.embed && cfg.host) return cfg.host.openLink(url)
     window.open(`${url}?popout=1`, `wk-${cfg.docId}`, 'popup,width=1200,height=800')
   }
+  // Titel sofort speichern (ohne Neuladen); nach „Neu anlegen“ ist er ausgewählt, Eingabetaste springt in den Inhalt
+  const tf = $('.title-form', app)
+  if (tf) {
+    const ti = tf.elements.title
+    const saveTitle = async () => {
+      const t = ti.value.trim()
+      if (!t) { ti.value = cfg.title; return }
+      if (t === cfg.title) return
+      try {
+        const r = await fetch(tf.action, { method: 'POST', body: new URLSearchParams({ title: t }) })
+        if (!r.ok) throw new Error(r.status)
+        cfg.title = t; document.title = `${t} · KI-CollabHub`; ti.removeAttribute('aria-invalid')
+      } catch { ti.setAttribute('aria-invalid', 'true'); ti.title = 'Der Titel ließ sich nicht speichern. Bitte noch einmal versuchen.' }
+    }
+    ti.addEventListener('change', saveTitle)
+    tf.addEventListener('submit', e => { e.preventDefault(); saveTitle(); (work.querySelector('.cm-content') || ti).focus() })
+    const u = new URL(location.href)
+    if (u.searchParams.get('neu') === '1') { u.searchParams.delete('neu'); history.replaceState(null, '', u); setTimeout(() => { ti.focus(); ti.select() }, 300) }
+  }
   if (cfg.popout) app.querySelector('a.btn[href="/"]')?.remove()
 
   // Ansichten (Schreiben/Beides/Vorschau usw.)

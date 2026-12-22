@@ -33,13 +33,13 @@ test('Web: Projekt anlegen, Assets darin, Mitglieder erben Zugriff und verlieren
   assert.match(plist, /class="tile ptile"[\s\S]*2 Assets[\s\S]*Projektwoche Klima/)
   const home = await (await anna.req('/assets?seite=1')).text()
   assert.doesNotMatch(home, /class="tile ptile"/, 'keine Projektkarten unter Assets')
-  assert.match(home, /Ablaufplan Klima[\s\S]*?class="small tile-acc tile-proj"[^>]*>[\s\S]*?Projektwoche Klima/)
+  assert.match(home, /Ablaufplan Klima[\s\S]*?class="arow-proj">Projektwoche Klima</)
 
   // Ben ist (noch) kein Mitglied
   assert.equal((await ben.req(`/p/${pid}`)).status, 404)
   assert.equal((await ben.req(`/d/${sheet}`)).status, 404)
   // Anna fügt Ben hinzu → Zugriff auf alle Assets
-  const benId = await personId(anna, 'Ben Projekt') || (await (async () => { const h = await (await anna.req(`/p/${pid}`)).text(); return /<option value="([a-f0-9]+)">Ben Projekt/.exec(h)?.[1] })())
+  const benId = await personId(anna, 'Ben Projekt') || (await (async () => { const h = await (await anna.req(`/p/${pid}/mitglieder`)).text(); return /<option value="([a-f0-9]+)">Ben Projekt/.exec(h)?.[1] })())
   assert.ok(benId, 'Ben steht in der Auswahl')
   await anna.form(`/p/${pid}/settings`, { add: benId })
   assert.equal((await ben.req(`/p/${pid}`)).status, 200)
@@ -177,7 +177,7 @@ test('Buzz: Kanal mit Projekt verbinden, neue Artefakte landen darin, Mitglieder
   await anna.api('/api/buzz/members', { method: 'POST', body: JSON.stringify({ relay: RELAY, channel: CH, pubkeys: [anna.pubkey] }) })
   assert.equal((await ben.web.req(`/p/${pr.id}`)).status, 404)
   // Projektseite zeigt den Kanal
-  assert.match(await (await anna.web.req(`/p/${pr.id}`)).text(), new RegExp(CH))
+  assert.match(await (await anna.web.req(`/p/${pr.id}/einstellungen`)).text(), new RegExp(CH))
 })
 
 test('Projekt als ZIP exportieren und als Vorlage kopieren (Web und MCP)', async () => {

@@ -5,6 +5,21 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.38.0', datum: '2026-12-22', titel: 'Neues Grundlayout: weniger drumherum, schneller am Ziel',
+    medien: [
+      { hell: 'rahmen-start-light.webp', dunkel: 'rahmen-start-dark.webp', alt: 'Startseite mit Seitenleiste links: Knopf „Neu“, Suchfeld, Start, Assets, Mit mir geteilt, darunter die Projekte, unten Agenten und Skills. Rechts „Weiterarbeiten“ mit fünf Vorschaukarten und zwei angeheftete Projekte.' },
+      { hell: 'rahmen-neu-light.webp', dunkel: 'rahmen-neu-dark.webp', alt: 'Dialog „Neu anlegen“ über einer Projektseite: acht Arten von Text bis App, darunter „Ablegen in: Projektwoche Wasser, 2 Personen können mitarbeiten“ und die Knöpfe „Vorhandenes auswählen“ und „Datei importieren“.' }
+    ],
+    punkte: [
+      ['neu', 'Alles beginnt links: „Neu“, Suche, deine Projekte, Agenten und Skills. Auf mittleren Bildschirmen schrumpft die Leiste auf Symbole, auf dem Handy liegt sie unten.'],
+      ['neu', '„Neu“ öffnet überall denselben Dialog: Art wählen, Ablageort wählen, fertig. Du siehst vorher, wie viele Personen mitarbeiten können. Den Titel gibst du direkt im Dokument ein.'],
+      ['neu', 'Eigene Suchseite für Titel und Inhalte, mit hervorgehobenen Treffern. Mit der Taste „/“ bist du sofort im Suchfeld.'],
+      ['besser', 'Assets stehen als Liste mit Projekt, Zugriff und letzter Änderung. Wer lieber Kacheln mag, schaltet um; CollabHub merkt sich Ansicht und Sortierung.'],
+      ['besser', 'Projekte haben Reiter für Assets, Skills, Mitglieder und Einstellungen. Die Reihenfolge änderst du durch Ziehen oder über das „…“-Menü.'],
+      ['besser', 'Die Startseite zeigt, woran du zuletzt gearbeitet hast, und deine angehefteten Projekte.']
+    ]
+  },
+  {
     version: '0.37.0', datum: '2026-12-22', titel: 'Tabellen: Spalten mit fester Auswahl',
     medien: [{ hell: 'tabelle-auswahl-light.webp', dunkel: 'tabelle-auswahl-dark.webp', alt: 'Tabelle „Aufgaben 8b“ mit den Spalten Aufgabe, Status und Priorität. Status und Priorität zeigen farbige Marken wie „Offen“, „In Arbeit“ und „Erledigt“. An einer Zelle ist die Auswahlliste geöffnet, mit Suchfeld und „Liste bearbeiten …“.' }],
     punkte: [

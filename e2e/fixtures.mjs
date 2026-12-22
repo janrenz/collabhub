@@ -31,17 +31,40 @@ export const test = base.extend({
 })
 export { expect }
 
+export async function createProject (page, title, text = '') {
+  await page.goto('/projekte')
+  await page.locator('main').getByRole('button', { name: 'Neues Projekt' }).first().click()
+  const dlg = page.getByRole('dialog', { name: 'Neues Projekt' })
+  await dlg.getByLabel('Name des Projekts').fill(title)
+  if (text) await dlg.getByLabel('Beschreibung').fill(text)
+  await dlg.getByRole('button', { name: 'Projekt anlegen' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+}
+
+// Dialog „Neu anlegen“ (im Projekt ist es vorausgewählt), Titel im Editor
+export async function neuImDialog (page, art, title) {
+  await page.locator('main').getByRole('button', { name: 'Asset hinzufügen' }).click()
+  await page.getByRole('dialog', { name: 'Neu anlegen' }).getByRole('button', { name: art }).click()
+  await page.waitForURL(/\/d\//)
+  await expect(page.locator('#status')).toHaveAttribute('data-s', 'connected')
+  await page.locator('.title-form input[name=title]').fill(title)
+  await page.keyboard.press('Enter')
+}
+
 export async function createDoc (page, kind, title) {
   // Skills stehen nicht in der Übersicht, sie werden unter /skills angelegt
   if (kind === 'skill') {
     await page.goto('/skills')
-    await page.fill('input[name=title]', title)
+    await page.fill('main input[name=title]', title)
     await page.getByRole('button', { name: 'Neuer Skill', exact: true }).click()
   } else {
+    // Mit Titel direkt an die Route; den Dialog „Neu anlegen“ prüft rahmen.spec.mjs
     await page.goto('/assets')
-    await page.selectOption('form[action="/docs"] select[name=kind]', kind)
-    await page.fill('form[action="/docs"] input[name=title]', title)
-    await page.getByRole('button', { name: 'Neu', exact: true }).click()
+    await page.evaluate(d => {
+      const f = Object.assign(document.createElement('form'), { method: 'post', action: '/docs' })
+      for (const [name, value] of Object.entries(d)) f.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value }))
+      document.body.append(f); f.submit()
+    }, { kind, title })
   }
   await page.waitForURL(/\/d\/[0-9a-f]+$/)
   return page.url()

@@ -23,7 +23,7 @@ test('Übersicht: jedes Asset hat ein Menü; Besitzer:in sieht Umbenennen, Papie
   assert.match(m, /Menü Projekt<\/option>/)
   assert.match(m, /Umbenennen/)
   assert.match(m, /In den Papierkorb/)
-  assert.match(m, /name="back" value="\/"/)
+  assert.match(m, /name="back" value="\/assets"/)
   // Nachladen der Kacheln (Filter, Seiten) liefert dasselbe Menü
   const j = await (await anna.req('/api/docs?kind=sheet')).json()
   assert.match(j.html, new RegExp(`action="/d/${sheet}/projekt"`))

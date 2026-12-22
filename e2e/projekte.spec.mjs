@@ -1,6 +1,6 @@
 // Projekte: anlegen, Asset darin anlegen, zurück über die Brotkrume; axe auf Übersicht mit Projekt und Projektseite
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect } from './fixtures.mjs'
+import { test, expect, createProject, neuImDialog } from './fixtures.mjs'
 
 const audit = async (page) => {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
@@ -10,16 +10,15 @@ const audit = async (page) => {
 test('Projekt anlegen, Asset darin, Brotkrume, barrierefrei', async ({ person }) => {
   const p = await person()
   const title = `E2E Projekt ${Date.now()}`
-  await p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Projekte' }).click()
-  await expect(p.getByRole('heading', { level: 1, name: /Projekte/ })).toBeVisible()
-  await p.getByText('+ Neues Projekt').click()
-  await p.getByLabel('Name des Projekts').fill(title)
-  await p.getByLabel('Beschreibung').fill('Für den Test')
-  await p.getByRole('button', { name: 'Projekt anlegen' }).click()
-  await expect(p.getByRole('heading', { level: 1, name: title })).toBeVisible()
-  expect(await audit(p)).toEqual([])
-  await p.getByLabel('Titel des neuen Assets').fill('Projekttext')
-  await p.getByRole('button', { name: 'Neu im Projekt' }).click()
+  await createProject(p, title, 'Für den Test')
+  // Alle Reiter sind barrierefrei und direkt erreichbar
+  const reiter = p.getByRole('navigation', { name: 'Bereiche des Projekts' })
+  for (const name of [/^Skills/, /^Mitglieder/, /^Einstellungen/, /^Assets/]) {
+    await reiter.getByRole('link', { name }).click()
+    await expect(reiter.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
+    expect(await audit(p)).toEqual([])
+  }
+  await neuImDialog(p, /^Text/, 'Projekttext')
   await expect(p.locator('#status')).toHaveAttribute('data-s', 'connected')
   await expect(p.locator('.proj-crumb')).toHaveText(title)
   await p.locator('.proj-crumb').click()
@@ -30,21 +29,18 @@ test('Projekt anlegen, Asset darin, Brotkrume, barrierefrei', async ({ person })
   expect(await audit(p)).toEqual([])
   // Unter Assets steht das Projekt-Asset mit dem Projektnamen
   await p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Assets' }).click()
-  await expect(p.locator('#tiles .tile', { hasText: 'Projekttext' }).first()).toContainText(title)
+  await expect(p.locator('#tiles .arow', { hasText: 'Projekttext' }).first()).toContainText(title)
 })
 
 test('Projekt als ZIP laden und als Vorlage kopieren', async ({ person }) => {
   const p = await person()
   const title = `E2E Vorlage ${Date.now()}`
-  await p.goto('/projekte')
-  await p.getByText('+ Neues Projekt').click()
-  await p.getByLabel('Name des Projekts').fill(title)
-  await p.getByRole('button', { name: 'Projekt anlegen' }).click()
-  await p.getByLabel('Titel des neuen Assets').fill('Vorlagentext')
-  await p.getByRole('button', { name: 'Neu im Projekt' }).click()
+  await createProject(p, title)
+  await neuImDialog(p, /^Text/, 'Vorlagentext')
   await p.locator('.proj-crumb').click()
   const dl = p.waitForEvent('download')
-  await p.getByRole('link', { name: '↓ Als ZIP' }).click()
+  await p.getByLabel('Aktionen für das Projekt').click()
+  await p.getByRole('link', { name: 'Als ZIP herunterladen' }).click()
   // WebKit ersetzt Leerzeichen im vorgeschlagenen Dateinamen durch _
   expect((await dl).suggestedFilename().replace(/_/g, ' ')).toBe(`${title}.zip`)
   await p.getByText('Als Vorlage kopieren').click()

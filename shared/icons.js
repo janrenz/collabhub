@@ -1,0 +1,57 @@
+// Linien-Symbole der Oberfläche (24×24, aus dem Entwurf design/redesign-v1). Farbe kommt aus currentColor.
+const ICONS = {
+  plus: '<path d="M12 5 L12 19 M5 12 L19 12"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5 L15.8 15.8"/>',
+  folder: '<path d="M3.5 6.5 C3.5 5.7 4.2 5 5 5 L9.2 5 L11.2 7 L19 7 C19.8 7 20.5 7.7 20.5 8.5 L20.5 17.5 C20.5 18.3 19.8 19 19 19 L5 19 C4.2 19 3.5 18.3 3.5 17.5 Z"/>',
+  file: '<path d="M6 3 L14 3 L19 8 L19 20 C19 20.6 18.6 21 18 21 L6 21 C5.4 21 5 20.6 5 20 L5 4 C5 3.4 5.4 3 6 3 Z M14 3 L14 8 L19 8 M8.5 13 L15.5 13 M8.5 16.5 L13.5 16.5"/>',
+  sheet: '<path d="M5 4 L19 4 L19 20 L5 20 Z M5 9 L19 9 M5 14.5 L19 14.5 M10.5 9 L10.5 20"/>',
+  chat: '<path d="M4.5 5.5 C4.5 4.7 5.2 4 6 4 L18 4 C18.8 4 19.5 4.7 19.5 5.5 L19.5 14.5 C19.5 15.3 18.8 16 18 16 L9.5 16 L5.5 20 L5.5 16 C5 16 4.5 15.4 4.5 14.8 Z"/>',
+  sliders: '<path d="M4 7 L13 7 M19 7 L20 7 M4 17 L6 17 M12 17 L20 17"/><circle cx="16" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>',
+  chev: '<path d="M6.5 9.5 L12 15 L17.5 9.5"/>',
+  chevr: '<path d="M9.5 6.5 L15 12 L9.5 17.5"/>',
+  copy: '<path d="M9 9 L19 9 C19.6 9 20 9.4 20 10 L20 19 C20 19.6 19.6 20 19 20 L10 20 C9.4 20 9 19.6 9 19 Z M5.5 15 L5 15 C4.4 15 4 14.6 4 14 L4 5 C4 4.4 4.4 4 5 4 L14 4 C14.6 4 15 4.4 15 5 L15 5.5"/>',
+  sparkle: '<path d="M11 4 L12.6 9.4 L18 11 L12.6 12.6 L11 18 L9.4 12.6 L4 11 L9.4 9.4 Z M18.5 3 L18.5 7 M16.5 5 L20.5 5 M18 17 L18 20 M16.5 18.5 L19.5 18.5"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12 L20.5 12 M12 3.5 C14.3 5.8 15.5 8.8 15.5 12 C15.5 15.2 14.3 18.2 12 20.5 C9.7 18.2 8.5 15.2 8.5 12 C8.5 8.8 9.7 5.8 12 3.5"/>',
+  x: '<path d="M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5"/>',
+  history: '<path d="M4 12 C4 16.4 7.6 20 12 20 C16.4 20 20 16.4 20 12 C20 7.6 16.4 4 12 4 C9.2 4 6.8 5.4 5.4 7.6 M5 3.4 L5 7.8 L9.4 7.8 M12 8 L12 12 L14.8 13.8"/>',
+  download: '<path d="M12 4 L12 15 M7 10.5 L12 15.5 L17 10.5 M5 19.5 L19 19.5"/>',
+  share: '<path d="M12 15 L12 4 M7.5 8 L12 3.5 L16.5 8 M6 12 L5 12 L5 20 L19 20 L19 12 L18 12"/>',
+  more: '<circle cx="6" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  pen: '<path d="M4 20 L4.8 16.2 L15.8 5.2 C16.6 4.4 17.8 4.4 18.6 5.2 C19.4 6 19.4 7.2 18.6 8 L7.6 19 Z M14 7 L17 10"/>',
+  book: '<path d="M3.5 5.5 C5.8 4.5 9 4.5 12 6.5 C15 4.5 18.2 4.5 20.5 5.5 L20.5 19 C18.2 18 15 18 12 20 C9 18 5.8 18 3.5 19 Z M12 6.5 L12 20"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5 C4.5 16.4 7.9 13.5 12 13.5 C16.1 13.5 19.5 16.4 19.5 20.5"/>',
+  check: '<path d="M5 12.5 L10 17.5 L19 7"/>',
+  lock: '<path d="M5.5 11 L18.5 11 L18.5 20.5 L5.5 20.5 Z M8.5 11 L8.5 7.5 C8.5 5.6 10.1 4 12 4 C13.9 4 15.5 5.6 15.5 7.5 L15.5 11"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6 C9.6 8.2 10.7 7.2 12.1 7.2 C13.5 7.2 14.5 8.2 14.5 9.5 C14.5 11.4 12 11.6 12 13.6"/><circle cx="12" cy="16.6" r="1.1" fill="currentColor" stroke="none"/>',
+  home: '<path d="M4 11 L12 4 L20 11 L20 20 L14.5 20 L14.5 14.5 L9.5 14.5 L9.5 20 L4 20 Z"/>',
+  users: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 19.5 C2.8 16 5.5 14 9 14 C12.5 14 15.2 16 15.2 19.5 M15.5 5.3 C17.2 5.6 18.4 6.9 18.4 8.6 C18.4 10.2 17.3 11.5 15.8 11.9 M17.6 14.4 C19.8 15.1 21.2 16.9 21.2 19.5"/>',
+  kanban: '<path d="M4 4.5 L9 4.5 L9 19.5 L4 19.5 Z M9 4.5 L14.7 4.5 L14.7 14 L9 14 Z M14.7 4.5 L20 4.5 L20 17 L14.7 17 Z"/>',
+  slides: '<path d="M3.5 4.5 L20.5 4.5 L20.5 15.5 L3.5 15.5 Z M12 15.5 L12 18 M8 20.5 L12 18 L16 20.5"/>',
+  deck: '<path d="M3.5 8 L17 8 L17 19 L3.5 19 Z M7 5 L20.5 5 L20.5 16"/>',
+  board: '<path d="M4 20 L4.8 16.2 L15.8 5.2 C16.6 4.4 17.8 4.4 18.6 5.2 C19.4 6 19.4 7.2 18.6 8 L7.6 19 Z M13 20 L20.5 20"/>',
+  app: '<path d="M4 5 L20 5 L20 19 L4 19 Z M4 9.5 L20 9.5"/><circle cx="6.8" cy="7.3" r="0.9" fill="currentColor" stroke="none"/><circle cx="9.6" cy="7.3" r="0.9" fill="currentColor" stroke="none"/>',
+  pin: '<path d="M9 4 L15 4 L14.4 10 L17.5 13.5 L6.5 13.5 L9.6 10 Z M12 13.5 L12 20.5"/>',
+  list: '<path d="M8.5 6.5 L20 6.5 M8.5 12 L20 12 M8.5 17.5 L20 17.5"/><circle cx="4.8" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1.1" fill="currentColor" stroke="none"/>',
+  grid: '<path d="M4 4 L10.5 4 L10.5 10.5 L4 10.5 Z M13.5 4 L20 4 L20 10.5 L13.5 10.5 Z M4 13.5 L10.5 13.5 L10.5 20 L4 20 Z M13.5 13.5 L20 13.5 L20 20 L13.5 20 Z"/>',
+  drag: '<circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/>',
+  back: '<path d="M19 12 L5.5 12 M11.5 6 L5.5 12 L11.5 18"/>',
+  trash: '<path d="M4.5 7 L19.5 7 M9 7 L9 4.5 L15 4.5 L15 7 M6.5 7 L7.3 20 L16.7 20 L17.5 7"/>',
+  import: '<path d="M12 15.5 L12 4.5 M7 9 L12 4 L17 9 M5 19.5 L19 19.5"/>',
+  link: '<path d="M10 14 C11.5 15.5 13.5 15.5 15 14 L18.8 10.2 C20.3 8.7 20.3 6.7 18.8 5.2 C17.3 3.7 15.3 3.7 13.8 5.2 L12 7 M14 10 C12.5 8.5 10.5 8.5 9 10 L5.2 13.8 C3.7 15.3 3.7 17.3 5.2 18.8 C6.7 20.3 8.7 20.3 10.2 18.8 L12 17"/>',
+  undo: '<path d="M9 14.5 L4.5 10 L9 5.5 M4.5 10 L14.5 10 C17.8 10 20.5 12.7 20.5 16 C20.5 18.2 19.3 19.5 18 20"/>',
+  redo: '<path d="M15 14.5 L19.5 10 L15 5.5 M19.5 10 L9.5 10 C6.2 10 3.5 12.7 3.5 16 C3.5 18.2 4.7 19.5 6 20"/>',
+  bold: '<path d="M7.5 5 L13 5 C15 5 16.3 6.3 16.3 8.2 C16.3 10.2 15 11.5 13 11.5 L7.5 11.5 Z M7.5 11.5 L14 11.5 C16.2 11.5 17.5 13 17.5 15.2 C17.5 17.5 16.2 19 14 19 L7.5 19 Z"/>',
+  ital: '<path d="M10 5 L17 5 M7 19 L14 19 M14 5 L10 19"/>',
+  frame: '<path d="M4 8 L4 4 L8 4 M16 4 L20 4 L20 8 M20 16 L20 20 L16 20 M8 20 L4 20 L4 16"/><circle cx="12" cy="12" r="3"/>',
+  arrow: '<path d="M5 19 L19 5 M10 5 L19 5 L19 14"/>',
+  cloud: '<path d="M7 18.5 L17 18.5 C19.2 18.5 21 16.7 21 14.5 C21 12.3 19.3 10.6 17.2 10.5 C16.8 7.5 14.4 5.5 11.5 5.5 C8.6 5.5 6.3 7.7 6 10.5 C4.3 10.9 3 12.5 3 14.4 C3 16.7 4.8 18.5 7 18.5 Z"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11 L12 16.5"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none"/>',
+  phones: '<path d="M4.5 15 L4.5 12 C4.5 7.9 7.9 4.5 12 4.5 C16.1 4.5 19.5 7.9 19.5 12 L19.5 15 M4.5 14 L8 14 L8 20 L4.5 20 Z M16 14 L19.5 14 L19.5 20 L16 20 Z"/>',
+  refresh: '<path d="M20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 C14.6 4 16.9 5.2 18.4 7.2 M18.8 3.2 L18.8 7.6 L14.4 7.6"/>'
+}
+export const icon = (name, size = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`
+
+// Symbol je Art, im hellen Quadrat
+const KIND_ICON = { text: 'file', sheet: 'sheet', slides: 'deck', app: 'app', db: 'kanban', einheit: 'book', board: 'board', presenton: 'slides', skill: 'sparkle' }
+export const kindIcon = (kind, size = 20) => icon(KIND_ICON[kind] || 'file', size)
+export const kindTile = (kind, cls = '') => `<span class="ktile${cls ? ' ' + cls : ''}">${kindIcon(kind)}</span>`

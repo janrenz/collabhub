@@ -15,6 +15,7 @@ test('In den Papierkorb und zurück', async ({ person }, info) => {
   expect(axe.violations.map(v => v.id)).toEqual([])
   await p.goto('/assets')
   await expect(p.locator('#tiles')).not.toContainText(T)
+  await p.getByRole('button', { name: /Einstellungen, angemeldet als/ }).click()
   await p.getByRole('link', { name: 'Papierkorb', exact: true }).click()
   await p.locator('.tcard', { hasText: T }).getByRole('button', { name: `„${T}“ wiederherstellen` }).click()
   await expect(p.getByRole('status').filter({ hasText: 'ist wiederhergestellt' })).toContainText(T)
