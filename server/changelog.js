@@ -17,6 +17,7 @@ export const CHANGELOG = [
       ['neu', 'Texte als Word-Datei laden oder als PDF sichern, im Menü „…“.'],
       ['neu', 'Handy: Das Blatt „Format“ zeigt alle Formate, auch Überschriften, Aufgaben und Tabellen.'],
       ['besser', 'Tab rückt Listenpunkte ein und springt in Tabellen zur nächsten Zelle. Die Leiste zeigt, welche Formate gerade gelten, und die Suche ist auf Deutsch.'],
+      ['besser', 'Der Browser-Tab sagt genau, wo du bist, zum Beispiel „Elternbrief · Text“ oder „Mitglieder · Projektwoche“. Benennt jemand ein Asset um, ändert sich der Titel bei allen sofort.'],
       ['behoben', 'Fußnoten erscheinen als Fußnoten statt als kaputter Link.'],
       ['behoben', 'Wer eine Liste mit Enter beendet, schreibt danach in einem neuen Absatz weiter. Zitate stehen in der Vorschau in der Textspalte.']
     ]

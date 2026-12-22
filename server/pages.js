@@ -5,6 +5,7 @@ import { PUBLIC_URL, SELF_LINK_MINUTES } from './auth.js'
 import qrcode from 'qrcode-generator'
 import { CHANGELOG } from './changelog.js'
 import { APP_VERSION, COMMIT } from './version.js'
+import { seitenTitel, dokTitel } from '../shared/titel.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 import { icon, kindIcon, kindTile } from '../shared/icons.js'
@@ -51,7 +52,7 @@ const legalLinks = () => LEGAL.map(([t, u]) => `<a class="small" href="${esc(u)}
 const footer = () => `<footer class="foot"><span class="muted small">KI-CollabHub · Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
 export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · KI-CollabHub</title><link rel="stylesheet" href="/static/app.css?v=${V}">
+<title>${esc(seitenTitel(title))}</title><link rel="stylesheet" href="/static/app.css?v=${V}">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#7ddcbc"/><path d="M9 11h14M9 16h14M9 21h9" stroke="#191919" stroke-width="2.5" stroke-linecap="round"/></svg>')}">
 </head><body class="${bodyClass}">${body}${bodyClass.includes('full') || body.includes('<aside class="sbar"') ? '' : footer()}${script}</body></html>`
 
@@ -340,7 +341,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', pinned = fals
       <details class="email-edit"><summary class="btn danger">${icon('trash', 18)} In den Papierkorb</summary><form method="post" action="${settings}" class="row"><input type="hidden" name="delete" value="1"><button class="btn small danger-text">Ja, Projekt „${esc(pr.title)}“ in den Papierkorb</button></form></details></div>`
   }
   const now = body[reiter] ? reiter : 'assets'
-  return layout(pr.title, `${top(me, '', '/p/' + pr.id, { project: pr.id, loose })}
+  return layout(now === 'assets' ? `${pr.title} · Projekt` : `${tabs.find(t => t[0] === now)[2]} · ${pr.title}`, `${top(me, '', '/p/' + pr.id, { project: pr.id, loose })}
 <main class="projekt">
   <p class="small nur-handy"><a href="/projekte">← Projekte</a></p>
   <div class="phead">
@@ -428,7 +429,7 @@ export function home ({ me, docs, projects = [], druck = false, seite = 1, von =
   const pg = tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projekt, ansicht, projects: plist, druck })
   const view = (v, label, ic) => `<button name="ansicht" value="${v}" class="ibtn${v === ansicht ? ' on' : ''}" aria-pressed="${v === ansicht}" aria-label="${label}" title="${label}">${icon(ic)}</button>`
   const shared = von === 'shared' && !art && !projekt
-  return layout('Assets', `${top(me, '', von === 'shared' ? '/assets?von=shared' : '/assets')}
+  return layout(shared ? 'Mit mir geteilt' : 'Assets', `${top(me, '', von === 'shared' ? '/assets?von=shared' : '/assets')}
 <main>
   <section aria-labelledby="assets-h">
     <div class="section-head"><h1 id="assets-h">${shared ? 'Mit mir geteilt' : 'Assets'}</h1><button type="button" class="btn" data-import>${icon('import', 18)} Importieren</button></div>
@@ -447,7 +448,7 @@ export function searchPage ({ me, q = '', hits = [], more = false, projects = []
   const none = q.length < 2
     ? '<p class="muted">Gib mindestens zwei Zeichen ein. Gesucht wird in Titeln und Inhalten.</p>'
     : `<div class="empty such-leer">${icon('search', 36)}<h2>Nichts zu „${esc(q)}“ gefunden</h2><p class="muted">Prüfe die Schreibweise oder suche nach einem Wort aus dem Text.</p><p><a class="btn" href="/suche">Suche zurücksetzen</a></p></div>`
-  return layout('Suche', `${top(me, '', '/suche', { q })}
+  return layout(q ? `„${q.slice(0, 80)}“ · Suche` : 'Suche', `${top(me, '', '/suche', { q })}
 <main>
   <section aria-labelledby="suche-h">
     <h1 id="suche-h">Suche</h1>
@@ -457,7 +458,7 @@ export function searchPage ({ me, q = '', hits = [], more = false, projects = []
   </section>
   ${MENU_SCRIPT}
   <script>(()=>{const ins=[...document.querySelectorAll('input[data-suche]')],hid=document.querySelector('#lfilter [name=q]');let t=0,n=0
-const go=async v=>{const u=new URL(location.href);v?u.searchParams.set('q',v):u.searchParams.delete('q');const my=++n;try{const r=await fetch(u);if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');if(my!==n)return;document.getElementById('treffer').innerHTML=d.getElementById('treffer').innerHTML;history.replaceState(null,'',u)}catch{if(my===n)document.getElementById('treffer').textContent='Die Suche hat nicht geklappt. Bitte versuche es noch einmal.'}}
+const go=async v=>{const u=new URL(location.href);v?u.searchParams.set('q',v):u.searchParams.delete('q');const my=++n;try{const r=await fetch(u);if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');if(my!==n)return;document.getElementById('treffer').innerHTML=d.getElementById('treffer').innerHTML;document.title=d.title;history.replaceState(null,'',u)}catch{if(my===n)document.getElementById('treffer').textContent='Die Suche hat nicht geklappt. Bitte versuche es noch einmal.'}}
 for(const i of ins)i.addEventListener('input',()=>{for(const o of ins)if(o!==i)o.value=i.value;hid.value=i.value.trim();clearTimeout(t);t=setTimeout(go,250,i.value.trim())})
 const f=ins.find(i=>i.offsetParent);if(f&&!matchMedia('(pointer:coarse)').matches){f.focus();f.setSelectionRange(f.value.length,f.value.length)}})()</script>
 </main>`)
@@ -622,14 +623,14 @@ export const IMPORT_SCRIPT = `<script>document.getElementById('importfile').onch
 export const COPY_SCRIPT = `<script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
 
 export function editor ({ title, cfg }) {
-  return layout(title, '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script>window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
+  return layout(dokTitel(title, cfg.kind), '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script>window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
 }
 
 // ---------- Öffentliche Links (nur lesen, ohne Konto) ----------
 // Kein Inline-Skript (strenge CSP), die Daten liegen als JSON im Dokument und werden von /static/share.js gezeigt.
 const pubTop = (title, extra = '') => `<header class="top pub-top"><span class="brand"><span class="logo">K</span> <span class="hide-narrow">KI-CollabHub</span></span>
-  <h1 class="pub-title">${esc(title)}</h1><div class="spacer"></div>${extra}<span class="badge" title="Öffentlicher Link: nur lesen">Nur lesen</span></header>`
-export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode', `${pubTop('Geschützter Link')}
+  ${title ? `<h1 class="pub-title">${esc(title)}</h1>` : ''}<div class="spacer"></div>${extra}<span class="badge" title="Öffentlicher Link: nur lesen">Nur lesen</span></header>`
+export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode eingeben', `${pubTop('')}
 <main class="narrow"><form class="card" method="post" action="/s/${esc(token)}">
   <h1>Passcode eingeben</h1>
   <p class="muted">Dieser Link ist mit einem Passcode geschützt. Du bekommst ihn von der Person, die ihn geteilt hat.</p>
@@ -637,14 +638,14 @@ export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode'
   <label class="stack">Passcode <input type="password" name="passcode" required autocomplete="off" autofocus ${locked ? 'disabled' : ''}></label>
   <button class="btn primary" ${locked ? 'disabled' : ''}>Öffnen</button>
 </form></main>`)
-export const publicView = ({ title, kind, data, expires }) => layout(title, `${pubTop(title, kind === 'slides' ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
+export const publicView = ({ title, kind, data, expires }) => layout(`${dokTitel(title, kind)} (nur lesen)`, `${pubTop(title, kind === 'slides' ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
 <p class="pub-note muted small">Öffentlich geteilt, nur zum Lesen${expires ? `, gültig bis ${esc(when(expires))}` : ''}. Neu laden zeigt den aktuellen Stand.</p>
 <main class="pub pub-${esc(kind)}" id="pub"><noscript><p>Bitte JavaScript einschalten.</p></noscript></main>
 <script type="application/json" id="pub-data">${json({ kind, data })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body' })
 
 // Frühere Fassung im Editor ansehen: dieselbe Leseansicht wie der öffentliche Link, im Rahmen und nur für Berechtigte
-export const versionView = ({ title, kind, data }) => layout(title, `<main class="pub pub-${esc(kind)}" id="pub"></main>
+export const versionView = ({ title, kind, data, at }) => layout(dokTitel(title, kind, at ? `Fassung vom ${new Date(at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}` : ''), `<main class="pub pub-${esc(kind)}" id="pub"></main>
 <script type="application/json" id="pub-data">${json({ kind, data, alles: true })}</script>
 <script type="module" src="/static/share.js?v=${V}"></script>`, { bodyClass: 'pub-body fassung-seite full' })
 

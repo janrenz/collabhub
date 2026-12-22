@@ -1016,7 +1016,7 @@ app.get('/d/:id', needLogin, (req, res) => {
 app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.isOwner(req.person, meta)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur die besitzende Person kann das ändern.'))
-  if (req.body.title) meta.title = String(req.body.title).slice(0, 200)
+  if (req.body.title) docs.setTitle(meta, String(req.body.title).slice(0, 200))
   audit.log(req.person, { tool: req.body.delete ? 'papierkorb' : req.body.title ? 'rename' : 'share', doc: meta.id, via: 'web' })
   if (req.body.team) meta.team = req.body.team === '1'
   if (req.body.add) meta.editors = [...new Set([...(meta.editors || []), req.body.add])]
@@ -1131,7 +1131,7 @@ app.get('/d/:id/fassung/:v', needLogin, (req, res) => {
         : kind === 'db' ? fassungDb(d)
           : kind === 'board' ? { elements: orderedElements(d.elements || {}), files: boardFiles(d.files) }
             : { title: a.meta.title, meta: d.meta || {}, items: d.items || [] }
-  res.set('Cache-Control', 'no-store').send(pages.versionView({ title: a.meta.title, kind, data }))
+  res.set('Cache-Control', 'no-store').send(pages.versionView({ title: a.meta.title, kind, data, at: ver.at }))
 })
 app.get('/d/:id/activity', cors, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
@@ -1397,7 +1397,7 @@ function upgrade (req, socket, head) {
   const who = bearer || (token ? (meta && auth.embedPerson(token, meta.id)) : (origin && origin !== new URL(URL_).origin ? null : auth.sessionPerson(cookies.wk_session)))
   if (!who || !meta || !docs.canAccess(who, meta)) return reject(socket)
   if (m[1] === 'huddle') return hwss.handleUpgrade(req, socket, head, ws => handleHuddle(ws, meta.id, who))
-  wss.handleUpgrade(req, socket, head, ws => docs.handleConnection(ws, meta.id, who))
+  wss.handleUpgrade(req, socket, head, ws => docs.handleConnection(ws, meta.id, who, { titel: new URL(req.url, URL_).searchParams.get('titel') === '1' }))
 }
 server.listen(PORT, () => console.log(`KI-CollabHub auf ${URL_} (Port ${PORT})`))
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { docs.persistAll(); flush(); process.exit(0) })

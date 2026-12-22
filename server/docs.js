@@ -12,6 +12,7 @@ import { order, decodeCursor, encodeCursor } from '../shared/page.js'
 import { orderedRecords, showValue } from '../shared/dbmodel.js'
 import { boardText, restoreBoard } from '../shared/boardmodel.js'
 import { plainText } from '../shared/lehrmodel.js'
+import { MSG_TITEL } from '../shared/titel.js'
 import { klasseOf } from '../shared/klassifizierung.js'
 import { deckText, cleanSlide, slideTexts, DEFAULT_TEMPLATE, TEMPLATE_ID } from '../shared/presenton/model.js'
 
@@ -315,6 +316,14 @@ function broadcast (room, data) {
   for (const ws of room.conns.keys()) if (ws.readyState === 1) ws.send(data, { binary: true })
 }
 
+// Neuer Titel: alle, die das Dokument offen haben, sehen ihn sofort (Kopf und Browser-Tab)
+const titelMsg = title => { const e = encoding.createEncoder(); encoding.writeVarUint(e, MSG_TITEL); encoding.writeVarString(e, String(title || '')); return encoding.toUint8Array(e) }
+export function setTitle (meta, title) {
+  if (meta.title === title) return
+  meta.title = title
+  for (const [ws, c] of rooms.get(meta.id)?.conns || []) if (c.titel && ws.readyState === 1) ws.send(titelMsg(title), { binary: true })
+}
+
 // ---------- Versionen ----------
 const versionsFile = id => path.join(DOCS, `${id}.versions.json`)
 export function versions (id) {
@@ -348,9 +357,9 @@ export function restoreVersion (id, actor, v) {
 }
 
 // ---------- WebSocket (Browser) ----------
-export function handleConnection (ws, docId, actor) {
+export function handleConnection (ws, docId, actor, { titel = false } = {}) {
   const room = getRoom(docId)
-  room.conns.set(ws, { id: actor.id, clientIds: new Set() })
+  room.conns.set(ws, { id: actor.id, clientIds: new Set(), titel })
   ws.binaryType = 'arraybuffer'
   const rate = { sec: 0, msgs: 0, min: 0, bytes: 0 }
   ws.on('message', data => {
@@ -387,6 +396,7 @@ export function handleConnection (ws, docId, actor) {
   encoding.writeVarUint(enc, MSG_SYNC)
   syncProtocol.writeSyncStep1(enc, room.doc)
   ws.send(encoding.toUint8Array(enc), { binary: true })
+  if (titel) ws.send(titelMsg(getMeta(docId)?.title), { binary: true }) // auch nach einer Unterbrechung aktuell
   const states = [...room.awareness.getStates().keys()]
   if (states.length) {
     const a = encoding.createEncoder()

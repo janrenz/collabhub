@@ -624,7 +624,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
             const m = cleanMeta({ ...room.lmeta.toJSON(), ...(o.werte || {}) }, false)
             for (const k of [...room.lmeta.keys()]) if (!(k in m)) room.lmeta.delete(k)
             for (const [k, v] of Object.entries(m)) room.lmeta.set(k, v)
-            if (o.werte?.titel) meta.title = String(o.werte.titel).slice(0, 200)
+            if (o.werte?.titel) docs.setTitle(meta, String(o.werte.titel).slice(0, 200))
             done.push('Kopf geändert')
           } else if (o.op === 'add_section') {
             const sid = newSectionId()
@@ -654,7 +654,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
           } else if (o.op === 'replace_all') {
             const u = typeof o.einheit === 'string' ? parseUnit(o.einheit) : fromUnit({ titel: meta.title, ...(o.einheit || {}) })
             docs.restoreContent(room, JSON.stringify({ meta: u.meta, items: u.items }), { actor: actor.id })
-            if (u.title) meta.title = u.title.slice(0, 200)
+            if (u.title) docs.setTitle(meta, u.title.slice(0, 200))
             done.push('Ganze Einheit ersetzt')
           }
         }
@@ -963,7 +963,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
 
   tool('rename', 'Benennt ein Werkzeug um (Titel in Übersicht und Kopfzeile).', { id: z.string(), title: z.string().min(1).max(200) }, async ({ id, title }) => {
     const meta = need(id)
-    meta.title = title.trim()
+    docs.setTitle(meta, title.trim())
     save()
     return ok(`Heißt jetzt „${meta.title}“.`)
   })

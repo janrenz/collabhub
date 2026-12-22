@@ -1,6 +1,8 @@
 // Gemeinsame Teile: Verbindung, Präsenz, Kommentare, Versionen, Kopfzeile.
 import * as Y from 'yjs'
 import { WebsocketProvider } from 'y-websocket'
+import * as decoding from 'lib0/decoding'
+import { MSG_TITEL, dokTitel, seitenTitel } from '../shared/titel.js'
 import { kindArt, whoArt } from '../shared/art.js'
 import { icon, kindTile } from '../shared/icons.js'
 import { commentsHtml, mountComments } from './comments.js'
@@ -35,7 +37,7 @@ export const KINDS = {
 export function connect (cfg) {
   const ydoc = new Y.Doc()
   const wsBase = cfg.base.replace(/^http/, 'ws') + '/ws'
-  const provider = new WebsocketProvider(wsBase, cfg.docId, ydoc, { params: cfg.token ? { t: cfg.token } : {} })
+  const provider = new WebsocketProvider(wsBase, cfg.docId, ydoc, { params: { titel: '1', ...(cfg.token ? { t: cfg.token } : {}) } })
   const awareness = provider.awareness
   awareness.setLocalStateField('user', { name: cfg.me.name, color: cfg.me.color, colorLight: cfg.me.color + '33', kind: 'human', id: cfg.me.id })
   return { ydoc, provider, awareness }
@@ -405,6 +407,15 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     if (cfg.embed && cfg.host) return cfg.host.openLink(url)
     window.open(`${url}?popout=1`, `wk-${cfg.docId}`, 'popup,width=1200,height=800')
   }
+  // Jemand anderes (oder ein Agent) hat umbenannt
+  conn.provider.messageHandlers[MSG_TITEL] = (enc, dec) => {
+    const t = decoding.readVarString(dec)
+    if (!t || t === cfg.title) return
+    cfg.title = t
+    if (!cfg.embed) document.title = seitenTitel(dokTitel(t, cfg.kind))
+    const el = app.querySelector('.ek-titel .title')
+    if (el?.tagName === 'INPUT') { if (el !== el.getRootNode().activeElement) el.value = t } else if (el) el.textContent = t
+  }
   // Titel sofort speichern (ohne Neuladen); nach „Neu anlegen“ ist er ausgewählt, Eingabetaste springt in den Inhalt
   const tf = $('.title-form', app)
   if (tf) {
@@ -416,7 +427,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
       try {
         const r = await fetch(tf.action, { method: 'POST', body: new URLSearchParams({ title: t }) })
         if (!r.ok) throw new Error(r.status)
-        cfg.title = t; document.title = `${t} · KI-CollabHub`; ti.removeAttribute('aria-invalid')
+        cfg.title = t; document.title = seitenTitel(dokTitel(t, cfg.kind)); ti.removeAttribute('aria-invalid')
       } catch { ti.setAttribute('aria-invalid', 'true'); ti.title = 'Der Titel ließ sich nicht speichern. Bitte noch einmal versuchen.' }
     }
     ti.addEventListener('change', saveTitle)

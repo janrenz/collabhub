@@ -2,7 +2,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect, createDoc, createProject, neuImDialog } from './fixtures.mjs'
 
-const audit = async p => (await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map(v => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)
+// Erst Übergänge zu Ende laufen lassen: mitten im Farbwechsel misst axe einen Kontrast, den niemand liest
+const ruhig = p => p.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime < 5000).map(a => a.finished.catch(() => {}))).then(() => {}))
+const audit = async p => (await ruhig(p), await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map(v => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)
 const bereit = p => expect(p.locator('#status')).toHaveAttribute('data-s', 'connected')
 
 test('Text: Menü, Leiste mit Reitern, Escape, Speicherstand', async ({ person }, info) => {
@@ -163,3 +165,14 @@ for (const width of [390, 900]) {
     }
   })
 }
+
+test('Browser-Tab: Name und Art, Umbenennen kommt bei allen an', async ({ person }) => {
+  const a = await person(); const b = await person()
+  const url = await createDoc(a, 'text', 'Alter Name')
+  await expect(a).toHaveTitle('Alter Name · Text · KI-CollabHub')
+  await b.goto(url)
+  await expect(b.locator('#status')).toHaveAttribute('data-s', 'connected')
+  await a.locator('.title-form input').fill('Neuer Name'); await a.keyboard.press('Enter')
+  for (const p of [a, b]) await expect(p).toHaveTitle('Neuer Name · Text · KI-CollabHub')
+  await expect(b.locator('.ek-titel .title')).toHaveValue('Neuer Name')
+})
