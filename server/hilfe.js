@@ -135,7 +135,7 @@ const GEMEINSAM = [
     bild: 'oeffentlich',
     start: ['Im Asset oben auf **Teilen** klicken.', 'Eine Person auswählen und **Hinzufügen**, oder **Für alle im Team** ankreuzen.', 'Mit **Link für Mitglieder kopieren** den Link weitergeben. Er öffnet das Asset nur für Berechtigte.'],
     teile: [
-      ['Öffentlicher Link', ['Für Menschen ohne Konto, nur zum Lesen. Möglich bei Text, Tabelle, Folien, Datenbank, Lerneinheit und Whiteboard.', 'Er zeigt immer den aktuellen Stand, auch spätere Änderungen. Kommentare, Versionen und Notizen bleiben privat.', 'Auf Wunsch mit Passcode und Ablaufdatum. Zurückziehen geht jederzeit.', 'Keine personenbezogenen Daten öffentlich teilen.']],
+      ['Öffentlicher Link', ['Für Menschen ohne Konto, nur zum Lesen. Möglich bei Text, Tabelle, Präsentation, Folien, Datenbank, Lerneinheit und Whiteboard.', 'Er zeigt immer den aktuellen Stand, auch spätere Änderungen. Kommentare, Versionen und Notizen bleiben privat.', 'Auf Wunsch mit Passcode und Ablaufdatum. Zurückziehen geht jederzeit.', 'Keine personenbezogenen Daten öffentlich teilen.']],
       ['Agenten', ['Agenten haben höchstens die Rechte der Person, für die sie arbeiten. Extra freigeben musst du für deinen eigenen Agenten nichts.']]
     ]
   },
