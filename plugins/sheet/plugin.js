@@ -217,7 +217,7 @@ export default {
         if (i < 0 && list.length >= MAX_VIEWS) return fail(`Höchstens ${MAX_VIEWS} Auswertungen je Tabelle`)
         const r = cleanView(merged)
         if (r.error) return fail(r.error)
-        if (r.view.kind === 'pivot') { const t = pivotTable(computeAll(room.cells.toJSON()), r.view); if (t.error && /^Feld|Zeilenfeld|Kopfzeile/.test(t.error)) return fail(t.error) }
+        if (r.view.kind === 'pivot') { const t = pivotTable(computeAll(room.cells.toJSON()), r.view); if (t.error && (t.error.startsWith('Feld') || /Zeilenfeld|Kopfzeile/.test(t.error))) return fail(t.error) }
         room.doc.transact(() => { if (i >= 0) room.views.delete(i, 1); room.views.insert(i >= 0 ? i : room.views.length, [r.view]) }, origin)
       }
       docs.addVersion(room, [actor.id])

@@ -33,7 +33,7 @@ export function schalte (id, ein) {
   const p = register.get(id)
   if (!p) throw new Error('Dieses Plugin gibt es nicht.')
   if (p.fest && !ein) throw new Error(`„${p.name}“ lässt sich nicht ausschalten.`)
-  db().plugins = { ...(db().plugins || {}), [id]: !!ein }
+  db().plugins = { ...(db().plugins || {}), [p.id]: !!ein }
   save()
 }
 export const ausHinweis = id => id === FEHLT ? 'Das Plugin für diese Art ist auf diesem Server nicht installiert. Die Daten bleiben erhalten.' : `„${plugin(id).name}“ ist auf diesem Server ausgeschaltet. Vorhandenes lässt sich weiter öffnen, Neues nicht anlegen.`
