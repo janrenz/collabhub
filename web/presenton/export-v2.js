@@ -58,7 +58,7 @@ export async function deckToPptxV2(title, deck, onProgress = () => {}) {
   const slides = deck.slides ?? [];
   for (let k = 0; k < slides.length; k++) {
     const s = slides[k];
-    const cap = await captureSlide({ layout: s.ui, template, fonts, slideId: `export-${s.id}`, index: k, klasse: deck.klasse }, { texts: true, pixelRatio: 2 });
+    const cap = await captureSlide({ layout: s.ui, template, fonts, slideId: `export-${s.id}`, index: k, klasse: deck.klasse, jubilaeum: deck.jubilaeum }, { texts: true, pixelRatio: 2 });
     const slide = pptx.addSlide();
     slide.addImage({ data: cap.image, x: 0, y: 0, w: inch(SLIDE_W), h: inch(SLIDE_H) });
     for (const box of cap.texts) { const t = pptxText(box); slide.addText(t.runs, t.options); }
@@ -127,7 +127,7 @@ export async function deckToPdf(title, deck, onProgress = () => {}) {
   const pages = [];
   for (let k = 0; k < slides.length; k++) {
     const s = slides[k];
-    const cap = await captureSlide({ layout: s.ui, template, fonts, slideId: `export-${s.id}`, index: k, klasse: deck.klasse }, { pixelRatio: 2, type: "image/jpeg" });
+    const cap = await captureSlide({ layout: s.ui, template, fonts, slideId: `export-${s.id}`, index: k, klasse: deck.klasse, jubilaeum: deck.jubilaeum }, { pixelRatio: 2, type: "image/jpeg" });
     pages.push({ jpeg: b64bytes(cap.image), w: SLIDE_W * 2, h: SLIDE_H * 2 });
     onProgress(k + 1, slides.length);
   }
