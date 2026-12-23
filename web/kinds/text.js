@@ -151,7 +151,7 @@ export function mount (ctx) {
     { key: 'Tab', run: tab(1), shift: tab(-1) },
     { key: 'Enter', run: v => !istLive(v) && !imCode(v) && still(endList)(v) },
     { key: 'Mod-z', run: () => ACTIONS.undo(), preventDefault: true }, ...yUndoManagerKeymap,
-    { key: 'Mod-b', run: ACTIONS.bold }, { key: 'Mod-i', run: ACTIONS.italic }, { key: 'Mod-k', run: ACTIONS.link },
+    { key: 'Mod-b', run: ACTIONS.bold }, { key: 'Mod-i', run: ACTIONS.italic }, { key: 'Mod-k', run: v => v.state.selection.main.empty ? false : ACTIONS.link(v) } /* ohne Markierung: Suche */,
     { key: 'Mod-Shift-x', run: ACTIONS.strike }, { key: 'Mod-e', run: ACTIONS.code },
     { key: 'Mod-Shift-8', run: ACTIONS.bullet }, { key: 'Mod-Shift-7', run: ACTIONS.number }, { key: 'Mod-Shift-9', run: ACTIONS.task },
     { key: 'Mod-Alt-0', run: heading(0) }, { key: 'Mod-Alt-1', run: heading(1) }, { key: 'Mod-Alt-2', run: heading(2) }, { key: 'Mod-Alt-3', run: heading(3) }

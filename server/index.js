@@ -33,6 +33,7 @@ import * as pages from './pages.js'
 import { pwaRoutes } from './pwa.js'
 import * as audit from './audit.js'
 import * as onboarding from './onboarding.js'
+import * as suche from './suche.js'
 import * as neuigkeiten from './neuigkeiten.js'
 import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
@@ -414,22 +415,21 @@ app.get('/assets', needLogin, (req, res) => {
 app.get('/suche', needLogin, (req, res) => {
   const me = req.person
   const q = q1(req, 'q', 200).trim(); const art = gibt(q1(req, 'art')) ? q1(req, 'art') : ''; const von = q1(req, 'von'); const projekt = q1(req, 'projekt')
-  const hits = []; let cursor; let rounds = 0
-  if (q.length >= 2) {
-    do {
-      const r = docs.searchDocs(me, q, { kind: art || undefined, limit: 50, cursor })
-      for (const h of r.hits) {
-        const m = docs.getMeta(h.id)
-        if (!m || !sichtbar(m)) continue
-        const doc = { ...tileDoc(me, m), kind: docs.kindOf(m) }
-        if ((von === 'mine' && m.owner !== me.id) || (von === 'shared' && m.owner === me.id)) continue
-        if (projekt && (projekt === 'ohne' ? doc.projectId : doc.projectId !== projekt)) continue
-        hits.push({ doc, ausschnitt: h.ausschnitt })
-      }
-      cursor = r.next
-    } while (cursor && hits.length < 50 && ++rounds < 10)
+  const passt = m => {
+    if (!sichtbar(m) || (art && docs.kindOf(m) !== art) || (von === 'mine' && m.owner !== me.id) || (von === 'shared' && m.owner === me.id)) return false
+    const pid = projekt ? visibleProject(me, m)?.id || '' : ''
+    return !projekt || (projekt === 'ohne' ? !pid : pid === projekt)
   }
-  res.set('Cache-Control', 'no-store').send(pages.searchPage({ me, q, hits: hits.slice(0, 50), more: !!cursor || hits.length > 50, projects: projects.list(me),  art, von, projekt }))
+  const alle = q.length >= 2 ? docs.finde(me, q, { filter: passt, offen: suche.offen(me) }) : []
+  // Projekte haben keine Art und keinen Zugriff wie Assets: nur ohne Filter
+  const prs = q.length >= 2 && !art && !von && !projekt ? suche.projekte(me, q) : []
+  const hits = alle.slice(0, 50).map(h => ({ doc: { ...tileDoc(me, h.m), kind: docs.kindOf(h.m) }, ausschnitt: h.ausschnitt }))
+  res.set('Cache-Control', 'no-store').send(pages.searchPage({ me, q, hits, total: alle.length + prs.length, found: prs, projects: projects.list(me), art, von, projekt }))
+})
+// Schnellsuche (web/suche.js): Projekte, Assets, Agenten und Skills, je Gruppe die besten. Ohne q: zuletzt geöffnet.
+app.get('/api/schnell', needLogin, (req, res) => {
+  const me = req.person; const q = q1(req, 'q', 200).trim()
+  res.set('Cache-Control', 'no-store').json(q ? suche.schnell(me, q, { inhalt: req.query.inhalt === '1' && q.length >= 2, sichtbar, projektVon: m => visibleProject(me, m) }) : suche.zuletzt(me, { sichtbar, projektVon: m => visibleProject(me, m) }))
 })
 // Weitere Kacheln der Übersicht (seitenweise, gefiltert nach own=mine|shared und kind)
 app.get('/api/docs', needLogin, (req, res) => {

@@ -13,13 +13,14 @@ const side = html => (html.split('<aside class="sbar"')[1] || '').split('</aside
 test('Seitenleiste zeigt Bereiche, Angeheftet und Projekte mit aktuellem Eintrag', async () => {
   const a = await fresh('Leiste Anna')
   const p1 = idOf(await a.form('/projekte', { title: 'Projekt Eins' }))
+  await new Promise(resolve => setTimeout(resolve, 5)) // sonst ist „zuletzt geändert“ in derselben Millisekunde offen
   const p2 = idOf(await a.form('/projekte', { title: 'Projekt Zwei' }))
   let s = side(await (await a.req('/')).text()).replace(/<svg[\s\S]*?<\/svg>/g, '')
   const nav = /<nav class="sbar-nav"[\s\S]*?<\/nav>/.exec(s)[0]
   assert.match(nav, /<a href="\/" aria-current="page"><span class="lang">Start<\/span><\/a><a href="\/assets"><span class="lang">Assets/)
   assert.match(nav, /<a href="\/assets\?von=shared">[\s\S]*Mit mir geteilt/)
   assert.match(s, /aria-label="Agenten und Skills"><a href="\/agenten">[\s\S]*<a href="\/skills">/)
-  assert.match(s, /data-neu [\s\S]*action="\/suche"/, 'Neu und Suche stehen oben')
+  assert.match(s, /data-neu [\s\S]*href="\/suche" data-suchen/, 'Neu und Suche stehen oben')
   // Zuletzt geänderte zuerst, Angeheftete ganz oben
   assert.match(s, /class="sbar-list"[\s\S]*Projekt Zwei[\s\S]*Projekt Eins/)
   await a.form(`/p/${p1}/pin`, {})
@@ -36,7 +37,7 @@ test('Seitenleiste zeigt keine fremden Projekte, ab 9 Projekten „Alle anzeigen
   const a = await fresh('Leiste Bea'); const b = await fresh('Leiste Cem')
   await a.form('/projekte', { title: 'Geheimprojekt' })
   assert.doesNotMatch(side(await (await b.req('/')).text()), /Geheimprojekt/)
-  for (let i = 1; i <= 9; i++) await b.form('/projekte', { title: `Cem ${i}` })
+  for (let i = 1; i <= 9; i++) { await b.form('/projekte', { title: `Cem ${i}` }); await new Promise(resolve => setTimeout(resolve, 5)) }
   const s = side(await (await b.req('/')).text())
   assert.equal((s.match(/<li><a href="\/p\//g) || []).length, 8)
   assert.match(s, /Alle anzeigen/)

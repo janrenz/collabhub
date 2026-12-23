@@ -14,6 +14,7 @@ import { plugin, gibt, FEHLT } from './plugins.js'
 import { MSG_TITEL } from '../shared/titel.js'
 import { klasseOf } from '../shared/klassifizierung.js'
 import { jubilaeumAn } from '../shared/presenton/jubilaeum.js'
+import { worte, falte, rang, ausschnitt } from '../shared/suche.js'
 import { cleanSlide, DEFAULT_TEMPLATE } from '../shared/presenton/model.js'
 
 const DOCS = path.join(DATA_DIR, 'docs')
@@ -37,11 +38,11 @@ export const listDocs = actor => Object.values(db().docs).filter(m => canAccess(
 export const allMeta = () => db().docs
 export const getMeta = id => (typeof id === 'string' && Object.hasOwn(db().docs, id) ? db().docs[id] : undefined)
 
-// Volltextsuche über alles, worauf actor Zugriff hat (Titel und Inhalt, ohne Groß-/Kleinschreibung),
-// zuletzt geänderte zuerst. Für MCP search und die Suche in der Oberfläche (#1).
+// Volltextsuche über alles, worauf actor Zugriff hat (Titel und Inhalt, Regeln in shared/suche.js),
+// zuletzt geänderte zuerst, seitenweise. Für das MCP-Werkzeug search und /api/search; der Ausschnitt bleibt dort Quelltext.
 export function searchDocs (actor, query, { kind, limit = 25, cursor } = {}) {
-  const q = String(query || '').trim().toLowerCase()
-  if (q.length < 2) return { hits: [], next: null }
+  const w = worte(query)
+  if (String(query || '').trim().length < 2) return { hits: [], next: null }
   const n = Math.max(1, Math.min(200, Number(limit) || 25))
   const after = decodeCursor(cursor)
   const all = listDocs(actor).filter(m => !kind || kindOf(m) === kind).sort(order)
@@ -50,15 +51,42 @@ export function searchDocs (actor, query, { kind, limit = 25, cursor } = {}) {
   for (const m of all) {
     if (after && order(m, after) <= 0) continue
     if (hits.length >= n) { next = encodeCursor(hits.at(-1)._m); break }
-    const inTitle = String(m.title || '').toLowerCase().includes(q)
-    let text = ''
-    try { text = docText(getRoom(m.id)) } catch {}
-    const i = text.toLowerCase().indexOf(q)
-    if (!inTitle && i < 0) continue
-    const snip = i < 0 ? '' : (i > 60 ? '…' : '') + text.slice(Math.max(0, i - 60), i + q.length + 80).replace(/\s+/g, ' ') + '…'
+    const { text, gefaltet } = suchInhalt(m)
+    if (rang(w, falte(m.title), gefaltet) < 0) continue
+    const i = Math.min(...w.map(x => gefaltet.indexOf(x)).filter(k => k >= 0))
+    const snip = !Number.isFinite(i) ? '' : (i > 60 ? '…' : '') + text.slice(Math.max(0, i - 60), i + w[0].length + 80).replace(/\s+/g, ' ') + '…'
     hits.push({ id: m.id, art: kindOf(m), titel: m.title, ausschnitt: snip, _m: m })
   }
   return { hits: hits.map(({ _m, ...h }) => h), next }
+}
+// Suche der Oberfläche: alle Treffer, beste zuerst (Titel vor Inhalt), bei Gleichstand zuletzt geöffnet, dann zuletzt geändert.
+// inhalt: false sucht nur in Titeln. offen: Map Dokument-ID → zuletzt geöffnet
+export function finde (actor, query, { filter = () => true, inhalt = true, offen = new Map() } = {}) {
+  const w = worte(query)
+  if (!w.length) return []
+  const hits = []
+  for (const m of listDocs(actor)) {
+    if (!filter(m)) continue
+    const titel = falte(m.title); let r = rang(w, titel); let snip = ''
+    if (r < 0 && inhalt) {
+      const { text, gefaltet } = suchInhalt(m)
+      r = rang(w, titel, gefaltet); if (r >= 0) snip = ausschnitt(text, w)
+    }
+    if (r >= 0) hits.push({ m, rang: r, ausschnitt: snip })
+  }
+  return hits.sort((a, b) => a.rang - b.rang || (offen.get(b.m.id) || 0) - (offen.get(a.m.id) || 0) || order(a.m, b.m))
+}
+// Gefalteter Inhalt je Dokument gemerkt, solange der Text gleich bleibt (Falten ist der teure Teil beim Tippen)
+const gemerkt = new Map(); const MAX_GEMERKT = 500; const MAX_ZEICHEN = 200000
+function suchInhalt (m) {
+  let text = ''
+  try { text = docText(getRoom(m.id)) } catch {}
+  const alt = gemerkt.get(m.id)
+  if (alt?.text === text) return alt
+  const neu = { text, gefaltet: falte(text) }
+  gemerkt.delete(m.id)
+  if (text.length <= MAX_ZEICHEN) { gemerkt.set(m.id, neu); if (gemerkt.size > MAX_GEMERKT) gemerkt.delete(gemerkt.keys().next().value) }
+  return neu
 }
 
 // Inhalt als reiner Text (Suche, Kurzfassung in Projekten)

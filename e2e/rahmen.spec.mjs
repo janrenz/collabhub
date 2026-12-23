@@ -24,17 +24,16 @@ test('Neu anlegen: Dialog, Titel im Editor bleibt erhalten', async ({ person }, 
   await expect(async () => { await p.goto('/assets'); await expect(p.locator('#tiles')).toContainText(T, { timeout: 500 }) }).toPass({ timeout: 8000 })
 })
 
-test('Suche: „/“ springt ins Feld, Treffer öffnet', async ({ person }, info) => {
+test('Suche: „/“ öffnet die Schnellsuche, Enter öffnet den Treffer', async ({ person }, info) => {
   const p = await person()
-  const T = `Quastenflosser ${info.project.name}`
+  const T = `Quastenflosser ${info.project.name} ${Date.now()}`
   const url = await createDoc(p, 'text', T)
   await p.goto('/')
   await p.keyboard.press('/')
-  await expect(p.getByRole('complementary').getByRole('searchbox')).toBeFocused()
-  await p.keyboard.type('quastenfl')
+  await expect(p.getByRole('combobox', { name: /Projekte, Assets/ })).toBeFocused()
+  await p.keyboard.type(T.toLowerCase())
+  await expect(p.getByRole('option').first()).toContainText(T)
   await p.keyboard.press('Enter')
-  await p.waitForURL(/\/suche\?q=quastenfl/)
-  await p.getByRole('link', { name: T }).first().click()
   await p.waitForURL(url)
 })
 

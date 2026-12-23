@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.68.0', datum: '2026-12-23', titel: 'Schnellsuche: Treffer schon beim Tippen',
+    medien: [{ hell: 'schnellsuche-light.webp', dunkel: 'schnellsuche-dark.webp', alt: 'Die Schnellsuche über der Startseite: Zum Wort „wasser“ stehen ein Projekt und mehrere Assets untereinander, das Suchwort ist grün markiert.' }],
+    punkte: [
+      ['neu', 'Die Suche zeigt Treffer, während du tippst, und markiert das Suchwort deutlich. Du öffnest sie links über „Suchen“ oder mit ⌘K beziehungsweise Strg+K, auch mitten in einem Asset.'],
+      ['neu', 'Gefunden werden jetzt auch Projekte, Skills und deine Agenten.'],
+      ['besser', 'Mehrere Wörter dürfen in beliebiger Reihenfolge stehen, „padagogisch“ findet „pädagogisch“, und Treffer im Titel stehen oben.']
+    ]
+  },
+  {
     version: '0.67.0', datum: '2026-12-23', titel: 'Neues auf einen Blick',
     medien: [{ hell: 'wasneu-light.webp', dunkel: 'wasneu-dark.webp', alt: 'Startseite mit dem Fenster „Neu seit deinem letzten Besuch“: ein Bild, kurze Punkte dazu und unten „Weiter“.' }],
     punkte: [

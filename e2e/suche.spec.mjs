@@ -1,0 +1,110 @@
+// Schnellsuche: Dialog, Tippen, Tastatur, Fehler, Editoren, Handy, Barrierefreiheit
+import AxeBuilder from '@axe-core/playwright'
+import { test, expect, createDoc, createProject } from './fixtures.mjs'
+
+const TASTE = 'ControlOrMeta+k'
+const dlg = p => p.getByRole('dialog', { name: 'Suche' })
+const feld = p => dlg(p).getByRole('combobox')
+const axe = async p => (await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map(v => `${v.id} ${v.nodes[0]?.target}`)
+
+test('Schnellsuche: tippen, markieren, mit Tasten öffnen; leer zeigt Zuletzt geöffnet', async ({ person }, info) => {
+  // Eigene Person: Die anderen Tests öffnen gleichzeitig Dinge im Konto der Admin-Person
+  const p = await person({ onboarding: 'zeigen' }); await p.getByRole('button', { name: 'Überspringen' }).click(); await p.waitForURL(u => u.pathname === '/')
+  const W = `Kranich${info.project.name}${Date.now()}`
+  await createProject(p, `Woche ${W}`)
+  const url = await createDoc(p, 'text', `${W} zählen`)
+  await p.goto('/')
+  await p.getByRole('complementary').getByRole('link', { name: /^Suchen/ }).click()
+  await expect(feld(p)).toBeFocused()
+  await expect(dlg(p).getByRole('group', { name: 'Zuletzt geöffnet' }).getByRole('option').first()).toContainText(W)
+  expect(await axe(p)).toEqual([])
+  await p.keyboard.type(`zahlen ${W.toLowerCase()}`)
+  await expect(dlg(p).getByRole('status')).toHaveText('1 Treffer')
+  const o = dlg(p).getByRole('option').first()
+  await expect(o).toHaveAttribute('aria-selected', 'true')
+  await expect(o.locator('mark')).toHaveText([W, 'zählen'])
+  await feld(p).fill(W)
+  await expect(dlg(p).getByRole('status')).toHaveText('2 Treffer')
+  await expect(dlg(p).getByRole('group', { name: 'Projekte' }).getByRole('option')).toHaveCount(1)
+  expect(await axe(p)).toEqual([])
+  await p.keyboard.press('ArrowDown')
+  const gewaehlt = dlg(p).locator('[aria-selected=true]')
+  await expect(gewaehlt).toContainText('zählen')
+  expect(await feld(p).getAttribute('aria-activedescendant')).toBe(await gewaehlt.getAttribute('id'))
+  await p.keyboard.press('Enter'); await p.waitForURL(url)
+  // Schneller als die Antwort: Enter öffnet trotzdem den Treffer
+  await p.goto('/'); await p.keyboard.press(TASTE); await feld(p).fill(`${W} zählen`); await p.keyboard.press('Enter'); await p.waitForURL(url)
+
+  // Leeren blendet aus, Esc schließt und gibt den Fokus zurück
+  await p.goto('/'); await p.keyboard.press('/'); await expect(feld(p)).toBeFocused()
+  await dlg(p).getByRole('button', { name: 'Leeren' }).click()
+  await expect(dlg(p).getByRole('group', { name: 'Zuletzt geöffnet' })).toHaveCount(0)
+  await expect(dlg(p).getByRole('button', { name: 'Leeren' })).toBeHidden()
+  await p.keyboard.press('Escape'); await expect(dlg(p)).toBeHidden()
+  await p.keyboard.press(TASTE); await expect(dlg(p)).toBeVisible()
+  await dlg(p).getByRole('option', { name: /Neues Asset/ }).click()
+  await expect(p.getByRole('dialog', { name: 'Neu anlegen' })).toBeVisible()
+})
+
+test('Schnellsuche: Filter, nichts gefunden, neuer Text, alle Treffer', async ({ person }, info) => {
+  const p = await person(); const W = `Uferschwalbe${info.project.name}${Date.now()}`
+  for (let i = 1; i <= 6; i++) await createDoc(p, 'text', `${W} ${i}`)
+  await p.goto('/'); await p.keyboard.press(TASTE); await feld(p).fill(W)
+  await expect(dlg(p).getByRole('status')).toHaveText('6 Treffer')
+  await expect(dlg(p).getByRole('group', { name: 'Assets' }).getByRole('option')).toHaveCount(5)
+  await dlg(p).getByRole('button', { name: /^Assets/ }).click()
+  await expect(feld(p)).toBeFocused()
+  await expect(dlg(p).getByRole('group', { name: 'Assets' }).getByRole('option')).toHaveCount(6)
+  await dlg(p).getByRole('button', { name: /^Alle/ }).click()
+  await dlg(p).getByRole('option', { name: /Alle Treffer/ }).click()
+  await p.waitForURL(/\/suche\?q=Uferschwalbe/); await expect(p.locator('main')).toContainText('6 Treffer für')
+  // Auf der Suchseite springt das Kürzel ins Feld
+  await p.keyboard.press(TASTE); await expect(p.getByRole('complementary').getByRole('searchbox')).toBeFocused()
+  await p.goto('/'); await p.keyboard.press(TASTE); await feld(p).fill(`${W} xyz`)
+  await expect(dlg(p)).toContainText('Nichts zu'); expect(await axe(p)).toEqual([])
+  await dlg(p).getByRole('option', { name: /Neuer Text/ }).click()
+  await p.waitForURL(/\/d\//); await expect(p).toHaveTitle(new RegExp(`${W} xyz`))
+})
+
+test('Schnellsuche: Titel sofort, Inhalte später, Fehler mit „Erneut versuchen“, alte Antworten verfallen', async ({ person }, info) => {
+  const p = await person({ serviceWorkers: 'block' }); const W = `Rohrdommel${info.project.name}${Date.now()}`
+  await createDoc(p, 'text', W); await p.goto('/')
+  let kaputt = true; let frei; const halt = new Promise(resolve => { frei = resolve })
+  await p.route(/api\/schnell\?.*inhalt=1/, async r => { if (kaputt) { await halt; return r.abort() } return r.continue() })
+  await p.route(/api\/schnell\?q=langsam$/, async r => { await new Promise(resolve => setTimeout(resolve, 900)); return r.continue().catch(() => {}) })
+  await p.keyboard.press(TASTE); await feld(p).fill(W)
+  await expect(dlg(p).getByRole('option').first()).toContainText(W)
+  await expect(dlg(p).getByRole('status')).toHaveText('Inhalte werden durchsucht …')
+  frei(); await expect(dlg(p)).toContainText('Inhalte konnten nicht durchsucht werden')
+  await expect(dlg(p).getByRole('option').first()).toContainText(W); expect(await axe(p)).toEqual([])
+  kaputt = false; await dlg(p).getByRole('button', { name: 'Erneut versuchen' }).click()
+  await expect(dlg(p).getByRole('status')).toHaveText('1 Treffer')
+  await feld(p).fill('langsam'); await p.waitForTimeout(250); await feld(p).fill(W)
+  await expect(dlg(p).getByRole('status')).toHaveText('1 Treffer'); await p.waitForTimeout(900)
+  await expect(dlg(p).getByRole('option').first()).toContainText(W)
+})
+
+test('⌘K in Editoren: Text ohne Markierung sucht, mit Markierung setzt es einen Link; Tabelle und Whiteboard', async ({ person }) => {
+  const p = await person()
+  await createDoc(p, 'text', `Kürzel ${Date.now()}`)
+  const cm = p.locator('.cm-content').first(); await cm.click(); await p.keyboard.type('Hallo Welt')
+  await p.keyboard.press(TASTE); await expect(feld(p)).toBeFocused(); await p.keyboard.type('zz')
+  await p.keyboard.press('Escape'); await expect(dlg(p)).toBeHidden(); await expect(cm).toBeFocused(); await expect(cm).not.toContainText('zz')
+  await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press(TASTE); await p.waitForTimeout(300)
+  await expect(p.locator('#schnellsuche[open]')).toHaveCount(0)
+  for (const kind of ['sheet', 'board']) {
+    await createDoc(p, kind, `Kürzel ${kind}`); await expect(p.locator('#status')).toHaveAttribute('data-s', 'connected')
+    if (kind === 'board') await expect(p.locator('.board-host .excalidraw')).toBeVisible({ timeout: 20_000 })
+    await p.keyboard.press(TASTE); await expect(feld(p), kind).toBeFocused(); await p.keyboard.press('Escape')
+  }
+  await p.locator('#emenu > summary').click(); await p.locator('#emenu [data-suchen]').click(); await expect(feld(p)).toBeFocused()
+})
+
+test('Schnellsuche am Handy: ganzer Bildschirm, große Ziele, zurück', async ({ person }) => {
+  const p = await person({ width: 375 }); await createDoc(p, 'text', 'Handysuche'); await p.goto('/')
+  await p.locator('.mtop [data-suchen]').click(); await expect(feld(p)).toBeFocused()
+  const box = await dlg(p).boundingBox(); expect([box.x, box.y, box.width]).toEqual([0, 0, 375]); expect(box.height).toBeGreaterThan(850)
+  for (const h of await dlg(p).locator('.qs-filter button, .qs-zeile, .ibtn:visible').evaluateAll(l => l.map(e => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44)
+  expect(await axe(p)).toEqual([])
+  await dlg(p).getByRole('button', { name: 'Suche schließen' }).click(); await expect(dlg(p)).toBeHidden()
+})

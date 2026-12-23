@@ -282,7 +282,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok(`Version ${v} wiederhergestellt.`)
   })
 
-  tool('search', 'Sucht in allen Werkzeugen, auf die du Zugriff hast (Titel und Inhalt, ohne Groß-/Kleinschreibung), zuletzt geänderte zuerst. Gibt Treffer mit Ausschnitt zurück; next, wenn weiter gesucht werden kann (dann mit cursor).', {
+  tool('search', 'Sucht in allen Werkzeugen, auf die du Zugriff hast (Titel und Inhalt; Groß-/Kleinschreibung und Umlaute egal; bei mehreren Wörtern müssen alle vorkommen, Reihenfolge egal), zuletzt geänderte zuerst. Gibt Treffer mit Ausschnitt zurück; next, wenn weiter gesucht werden kann (dann mit cursor).', {
     query: z.string().min(2), kind: ART.optional(), ...PAGE
   }, async ({ query, kind, limit, cursor }) => {
     const { hits, next } = docs.searchDocs(actor, query, { kind, limit: Math.min(MAX_LIMIT, limit || 25), cursor })

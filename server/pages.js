@@ -10,6 +10,7 @@ import { seitenTitel, dokTitel } from '../shared/titel.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 import { icon, kindIcon, kindTile } from '../shared/icons.js'
+import { markiert } from '../shared/suche.js'
 import { appIcon } from '../shared/appicon.js'
 import { alle, aktive, gibt, plugin, importe, inUebersicht } from './plugins.js'
 import { kannPdf, pdfBereit } from './pdf.js'
@@ -105,15 +106,15 @@ const neuDialog = (d, { project = '', ordner = null, loose = [] } = {}) => {
   <dialog id="neuproj" class="dlg schmal" aria-labelledby="neuproj-t"><div class="dlg-kopf"><h2 id="neuproj-t">Projekt anlegen</h2><button type="button" class="ibtn" data-zu aria-label="Schließen">${icon('x')}</button></div>
     <form method="post" action="/projekte" class="pform"><label>Name <input name="title" required maxlength="200" placeholder="z. B. Projektwoche Klima"></label><label>Beschreibung (freiwillig) <textarea name="description" rows="3" maxlength="2000" placeholder="Worum geht es?"></textarea></label><p class="muted small">Zuerst siehst nur du das Projekt. Mitglieder lädst du danach ein.</p><div class="dlg-ende"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button class="btn primary">Anlegen</button></div></form></dialog>`
 }
+// Schnellsuche (web/suche.js): Dialog, ⌘K und /, auch in den Editoren
+const SUCHE_SCRIPT = `<script type="module" src="/static/suche.js?v=${V}"></script>`
 const FRAME_SCRIPT = `<script nonce="${NONCE}">(()=>{const $=i=>document.getElementById(i),neu=$('neu'),np=$('neuproj'),sel=$('neu-projekt'),wer=$('neu-wer'),datei=$('neu-datei'),st=$('neu-status')
 const sag=()=>{wer.textContent=sel.selectedOptions[0]?.dataset.n||''};sel.onchange=sag;sag()
 const auf=d=>{if(!d.open)d.showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-neu],[data-neuproj],[data-zu],[data-import]');if(e.target===neu||e.target===np){e.target.close();return}
 if(!t)return;if(t.hasAttribute('data-zu'))t.closest('dialog').close();else if(t.hasAttribute('data-import'))datei.click();else{e.preventDefault();auf(t.hasAttribute('data-neu')?neu:np)}})
 datei.onchange=async()=>{const f=datei.files[0];if(!f)return;auf(neu);st.classList.remove('error');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name),'x-projekt':sel.value,'x-ordner':$('neu-ordner')?.value||''},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);const n=j.notes&&j.notes.length;st.textContent=n?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,n?2500:200)}catch(x){st.textContent='Import fehlgeschlagen: '+x.message;st.classList.add('error')}datei.value=''}
-addEventListener('keydown',e=>{if(e.key!=='/'||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')||document.activeElement?.isContentEditable)return
-const q=[...document.querySelectorAll('input[data-suche]')].find(i=>i.offsetParent);e.preventDefault();if(q){q.focus();q.select()}else location.href='/suche'})
-if(location.pathname==='/projekte'&&location.hash==='#neu')auf(np)})()</script>`
+if(location.hash==='#neu'){if(location.pathname==='/projekte')auf(np);if(location.pathname==='/assets')auf(neu)}})()</script>${SUCHE_SCRIPT}`
 export const sideBar = (me, cur = '', opts = {}) => {
   if (!me) return ''
   let d = null
@@ -124,7 +125,7 @@ export const sideBar = (me, cur = '', opts = {}) => {
   return `<aside class="sbar" aria-label="Seitenleiste">
   <a class="brand" href="/"><span class="logo">K</span><span class="lang">CollabHub</span> <span class="beta lang" title="Version ${VERSION}, Stand ${BUILD}">Beta</span></a>
   <button type="button" class="btn primary sbar-neu" data-neu aria-label="Neu">${icon('plus')}<span class="lang">Neu</span></button>
-  <form class="sbar-suche" role="search" action="/suche">${icon('search', 18)}<input type="search" name="q" data-suche placeholder="Suchen" aria-label="Suchen" autocomplete="off" value="${esc(opts.q || '')}"><kbd aria-hidden="true">/</kbd></form>
+  ${cur === '/suche' ? `<form class="sbar-suche" role="search" action="/suche">${icon('search', 18)}<input type="search" name="q" data-suche placeholder="Suchen" aria-label="Suchen" autocomplete="off" value="${esc(opts.q || '')}"><kbd aria-hidden="true">/</kbd></form>` : `<a class="sbar-suche sbar-knopf" href="/suche" data-suchen aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /">${icon('search', 18)}<span>Suchen</span><kbd aria-hidden="true" data-kuerzel>/</kbd></a>`}
   <nav class="sbar-nav" aria-label="Hauptnavigation">${navA(cur, '/suche', 'Suchen', 'search', 'nur-rail')}${navA(cur, '/', 'Start', 'home')}${navA(cur, '/assets', 'Assets', 'file')}<a href="/projekte" class="nur-rail"${cur1(inProj)}>${icon('folder')}<span>Projekte</span></a>${navA(cur, '/assets?von=shared', 'Mit mir geteilt', 'users', '', 'Geteilt')}<button type="button" class="nur-rail" popovertarget="konto">${icon('list')}<span>Mehr</span></button></nav>
   <nav class="sbar-proj" aria-label="Projekte"><div class="sbar-h"><a href="/projekte"${cur1(cur === '/projekte')}>Projekte</a><button type="button" class="ibtn" data-neuproj aria-label="Projekt anlegen">${icon('plus', 18)}</button></div>
     ${pinned.length || rest.length ? `<ul class="sbar-list">${pinned.map(proj('pin')).join('')}${rest.map(proj('folder')).join('')}</ul>${d.more ? '<a class="sbar-more" href="/projekte">Alle anzeigen</a>' : ''}` : '<p class="muted small sbar-leer">Noch keine Projekte. Ein Projekt hält Assets und Menschen zusammen.</p>'}</nav>
@@ -136,7 +137,7 @@ ${kontoMenu(me, cur)}${neuDialog(d, opts)}${FRAME_SCRIPT}`
 }
 // Kopf: angemeldet am Handy Marke, Suche und Konto; ohne Anmeldung die einfache Kopfzeile
 export const top = (me, extra = '', cur = '', opts = {}) => me
-  ? `${sideBar(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
+  ? `${sideBar(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" data-suchen aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
   : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Hilfe</a></header>`
 
 export const message = (title, text, opt) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`, opt)
@@ -244,7 +245,7 @@ const listRow = (d, ctx, note = '') => { const k = artOf(d.kind); const a = LIST
       ${assetMenu(d, ctx)}</li>` }
 const listHtml = rows => `<div class="alist-kopf muted small" aria-hidden="true"><span>Name</span><span>Projekt</span><span>Zugriff</span><span>Geändert</span></div><ul class="alist">${rows}</ul>`
 // Suchtreffer (#1): Titel, Art, Ausschnitt mit markiertem Suchwort
-const mark = (text, q) => { const t = String(text || ''); const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length))}` }
+const mark = markiert
 export function searchHits (hits, q) {
   if (!hits.length) return `<p class="muted small">Nichts gefunden für „${esc(q)}“.</p>`
   return hits.map(h => { const k = artOf(h.art); return `<a class="hit" href="/d/${esc(h.id)}"><span class="tile-art" title="${k[1]}">${kindArt(h.art || 'text', 24)}</span><span class="hit-main"><span class="hit-title">${mark(h.titel, q)}</span>${h.ausschnitt ? `<span class="muted small hit-snip">${mark(h.ausschnitt, q)}</span>` : ''}</span><span class="muted small hit-when">${h.meta ? when(h.meta.updated) : ''}</span></a>` }).join('')
@@ -511,11 +512,11 @@ export function home ({ me, docs, projects = [], seite = 1, von = '', art = '', 
 }
 
 // Suche: das Feld steht in der Leiste, auf schmaleren Bildschirmen auf der Seite. Beim Tippen wird #treffer nachgeladen.
-export function searchPage ({ me, q = '', hits = [], more = false, projects = [], art = '', von = '', projekt = '' }) {
+export function searchPage ({ me, q = '', hits = [], total = 0, found = [], projects = [], art = '', von = '', projekt = '' }) {
   const plist = projects.map(p => ({ id: p.id, title: p.title }))
   const ctx = { me, back: '/assets', projects: plist, q }
   const none = q.length < 2
-    ? '<p class="muted">Gib mindestens zwei Zeichen ein. Gesucht wird in Titeln und Inhalten.</p>'
+    ? '<p class="muted">Gib mindestens zwei Zeichen ein. Gesucht wird in Projekten, Titeln und Inhalten.</p>'
     : `<div class="empty such-leer">${icon('search', 36)}<h2>Nichts zu „${esc(q)}“ gefunden</h2><p class="muted">Prüfe die Schreibweise oder suche nach einem Wort aus dem Text.</p><p><a class="btn" href="/suche">Suche zurücksetzen</a></p></div>`
   return layout(q ? `„${q.slice(0, 80)}“ · Suche` : 'Suche', `${top(me, '', '/suche', { q })}
 <main>
@@ -523,7 +524,7 @@ export function searchPage ({ me, q = '', hits = [], more = false, projects = []
     <h1 id="suche-h">Suche</h1>
     <form class="such-feld" role="search" action="/suche">${icon('search', 18)}<input type="search" name="q" data-suche placeholder="Titel oder Wort aus dem Text" aria-label="Suchbegriff" autocomplete="off" value="${esc(q)}"></form>
     ${listFilters({ action: '/suche', art, von, projekt, projects: plist, hidden: `<input type="hidden" name="q" value="${esc(q)}">` })}
-    <div id="treffer" aria-live="polite">${hits.length ? listHtml(hits.map(h => listRow(h.doc, ctx, h.ausschnitt ? mark(h.ausschnitt, q) : '')).join('')) + (more ? '<p class="muted small">Es gibt weitere Treffer. Mit einem genaueren Suchwort findest du sie.</p>' : '') : none}</div>
+    <div id="treffer" aria-live="polite">${total ? `<p class="muted small">${total} Treffer für „${esc(q)}“, beste zuerst${hits.length + found.length < total ? `. Hier stehen die ersten ${hits.length + found.length}, ein genaueres Suchwort hilft weiter` : ''}</p>${found.length ? `<ul class="alist such-proj" aria-label="Projekte">${found.map(p => `<li class="arow"><span class="ktile">${icon('folder')}</span><div class="arow-name"><a class="arow-link" href="/p/${esc(p.id)}">${mark(p.title, q)}</a><span class="muted small">${esc(p.info)}</span></div></li>`).join('')}</ul>` : ''}${hits.length ? listHtml(hits.map(h => listRow(h.doc, ctx, h.ausschnitt ? mark(h.ausschnitt, q) : '')).join('')) : ''}` : none}</div>
   </section>
   ${MENU_SCRIPT}
   <script nonce="${NONCE}">(()=>{const ins=[...document.querySelectorAll('input[data-suche]')],hid=document.querySelector('#lfilter [name=q]');let t=0,n=0
@@ -708,7 +709,7 @@ export const IMPORT_SCRIPT = `<script nonce="${NONCE}">document.getElementById('
 export const COPY_SCRIPT = `<script nonce="${NONCE}">document.addEventListener('click',async e=>{const b=e.target.closest('.copy-btn');if(!b)return;const v=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}b.textContent=ok?'Kopiert ✓':'Bitte von Hand kopieren';setTimeout(()=>{b.textContent='Kopieren'},2000)})</script>`
 
 export function editor ({ title, cfg }) {
-  return layout(dokTitel(title, cfg.kind), '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script nonce="${NONCE}">window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>` })
+  return layout(dokTitel(title, cfg.kind), '<div id="root" class="root"></div>', { bodyClass: 'full', script: `<script nonce="${NONCE}">window.WK=${json(cfg)}</script><script type="module" src="/static/editor.js?v=${V}"></script>${cfg.embed || !cfg.me ? '' : SUCHE_SCRIPT}` })
 }
 
 // ---------- Öffentliche Links (nur lesen, ohne Konto) ----------
