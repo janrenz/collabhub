@@ -67,7 +67,8 @@ export const layout = (title, body, { bodyClass = '', script = '', pwa = !bodyCl
 </head><body class="${bodyClass}">${body}${bodyClass.includes('full') || body.includes('<aside class="sbar"') ? '' : footer()}${script}</body></html>`
 
 // ---------- Rahmen für angemeldete Personen (Entwurf design/redesign-v1) ----------
-// Ab 1200 px Leiste links, 760 bis 1199 px schmale Symbolleiste (dasselbe Markup), darunter Kopf und Navigation unten.
+// Ab 1200 px Leiste links, 760 bis 1199 px schmale Symbolleiste (dasselbe Markup), dazu die Titelleiste mit Suche, Hilfe
+// und Konto (design/einstieg-v5). Darunter, am Handy, Kopf und Navigation unten.
 // Die Daten liefert index.js (setSideData), pages.js liest nichts aus dem Speicher.
 let sideData = () => null
 export const setSideData = fn => { sideData = fn }
@@ -125,19 +126,21 @@ export const sideBar = (me, cur = '', opts = {}) => {
   return `<aside class="sbar" aria-label="Seitenleiste">
   <a class="brand" href="/"><span class="logo">K</span><span class="lang">CollabHub</span> <span class="beta lang" title="Version ${VERSION}, Stand ${BUILD}">Beta</span></a>
   <button type="button" class="btn primary sbar-neu" data-neu aria-label="Neu">${icon('plus')}<span class="lang">Neu</span></button>
-  ${cur === '/suche' ? `<form class="sbar-suche" role="search" action="/suche">${icon('search', 18)}<input type="search" name="q" data-suche placeholder="Suchen" aria-label="Suchen" autocomplete="off" value="${esc(opts.q || '')}"><kbd aria-hidden="true">/</kbd></form>` : `<a class="sbar-suche sbar-knopf" href="/suche" data-suchen aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /">${icon('search', 18)}<span>Suchen</span><kbd aria-hidden="true" data-kuerzel>/</kbd></a>`}
-  <nav class="sbar-nav" aria-label="Hauptnavigation">${navA(cur, '/suche', 'Suchen', 'search', 'nur-rail')}${navA(cur, '/', 'Start', 'home')}${navA(cur, '/assets', 'Assets', 'file')}<a href="/projekte" class="nur-rail"${cur1(inProj)}>${icon('folder')}<span>Projekte</span></a>${navA(cur, '/assets?von=shared', 'Mit mir geteilt', 'users', '', 'Geteilt')}<button type="button" class="nur-rail" popovertarget="konto">${icon('list')}<span>Mehr</span></button></nav>
+  <nav class="sbar-nav" aria-label="Hauptnavigation">${navA(cur, '/', 'Start', 'home')}${navA(cur, '/assets', 'Assets', 'file')}<a href="/projekte" class="nur-rail"${cur1(inProj)}>${icon('folder')}<span>Projekte</span></a>${navA(cur, '/assets?von=shared', 'Mit mir geteilt', 'users', '', 'Geteilt')}</nav>
   <nav class="sbar-proj" aria-label="Projekte"><div class="sbar-h"><a href="/projekte"${cur1(cur === '/projekte')}>Projekte</a><button type="button" class="ibtn" data-neuproj aria-label="Projekt anlegen">${icon('plus', 18)}</button></div>
     ${pinned.length || rest.length ? `<ul class="sbar-list">${pinned.map(proj('pin')).join('')}${rest.map(proj('folder')).join('')}</ul>${d.more ? '<a class="sbar-more" href="/projekte">Alle anzeigen</a>' : ''}` : '<p class="muted small sbar-leer">Noch keine Projekte. Ein Projekt hält Assets und Menschen zusammen.</p>'}</nav>
   <nav class="sbar-unten" aria-label="Agenten und Skills">${navA(cur, '/agenten', 'Agenten', 'sparkle')}${navA(cur, '/skills', 'Skills', 'book')}</nav>
-  <button type="button" class="sbar-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="lang" aria-hidden="true">${esc(me.name)}</span><span class="sr-only">Einstellungen, angemeldet als ${esc(me.name)}</span><span class="lang sbar-regler">${icon('sliders')}</span></button>
 </aside>
 <nav class="bnav" aria-label="Hauptnavigation"><a href="/"${cur1(cur === '/')}>${icon('home', 22)}Start</a><a href="/assets"${cur1(cur.startsWith('/assets'))}>${icon('file', 22)}Assets</a><button type="button" class="bnav-neu" data-neu aria-label="Neu">${icon('plus', 24)}</button><a href="/projekte"${cur1(inProj)}>${icon('folder', 22)}Projekte</a><button type="button" popovertarget="konto">${icon('list', 22)}Mehr</button></nav>
 ${kontoMenu(me, cur)}${neuDialog(d, opts)}${FRAME_SCRIPT}`
 }
-// Kopf: angemeldet am Handy Marke, Suche und Konto; ohne Anmeldung die einfache Kopfzeile
+// Titelleiste: Das Feld ist echt, die Treffer klappen darunter auf (web/suche.js). Auf der Suchseite steuert es die Liste dort.
+const SUCHTEXT = 'Projekte, Assets oder ein Wort aus dem Text'
+const titelleiste = (me, cur, opts) => `<header class="tleiste"><form class="tb-suche" role="search" aria-label="Suche" action="/suche"${cur === '/suche' ? '' : ' data-leiste'}><div class="tb-innen qs"><div class="qs-kopf"><span class="qs-lupe">${icon('search', 20)}</span>${cur === '/suche' ? `<input type="search" name="q" data-suche placeholder="${SUCHTEXT}" aria-label="Suchen" autocomplete="off" maxlength="200" value="${esc(opts.q || '')}">` : `<input type="text" inputmode="search" enterkeyhint="go" name="q" placeholder="${SUCHTEXT}" aria-label="${SUCHTEXT}" aria-keyshortcuts="Meta+K Control+K /" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200"><kbd class="tb-kbd" aria-hidden="true" data-kuerzel>/</kbd>`}</div></div></form>
+  <div class="spacer"></div><a class="ibtn" href="/hilfe" aria-label="Hilfe" title="Hilfe">${icon('help', 22)}</a><button type="button" class="tb-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen, angemeldet als ${esc(me.name)}</span>${icon('chev', 18)}</button></header>`
+// Kopf: angemeldet Titelleiste, am Handy Marke, Suche und Konto; ohne Anmeldung die einfache Kopfzeile
 export const top = (me, extra = '', cur = '', opts = {}) => me
-  ? `${sideBar(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" data-suchen aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
+  ? `${sideBar(me, cur, opts)}${titelleiste(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" data-suchen aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
   : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Hilfe</a></header>`
 
 export const message = (title, text, opt) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`, opt)
@@ -912,7 +915,8 @@ export function help ({ me, module = '' }) {
   return layout('Hilfe', `${top(me)}
 <main class="help">
   <div class="hero"><h1>Hilfe</h1>
-    <p class="muted">Anleitungen zu allen Modulen und Plugins. Darunter steht, wie du deinen Agenten einbindest. Kommt etwas Neues dazu, zeigt es dir die Startseite beim nächsten Besuch. Alles zum Nachlesen: <a href="/neu">Was ist neu</a>.</p>
+    <p class="muted">Anleitungen zu allen Modulen und Plugins. Darunter steht, wie du deinen Agenten einbindest. Kommt etwas Neues dazu, zeigt es dir die Startseite beim nächsten Besuch. Alles zum Nachlesen: <a href="/neu">Was ist neu</a>.</p>${me ? `
+    <p><a class="btn" href="/?willkommen=1">${icon('help', 18)} Kurze Einführung ansehen</a></p>` : ''}
     <nav class="chips toc" aria-label="Bereiche der Hilfe"><a class="chip" href="#module">Module</a><a class="chip" href="#gemeinsam">Zusammen arbeiten</a><a class="chip" href="#plugins">Plugins für Buzz</a><a class="chip" href="#einbinden">Agenten einbinden</a><a class="chip" href="#feedback">Feedback</a></nav>
   </div>
 

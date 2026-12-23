@@ -392,7 +392,7 @@ test('Präsentation: Bild bei MUNDO suchen, einfügen, ersetzen, Nachweis kommt 
   await ready(p)
   const teile = async () => (await deck(p, `/d/${id}`)).slides[0].ui.components
   const nachweise = async () => (await teile()).filter(c => c.id.startsWith('nachweis_')).map(c => c.elements[1].runs[0].text)
-  const suche = async wort => { await p.getByLabel('Bilder bei MUNDO suchen').fill(wort); await p.getByRole('button', { name: 'Suchen', exact: true }).click() }
+  const suche = async wort => { await p.getByLabel('Bilder bei MUNDO suchen').fill(wort); await dlg.getByRole('button', { name: 'Suchen', exact: true }).click() }
   const dlg = p.getByRole('dialog')
 
   // Suche: nichts gefunden, Fehler, Treffer mit Vorschau und „Mehr Bilder“

@@ -1,4 +1,4 @@
-// Einstieg mit Assistent: Umleiten beim ersten Besuch, Anleitungen je Agent, Live-Test, Abschluss
+// Einstieg mit Assistent: Willkommen beim ersten Besuch, Anleitungen je Agent, Live-Test, Abschluss
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { startServer, session, mcpClient, loginLink } from './helpers.mjs'
@@ -9,26 +9,31 @@ let srv
 before(async () => { srv = await startServer() })
 after(async () => { await srv?.stop() })
 
-test('Erster Besuch führt zum Einstieg, Abschluss beendet das Umleiten', async () => {
+const wk = async (s, u = '/') => (await (await s.req(u)).text()).includes('id="willkommen"')
+
+test('Erster Besuch zeigt das Willkommen auf der Startseite, Abschluss beendet es', async () => {
   const s = await fresh('Neu')
-  let r = await s.req('/')
-  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/los')
-  r = await s.req('/?q=x')
+  assert.equal(await wk(s), true); assert.equal(await wk(s, '/assets'), false, 'nur auf der Startseite')
+  let r = await s.req('/?q=x')
   assert.equal(r.status, 302, 'alte Suchadresse'); assert.equal(r.headers.get('location'), '/assets?q=x', 'mit Suchparametern zu den Assets, nicht zum Einstieg')
   const html = await (await s.req('/los')).text()
   for (const n of ['Claude', 'Claude Code', 'ChatGPT', 'Codex', 'Cursor / VS Code', 'Sonstige (MCP)']) assert.ok(html.includes(n), n)
   r = await s.form('/los/fertig', {})
   assert.equal(r.status, 303)
-  assert.equal((await s.req('/')).status, 200)
+  assert.equal(await wk(s), false); assert.equal(await wk(s, '/?willkommen=1'), true, 'aus der Hilfe wieder aufrufbar')
 })
 
 test('Überspringen zählt als erledigt; ohne gleiche Herkunft abgelehnt', async () => {
   const s = await fresh('Neu')
   const bad = await fetch(srv.base + '/los/fertig', { method: 'POST', redirect: 'manual', headers: { cookie: s.cookie, origin: 'https://evil.example', 'content-type': 'application/x-www-form-urlencoded' }, body: 'skip=1' })
   assert.ok(bad.status >= 400)
-  assert.equal((await s.req('/')).status, 302)
-  await s.form('/los/fertig', { skip: '1' })
-  assert.equal((await s.req('/')).status, 200)
+  assert.equal((await s.req('/willkommen/gesehen', { method: 'POST', headers: { origin: 'https://evil.example' } })).status, 403)
+  assert.equal(await wk(s), true)
+  assert.equal((await s.form('/willkommen/gesehen', {})).status, 204)
+  assert.equal(await wk(s), false)
+  assert.doesNotMatch(await (await s.req('/')).text(), /id="wasneu"/, 'danach keine alten Neuigkeiten')
+  const ohne = await fetch(srv.base + '/willkommen/gesehen', { method: 'POST', redirect: 'manual', headers: { origin: srv.base } })
+  assert.notEqual(ohne.status, 204)
 })
 
 test('Passende Anleitung je Agent, Unbekanntes führt zur Auswahl', async () => {

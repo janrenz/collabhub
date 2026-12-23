@@ -85,7 +85,7 @@ function menuHtml (cfg) {
   return `<details class="amenu emenu" id="emenu"><summary class="ibtn" aria-label="Weitere Aktionen" title="Weitere Aktionen">${icon('more', 22)}</summary><div class="amenu-list">
       <button type="button" class="nur-schmal" id="askagent2">${zeile('sparkle', 'Für Agent kopieren')}</button>
       ${praes(cfg) && !cfg.embed ? `<button type="button" class="nur-schmal" data-oeffne="share">${zeile('share', 'Teilen')}</button>` : ''}
-      ${cfg.embed ? '' : `<button type="button" data-suchen>${zeile('search', 'Suchen')}</button>`}
+      ${cfg.embed ? '' : `<button type="button" class="nur-schmal" data-suchen>${zeile('search', 'Suchen')}</button>`}
       <button type="button" data-oeffne="versions">${zeile('history', 'Versionen')}</button>
       ${cfg.embed ? '' : `<button type="button" id="huddle-menu" hidden>${zeile('phones', 'Huddle starten')}</button>`}
       <hr><button type="button" id="fullscreen">${zeile('frame', 'Vollbild')}</button>
@@ -113,6 +113,7 @@ function kopfHtml (cfg, k, views) {
       <div class="spacer"></div>
       <div class="avs" id="presence"></div>
       <button type="button" class="btn huddle-btn" id="huddle-btn" hidden>Huddle</button>
+      <button type="button" class="ibtn ek-suche" data-suchen aria-label="Suchen" title="Suchen">${icon('search', 20)}</button>
       ${kommentare}
       <button type="button" class="btn ek-agent" id="askagent" title="Kopiert Titel, Link und markierte Stelle für deinen Agenten. Einfügen, Auftrag dazuschreiben, fertig.">${icon('sparkle', 20)}<span data-label>Für Agent kopieren</span></button>
       <button type="button" class="btn${praes(cfg) ? '' : ' primary'} ek-teilen" data-panel="share"${pub ? ' title="Öffentlich: Es gibt einen Link, mit dem man ohne Konto lesen kann"' : ''}>${icon('share', 20)}<span class="ek-text">Teilen</span>${wartet ? `<span class="ek-wartet">${wartet}<span class="sr-only"> ${wartet === 1 ? 'Person wartet' : 'Personen warten'} auf Bestätigung</span></span>` : ''}${pub ? `<span class="ek-pub">${icon('globe', 16)}<span class="sr-only">, öffentlich</span></span>` : ''}</button>

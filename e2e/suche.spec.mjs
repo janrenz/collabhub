@@ -1,20 +1,21 @@
 // Schnellsuche: Dialog, Tippen, Tastatur, Fehler, Editoren, Handy, Barrierefreiheit
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, createDoc, createProject } from './fixtures.mjs'
+import { test, expect, createDoc, createProject, willkommenWeg } from './fixtures.mjs'
 
 const TASTE = 'ControlOrMeta+k'
-const dlg = p => p.getByRole('dialog', { name: 'Suche' })
+// Im Rahmen klappt die Titelleiste auf, am Handy und in den Editoren öffnet sich der Dialog
+const dlg = p => p.locator('#schnellsuche[open], .tb-suche.offen > .tb-innen')
 const feld = p => dlg(p).getByRole('combobox')
 const axe = async p => (await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map(v => `${v.id} ${v.nodes[0]?.target}`)
 
 test('Schnellsuche: tippen, markieren, mit Tasten öffnen; leer zeigt Zuletzt geöffnet', async ({ person }, info) => {
   // Eigene Person: Die anderen Tests öffnen gleichzeitig Dinge im Konto der Admin-Person
-  const p = await person({ onboarding: 'zeigen' }); await p.getByRole('button', { name: 'Überspringen' }).click(); await p.waitForURL(u => u.pathname === '/')
+  const p = await person({ onboarding: 'zeigen' }); await willkommenWeg(p)
   const W = `Kranich${info.project.name}${Date.now()}`
   await createProject(p, `Woche ${W}`)
   const url = await createDoc(p, 'text', `${W} zählen`)
   await p.goto('/')
-  await p.getByRole('complementary').getByRole('link', { name: /^Suchen/ }).click()
+  await p.getByRole('search').getByRole('combobox').click()
   await expect(feld(p)).toBeFocused()
   await expect(dlg(p).getByRole('group', { name: 'Zuletzt geöffnet' }).getByRole('option').first()).toContainText(W)
   expect(await axe(p)).toEqual([])
@@ -63,7 +64,8 @@ test('Schnellsuche: Filter, nichts gefunden, neuer Text, alle Treffer', async ({
   await dlg(p).getByRole('option', { name: /Alle Treffer/ }).click()
   await p.waitForURL(/\/suche\?q=Uferschwalbe/); await expect(p.locator('main')).toContainText('6 Treffer für')
   // Auf der Suchseite springt das Kürzel ins Feld
-  await p.keyboard.press(TASTE); await expect(p.getByRole('complementary').getByRole('searchbox')).toBeFocused()
+  await p.keyboard.press(TASTE); await expect(p.getByRole('banner').getByRole('searchbox')).toBeFocused()
+  await expect(p.getByRole('banner').getByRole('searchbox')).toHaveValue(W); await expect(dlg(p)).toHaveCount(0)
   await p.goto('/'); await p.keyboard.press(TASTE); await feld(p).fill(`${W} xyz`)
   await expect(dlg(p)).toContainText('Nichts zu')
   const mitte = async l => { const b = await l.boundingBox(); return b.x + b.width / 2 }
@@ -104,6 +106,10 @@ test('⌘K in Editoren: Text ohne Markierung sucht, mit Markierung setzt es eine
     if (kind === 'board') await expect(p.locator('.board-host .excalidraw')).toBeVisible({ timeout: 20_000 })
     await p.keyboard.press(TASTE); await expect(feld(p), kind).toBeFocused(); await p.keyboard.press('Escape')
   }
+  // Lupe in der Editor-Leiste, am Handy steht „Suchen“ im Menü
+  await p.locator('.ekopf').getByRole('button', { name: 'Suchen' }).click(); await expect(feld(p)).toBeFocused()
+  await p.keyboard.press('Escape'); await expect(p.locator('.ekopf .ek-suche')).toBeFocused()
+  await p.setViewportSize({ width: 390, height: 800 }); await expect(p.locator('.ekopf .ek-suche')).toBeHidden()
   await p.locator('#emenu > summary').click(); await p.locator('#emenu [data-suchen]').click(); await expect(feld(p)).toBeFocused()
 })
 
@@ -115,3 +121,37 @@ test('Schnellsuche am Handy: ganzer Bildschirm, große Ziele, zurück', async ({
   expect(await axe(p)).toEqual([])
   await dlg(p).getByRole('button', { name: 'Suche schließen' }).click(); await expect(dlg(p)).toBeHidden()
 })
+
+test('Titelleiste: klappt am Feld auf, Esc, Tab und Klick daneben schließen, Enter ohne Liste führt auf die Suchseite', async ({ person }, info) => {
+  const p = await person(); const W = `Neuntöter${info.project.name}${Date.now()}`
+  const url = await createDoc(p, 'text', W); await p.goto('/')
+  const f = p.getByRole('search').getByRole('combobox'); const vorher = await f.boundingBox()
+  // Nur Fokus klappt nichts auf, Pfeil nach unten schon; das Feld bleibt, wo es ist
+  await f.focus(); await expect(dlg(p)).toHaveCount(0); await expect(f).toHaveAttribute('aria-expanded', 'false')
+  await p.keyboard.press('ArrowDown'); await expect(dlg(p)).toBeVisible(); await expect(f).toHaveAttribute('aria-expanded', 'true')
+  const jetzt = await f.boundingBox(); expect([Math.round(jetzt.x), Math.round(jetzt.y)]).toEqual([Math.round(vorher.x), Math.round(vorher.y)])
+  await expect(p.locator('dialog[open]')).toHaveCount(0)
+  await p.keyboard.type(W); await expect(dlg(p).getByRole('option').first()).toContainText(W)
+  // Esc schließt und lässt das Wort stehen, ein zweites Esc leert
+  await p.keyboard.press('Escape'); await expect(dlg(p)).toHaveCount(0); await expect(f).toBeFocused(); await expect(f).toHaveValue(W)
+  await p.keyboard.press('Enter'); await p.waitForURL(/\/suche\?q=Neunt/); await expect(p.locator('main')).toContainText(W)
+  await p.goto('/'); await f.click(); await p.keyboard.type(W); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await expect(f).toHaveValue('')
+  await p.keyboard.press(TASTE); await expect(dlg(p)).toBeVisible()
+  await p.mouse.click(1100, 700); await expect(dlg(p)).toHaveCount(0)
+  await f.click(); await expect(dlg(p)).toBeVisible(); await p.locator('.tb-ich').focus(); await expect(dlg(p)).toHaveCount(0)
+  await f.click(); await p.keyboard.type(W); await dlg(p).getByRole('option').first().click(); await p.waitForURL(url)
+})
+
+for (const width of [800, 1280, 1700]) {
+  test(`Titelleiste bei ${width} px: beginnt an der Inhaltskante, bleibt beim Rollen, nichts ragt heraus`, async ({ person }) => {
+    const p = await person({ width }); await p.goto('/hilfe'); await p.goto('/assets')
+    const links = async l => (await p.locator(l).first().boundingBox()).x
+    expect(Math.abs(await links('.tb-suche') - await links('main h1'))).toBeLessThanOrEqual(1)
+    await p.getByRole('search').getByRole('combobox').click(); await expect(dlg(p).getByRole('option').first()).toBeVisible()
+    expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    expect(await axe(p)).toEqual([])
+    await p.goto('/hilfe'); await p.evaluate(() => window.scrollTo(0, 900)); expect((await p.locator('.tleiste').boundingBox()).y).toBe(0)
+    await p.locator('.tb-ich').click(); await expect(p.locator('#konto').getByRole('link', { name: 'Einstieg mit Assistent' })).toBeVisible()
+    const k = await p.locator('#konto').boundingBox(); expect(k.x + k.width).toBeLessThanOrEqual(width); expect(k.y).toBeGreaterThan(44)
+  })
+}

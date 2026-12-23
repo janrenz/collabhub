@@ -3,6 +3,7 @@ import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { test as base, expect } from '@playwright/test'
 import { startServer, loginLink, ROOT } from '../test/helpers.mjs'
+import { willkommenWeg } from './fixtures.mjs'
 
 const test = base.extend({
   srv: async ({}, use) => { const s = await startServer({ PLUGINS_DIR: path.join(ROOT, 'beispiele/plugins') }); await use(s); await s.stop() },
@@ -14,8 +15,8 @@ const test = base.extend({
       p.on('pageerror', e => errors.push(e.message))
       p.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) errors.push(m.text()) })
       await p.goto(await loginLink(srv.base)); await p.getByRole('button', { name: 'Anmelden' }).click()
-      await p.waitForURL(u => u.pathname === '/' || u.pathname === '/los')
-      if (new URL(p.url()).pathname === '/los') { await p.getByRole('button', { name: 'Überspringen' }).click(); await p.waitForURL(srv.base + '/') }
+      await p.waitForURL(u => u.pathname === '/')
+      await willkommenWeg(p)
       return p
     })
     for (const c of ctxs) await c.close()

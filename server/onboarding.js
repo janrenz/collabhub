@@ -1,5 +1,5 @@
 // Einstieg mit Assistent (/los): Agent wählen, passende Anleitung, Live-Test, Rundgang durch die Arten.
-// Beim ersten Besuch der Startseite leitet der Server hierher, bis die Person fertig ist oder überspringt.
+// Freiwillig, erreichbar über das Willkommen auf der Startseite (willkommen.js), das Konto-Menü und die Hilfe.
 import { save, now } from './store.js'
 import * as audit from './audit.js'
 import { NONCE } from './csp.js'

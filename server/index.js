@@ -35,6 +35,7 @@ import * as audit from './audit.js'
 import * as onboarding from './onboarding.js'
 import * as suche from './suche.js'
 import * as neuigkeiten from './neuigkeiten.js'
+import { willkommen } from './willkommen.js'
 import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as vorlagen from './vorlagen.js'
@@ -327,7 +328,7 @@ function renderStart (req, res) {
   const mine = projects.list(me)
   const pinned = merken.pins(me.id).map(id => projects.get(id)).filter(pr => pr && projects.canSee(me, pr)).map(pr => projects.summary(me, pr))
   res.set('Cache-Control', 'no-store').send(pages.dashboard({
-    me, recent: items.slice(0, 6), pinned, projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), assetCount: all.length, neues: onboarding.needsOnboarding(me) ? '' : neuigkeiten.popover(me)
+    me, recent: items.slice(0, 6), pinned, projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), assetCount: all.length, neues: onboarding.needsOnboarding(me) || req.query.willkommen === '1' ? willkommen() : neuigkeiten.popover(me)
   }))
 }
 function renderHome (req, res, extra = {}) {
@@ -392,7 +393,8 @@ app.get('/api/los/test', needLogin, (req, res) => {
   const meta = hit?.doc ? db().docs[hit.doc] : null
   res.set('Cache-Control', 'no-store').json(hit ? { ok: true, agent: hit.agent, doc: meta ? meta.id : null, title: meta?.title || '' } : { ok: false })
 })
-app.get('/', needLogin, (req, res, next) => onboarding.needsOnboarding(req.person) && !Object.keys(req.query).length ? res.redirect('/los') : next())
+// Willkommen beim ersten Besuch der Startseite: gesehen, sobald es geschlossen wird. Ein zweites Ansehen ändert nichts
+app.post('/willkommen/gesehen', needLogin, sameOrigin, (req, res) => { if (onboarding.needsOnboarding(req.person)) onboarding.finish(req.person); res.status(204).end() })
 // Früher stand die Asset-Liste unter / (Lesezeichen mit Filtern führen jetzt zu /assets)
 app.get('/', needLogin, (req, res) => {
   const q = new URLSearchParams(); for (const k of ['seite', 'von', 'art', 'sortierung', 'q']) if (typeof req.query[k] === 'string' && req.query[k]) q.set(k, req.query[k].slice(0, 200))

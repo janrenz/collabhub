@@ -20,7 +20,7 @@ test('Seitenleiste zeigt Bereiche, Angeheftet und Projekte mit aktuellem Eintrag
   assert.match(nav, /<a href="\/" aria-current="page"><span class="lang">Start<\/span><\/a><a href="\/assets"><span class="lang">Assets/)
   assert.match(nav, /<a href="\/assets\?von=shared">[\s\S]*Mit mir geteilt/)
   assert.match(s, /aria-label="Agenten und Skills"><a href="\/agenten">[\s\S]*<a href="\/skills">/)
-  assert.match(s, /data-neu [\s\S]*href="\/suche" data-suchen/, 'Neu und Suche stehen oben')
+  assert.match(s, /data-neu /); assert.doesNotMatch(s, /data-suchen|angemeldet als/, 'Suche und Konto stehen in der Titelleiste')
   // Zuletzt geänderte zuerst, Angeheftete ganz oben
   assert.match(s, /class="sbar-list"[\s\S]*Projekt Zwei[\s\S]*Projekt Eins/)
   await a.form(`/p/${p1}/pin`, {})
