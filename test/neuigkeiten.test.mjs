@@ -9,6 +9,7 @@ import { startServer, session, loginLink } from './helpers.mjs'
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ch-neu-'))
 const { neueEintraege, popover, gesehen, MAX_FOLIEN } = await import('../server/neuigkeiten.js')
 const { APP_VERSION } = await import('../server/version.js')
+const { finish } = await import('../server/onboarding.js')
 const srv = await startServer()
 after(() => srv.stop())
 
@@ -37,6 +38,11 @@ test('gesehen: nur vorwärts, nie über die laufende Version, keine Agenten', ()
   assert.equal(p.neuBis, '0.1.0')
   assert.equal(gesehen(p), true); assert.equal(p.neuBis, APP_VERSION)
   assert.equal(gesehen({ kind: 'agent' }), false)
+})
+
+test('Erste Anmeldung lange nach der Einladung: keine alten Neuigkeiten; Assistent später erneut: Stand bleibt', () => {
+  for (const skip of [true, false]) { const p = { kind: 'human', neuBis: '0.1.0' }; finish(p, skip); assert.equal(p.neuBis, APP_VERSION) }
+  const alt = { kind: 'human', neuBis: '0.1.0', onboarded: 1 }; finish(alt); assert.equal(alt.neuBis, '0.1.0')
 })
 
 test('Startseite: neue Personen sehen nichts, fremder Ursprung und Abgemeldete können nichts merken', async () => {

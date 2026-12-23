@@ -327,7 +327,7 @@ function renderStart (req, res) {
   const mine = projects.list(me)
   const pinned = merken.pins(me.id).map(id => projects.get(id)).filter(pr => pr && projects.canSee(me, pr)).map(pr => projects.summary(me, pr))
   res.set('Cache-Control', 'no-store').send(pages.dashboard({
-    me, recent: items.slice(0, 6), pinned, projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), assetCount: all.length, neues: neuigkeiten.popover(me)
+    me, recent: items.slice(0, 6), pinned, projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), assetCount: all.length, neues: onboarding.needsOnboarding(me) ? '' : neuigkeiten.popover(me)
   }))
 }
 function renderHome (req, res, extra = {}) {
