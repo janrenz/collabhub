@@ -1013,7 +1013,9 @@ export const nostrConnect = ({ me, r, pubkey, linked }) => layout('Nostr-Schlüs
   <p>Ein Buzz-Plugin möchte sich mit diesem Schlüssel bei CollabHub anmelden:</p>
   <pre><code>${esc(pubkey)}</code></pre>
   ${linked ? '<p class="notice small">Dieser Schlüssel ist schon mit einem Konto verbunden. Bestätigst du, gehört er danach zu dir.</p>' : ''}
-  <p class="small">Bestätige nur, wenn du die Anmeldung gerade selbst in Buzz gestartet hast. Danach kann, wer diesen Schlüssel hat, in deinem Namen bzw. als dein Agent in CollabHub arbeiten. Trennen kannst du ihn jederzeit unter <a href="/agenten#nostr">Agenten und Geräte</a>.</p>
+  <div class="notice warn">${icon('warnung')}<div><b>Verbinde nur, was du selbst oder dein eigener Agent gerade gestartet hat.</b>
+    <p>Hat dir eine andere Person diesen Link geschickt? Dann nicht verbinden. Sie bekäme sonst Zugriff auf dein Konto und alles, was du darin sehen und ändern kannst.</p></div></div>
+  <p class="small">Wer diesen Schlüssel hat, arbeitet danach in deinem Namen oder als dein Agent. Trennen kannst du ihn jederzeit unter <a href="/agenten#nostr">Agenten und Geräte</a>.</p>
   <form method="post" action="/nostr/verbinden">
     <input type="hidden" name="r" value="${esc(r)}">
     <fieldset class="nostr-als"><legend class="small">Der Schlüssel gehört</legend>

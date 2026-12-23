@@ -1125,6 +1125,7 @@ a.me:hover { background: var(--gray); }
 .los-wait .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; margin-right: 6px; animation: los-spin 1s linear infinite; }
 @keyframes los-spin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .los-wait .spin { animation: none; } }
+.notice.warn { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0; font-size: 15px; background: var(--warn-soft); color: var(--warn-text); } .notice.warn p { margin: 4px 0 0; }
 .notice.ok { background: var(--main-10, var(--soft)); }
 .los-tour { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .los-kind { box-shadow: none; padding: 14px; gap: 8px; }
