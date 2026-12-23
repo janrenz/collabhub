@@ -4,6 +4,7 @@ import { save, now } from './store.js'
 import * as audit from './audit.js'
 import { NONCE } from './csp.js'
 import { aktive } from './plugins.js'
+import { gesehen } from './neuigkeiten.js'
 import { kindArt } from '../shared/art.js'
 import { layout, top, esc, guides, guideSection, copyRow, COPY_SCRIPT } from './pages.js'
 
@@ -24,7 +25,8 @@ export const TEST_PROMPT = 'Leg in CollabHub einen Text „Hallo CollabHub“ an
 const tour = () => aktive().filter(p => p.tour)
 
 export const needsOnboarding = p => !!p && p.kind === 'human' && !p.onboarded
-export function finish (p, skipped = false) { p.onboarded = now(); if (skipped) p.onboardingSkipped = true; save() }
+// Beim ersten Mal gilt alles bis heute als bekannt: Zwischen Einladung und erster Anmeldung können Wochen liegen
+export function finish (p, skipped = false) { if (!p.onboarded) gesehen(p); p.onboarded = now(); if (skipped) p.onboardingSkipped = true; save() }
 
 // Live-Test: hat ein Agent dieser Person seit `since` etwas geändert?
 export function agentSince (p, since) {
