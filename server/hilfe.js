@@ -128,7 +128,7 @@ const GEMEINSAM = [
     teile: [
       ['So findest du mehr', ['Die Reihenfolge der Wörter ist egal, ebenso Groß- und Kleinschreibung, Umlaute und Akzente.', 'Bei mehreren Wörtern müssen alle vorkommen.', 'Treffer im Titel stehen vor Treffern im Inhalt.', '**Alle Treffer** führt zur Suchseite mit Filtern für Art, Person und Projekt.']],
       ['Tasten', ['Auch **/** öffnet die Suche, solange du gerade nichts schreibst.', 'In Assets geht **⌘K** oder **Strg+K** ebenfalls, oder **… → Suchen**. Hast du in einem Text etwas markiert, setzt das Kürzel dort einen Link.', '**⌘Enter** oder **Strg+Enter** öffnet den Treffer in einem neuen Tab, **Esc** schließt die Suche.']],
-      ['Zuletzt geöffnet', ['Ohne Eingabe siehst du, was du zuletzt offen hattest, auch von deinen anderen Geräten. **Leeren** blendet die Liste in diesem Browser aus.']]
+      ['Zuletzt geöffnet', ['Ohne Eingabe siehst du, was du zuletzt offen hattest, auch von deinen anderen Geräten. Was gerade offen ist, fehlt in der Liste. **Leeren** blendet die Liste in diesem Browser aus.']]
     ],
     agent: ['Such in CollabHub alles zum Thema Wasser und fass mir zusammen, was es schon gibt.']
   },

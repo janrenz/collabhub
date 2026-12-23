@@ -62,6 +62,7 @@ function frage (sofort) {
 const HINWEIS = `<span class="qs-auf" aria-hidden="true">Öffnen ↵</span>`
 const option = (z, i) => `<a role="option" tabindex="-1" id="qs-o${i}" class="qs-zeile" href="${esc(z.href)}"${z.tun ? ` data-tun="${z.tun}"` : ''} aria-selected="false">${z.html}${HINWEIS}</a>`
 const knopf = (tun, ic, titel, text, href) => ({ tun, href, html: `<span class="ktile">${icon(ic)}</span><span class="qs-text"><b>${esc(titel)}</b><small>${esc(text)}</small></span>` })
+const hier = href => (location.pathname + '/').startsWith(href + '/') // das offene Asset oder Projekt nicht anbieten
 const SKELETT = '<div class="qs-skelett" aria-hidden="true"><i></i><span></span></div>'.repeat(3)
 
 function zeige () {
@@ -71,7 +72,7 @@ function zeige () {
   const gruppen = daten?.gruppen || []; const summe = gruppen.reduce((n, g) => n + g.zahl, 0)
   leeren.hidden = true
   if (daten && !q) {
-    const z = (daten.zuletzt || []).filter(e => e.at > seit() && (!filter || e.art === filter)).slice(0, JE_GRUPPE)
+    const z = (daten.zuletzt || []).filter(e => e.at > seit() && !hier(e.href) && (!filter || e.art === filter)).slice(0, JE_GRUPPE)
     block('zuletzt', 'Zuletzt geöffnet', z); leeren.hidden = !z.length
     block('neu', 'Schnell anlegen', [knopf('neu', 'plus', 'Neues Asset', 'Text, Tabelle, Präsentation, Whiteboard …', '/assets#neu'), knopf('neuproj', 'folderplus', 'Neues Projekt', 'Zuerst siehst nur du es', '/projekte#neu')])
     info.textContent = 'Durchsucht Titel und Inhalte'

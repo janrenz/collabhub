@@ -32,6 +32,10 @@ test('Schnellsuche: tippen, markieren, mit Tasten öffnen; leer zeigt Zuletzt ge
   await expect(gewaehlt).toContainText('zählen')
   expect(await feld(p).getAttribute('aria-activedescendant')).toBe(await gewaehlt.getAttribute('id'))
   await p.keyboard.press('Enter'); await p.waitForURL(url)
+  // Im offenen Asset steht es selbst nicht unter „Zuletzt geöffnet“
+  await p.keyboard.press(TASTE); await expect(dlg(p).getByRole('option', { name: /Neues Asset/ })).toBeVisible()
+  await expect(dlg(p).getByRole('option').filter({ hasText: `${W} zählen` })).toHaveCount(0)
+  await p.keyboard.press('Escape'); await expect(dlg(p)).toBeHidden()
   // Schneller als die Antwort: Enter öffnet trotzdem den Treffer
   await p.goto('/'); await p.keyboard.press(TASTE); await feld(p).fill(`${W} zählen`); await p.keyboard.press('Enter'); await p.waitForURL(url)
 
@@ -61,7 +65,10 @@ test('Schnellsuche: Filter, nichts gefunden, neuer Text, alle Treffer', async ({
   // Auf der Suchseite springt das Kürzel ins Feld
   await p.keyboard.press(TASTE); await expect(p.getByRole('complementary').getByRole('searchbox')).toBeFocused()
   await p.goto('/'); await p.keyboard.press(TASTE); await feld(p).fill(`${W} xyz`)
-  await expect(dlg(p)).toContainText('Nichts zu'); expect(await axe(p)).toEqual([])
+  await expect(dlg(p)).toContainText('Nichts zu')
+  const mitte = async l => { const b = await l.boundingBox(); return b.x + b.width / 2 }
+  expect(Math.abs(await mitte(dlg(p).locator('.qs-nichts .ic')) - await mitte(dlg(p).locator('.qs-nichts')))).toBeLessThan(2)
+  expect(await axe(p)).toEqual([])
   await dlg(p).getByRole('option', { name: /Neuer Text/ }).click()
   await p.waitForURL(/\/d\//); await expect(p).toHaveTitle(new RegExp(`${W} xyz`))
 })
