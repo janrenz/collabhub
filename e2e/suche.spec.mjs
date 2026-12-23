@@ -66,6 +66,9 @@ test('Schnellsuche: Filter, nichts gefunden, neuer Text, alle Treffer', async ({
   // Auf der Suchseite springt das Kürzel ins Feld
   await p.keyboard.press(TASTE); await expect(p.getByRole('banner').getByRole('searchbox')).toBeFocused()
   await expect(p.getByRole('banner').getByRole('searchbox')).toHaveValue(W); await expect(dlg(p)).toHaveCount(0)
+  await p.getByRole('banner').getByRole('button', { name: 'Eingabe löschen' }).click()
+  await expect(p.getByRole('banner').getByRole('searchbox')).toHaveValue(''); await expect(p.getByRole('banner').getByRole('searchbox')).toBeFocused()
+  await expect(p.getByRole('banner').getByRole('button', { name: 'Eingabe löschen' })).toBeHidden(); await expect(p.locator('#treffer')).toContainText('mindestens zwei Zeichen')
   await p.goto('/'); await p.keyboard.press(TASTE); await feld(p).fill(`${W} xyz`)
   await expect(dlg(p)).toContainText('Nichts zu')
   const mitte = async l => { const b = await l.boundingBox(); return b.x + b.width / 2 }
@@ -138,6 +141,9 @@ test('Titelleiste: klappt am Feld auf, Esc, Tab und Klick daneben schließen, En
   await p.goto('/'); await f.click(); await p.keyboard.type(W); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await expect(f).toHaveValue('')
   await p.keyboard.press(TASTE); await expect(dlg(p)).toBeVisible()
   await p.mouse.click(1100, 700); await expect(dlg(p)).toHaveCount(0)
+  // Mit Tab nur durch bedienbare Dinge: Der Rollbereich ist kein Halt (Chromium nähme ihn sonst mit)
+  await f.click(); await expect(dlg(p).getByRole('option').first()).toBeVisible()
+  if (info.project.name === 'chromium') { for (let i = 0; i < 6; i++) await p.keyboard.press('Tab'); expect(await p.evaluate(() => document.activeElement.className)).not.toContain('qs-rumpf'); await p.keyboard.press('Tab'); await expect(dlg(p)).toHaveCount(0) }
   await f.click(); await expect(dlg(p)).toBeVisible(); await p.locator('.tb-ich').focus(); await expect(dlg(p)).toHaveCount(0)
   await f.click(); await p.keyboard.type(W); await dlg(p).getByRole('option').first().click(); await p.waitForURL(url)
 })

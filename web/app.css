@@ -1474,6 +1474,7 @@ body:has(> .sbar) > main.narrow { max-width: 616px; padding-top: 56px; }
 .tb-innen .qs-kopf { height: 38px; padding: 0 8px 0 14px; } .tb-innen .qs-lupe { color: var(--muted); } .tb-innen .qs-kopf input { height: 38px; font-size: 15px; } .tb-innen .qs-kopf .ibtn { width: 32px; height: 32px; }
 .tb-innen:focus-within { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); } .tb-innen:focus-within .qs-lupe { color: var(--accent-text); }
 .tb-innen .qs-esc { display: none; } .offen > .tb-innen .qs-esc { display: inline-block; } :is(.offen > .tb-innen, .tb-innen:has(input:not(:placeholder-shown))) .tb-kbd { display: none; }
+.tb-innen input::-webkit-search-cancel-button { display: none; } .tb-innen input:placeholder-shown + [data-leeren] { display: none; }
 .offen > .tb-innen { max-height: min(620px, calc(100dvh - 24px)); box-shadow: 0 0 0 1px var(--accent-text), 0 20px 60px rgba(0,0,0,.25); }
 .tb-innen > :is(.qs-filter, .qs-rumpf, .qs-fuss) { display: none; } .offen > .tb-innen > :is(.qs-filter, .qs-fuss) { display: flex; } .offen > .tb-innen > .qs-rumpf { display: block; }
 .tb-ich { all: unset; box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 6px; border-radius: 999px; cursor: pointer; position: relative; } .tb-ich:hover { background: var(--gray); } .tb-ich:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; } .tb-ich .ic { color: var(--muted); }

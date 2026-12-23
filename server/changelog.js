@@ -5,6 +5,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.69.1', datum: '2026-12-23', titel: 'Feinschliff an Startseite und Suche',
+    punkte: [
+      ['besser', '„Weiterarbeiten“ auf der Startseite bleibt gefüllt: zuerst, was du zuletzt offen hattest, danach die zuletzt geänderten Assets.'],
+      ['besser', 'Auf der Suchseite löschst du die Eingabe mit demselben Kreuz wie in der Suche oben, und die Tabulatortaste hält nicht mehr am leeren Listenbereich.']
+    ]
+  },
+  {
     version: '0.69.0', datum: '2026-12-23', titel: 'Suche oben in der Titelleiste, kurzes Willkommen',
     medien: [
       { hell: 'titelleiste-light.webp', dunkel: 'titelleiste-dark.webp', alt: 'Startseite mit der neuen Titelleiste: Unter dem Suchfeld mit dem Wort „wasser“ stehen ein Projekt und mehrere Assets, rechts daneben Hilfe und Konto.' },
