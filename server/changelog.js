@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.65.0', datum: '2026-12-23', titel: 'Whiteboard: mit dem Stift zeichnen',
+    medien: [{ hell: 'stift-light.webp', dunkel: 'stift-dark.webp', alt: 'Whiteboard auf dem Tablet: eine mit dem Stift gezeichnete Welle, deren Strich mit dem Druck dicker wird. In der Werkzeugleiste ist der Stift-Modus eingeschaltet.' }],
+    punkte: [
+      ['besser', 'Mit dem Apple Pencil oder einem anderen Stift schreibst du auf dem Whiteboard sofort los, ohne erst ein Werkzeug zu wählen.'],
+      ['neu', 'Während du mit dem Stift arbeitest, verschiebt ein Finger die Fläche. Der Handballen stört dabei nicht.']
+    ]
+  },
+  {
     version: '0.64.0', datum: '2026-12-22', titel: 'CollabHub als App installieren',
     medien: [{ hell: 'installieren-light.webp', dunkel: 'installieren-dark.webp', alt: 'Zwei Handybildschirme: links die Startseite von CollabHub, rechts der Hinweis „Du bist offline“ mit dem Knopf „Erneut versuchen“.' }],
     punkte: [

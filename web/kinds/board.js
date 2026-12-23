@@ -4,6 +4,7 @@
 // Excalidraw + React kommen aus einem eigenen Bündel (dist/board/engine.js) und laden erst hier.
 import { api, esc } from '../core.js'
 import { orderedElements } from '../../shared/boardmodel.js'
+import { bindeStift } from './stift.js'
 
 const LOCAL = 'board-local' // Herkunft eigener Transaktionen
 const FLUSH_MS = 50 // Ziehen erzeugt viele Änderungen: gebündelt ins Y.Doc
@@ -176,7 +177,7 @@ export function mount (ctx) {
       files: Object.fromEntries(files.map(f => [f.id, f])),
       theme: theme(),
       name: cfg.title,
-      onReady: a => { xapi = a; collaborators(); if (els.some(e => !e.isDeleted)) requestAnimationFrame(() => a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.8, animate: false })) },
+      onReady: a => { if (!xapi) bindeStift(work, a); xapi = a; collaborators(); if (els.some(e => !e.isDeleted)) requestAnimationFrame(() => a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.8, animate: false })) },
       onChange: (elements, appState, fs) => { latest = { elements, appState, files: fs }; if (!timer) timer = setTimeout(flush, FLUSH_MS) },
       onPointerUpdate
     })

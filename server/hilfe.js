@@ -55,6 +55,7 @@ const MODULE = [
     start: ['**Neu → Whiteboard** wählen.', 'Oben ein Werkzeug nehmen (Form, Pfeil, Text, Stift) und auf der Fläche ziehen.', 'Doppelklick in eine Form schreibt Text hinein.'],
     teile: [
       ['Gut zu wissen', ['Pfeile, die du von Form zu Form ziehst, bleiben verbunden, auch wenn du die Formen verschiebst.', 'Bilder fügst du aus der Zwischenablage oder über das Bild-Werkzeug ein.', 'Leertaste halten und ziehen verschiebt die Ansicht.']],
+      ['Mit Stift zeichnen', ['Mit dem Apple Pencil oder einem anderen Stift schreibst du sofort los. Drückst du fester, wird der Strich dicker, wenn dein Stift das kann.', 'Sobald du den Stift benutzt, zeichnen Finger und Handballen nicht mehr mit. Ein Finger verschiebt die Fläche, zoomen kannst du mit den Knöpfen **+** und **−** unten.', 'Mit dem Finger zeichnen: in der Werkzeugleiste den **Stift-Modus** ausschalten.']],
       ['Mitnehmen', ['Im Hauptmenü (☰) der Zeichenfläche: Bild als PNG oder SVG.', 'Im Menü **…**: PDF oder Excalidraw-Datei. Excalidraw-Dateien kommen über **Neu → Datei importieren** auch wieder herein.', 'Ein öffentlicher Link zeigt das Whiteboard als Bild.']]
     ],
     agent: ['Zeichne in CollabHub ein Whiteboard mit einer Mindmap zu unseren Projektideen.']

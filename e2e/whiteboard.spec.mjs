@@ -113,3 +113,40 @@ test('Whiteboard: Bild einfügen landet unter /media und bei der zweiten Person'
     return Object.values(f.files || {}).map(x => /\/media\/[a-f0-9]{40}\.png$/.test(x.dataURL)).join()
   }).toBe('true')
 })
+
+test('Whiteboard: Stift zeichnet sofort mit Druck, danach verschiebt ein Finger die Fläche', async ({ person, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Stift und Finger lassen sich nur in Chromium nachstellen (CDP)')
+  const p = await person()
+  const url = await createDoc(p, 'board', `Stift ${Date.now()}`)
+  await ready(p)
+  const cdp = await p.context().newCDPSession(p)
+  const box = await p.locator('.board-host canvas.interactive').boundingBox()
+  const x = box.x + 400; const y = box.y + 300
+  const stift = (type, dx, force) => cdp.send('Input.dispatchMouseEvent', { type, x: x + dx, y: y + dx / 4, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'pen', force })
+  const finger = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([a, b], id) => ({ x: a, y: b, id, radiusX: 8, radiusY: 8 })) })
+  const elemente = () => p.evaluate(async u => (await (await fetch(u + '/export.excalidraw')).json()).elements, url)
+  const strich = async () => { await stift('mousePressed', 0, 0.2); for (let i = 1; i <= 10; i++) await stift('mouseMoved', i * 12, 0.2 + i * 0.07); await stift('mouseReleased', 120, 0) }
+
+  await strich()
+  await expect(p.locator('.board-host')).toHaveAttribute('data-elements', '1')
+  await expect.poll(async () => (await elemente())[0]?.points.length).toBeGreaterThan(8)
+  const [a] = await elemente()
+  expect(a.type).toBe('freedraw'); expect(a.simulatePressure).toBe(false)
+  expect(Math.max(...a.pressures) - Math.min(...a.pressures)).toBeGreaterThan(0.3)
+
+  // Ein Finger zeichnet nicht, sondern schiebt: Derselbe Ort auf dem Bildschirm liegt danach woanders auf der Fläche
+  await p.waitForTimeout(500)
+  await finger('touchStart', [x, y]); for (let i = 1; i <= 10; i++) await finger('touchMove', [x + i * 10, y + i * 5]); await finger('touchEnd')
+  await strich()
+  await expect(p.locator('.board-host')).toHaveAttribute('data-elements', '2')
+  await expect.poll(async () => (await elemente()).length).toBe(2)
+  const b = (await elemente()).find(e => e.id !== a.id)
+  expect(Math.round(a.x - b.x)).toBe(100); expect(Math.round(a.y - b.y)).toBe(50)
+
+  // Handballen direkt nach dem Stift verschiebt nichts
+  await finger('touchStart', [x, y]); await finger('touchMove', [x + 80, y]); await finger('touchEnd')
+  await strich()
+  await expect.poll(async () => (await elemente()).length).toBe(3)
+  const c = (await elemente()).find(e => e.id !== a.id && e.id !== b.id)
+  expect(Math.round(c.x - b.x)).toBe(0)
+})
