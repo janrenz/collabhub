@@ -158,6 +158,18 @@ const GEMEINSAM = [
     teile: [
       ['Papierkorb', ['Gelöschtes liegt 30 Tage im [Papierkorb](/papierkorb) und lässt sich dort wiederherstellen. Danach wird es endgültig gelöscht.', 'Solange es dort liegt, kann es niemand öffnen, auch nicht über einen öffentlichen Link.']]
     ]
+  },
+  {
+    id: 'installieren', symbol: 'download', name: 'Als App installieren', kurz: 'CollabHub mit eigenem Symbol und Fenster',
+    wofuer: 'Du kannst CollabHub auf Handy, Tablet und Computer wie eine App ablegen. Es öffnet sich dann in einem eigenen Fenster, ohne Adressleiste. Einen App-Store brauchst du nicht.',
+    bild: 'installieren',
+    start: ['CollabHub im Browser öffnen und anmelden.', 'Je nach Gerät installieren, wie unten beschrieben.', 'Über das neue Symbol öffnen. Fragt die App nach der Anmeldung, meldest du dich dort noch einmal an.'],
+    teile: [
+      ['Handy und Tablet', ['**iPhone und iPad (Safari):** auf **Teilen**, dann **Zum Home-Bildschirm**.', '**Android (Chrome):** im Menü **⋮** auf **App installieren** oder **Zum Startbildschirm hinzufügen**.']],
+      ['Computer', ['**Chrome und Edge:** auf das Installieren-Symbol rechts in der Adressleiste klicken.', '**Mac (Safari):** in der Menüleiste **Ablage → Zum Dock hinzufügen**.']],
+      ['In der App anmelden', ['Mit einem Login-Link: Link kopieren, in der App in das Feld auf der Anmeldeseite einfügen. Tippst du den Link an, meldet er dich im Browser an und nicht in der App.', 'Einen Login-Link für dich selbst erzeugst du unter [Agenten](/agenten).']],
+      ['Ohne Internet', ['CollabHub braucht eine Verbindung. Ohne Internet siehst du einen Hinweis und kannst es erneut versuchen.', 'Deine Assets werden nicht für die Nutzung ohne Internet auf dem Gerät abgelegt.']]
+    ]
   }
 ]
 

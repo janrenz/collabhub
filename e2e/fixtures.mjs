@@ -4,11 +4,12 @@ import { loginLink } from '../test/helpers.mjs'
 export const BASE = () => process.env.E2E_BASE
 
 // person(): neue, angemeldete Browser-Sitzung (mehrere = mehrere Menschen gleichzeitig)
+// serviceWorkers 'block': nur für Tests, die ganze Seiten per page.route ersetzen (Playwright sieht sie sonst nicht)
 export const test = base.extend({
   person: async ({ browser, colorScheme }, use) => {
     const ctxs = []; const errors = []
-    await use(async ({ width = 1280, onboarding = '' } = {}) => {
-      const ctx = await browser.newContext({ baseURL: BASE(), viewport: { width, height: 860 }, colorScheme })
+    await use(async ({ width = 1280, onboarding = '', serviceWorkers = 'allow' } = {}) => {
+      const ctx = await browser.newContext({ baseURL: BASE(), viewport: { width, height: 860 }, colorScheme, serviceWorkers })
       ctxs.push(ctx)
       const page = await ctx.newPage()
       page.on('pageerror', e => errors.push(e.message))

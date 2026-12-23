@@ -10,6 +10,7 @@ import { seitenTitel, dokTitel } from '../shared/titel.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 import { icon, kindIcon, kindTile } from '../shared/icons.js'
+import { appIcon } from '../shared/appicon.js'
 import { alle, aktive, gibt, plugin, importe, inUebersicht } from './plugins.js'
 import { kannPdf, pdfBereit } from './pdf.js'
 
@@ -53,10 +54,15 @@ const httpUrl = v => { try { const u = new URL(String(v || '')); return /^https?
 export const LEGAL = [['Impressum', httpUrl(process.env.IMPRESSUM_URL)], ['Datenschutz', httpUrl(process.env.DATENSCHUTZ_URL)]].filter(([, u]) => u)
 const legalLinks = () => LEGAL.map(([t, u]) => `<a class="small" href="${esc(u)}" rel="noopener">${t}</a>`).join('')
 const footer = () => `<footer class="foot"><span class="muted small">CollabHub · Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
-export const layout = (title, body, { bodyClass = '', script = '' } = {}) => `<!doctype html>
+// Installierbar als App (server/pwa.js). Öffentliche Links und Druckansichten bleiben ohne: strengere CSP, kein Konto.
+const PWA_KOPF = `
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icons/apple-180.png"><meta name="apple-mobile-web-app-title" content="CollabHub">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<script nonce="${NONCE}">if(top===self&&navigator.serviceWorker)navigator.serviceWorker.register('/sw.js').catch(()=>{})</script>`
+export const layout = (title, body, { bodyClass = '', script = '', pwa = !bodyClass.includes('pub-body') } = {}) => `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(seitenTitel(title))}</title><link rel="stylesheet" href="/static/app.css?v=${V}">
-<link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#7ddcbc"/><path d="M9 11h14M9 16h14M9 21h9" stroke="#191919" stroke-width="2.5" stroke-linecap="round"/></svg>')}">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(appIcon())}">${pwa ? PWA_KOPF : ''}
 </head><body class="${bodyClass}">${body}${bodyClass.includes('full') || body.includes('<aside class="sbar"') ? '' : footer()}${script}</body></html>`
 
 // ---------- Rahmen für angemeldete Personen (Entwurf design/redesign-v1) ----------
@@ -67,7 +73,7 @@ export const setSideData = fn => { sideData = fn }
 // Konto-Menü in Gruppen: [Adresse, Name, Symbol, Zusatz, nur für Admins]
 const MENU = [
   [['/protokoll', 'Protokoll', 'list', 'Wer hat was gelesen oder geändert'], ['/papierkorb', 'Papierkorb', 'trash'], ['/personen', 'Personen verwalten', 'user', 'Nur für Admins sichtbar', 'admin'], ['/plugins', 'Plugins', 'app', 'Arten ein- und ausschalten', 'nuradmin']],
-  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Hilfe', 'help'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield']]
+  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Hilfe', 'help'], ['/hilfe/installieren', 'Als App installieren', 'download'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield']]
 ]
 const cur1 = on => on ? ' aria-current="page"' : ''
 const navA = (cur, href, label, ic, cls = '', short = '') => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${cur1(cur === href)}>${icon(ic)}<span class="lang">${esc(label)}</span>${short ? `<span class="kurz" aria-hidden="true">${esc(short)}</span>` : ''}</a>`
@@ -133,7 +139,7 @@ export const top = (me, extra = '', cur = '', opts = {}) => me
   ? `${sideBar(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
   : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Hilfe</a></header>`
 
-export const message = (title, text) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`)
+export const message = (title, text, opt) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`, opt)
 
 export const login = ({ next, ms, error, needsSetup }) => layout('Anmelden', `${top(null)}
 <main class="narrow"><div class="hero">${heroArt()}<span class="badge">Menschen + Agenten</span><h1>Gemeinsam arbeiten</h1><p class="muted">Texte, Tabellen, Folien und Apps, an denen Menschen und Agenten zusammen schreiben.</p></div>
@@ -716,7 +722,7 @@ export const publicPass = ({ token, title, wrong, locked }) => layout('Passcode 
   ${locked ? '<p class="warn">Zu viele Fehlversuche. Bitte in 15 Minuten noch einmal.</p>' : wrong ? '<p class="warn">Der Passcode stimmt nicht.</p>' : ''}
   <label class="stack">Passcode <input type="password" name="passcode" required autocomplete="off" autofocus ${locked ? 'disabled' : ''}></label>
   <button class="btn primary" ${locked ? 'disabled' : ''}>Öffnen</button>
-</form></main>`)
+</form></main>`, { pwa: false })
 export const publicView = ({ title, kind, web, data, expires }) => layout(`${dokTitel(title, kind)} (nur lesen)`, `${pubTop(title, ['slides', 'presenton'].includes(kind) ? '<button class="btn small primary" id="pub-present" type="button">Präsentieren</button>' : '')}
 <p class="pub-note muted small">Öffentlich geteilt, nur zum Lesen${expires ? `, gültig bis ${esc(when(expires))}` : ''}. Neu laden zeigt den aktuellen Stand.</p>
 <main class="pub pub-${esc(kind)}" id="pub"><noscript><p>Bitte JavaScript einschalten.</p></noscript></main>

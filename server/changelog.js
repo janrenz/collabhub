@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.64.0', datum: '2026-12-22', titel: 'CollabHub als App installieren',
+    medien: [{ hell: 'installieren-light.webp', dunkel: 'installieren-dark.webp', alt: 'Zwei Handybildschirme: links die Startseite von CollabHub, rechts der Hinweis „Du bist offline“ mit dem Knopf „Erneut versuchen“.' }],
+    punkte: [
+      ['neu', 'Du kannst CollabHub auf Handy, Tablet und Computer wie eine App ablegen, mit eigenem Symbol und eigenem Fenster. Wie das geht, steht in der Hilfe unter „Als App installieren“.'],
+      ['neu', 'Ohne Internet zeigt CollabHub einen klaren Hinweis und einen Knopf zum erneuten Versuchen. Deine Assets werden dafür nicht auf dem Gerät gespeichert.']
+    ]
+  },
+  {
     version: '0.63.2', datum: '2026-12-22', titel: 'Diagramme in Texten: besser lesbar',
     punkte: [
       ['besser', 'Diagramme in Texten sind besser lesbar, vor allem im dunklen Modus. Beschriftungen an Pfeilen stehen frei, und Mindmaps sind übersichtlicher angeordnet.'],

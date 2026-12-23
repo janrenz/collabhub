@@ -5,7 +5,7 @@ const clip = p => p.evaluate(() => navigator.clipboard.readText())
 
 test('Für Agent kopieren: ein Klick, aus Kommentar und nach Erwähnung', async ({ person, browserName }, info) => {
   test.skip(browserName !== 'chromium', 'Zwischenablage lesen geht nur in Chromium mit Berechtigung')
-  const p = await person()
+  const p = await person({ serviceWorkers: 'block' })
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   const T = `E2E Agent fragen ${info.project.name}`
   const url = await createDoc(p, 'text', T)
