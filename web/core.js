@@ -85,6 +85,7 @@ function menuHtml (cfg) {
   return `<details class="amenu emenu" id="emenu"><summary class="ibtn" aria-label="Weitere Aktionen" title="Weitere Aktionen">${icon('more', 22)}</summary><div class="amenu-list">
       <button type="button" class="nur-schmal" id="askagent2">${zeile('sparkle', 'Für Agent kopieren')}</button>
       ${praes(cfg) && !cfg.embed ? `<button type="button" class="nur-schmal" data-oeffne="share">${zeile('share', 'Teilen')}</button>` : ''}
+      ${cfg.embed ? '' : `<button type="button" data-suchen>${zeile('search', 'Suchen')}</button>`}
       <button type="button" data-oeffne="versions">${zeile('history', 'Versionen')}</button>
       ${cfg.embed ? '' : `<button type="button" id="huddle-menu" hidden>${zeile('phones', 'Huddle starten')}</button>`}
       <hr><button type="button" id="fullscreen">${zeile('frame', 'Vollbild')}</button>

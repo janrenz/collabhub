@@ -21,6 +21,8 @@ test('Modell: Folie aus Layout, Texte, Bereinigung', () => {
   assert.equal(new Set(d.slides.map(x => x.id)).size, 3) // doppelte IDs werden neu vergeben
   assert.deepEqual(d.slides[2].ui, { components: [] })
   assert.match(deckText([s]), /^Folie 1: 01 – Kapiteltitel/)
+  const liste = { components: [{ elements: [{ type: 'text', text: 'Fünf Stationen' }, { type: 'text', text: '- Filter bauen\n- Messen - und notieren\n-5 °C' }] }] }
+  assert.deepEqual(slideTexts(liste), ['Fünf Stationen', 'Filter bauen Messen - und notieren -5 °C'])
 })
 
 test('Ops: anlegen, setzen, einfügen, verschieben, löschen; Fehler werfen', () => {

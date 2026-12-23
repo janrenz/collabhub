@@ -38,7 +38,7 @@ export function cleanDeck (d) {
 /** Neue Folie aus einem Vorlagen-Layout. */
 export const slideFromLayout = layout => cleanSlide({ layout: layout?.id, ui: layout })
 
-// Alle Texte einer Folie (für Suche, Versionen, Vorschau): Texte der Elemente in Reihenfolge
+// Alle Texte einer Folie (für Suche, Versionen, Vorschau): Texte der Elemente in Reihenfolge, ohne getippte Listenzeichen
 export function slideTexts (ui) {
   const out = []
   const walk = e => {
@@ -50,7 +50,7 @@ export function slideTexts (ui) {
     for (const k of ['components', 'elements', 'children']) if (Array.isArray(e[k])) walk(e[k])
   }
   walk(ui?.components || [])
-  return out.map(t => String(t).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
+  return out.map(t => String(t).replace(/^\s*[-*+•]\s+/gm, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
 }
 export function deckText (slides) {
   return (slides || []).map((s, i) => `Folie ${i + 1}: ${[...slideTexts(s.ui), s.notes].filter(Boolean).join(' – ')}`).join(' · ')

@@ -2,7 +2,7 @@ import { build } from 'esbuild'
 import fs from 'node:fs'
 import { boardFarben } from './web/board-patch.mjs'
 fs.mkdirSync('dist', { recursive: true })
-await build({ entryPoints: { editor: 'web/editor.js', view: 'web/view.js', share: 'web/share.js' }, bundle: true, minify: true, format: 'esm', outdir: 'dist', target: 'es2020', logLevel: 'warning' })
+await build({ entryPoints: { editor: 'web/editor.js', view: 'web/view.js', share: 'web/share.js', suche: 'web/suche.js' }, bundle: true, minify: true, format: 'esm', outdir: 'dist', target: 'es2020', logLevel: 'warning' })
 // Whiteboard: Excalidraw + React als eigenes Bündel, nur für diese Art nachgeladen (Sprachen und Extras als Teilstücke)
 fs.rmSync('dist/board', { recursive: true, force: true })
 // Build-Patch (Vendor-Code bleibt unverändert): Excalidraw hängt an jede Schrift eine Ersatzquelle auf esm.sh an.

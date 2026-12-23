@@ -121,6 +121,18 @@ const MODULE = [
 
 const GEMEINSAM = [
   {
+    id: 'suche', symbol: 'search', name: 'Suche', kurz: 'Projekte, Assets und Wörter im Text finden',
+    wofuer: 'Die Suche zeigt schon beim Tippen Treffer: Projekte, Assets, deine Agenten und Skills. Sie durchsucht auch die Inhalte und findet nur, was du sehen darfst.',
+    bild: 'schnellsuche',
+    start: ['Links auf **Suchen** klicken, am Handy auf die Lupe. Schneller geht es mit **⌘K** (Mac) oder **Strg+K**.', 'Ein oder mehrere Wörter eintippen. Das Gefundene ist farbig markiert.', 'Mit den Pfeiltasten auswählen und mit **Enter** öffnen.'],
+    teile: [
+      ['So findest du mehr', ['Die Reihenfolge der Wörter ist egal, ebenso Groß- und Kleinschreibung, Umlaute und Akzente.', 'Bei mehreren Wörtern müssen alle vorkommen.', 'Treffer im Titel stehen vor Treffern im Inhalt.', '**Alle Treffer** führt zur Suchseite mit Filtern für Art, Person und Projekt.']],
+      ['Tasten', ['Auch **/** öffnet die Suche, solange du gerade nichts schreibst.', 'In Assets geht **⌘K** oder **Strg+K** ebenfalls, oder **… → Suchen**. Hast du in einem Text etwas markiert, setzt das Kürzel dort einen Link.', '**⌘Enter** oder **Strg+Enter** öffnet den Treffer in einem neuen Tab, **Esc** schließt die Suche.']],
+      ['Zuletzt geöffnet', ['Ohne Eingabe siehst du, was du zuletzt offen hattest, auch von deinen anderen Geräten. Was gerade offen ist, fehlt in der Liste. **Leeren** blendet die Liste in diesem Browser aus.']]
+    ],
+    agent: ['Such in CollabHub alles zum Thema Wasser und fass mir zusammen, was es schon gibt.']
+  },
+  {
     id: 'projekte', symbol: 'folder', name: 'Projekte und Ordner', kurz: 'Assets und Menschen zusammenhalten',
     wofuer: 'Ein Projekt bündelt Texte, Tabellen, Folien und alles andere zu einem Thema. Wer Mitglied ist, kann alles darin öffnen und bearbeiten.',
     bild: 'ordner',
