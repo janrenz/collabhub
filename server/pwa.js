@@ -39,6 +39,7 @@ self.addEventListener('fetch', e => {
 export function pwaRoutes (app) {
   // no-cache: Browser und CDN fragen immer nach, damit eine neue Fassung sofort ankommt
   app.get('/manifest.webmanifest', (_, res) => res.set('Cache-Control', 'no-cache').type('application/manifest+json').send(JSON.stringify(manifest)))
-  app.get('/sw.js', (_, res) => res.set({ 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }).type('text/javascript').send(sw))
+  // Bei .js macht Cloudflare aus no-cache vier Stunden, nur no-store bleibt unverändert
+  app.get('/sw.js', (_, res) => res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }).type('text/javascript').send(sw))
   app.get('/offline', (_, res) => res.set({ 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }).type('html').send(offline))
 }
