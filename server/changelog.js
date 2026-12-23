@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.66.0', datum: '2026-12-23', titel: 'Neue Farben für den Dunkelmodus',
+    medien: [{ hell: 'petrolnacht-light.webp', dunkel: 'petrolnacht-dark.webp', alt: 'Whiteboard „Projekttag Wasser“: drei Zettel nebeneinander, darunter ein Ablauf aus Frage, Versuch und Ergebnis.' }],
+    punkte: [
+      ['besser', 'Der Dunkelmodus hat jetzt ein dunkles Petrol statt Grau. Hell bleibt alles, wie es war.'],
+      ['besser', 'Zettel auf dem Whiteboard bleiben im Dunkelmodus gelb und gut lesbar, statt braun zu werden.']
+    ]
+  },
+  {
     version: '0.65.0', datum: '2026-12-23', titel: 'Whiteboard: mit dem Stift zeichnen',
     medien: [{ hell: 'stift-light.webp', dunkel: 'stift-dark.webp', alt: 'Whiteboard auf dem Tablet: eine mit dem Stift gezeichnete Welle, deren Strich mit dem Druck dicker wird. In der Werkzeugleiste ist der Stift-Modus eingeschaltet.' }],
     punkte: [

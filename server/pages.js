@@ -57,7 +57,7 @@ const footer = () => `<footer class="foot"><span class="muted small">CollabHub Â
 // Installierbar als App (server/pwa.js). Ã–ffentliche Links und Druckansichten bleiben ohne: strengere CSP, kein Konto.
 const PWA_KOPF = `
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icons/apple-180.png"><meta name="apple-mobile-web-app-title" content="CollabHub">
-<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b151a" media="(prefers-color-scheme: dark)">
 <script nonce="${NONCE}">if(top===self&&navigator.serviceWorker)navigator.serviceWorker.register('/sw.js').catch(()=>{})</script>`
 export const layout = (title, body, { bodyClass = '', script = '', pwa = !bodyClass.includes('pub-body') } = {}) => `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

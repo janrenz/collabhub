@@ -5,6 +5,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import '@excalidraw/excalidraw/index.css'
+import './board-farben.js'
 import { Excalidraw, MainMenu, CaptureUpdateAction, reconcileElements, restoreElements, exportToSvg, exportToBlob, getSceneVersion } from '@excalidraw/excalidraw'
 
 export { CaptureUpdateAction, reconcileElements, restoreElements, exportToSvg, exportToBlob, getSceneVersion, flushSync }
