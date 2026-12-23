@@ -3,6 +3,14 @@ import { loginLink } from '../test/helpers.mjs'
 
 export const BASE = () => process.env.E2E_BASE
 
+// Willkommen schließen, falls es da ist, und warten, bis der Server es sich gemerkt hat
+export const willkommenWeg = async page => {
+  if (!await page.locator('#willkommen').count()) return
+  const da = page.waitForResponse(r => r.url().endsWith('/willkommen/gesehen'))
+  await page.getByRole('dialog', { name: 'Willkommen bei CollabHub' }).getByRole('button', { name: 'Überspringen' }).click()
+  await da
+}
+
 // person(): neue, angemeldete Browser-Sitzung (mehrere = mehrere Menschen gleichzeitig)
 // serviceWorkers 'block': nur für Tests, die ganze Seiten per page.route ersetzen (Playwright sieht sie sonst nicht)
 export const test = base.extend({
@@ -15,15 +23,12 @@ export const test = base.extend({
       page.on('pageerror', e => errors.push(e.message))
       // Verstöße gegen die Seiten-CSP sind Fehler (sonst fällt eine zu strenge Regel nicht auf)
       page.on('console', m => { if (/Content Security Policy|Refused to (load|execute|apply|connect|frame)/i.test(m.text())) errors.push(m.text()) })
-      // 'zeigen': eine neu eingeladene Person, die den Einstieg noch vor sich hat
+      // 'zeigen': eine neu eingeladene Person, die das Willkommen noch vor sich hat
       await page.goto(await loginLink(BASE(), onboarding === 'zeigen' ? 'Neue Person' : ''))
       await page.getByRole('button', { name: 'Anmelden' }).click()
-      await page.waitForURL(u => u.pathname === '/' || u.pathname === '/los')
-      // Neue Personen landen im Einstieg; Tests außer dem Einstieg selbst überspringen ihn
-      if (onboarding !== 'zeigen' && new URL(page.url()).pathname === '/los') {
-        await page.getByRole('button', { name: 'Überspringen' }).click()
-        await page.waitForURL(BASE() + '/')
-      }
+      await page.waitForURL(u => u.pathname === '/')
+      // Neue Personen sehen zuerst das Willkommen; Tests außer dem Einstieg selbst überspringen es
+      if (onboarding !== 'zeigen') await willkommenWeg(page)
       return page
     })
     for (const c of ctxs) await c.close()

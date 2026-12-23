@@ -81,8 +81,13 @@ for (const width of [390, 900]) {
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), u).toBeLessThanOrEqual(1)
       expect(await audit(p), u).toEqual([])
     }
-    await p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Mehr' }).click()
-    await expect(p.locator('#konto').getByRole('link', { name: 'Agenten' })).toBeVisible()
+    if (width < 760) {
+      await p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Mehr' }).click()
+      await expect(p.locator('#konto').getByRole('link', { name: 'Agenten' })).toBeVisible()
+    } else {
+      await expect(p.getByRole('complementary').getByRole('link', { name: 'Agenten' })).toBeVisible()
+      await p.getByRole('button', { name: /Einstellungen, angemeldet als/ }).click()
+    }
     expect(await audit(p), 'Mehr').toEqual([])
   })
 }

@@ -15,7 +15,7 @@ const agentKey = async (page, name) => {
 
 test('Einstieg: Agent wählen, verbinden, Probelauf, Arten, fertig', async ({ person }) => {
   const p = await person({ onboarding: 'zeigen' })
-  await expect(p).toHaveURL(/\/los$/)
+  await p.goto('/los')
   await expect(p.getByRole('heading', { name: 'Welchen Agenten nutzt du?' })).toBeVisible()
   expect(await audit(p)).toEqual([])
 
@@ -42,8 +42,9 @@ test('Einstieg: Agent wählen, verbinden, Probelauf, Arten, fertig', async ({ pe
 
   await p.getByRole('button', { name: 'Fertig, los geht’s' }).click()
   await expect(p).toHaveURL(BASE() + '/')
-  // danach kein Umleiten mehr, der Einstieg bleibt über den Namen oben erreichbar
+  // danach kein Willkommen mehr, der Einstieg bleibt über den Namen oben erreichbar
   await p.goto('/')
+  await expect(p.locator('#willkommen')).toHaveCount(0)
   await expect(p).toHaveURL(BASE() + '/')
   await p.getByRole('button', { name: /Einstellungen, angemeldet als/ }).click()
   await p.getByRole('link', { name: 'Einstieg mit Assistent' }).click()
@@ -52,10 +53,41 @@ test('Einstieg: Agent wählen, verbinden, Probelauf, Arten, fertig', async ({ pe
 
 test('Einstieg überspringen und auf schmalem Bildschirm', async ({ person }) => {
   const p = await person({ onboarding: 'zeigen', width: 390 })
-  await expect(p).toHaveURL(/\/los$/)
+  await p.goto('/los')
   await p.getByRole('link', { name: /Sonstige/ }).click()
   for (const id of ['andere', 'nod', 'buzz', 'cli']) await expect(p.locator(`#anleitung-${id}`)).toBeVisible()
   expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   await p.getByRole('button', { name: 'Überspringen' }).click()
   await expect(p).toHaveURL(BASE() + '/')
+})
+
+const wk = p => p.locator('#willkommen')
+test('Willkommen: drei Schritte, gleiche Höhe, genau einmal, in der Hilfe wieder da', async ({ person }) => {
+  const p = await person({ onboarding: 'zeigen' })
+  await expect(p).toHaveURL(BASE() + '/'); await expect(p.locator('#wasneu')).toHaveCount(0)
+  await expect(p.getByRole('dialog', { name: 'Willkommen bei CollabHub' })).toBeVisible()
+  await expect(wk(p).getByRole('heading')).toBeFocused(); expect(await audit(p)).toEqual([])
+  await expect(wk(p).getByRole('link', { name: 'Kurz erklärt in der Hilfe' })).toHaveAttribute('href', '/hilfe')
+  const h = async () => Math.round((await wk(p).boundingBox()).height); const hoch = await h()
+  await wk(p).getByRole('button', { name: 'Weiter' }).click()
+  await expect(wk(p).getByRole('heading', { name: 'Projekte halten alles zusammen' })).toBeFocused(); expect(await h()).toBe(hoch); expect(await audit(p)).toEqual([])
+  expect((await p.request.get(await wk(p).getByRole('link', { name: 'Kurz erklärt in der Hilfe' }).getAttribute('href'))).status()).toBe(200)
+  await wk(p).getByRole('button', { name: 'Weiter' }).click(); await wk(p).getByRole('button', { name: 'Zurück' }).click(); await wk(p).getByRole('button', { name: 'Weiter' }).click()
+  await expect(wk(p).getByRole('heading', { name: 'Dein KI-Agent kann mitarbeiten' })).toBeFocused(); expect(await h()).toBe(hoch); expect(await audit(p)).toEqual([])
+  const da = p.waitForResponse(r => r.url().endsWith('/willkommen/gesehen'))
+  await wk(p).getByRole('button', { name: 'Los geht’s' }).click(); expect((await da).status()).toBe(204); await expect(wk(p)).toBeHidden()
+  await p.goto('/'); await expect(wk(p)).toHaveCount(0); await expect(p.locator('#wasneu')).toHaveCount(0)
+  await p.goto('/hilfe'); await p.getByRole('link', { name: 'Kurze Einführung ansehen' }).click()
+  await expect(wk(p)).toBeVisible(); await expect(p).toHaveURL(BASE() + '/')
+  await p.keyboard.press('Escape'); await expect(wk(p)).toBeHidden(); await p.reload(); await expect(wk(p)).toHaveCount(0)
+})
+
+test('Willkommen am Handy: unten am Rand, „Agent jetzt verbinden“ gilt als gesehen', async ({ person }) => {
+  const p = await person({ onboarding: 'zeigen', width: 375 })
+  const b = await wk(p).boundingBox(); expect([b.x, b.width]).toEqual([0, 375]); expect(Math.round(b.y + b.height)).toBe(860)
+  for (let i = 0; i < 2; i++) await wk(p).getByRole('button', { name: 'Weiter' }).click()
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); expect(await audit(p)).toEqual([])
+  const da = p.waitForResponse(r => r.url().endsWith('/willkommen/gesehen')).catch(() => {}) // die Seite wechselt währenddessen
+  await wk(p).getByRole('link', { name: 'Agent jetzt verbinden' }).click(); await p.waitForURL(/\/los$/); await Promise.race([da, p.waitForTimeout(500)])
+  await p.goto('/'); await expect(wk(p)).toHaveCount(0)
 })

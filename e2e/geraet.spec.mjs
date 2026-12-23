@@ -16,7 +16,7 @@ test('Login-Link für mich: QR-Code und Anmeldung auf einem zweiten Gerät', asy
   const zwei = await ctx.newPage()
   await zwei.goto(link)
   await zwei.getByRole('button', { name: 'Anmelden' }).click()
-  await zwei.waitForURL(u => u.pathname === '/' || u.pathname === '/los')
+  await zwei.waitForURL(u => u.pathname === '/')
   await ctx.close()
 })
 

@@ -5,6 +5,19 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.69.0', datum: '2026-12-23', titel: 'Suche oben in der Titelleiste, kurzes Willkommen',
+    medien: [
+      { hell: 'titelleiste-light.webp', dunkel: 'titelleiste-dark.webp', alt: 'Startseite mit der neuen Titelleiste: Unter dem Suchfeld mit dem Wort „wasser“ stehen ein Projekt und mehrere Assets, rechts daneben Hilfe und Konto.' },
+      { hell: 'willkommen-light.webp', dunkel: 'willkommen-dark.webp', alt: 'Das Fenster „Willkommen bei CollabHub“ über der Startseite, Schritt 1 von 3, mit einem Link zur Hilfe.' }
+    ],
+    punkte: [
+      ['neu', 'Das Suchfeld steht jetzt oben in einer Titelleiste. Du tippst direkt hinein, und die Treffer klappen darunter auf.'],
+      ['besser', 'Hilfe und dein Konto findest du oben rechts statt unten in der Seitenleiste.'],
+      ['neu', 'In Assets öffnet eine Lupe oben in der Leiste die Suche.'],
+      ['neu', 'Wer neu dazukommt, sieht auf der Startseite ein kurzes Willkommen in drei Schritten. In der Hilfe kannst du es jederzeit wieder ansehen.']
+    ]
+  },
+  {
     version: '0.68.2', datum: '2026-12-23', titel: 'Ruhigerer erster Besuch',
     punkte: [
       ['behoben', 'Wer sich zum ersten Mal anmeldet, sieht keine Neuigkeiten mehr aus der Zeit zwischen Einladung und erster Anmeldung.']
