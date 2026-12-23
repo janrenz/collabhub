@@ -14,5 +14,6 @@ Oberflächen-Entwürfe für CollabHub, je Fassung ein Ordner. Alle Inhalte und N
 | [klassifizierung](klassifizierung/UEBERGABE.md) | Stufenskala auf Folien und Auswahl, Richtung gewählt am 22.12.2026 |
 | [text-ordner-v3](text-ordner-v3/UEBERGABE.md) | Ordner in Projekten, direkt im fertigen Text schreiben (drei Richtungen), Vorschläge, Handy-Formate, abgenommen am 22.12.2026 (Richtung A) |
 | [suche-v4](suche-v4/UEBERGABE.md) | Schnellsuche mit Treffern beim Tippen und Markierung, Dunkelfarben Petrolnacht, abgenommen am 23.12.2026 |
+| [einstieg-v5](einstieg-v5/UEBERGABE.md) | Titelleiste mit Suchfeld (Richtung A), Willkommen beim ersten Anmelden, abgenommen am 23.12.2026 |
 
 Größere Änderungen an der Oberfläche bekommen zuerst einen Entwurf hier und werden nach der Abnahme gebaut.
