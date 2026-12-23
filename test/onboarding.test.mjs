@@ -72,6 +72,12 @@ test('Start: ohne Assets die Auswahl „Womit möchtest du anfangen?“, sonst W
   html = await (await s.req('/')).text()
   assert.match(html, /<h1>Hallo Leer<\/h1>[\s\S]*Weiterarbeiten[\s\S]*Erstes Artefakt/)
   assert.doesNotMatch(html, /Womit möchtest du anfangen/)
+  // Geöffnetes zuerst, aufgefüllt mit den zuletzt geänderten, ohne Doppelte, höchstens sechs
+  const ids = []; for (let i = 1; i <= 7; i++) { ids.push(await s.create('text', `Asset ${i}`)); await new Promise(resolve => setTimeout(resolve, 5)) }
+  await s.req(`/d/${ids[0]}`)
+  const weiter = ((await (await s.req('/')).text()).split('Weiterarbeiten')[1]).split('</section>')[0]
+  const reihe = [...new Set([...weiter.matchAll(/href="\/d\/([^"?/]+)"/g)].map(m => m[1]))]
+  assert.deepEqual(reihe, [ids[0], ...ids.slice(2).reverse()], 'geöffnet, dann zuletzt geändert')
   // Projekte und Assets haben keine Begrüßung, nur die gleiche Seitenüberschrift
   for (const [u, h] of [['/assets', 'Assets'], ['/projekte', 'Projekte']]) {
     const t = await (await s.req(u)).text()

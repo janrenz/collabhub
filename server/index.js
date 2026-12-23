@@ -322,9 +322,9 @@ function renderStart (req, res) {
     const m = e.t === 'd' && docs.getMeta(e.id)
     if (m && docs.canAccess(me, m) && sichtbar(m)) items.push({ at: e.at, doc: tileDoc(me, m) })
   }
-  // Noch nichts geöffnet: die zuletzt geänderten Assets
-  const all = homeDocs(me)
-  if (!items.length) for (const m of all.slice(0, 6)) items.push({ at: m.updated, doc: m })
+  // Zuerst das zuletzt Geöffnete, bis sechs aufgefüllt mit den zuletzt geänderten Assets
+  const all = homeDocs(me); const da = new Set(items.map(i => i.doc.id))
+  for (const m of all) { if (items.length >= 6) break; if (!da.has(m.id)) items.push({ at: m.updated, doc: m }) }
   const mine = projects.list(me)
   const pinned = merken.pins(me.id).map(id => projects.get(id)).filter(pr => pr && projects.canSee(me, pr)).map(pr => projects.summary(me, pr))
   res.set('Cache-Control', 'no-store').send(pages.dashboard({

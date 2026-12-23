@@ -20,7 +20,7 @@ function baue (form = null) {
   const dlg = form ? form.querySelector('.tb-innen') : document.createElement('dialog')
   const LOESCHEN = `<button type="button" class="ibtn" data-qs="loeschen" aria-label="Eingabe löschen" hidden>${icon('x')}</button>`
   const REST = `<div class="qs-filter" role="group" aria-label="Wo suchen">${[['', 'Alle'], ...GRUPPEN].map(([id, t]) => `<button type="button" data-filter="${id}" aria-pressed="${!id}">${t}<span></span></button>`).join('')}</div>
-      <div class="qs-rumpf"><button type="button" class="qs-leeren" data-qs="leeren" hidden>Leeren</button><div class="qs-extra" hidden></div><div id="${pre}-liste" role="listbox" aria-label="Treffer"></div></div>
+      <div class="qs-rumpf" tabindex="-1"><button type="button" class="qs-leeren" data-qs="leeren" hidden>Leeren</button><div class="qs-extra" hidden></div><div id="${pre}-liste" role="listbox" aria-label="Treffer"></div></div>
       <div class="qs-fuss"><span role="status"></span><span class="qs-tasten" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> auswählen <kbd>↵</kbd> öffnen <kbd>Esc</kbd> schließen</span></div>`
   if (form) {
     dlg.querySelector('.qs-kopf').insertAdjacentHTML('beforeend', '<kbd class="qs-esc" aria-hidden="true">Esc</kbd>' + LOESCHEN)
