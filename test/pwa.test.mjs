@@ -23,7 +23,7 @@ test('Manifest ohne Anmeldung, Symbole haben die angegebene Größe', async () =
 
 test('Service Worker und Offline-Seite: immer frisch, Offline-Seite lädt nichts nach', async () => {
   const sw = await hole('/sw.js')
-  assert.match(sw.headers.get('content-type'), /javascript/); assert.equal(sw.headers.get('cache-control'), 'no-cache')
+  assert.match(sw.headers.get('content-type'), /javascript/); assert.equal(sw.headers.get('cache-control'), 'private, no-store')
   const js = await sw.text()
   assert.ok(!js.includes('.put('), 'speichert keine Antworten')
   const off = await hole('/offline')
