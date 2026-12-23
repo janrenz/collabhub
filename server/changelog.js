@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.67.0', datum: '2026-12-23', titel: 'Neues auf einen Blick',
+    medien: [{ hell: 'wasneu-light.webp', dunkel: 'wasneu-dark.webp', alt: 'Startseite mit dem Fenster „Neu seit deinem letzten Besuch“: ein Bild, kurze Punkte dazu und unten „Weiter“.' }],
+    punkte: [
+      ['neu', 'CollabHub merkt sich, was du schon kennst. Kommt etwas dazu, zeigt dir die Startseite beim nächsten Besuch kurz, was neu ist, Schritt für Schritt zum Durchblättern.'],
+      ['neu', 'Einmal geschlossen, bleibt das Fenster zu, auch auf deinen anderen Geräten. Nachlesen kannst du alles unter „Was ist neu“.']
+    ]
+  },
+  {
     version: '0.66.0', datum: '2026-12-23', titel: 'Neue Farben für den Dunkelmodus',
     medien: [{ hell: 'petrolnacht-light.webp', dunkel: 'petrolnacht-dark.webp', alt: 'Whiteboard „Projekttag Wasser“: drei Zettel nebeneinander, darunter ein Ablauf aus Frage, Versuch und Ergebnis.' }],
     punkte: [

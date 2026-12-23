@@ -33,6 +33,7 @@ import * as pages from './pages.js'
 import { pwaRoutes } from './pwa.js'
 import * as audit from './audit.js'
 import * as onboarding from './onboarding.js'
+import * as neuigkeiten from './neuigkeiten.js'
 import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
 import * as vorlagen from './vorlagen.js'
@@ -325,7 +326,7 @@ function renderStart (req, res) {
   const mine = projects.list(me)
   const pinned = merken.pins(me.id).map(id => projects.get(id)).filter(pr => pr && projects.canSee(me, pr)).map(pr => projects.summary(me, pr))
   res.set('Cache-Control', 'no-store').send(pages.dashboard({
-    me, recent: items.slice(0, 6), pinned, projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), assetCount: all.length
+    me, recent: items.slice(0, 6), pinned, projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), assetCount: all.length, neues: neuigkeiten.popover(me)
   }))
 }
 function renderHome (req, res, extra = {}) {
@@ -1033,7 +1034,8 @@ app.post('/import', needLogin, sameOrigin, express.raw({ type: () => true, limit
 })
 
 // Hilfe und Kommandozeile (öffentlich)
-app.get('/neu', (req, res) => res.send(pages.changelog({ me: auth.currentPerson(req), seite: req.query.seite })))
+app.get('/neu', (req, res) => { const me = auth.currentPerson(req); neuigkeiten.gesehen(me); res.send(pages.changelog({ me, seite: req.query.seite })) })
+app.post('/neu/gesehen', needLogin, form, sameOrigin, (req, res) => { neuigkeiten.gesehen(req.person, String(req.body.version || '')); res.status(204).end() })
 app.get('/hilfe', (req, res) => res.send(pages.help({ me: auth.currentPerson(req), module: hilfe.uebersicht() })))
 app.get('/hilfe/:id', (req, res) => {
   const s = hilfe.findeSeite(req.params.id)

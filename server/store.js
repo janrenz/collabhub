@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { APP_VERSION } from './version.js'
 
 export const DATA_DIR = process.env.DATA_DIR || '/data'
 fs.mkdirSync(path.join(DATA_DIR, 'docs'), { recursive: true })
@@ -52,7 +53,7 @@ export const pickColor = seed => COLORS[parseInt(hash(seed).slice(0, 6), 16) % C
 
 export function createPerson ({ name, email = '', kind = 'human', principal = null, admin = false }) {
   const id = newId()
-  state.people[id] = { id, name, email: email.toLowerCase(), kind, principal, admin, color: pickColor(id), created: now() }
+  state.people[id] = { id, name, email: email.toLowerCase(), kind, principal, admin, color: pickColor(id), created: now(), ...(kind === 'human' ? { neuBis: APP_VERSION } : {}) }
   save()
   return state.people[id]
 }

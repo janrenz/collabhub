@@ -439,7 +439,7 @@ for(const w of [dl,$('pordnerweg'),$('pauswahl')])w?.addEventListener('close',()
 if(location.hash.startsWith('#ordner-'))addEventListener('load',()=>setTimeout(()=>document.getElementById(location.hash.slice(1))?.querySelector?.('.pitem-main')?.focus(),50))})()</script>`
 
 // Start: woran man zuletzt war, dazu die angehefteten Projekte. Ohne Assets ein Einstieg.
-export function dashboard ({ me, recent = [], pinned = [], projects = [], assetCount = 0 }) {
+export function dashboard ({ me, recent = [], pinned = [], projects = [], assetCount = 0, neues = '' }) {
   const card = ({ at, doc: d }) => `<a class="wcard" href="/d/${esc(d.id)}"><span class="wcard-bild" aria-hidden="true">${thumb(d)}</span>${kindTile(d.kind || 'text', 'nur-handy')}<span class="wcard-text"><b>${esc(d.title)}</b><span class="muted small">${esc(d.projectTitle || (LIST_ACCESS[d.access] || LIST_ACCESS.ich)[1])}, ${time(at)}</span></span></a>`
   const pcard = p => `<a class="card pcard" href="/p/${esc(p.id)}"><span class="ktile gross">${icon('folder', 22)}</span><span class="wcard-text"><b>${esc(p.title)}</b><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}, ${p.team ? 'für alle im Team' : p.members.length ? `${p.members.length + 1} Mitglieder` : 'nur du'}</span></span></a>`
   const pins = pinned.length ? pinned : projects
@@ -450,7 +450,7 @@ export function dashboard ({ me, recent = [], pinned = [], projects = [], assetC
   <div><h1>${hi}</h1><p class="muted">Hier arbeiten du, dein Team und eure Agenten an denselben Dokumenten.</p></div>
   <section aria-labelledby="los-h"><h2 id="los-h">Womit möchtest du anfangen?</h2><form method="post" action="/docs" class="kwahlen">${neueArten().slice(0, 4).map(kindButton).join('')}</form></section>
   <div class="agentbox"><span class="ktile agent gross">${icon('sparkle', 22)}</span><div><b>Verbinde deinen Agenten</b><p class="small">Er kann dann Texte schreiben, Tabellen füllen und Kommentare beantworten. Er sieht nur, was du siehst.</p></div><a class="btn" href="/los">Agent verbinden</a></div>
-</main>`)
+</main>${neues}`)
   }
   return layout('Start', `${top(me, '', '/')}
 <main class="dash">
@@ -463,7 +463,7 @@ export function dashboard ({ me, recent = [], pinned = [], projects = [], assetC
     <div class="section-head"><h2 id="pins-h">${pinned.length ? 'Angeheftete Projekte' : 'Deine Projekte'}</h2><a href="/projekte">Alle Projekte</a></div>
     <div class="pcards">${pins.map(pcard).join('')}</div>
   </section>` : ''}
-</main>`)
+</main>${neues}`)
 }
 
 // Rechte-Vorschau vor dem Verschieben ins Projekt oder heraus: wer bekommt, wer verliert Zugriff.
@@ -911,7 +911,7 @@ export function help ({ me, module = '' }) {
   return layout('Hilfe', `${top(me)}
 <main class="help">
   <div class="hero"><h1>Hilfe</h1>
-    <p class="muted">Anleitungen zu allen Modulen und Plugins. Darunter steht, wie du deinen Agenten einbindest.</p>
+    <p class="muted">Anleitungen zu allen Modulen und Plugins. Darunter steht, wie du deinen Agenten einbindest. Kommt etwas Neues dazu, zeigt es dir die Startseite beim nächsten Besuch. Alles zum Nachlesen: <a href="/neu">Was ist neu</a>.</p>
     <nav class="chips toc" aria-label="Bereiche der Hilfe"><a class="chip" href="#module">Module</a><a class="chip" href="#gemeinsam">Zusammen arbeiten</a><a class="chip" href="#plugins">Plugins für Buzz</a><a class="chip" href="#einbinden">Agenten einbinden</a><a class="chip" href="#feedback">Feedback</a></nav>
   </div>
 
@@ -947,12 +947,14 @@ export function help ({ me, module = '' }) {
 const ART = { neu: 'Neu', besser: 'Besser', behoben: 'Behoben' }
 const NEU_PAGE = 10
 // Seitenweise: ?seite=N zeigt die neuesten N×10 Einträge (geht ohne Skript); mit Skript werden ältere angehängt.
+// Liste der Änderungen eines Eintrags, auch für das Popover (server/neuigkeiten.js)
+export const punkte = e => `<ul>${e.punkte.map(([a, t]) => `<li><span class="badge chg-${esc(a)}">${ART[a] || esc(a)}</span> ${esc(t)}</li>`).join('')}</ul>`
 export const changelog = ({ me, seite = 1 }) => { const n = Math.max(1, Math.min(Math.ceil(CHANGELOG.length / NEU_PAGE) || 1, parseInt(seite, 10) || 1)); const shown = CHANGELOG.slice(0, n * NEU_PAGE); const more = CHANGELOG.length > shown.length; return layout('Was ist neu', `${top(me)}
 <main class="help">
   <div class="hero"><span class="badge">Änderungen</span><h1>Was ist neu</h1><p class="muted">Was sich am CollabHub geändert hat, neueste zuerst.</p></div>
   <div id="changes">${shown.map((e, i) => `<section class="card changes" id="e${i + 1}">
     <h2>${esc(e.titel)} ${e.version ? `<span class="badge">${esc(e.version)}</span> ` : ''}<span class="muted small">${esc(new Date(e.datum + 'T12:00:00Z').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }))}</span></h2>
-    <ul>${e.punkte.map(([a, t]) => `<li><span class="badge chg-${esc(a)}">${ART[a] || esc(a)}</span> ${esc(t)}</li>`).join('')}</ul>
+    ${punkte(e)}
     ${(e.medien || []).map(medium).join('')}
   </section>`).join('')}</div>
   ${more ? `<p class="more-neu"><a class="btn" id="older" href="/neu?seite=${n + 1}#e${shown.length + 1}">Ältere laden</a> <span class="muted small">${shown.length} von ${CHANGELOG.length}</span></p>` : ''}

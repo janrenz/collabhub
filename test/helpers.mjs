@@ -23,7 +23,7 @@ export async function startServer (env = {}) {
     await new Promise(r => setTimeout(r, 100))
   }
   const r = await fetch(base + '/setup', { method: 'POST', redirect: 'manual', headers: { origin: base, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: SETUP_TOKEN, name: 'Test Admin', email: 'admin@schule.example' }) })
-  if (r.status >= 400) throw new Error('Einrichten fehlgeschlagen: ' + r.status)
+  if (r.status >= 400 && !env.DATA_DIR) throw new Error('Einrichten fehlgeschlagen: ' + r.status)
   return {
     base, dir, port, log: () => log,
     async stop () { proc.kill(); await new Promise(r => proc.exitCode !== null ? r() : proc.on('exit', r)); fs.rmSync(dir, { recursive: true, force: true }) }
