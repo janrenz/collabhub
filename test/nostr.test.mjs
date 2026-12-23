@@ -33,6 +33,8 @@ test('Unbekannter Schlüssel -> Verbindungslink; nach Bestätigung Bearer für /
   assert.equal((await fetch(srv.base + path, { redirect: 'manual' })).status, 302, 'ohne Anmeldung -> Login')
   const page = await (await me.req(path)).text()
   assert.match(page, new RegExp(hex(schnorr.getPublicKey(sk))))
+  const hinweis = page.indexOf('class="notice warn"') // auffällig und vor dem Knopf (Link weitergereicht = fremder Zugriff aufs Konto)
+  assert.ok(hinweis > 0 && hinweis < page.indexOf('action="/nostr/verbinden"')); assert.match(page, /Hat dir eine andere Person diesen Link geschickt\? Dann nicht verbinden/)
   const ok = await me.form('/nostr/verbinden', { r: new URL(j.link).searchParams.get('r'), als: 'ich' })
   assert.equal(ok.status, 200)
   ;({ r, j } = await attempt(sk))

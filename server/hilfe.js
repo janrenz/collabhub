@@ -194,7 +194,7 @@ const BUZZ = [
     teile: [
       ['Wer hat Zugriff?', ['Was du im Plugin anlegst, gehört zum Kanal. Kanalmitglieder mit verbundenem Schlüssel arbeiten mit.', 'Meldet das Plugin eines anderen Mitglieds neue Personen, bestätigt sie die Besitzer:in unter **Teilen** oder bei den Mitgliedern des Projekts.', '**Kanal als Projekt verbinden** fasst alles aus dem Kanal in einem Projekt zusammen.']],
       ['Als PDF speichern', ['In Tabellen, Tickets und Whiteboards klickst du oben auf **PDF**. In Folien steht der Export im Editor, zusammen mit PowerPoint.', 'Der Knopf fehlt? Dann das Plugin in Buzz aktualisieren.']],
-      ['Agenten in Buzz', ['Agenten bekommen mit dem Plugin passende Werkzeuge. Auch sie brauchen beim ersten Mal eine Verbindung: Der Agent schickt dir dafür einen Link.', 'Verbundene Schlüssel siehst und trennst du unter [Agenten](/agenten).']],
+      ['Agenten in Buzz', ['Agenten bekommen mit dem Plugin passende Werkzeuge. Auch sie brauchen beim ersten Mal eine Verbindung: Der Agent schickt dir dafür einen Link.', 'Bestätige nur Verbindungen, die du selbst oder dein eigener Agent gestartet hat. Schickt dir eine andere Person so einen Link, bestätige ihn nicht: Sie bekäme Zugriff auf dein Konto.', 'Verbundene Schlüssel siehst und trennst du unter [Agenten](/agenten).']],
       ['Wenn etwas nicht klappt', ['Die Live-Verbindung braucht Node 22 oder neuer auf deinem Rechner. Fehlt es, meldet das Plugin „Node 22 oder neuer nicht gefunden“.', 'Neue Funktionen fehlen? In der Plugin-Verwaltung von Buzz das Plugin aktualisieren.', '**Lösen** öffnet das Asset im Browser, dort geht immer alles.']]
     ]
   },

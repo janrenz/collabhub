@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.68.1', datum: '2026-12-23', titel: 'Deutlicher Hinweis beim Verbinden',
+    punkte: [
+      ['besser', 'Bevor du ein Buzz-Plugin mit deinem Konto verbindest, steht jetzt gut sichtbar da, worauf du achten musst: Hat dir eine andere Person den Link geschickt, verbinde nicht.']
+    ]
+  },
+  {
     version: '0.68.0', datum: '2026-12-23', titel: 'Schnellsuche: Treffer schon beim Tippen',
     medien: [{ hell: 'schnellsuche-light.webp', dunkel: 'schnellsuche-dark.webp', alt: 'Die Schnellsuche über der Startseite: Zum Wort „wasser“ stehen ein Projekt und mehrere Assets untereinander, das Suchwort ist grün markiert.' }],
     punkte: [
