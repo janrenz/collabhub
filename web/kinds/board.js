@@ -177,7 +177,7 @@ export function mount (ctx) {
       files: Object.fromEntries(files.map(f => [f.id, f])),
       theme: theme(),
       name: cfg.title,
-      onReady: a => { if (!xapi) bindeStift(work, a); xapi = a; collaborators(); if (els.some(e => !e.isDeleted)) requestAnimationFrame(() => a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.8, animate: false })) },
+      onReady: a => { if (!xapi) bindeStift(work, a, eng.flushSync); xapi = a; collaborators(); if (els.some(e => !e.isDeleted)) requestAnimationFrame(() => a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.8, animate: false })) },
       onChange: (elements, appState, fs) => { latest = { elements, appState, files: fs }; if (!timer) timer = setTimeout(flush, FLUSH_MS) },
       onPointerUpdate
     })

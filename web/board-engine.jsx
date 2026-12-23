@@ -3,10 +3,11 @@
 // die Bindung an das gemeinsame Dokument steckt in web/kinds/board.js (gleiche Yjs-Instanz wie core.js).
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import '@excalidraw/excalidraw/index.css'
 import { Excalidraw, MainMenu, CaptureUpdateAction, reconcileElements, restoreElements, exportToSvg, exportToBlob, getSceneVersion } from '@excalidraw/excalidraw'
 
-export { CaptureUpdateAction, reconcileElements, restoreElements, exportToSvg, exportToBlob, getSceneVersion }
+export { CaptureUpdateAction, reconcileElements, restoreElements, exportToSvg, exportToBlob, getSceneVersion, flushSync }
 
 // props: { initialElements, files, theme, viewMode, onChange, onPointerUpdate, onReady, name }
 export function mount (el, props) {

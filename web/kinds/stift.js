@@ -8,7 +8,8 @@ const BALLEN = 60 // px, größere Auflageflächen sind kein Finger
 const EIGENE = ['selection', 'lasso', 'text', 'image', 'hand'] // hier nutzt Excalidraw den Finger selbst
 
 // el: Element oberhalb von Excalidraw, damit die Werkzeugwahl vor Excalidraws eigenem pointerdown greift
-export function bindeStift (el, xapi) {
+// sofort: Reacts flushSync. Im Schatten-DOM (Buzz-Plugin) käme der Werkzeugwechsel sonst erst nach dem ersten Strich an.
+export function bindeStift (el, xapi, sofort) {
   let begruesst = false
   let stiftUnten = false
   let stiftZuletzt = -Infinity
@@ -21,7 +22,7 @@ export function bindeStift (el, xapi) {
     if (e.pointerType === 'pen') {
       stiftUnten = true; stiftZuletzt = e.timeStamp; schiebt = null
       const s = xapi.getAppState()
-      if (!begruesst && !s.viewModeEnabled && s.activeTool.type === 'selection' && !Object.keys(s.selectedElementIds).length) xapi.setActiveTool({ type: 'freedraw' })
+      if (!begruesst && !s.viewModeEnabled && s.activeTool.type === 'selection' && !Object.keys(s.selectedElementIds).length) sofort(() => xapi.setActiveTool({ type: 'freedraw' }))
       begruesst = true
       return
     }
