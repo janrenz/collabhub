@@ -150,3 +150,51 @@ test('Whiteboard: Stift zeichnet sofort mit Druck, danach verschiebt ein Finger 
   const c = (await elemente()).find(e => e.id !== a.id && e.id !== b.id)
   expect(Math.round(c.x - b.x)).toBe(0)
 })
+
+test('Whiteboard: im Dunkelmodus bleiben Zettel gelb, auch beim Schreiben und nach dem Themenwechsel', async ({ person }) => {
+  const p = await person()
+  await p.emulateMedia({ colorScheme: 'dark' })
+  const key = await agentKey(p, 'Dunkelagent')
+  const url = await createDoc(p, 'board', `Dunkel ${Date.now()}`)
+  await ready(p)
+  const id = url.split('/').pop()
+  const r = await mcpClient({ base: BASE() }, key)('board_edit', { id, ops: [{ op: 'add', elements: [{ type: 'sticky', x: 0, y: 0, text: 'Idee', ref: 'a' }, { type: 'rectangle', x: 400, y: 0, text: 'Kasten', fuellung: 'gelb' }] }] })
+  expect(r.isError, r.text).toBe(false)
+  await expect(p.locator('.board-host')).toHaveAttribute('data-elements', '4') // zwei Formen, zwei Beschriftungen
+  await p.reload()
+  await ready(p)
+  const hat = farbe => p.evaluate(f => {
+    const c = document.querySelector('.board-host canvas.static')
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+    let n = 0
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - f[0]) < 3 && Math.abs(d[i + 1] - f[1]) < 3 && Math.abs(d[i + 2] - f[2]) < 3) n++
+    return n > 2000
+  }, farbe)
+  await expect.poll(() => hat([233, 207, 110])).toBe(true) // Zettel
+  await expect.poll(() => hat([54, 38, 0])).toBe(true) // gelbe Form wie bisher abgedunkelt
+  expect(await p.locator('.board-host canvas.static').evaluate(e => getComputedStyle(e).filter)).toBe('none')
+
+  // Beim Schreiben im Zettel ist die Schrift dunkel, nicht umgekehrt
+  const box = await p.locator('.board-host canvas.interactive').boundingBox()
+  const mitte = await p.evaluate(() => {
+    const c = document.querySelector('.board-host canvas.static'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+    let x = 0; let y = 0; let n = 0
+    for (let i = 0; i < d.length; i += 4) if (d[i] === 233 && d[i + 1] === 207) { x += (i / 4) % c.width; y += Math.floor(i / 4 / c.width); n++ }
+    const s = c.getBoundingClientRect().width / c.width
+    return [x / n * s, y / n * s]
+  })
+  await p.mouse.dblclick(box.x + mitte[0], box.y + mitte[1])
+  const feld = p.locator('.board-host .excalidraw-wysiwyg')
+  await expect(feld).toBeVisible()
+  await expect.poll(() => feld.evaluate(e => getComputedStyle(e).filter)).toBe('none')
+  expect(await feld.evaluate(e => getComputedStyle(e).color)).toBe('rgb(30, 30, 30)')
+  await p.keyboard.press('Escape')
+
+  await p.emulateMedia({ colorScheme: 'light' })
+  await expect.poll(() => hat([255, 236, 153])).toBe(true)
+  await p.emulateMedia({ colorScheme: 'dark' })
+  await expect.poll(() => hat([233, 207, 110])).toBe(true)
+  // Gespeichert bleibt die helle Farbe
+  const file = await p.evaluate(async u => (await fetch(u + '/export.excalidraw')).json(), url)
+  expect(file.elements.filter(e => e.type === 'rectangle').map(e => e.backgroundColor)).toEqual(['#ffec99', '#ffec99'])
+})

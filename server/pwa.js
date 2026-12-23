@@ -14,7 +14,7 @@ const manifest = {
 // Alles in einer Datei und ohne Skript: offline lädt nichts nach. Der leere Link ruft dieselbe Adresse noch einmal auf.
 const offline = `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · CollabHub</title>
-<style>:root{color-scheme:light dark;--bg:#fafafa;--text:#191919;--muted:#5c6260}@media(prefers-color-scheme:dark){:root{--bg:#141414;--text:#f1f1f1;--muted:#a9afac}}
+<style>:root{color-scheme:light dark;--bg:#fafafa;--text:#191919;--muted:#5c6260}@media(prefers-color-scheme:dark){:root{--bg:#0b151a;--text:#eef4f6;--muted:#a2b3ba}}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}main{max-width:26rem;padding:24px;text-align:center}
 svg{width:72px;height:72px}h1{font-size:24px;margin:16px 0 8px}p{margin:0 0 24px;color:var(--muted)}a{display:inline-block;padding:12px 20px;border-radius:10px;background:#7ddcbc;color:#191919;font-weight:600;text-decoration:none}a:focus-visible{outline:3px solid var(--text);outline-offset:2px}</style></head>
 <body><main>${appIcon().replace('<svg ', '<svg aria-hidden="true" ')}<h1>Du bist offline</h1><p>CollabHub braucht eine Internetverbindung. Sobald du wieder verbunden bist, geht es hier weiter.</p><a href="">Erneut versuchen</a></main></body></html>`

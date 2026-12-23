@@ -5,6 +5,7 @@
 import { api, esc } from '../core.js'
 import { orderedElements } from '../../shared/boardmodel.js'
 import { bindeStift } from './stift.js'
+import { istZettel } from '../board-farben.js'
 
 const LOCAL = 'board-local' // Herkunft eigener Transaktionen
 const FLUSH_MS = 50 // Ziehen erzeugt viele Änderungen: gebündelt ins Y.Doc
@@ -178,7 +179,7 @@ export function mount (ctx) {
       theme: theme(),
       name: cfg.title,
       onReady: a => { if (!xapi) bindeStift(work, a, eng.flushSync); xapi = a; collaborators(); if (els.some(e => !e.isDeleted)) requestAnimationFrame(() => a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.8, animate: false })) },
-      onChange: (elements, appState, fs) => { latest = { elements, appState, files: fs }; if (!timer) timer = setTimeout(flush, FLUSH_MS) },
+      onChange: (elements, appState, fs) => { const t = appState.editingTextElement; host.classList.toggle('schreibt-zettel', !!t?.containerId && istZettel(elements.find(e => e.id === t.containerId))); latest = { elements, appState, files: fs }; if (!timer) timer = setTimeout(flush, FLUSH_MS) },
       onPointerUpdate
     })
     // Barrierefreiheit: zwei Knöpfe von Excalidraw haben keinen bzw. einen unpassenden Namen (axe)

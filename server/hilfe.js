@@ -51,7 +51,7 @@ const MODULE = [
   {
     id: 'whiteboard', art: 'board', name: 'Whiteboard', kurz: 'Ideen sammeln, Abläufe und Mindmaps zeichnen',
     wofuer: 'Für alles, was man lieber zeichnet: Brainstorming, Ablauf, Mindmap. Die Zeichenfläche ist Excalidraw, du siehst die Mauszeiger der anderen live.',
-    bild: 'whiteboard-text-passt',
+    bild: 'petrolnacht',
     start: ['**Neu → Whiteboard** wählen.', 'Oben ein Werkzeug nehmen (Form, Pfeil, Text, Stift) und auf der Fläche ziehen.', 'Doppelklick in eine Form schreibt Text hinein.'],
     teile: [
       ['Gut zu wissen', ['Pfeile, die du von Form zu Form ziehst, bleiben verbunden, auch wenn du die Formen verschiebst.', 'Bilder fügst du aus der Zwischenablage oder über das Bild-Werkzeug ein.', 'Leertaste halten und ziehen verschiebt die Ansicht.']],

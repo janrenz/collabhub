@@ -17,9 +17,9 @@
   font-family: var(--sans);
 }
 @media (prefers-color-scheme: dark) {
-:root { --bg: #141414; --seite: #191a1a; --panel: #1d1e1e; --text: #f1f1f1; --muted: #a9afac; --border: #2d302f; --border-strong: #737a77;
-    --gray: #2d302f; --gray-hover: #383c3a; --danger: #ff8a80; --danger-text: #ff8a80; --danger-soft: #3a1a17; --main-10: #17322a; --accent-text: #7ddcbc; --main-hover: #96e5ca;
-    --warn-text: #f5c977; --warn-soft: #38290f; --agent-soft: #12303a; --schleier: rgba(0,0,0,.627);
+:root { --bg: #0b151a; --seite: #0f1c22; --panel: #15252d; --text: #eef4f6; --muted: #a2b3ba; --border: #243942; --border-strong: #6a808a;
+    --gray: #20343d; --gray-hover: #2a424d; --danger: #ff8a80; --danger-text: #ff8a80; --danger-soft: #3a1a17; --main-10: #133a35; --accent-text: #7ddcbc; --main-hover: #96e5ca;
+    --warn-text: #f5c977; --warn-soft: #38290f; --agent-soft: #12394a; --schleier: rgba(0,0,0,.627);
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); }
 }
 * { box-sizing: border-box; }
@@ -1189,6 +1189,13 @@ dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
 /* Globale Element-Regeln dieser Seite (section als Spalte, label, input, Überschriften …) nicht in Excalidraw durchreichen.
    :where hält die Spezifität bei einem Element: schlägt die globalen Regeln, verliert gegen Excalidraws Klassen. */
 :where(.board-host) :is(section, label, input, select, textarea, h1, h2, h3, a, table, td, code, pre) { all: revert; }
+/* Dunkel: Farben rechnet web/board-farben.js beim Zeichnen um (Zettel bleiben gelb), deshalb kein Filter über der Fläche */
+.board-host .excalidraw.theme--dark .excalidraw__canvas:not(.interactive) { filter: none; }
+.board-host.schreibt-zettel .excalidraw.theme--dark .excalidraw-wysiwyg { filter: none !important; }
+.board-host .excalidraw.theme--dark { --island-bg-color: var(--panel); --default-bg-color: var(--bg); --input-bg-color: var(--bg); --input-border-color: var(--border); --input-hover-bg-color: var(--gray); --popup-secondary-bg-color: var(--gray); --dialog-border-color: var(--border);
+  --color-surface-lowest: var(--bg); --color-surface-low: var(--gray); --color-surface-mid: var(--bg); --color-surface-high: var(--gray-hover); --color-on-surface: var(--text); --color-border-outline: var(--border-strong); --color-border-outline-variant: var(--border);
+  --color-surface-primary-container: var(--soft); --color-on-primary-container: var(--accent-text); --color-primary: var(--accent-text); --color-primary-darker: var(--main-hover); --color-primary-darkest: var(--main-hover); --color-primary-hover: var(--main-hover); --color-primary-light: var(--soft); --color-primary-light-darker: var(--soft);
+  --color-brand-hover: var(--main-hover); --color-brand-active: var(--main); --color-logo-text: var(--text); --color-slider-track: var(--gray-hover); --button-hover-bg: var(--gray-hover); }
 .board-msg { padding: 24px; }
 .board-err { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 5; margin: 0; padding: 8px 12px; border-radius: 8px; background: #fff3f0; color: #a4231c; border: 1px solid #f3c6c0; }
 @media (prefers-color-scheme: dark) { .board-err { background: #3a1714; color: #ffb4ab; border-color: #6b2a24; } }
