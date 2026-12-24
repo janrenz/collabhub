@@ -145,7 +145,20 @@ test('Titelleiste: klappt am Feld auf, Esc, Tab und Klick daneben schließen, En
   await f.click(); await expect(dlg(p).getByRole('option').first()).toBeVisible()
   if (info.project.name === 'chromium') { for (let i = 0; i < 6; i++) await p.keyboard.press('Tab'); expect(await p.evaluate(() => document.activeElement.className)).not.toContain('qs-rumpf'); await p.keyboard.press('Tab'); await expect(dlg(p)).toHaveCount(0) }
   await f.click(); await expect(dlg(p)).toBeVisible(); await p.locator('.tb-ich').focus(); await expect(dlg(p)).toHaveCount(0)
-  await f.click(); await p.keyboard.type(W); await dlg(p).getByRole('option').first().click(); await p.waitForURL(url)
+  // Erst wenn die Liste zum Wort gehört: Vorher stehen dort noch die zuletzt geöffneten Assets
+  await f.click(); await p.keyboard.type(W); await dlg(p).getByRole('option').filter({ hasText: W }).first().click(); await p.waitForURL(url)
+})
+
+test('Schnellsuche: Klick zählt auch, wenn beim Drücken gerade Treffer nachladen', async ({ person }, info) => {
+  const p = await person(); const W = `Wiedehopf${info.project.name}${Date.now()}`
+  const url = await createDoc(p, 'text', W); await p.goto('/')
+  let weiter; const warte = new Promise(resolve => { weiter = resolve })
+  await p.route(/\/api\/schnell\?.*inhalt=1/, async r => { await warte; await r.continue() })
+  await p.getByRole('search').getByRole('combobox').click(); await p.keyboard.type(W)
+  const o = dlg(p).getByRole('option').filter({ hasText: W }); await expect(o).toBeVisible()
+  await o.hover(); await p.mouse.down()
+  const da = p.waitForResponse(/inhalt=1/); weiter(); await (await da).finished(); await p.waitForTimeout(300)
+  await p.mouse.up(); await p.waitForURL(url)
 })
 
 for (const width of [800, 1280, 1700]) {
