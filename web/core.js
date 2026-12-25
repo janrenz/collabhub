@@ -5,6 +5,7 @@ import * as decoding from 'lib0/decoding'
 import { ARTEN, MSG_TITEL, dokTitel, seitenTitel } from '../shared/titel.js'
 import { kindArt, whoArt } from '../shared/art.js'
 import { icon, kindTile } from '../shared/icons.js'
+import { stern, sternZeile } from '../shared/stern.js'
 import { commentsHtml, mountComments } from './comments.js'
 import { DEFAULT_POLICY, READ_TOOLS, WRITE_TOOLS } from '../shared/policy.js'
 
@@ -83,6 +84,7 @@ function menuHtml (cfg) {
   const verschieben = cfg.isOwner || m.raus
     ? `<details class="amenu-sub"><summary>${zeile('folder', cfg.project ? 'In anderes Projekt …' : 'In ein Projekt legen …')}</summary><form method="post" action="/d/${id}/projekt" class="amenu-form"><label class="small muted">Ablegen in <select name="project">${(m.projekte || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}${m.raus ? '<option value="">Ohne Projekt</option>' : ''}${cfg.isOwner ? '<option value="neu">Neues Projekt mit diesem Titel</option>' : ''}</select></label><button class="btn primary small">Verschieben</button></form></details>` : ''
   return `<details class="amenu emenu" id="emenu"><summary class="ibtn" aria-label="Weitere Aktionen" title="Weitere Aktionen">${icon('more', 22)}</summary><div class="amenu-list">
+      ${cfg.embed || cfg.fav === undefined ? '' : sternZeile({ t: 'd', id: cfg.docId, title: cfg.title, an: cfg.fav })}
       <button type="button" class="nur-schmal" id="askagent2">${zeile('sparkle', 'Für Agent kopieren')}</button>
       ${praes(cfg) && !cfg.embed ? `<button type="button" class="nur-schmal" data-oeffne="share">${zeile('share', 'Teilen')}</button>` : ''}
       ${cfg.embed ? '' : `<button type="button" class="nur-schmal" data-suchen>${zeile('search', 'Suchen')}</button>`}
@@ -109,6 +111,7 @@ function kopfHtml (cfg, k, views) {
       <span class="ek-art" title="${esc(k.label)}">${kindTile(cfg.kind)}</span>
       <div class="ek-titel">${cfg.isOwner ? `<form class="title-form" method="post" action="/d/${esc(cfg.docId)}/settings"><input class="title" name="title" value="${esc(cfg.title)}" aria-label="Titel" maxlength="200"></form>` : `<h1 class="title">${esc(cfg.title)}</h1>`}
         <div class="ek-unter">${cfg.project ? `<a class="proj-crumb" href="/p/${esc(cfg.project.id)}">${esc(cfg.project.title)}</a>${cfg.project.ordner ? `<a class="ord-crumb" href="/p/${esc(cfg.project.id)}/o/${esc(cfg.project.ordner.id)}">${esc(cfg.project.ordner.title)}</a>` : ''}` : ''}<span class="ek-stand" id="status"></span></div></div>
+      ${cfg.fav === undefined ? '' : stern({ t: 'd', id: cfg.docId, title: cfg.title, an: cfg.fav })}
       <span class="ek-klasse" id="ek-klasse"></span>
       <div class="spacer"></div>
       <div class="avs" id="presence"></div>

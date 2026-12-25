@@ -21,7 +21,7 @@ test('Asset-Menü in der Übersicht', async ({ person }, info) => {
   // Zu einem neuen Projekt hinzufügen
   await btn.click()
   await menu.getByLabel('Zu Projekt hinzufügen').selectOption('neu')
-  await menu.getByRole('button', { name: 'Hinzufügen' }).click()
+  await menu.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   await expect(p.getByRole('heading', { level: 1, name: T })).toBeVisible()
   await expect(p.locator('.pitem')).toContainText(T)
   await p.locator('.pitem', { hasText: T }).getByLabel(`Aktionen für „${T}“`).click()

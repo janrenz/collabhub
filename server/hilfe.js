@@ -138,7 +138,8 @@ const GEMEINSAM = [
     bild: 'ordner',
     start: ['In der Leiste neben **Projekte** auf das Plus klicken und einen Namen vergeben.', 'Unter **Mitglieder** Personen hinzufügen.', 'Mit **Neu** direkt im Projekt anlegen oder Vorhandenes auswählen.'],
     teile: [
-      ['Ordnung halten', ['Assets ziehst du in einen Ordner oder nutzt **… → Verschieben nach**.', 'Löschst du einen Ordner, bleiben seine Assets im Projekt.', 'Angeheftete Projekte stehen in der Leiste und auf der Startseite oben.']],
+      ['Ordnung halten', ['Assets ziehst du in einen Ordner oder nutzt **… → Verschieben nach**.', 'Löschst du einen Ordner, bleiben seine Assets im Projekt.']],
+      ['Favoriten', ['Der **Stern** markiert Assets und Projekte, die du oft brauchst. Du findest ihn in der Asset-Liste, auf Karten, neben dem Titel und im Menü **…**.', 'Favoriten stehen in der Seitenleiste ganz oben, am Handy und auf schmalen Bildschirmen auf der Startseite. In **Assets** zeigt der Filter **Favoriten** nur sie.', 'Deine Favoriten siehst nur du.']],
       ['Zugriff', ['Bekommt oder verliert jemand durch das Verschieben Zugriff, zeigt CollabHub das vorher und fragt nach.', 'Jedes Asset liegt in höchstens einem Projekt.']],
       ['Mitnehmen', ['Im Menü **…** des Projekts: alles als **ein PDF** mit Deckblatt und Inhaltsverzeichnis, als ZIP mit einzelnen PDFs oder als ZIP mit bearbeitbaren Dateien.', 'Apps kommen nicht ins PDF, von Lerneinheiten die Fassung für Lernende.', 'Ebenfalls dort: das Projekt als Vorlage kopieren.']]
     ],
