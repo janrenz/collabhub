@@ -47,6 +47,8 @@ test('Admin schaltet Arten; der Dialog „Neu anlegen“ folgt', async ({ person
 test('Eigenes Plugin: Editor lädt, zwei arbeiten live, öffentlicher Link zeigt den Stand', async ({ person, browser }) => {
   const p = await person()
   await p.goto('/plugins'); await p.getByRole('button', { name: 'Checkliste einschalten' }).click()
+  // Der Knopf lädt die Seite neu; erst danach fragen, sonst bricht das Neuladen die Anfrage ab
+  await expect(p.getByRole('button', { name: 'Checkliste ausschalten' })).toBeVisible()
   const url = await p.evaluate(async () => (await fetch('/docs', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'kind=checkliste&title=Klassenfahrt' })).url)
   await p.goto(url)
   await expect(p).toHaveTitle(/Klassenfahrt · Checkliste/)

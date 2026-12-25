@@ -5,6 +5,12 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.69.2', datum: '2026-12-24', titel: 'Treffer anklicken klappt immer',
+    punkte: [
+      ['behoben', 'Ein Klick auf einen Treffer in der Suche ging manchmal ins Leere, wenn gerade weitere Treffer nachgeladen wurden.']
+    ]
+  },
+  {
     version: '0.69.1', datum: '2026-12-23', titel: 'Feinschliff an Startseite und Suche',
     punkte: [
       ['besser', '„Weiterarbeiten“ auf der Startseite bleibt gefüllt: zuerst, was du zuletzt offen hattest, danach die zuletzt geänderten Assets.'],
