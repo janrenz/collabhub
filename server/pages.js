@@ -10,6 +10,7 @@ import { seitenTitel, dokTitel } from '../shared/titel.js'
 import { paginate, order } from '../shared/page.js'
 import { heroArt, kindArt, emptyArt, plugArt, whoArt } from '../shared/art.js'
 import { icon, kindIcon, kindTile } from '../shared/icons.js'
+import { stern, sternZeile } from '../shared/stern.js'
 import { markiert } from '../shared/suche.js'
 import { appIcon } from '../shared/appicon.js'
 import { alle, aktive, gibt, plugin, importe, inUebersicht } from './plugins.js'
@@ -17,7 +18,7 @@ import { kannPdf, pdfBereit } from './pdf.js'
 
 // Versionskennung der gebauten Dateien, damit Cloudflare nach einem Deploy keine alten Stände ausliefert.
 // Version im Kopf: Git-Commit des Deploys (Coolify gibt SOURCE_COMMIT mit), sonst Hash der gebauten Dateien
-const V = (() => { try { const h = crypto.createHash('sha1'); for (const f of ['app.css', 'editor.js', 'share.js']) h.update(fs.readFileSync(new URL('../dist/' + f, import.meta.url))); return h.digest('hex').slice(0, 10) } catch { return String(Date.now()) } })()
+const V = (() => { try { const h = crypto.createHash('sha1'); for (const f of ['app.css', 'editor.js', 'share.js', 'suche.js']) h.update(fs.readFileSync(new URL('../dist/' + f, import.meta.url))); return h.digest('hex').slice(0, 10) } catch { return String(Date.now()) } })()
 export const VERSION = APP_VERSION
 const BUILD = COMMIT || V.slice(0, 7) // Commit oder Bauhash, für Fehlerberichte
 
@@ -116,19 +117,30 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 if(!t)return;if(t.hasAttribute('data-zu'))t.closest('dialog').close();else if(t.hasAttribute('data-import'))datei.click();else{e.preventDefault();auf(t.hasAttribute('data-neu')?neu:np)}})
 datei.onchange=async()=>{const f=datei.files[0];if(!f)return;auf(neu);st.classList.remove('error');st.textContent='Wird gelesen …';try{const r=await fetch('/import',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name),'x-projekt':sel.value,'x-ordner':$('neu-ordner')?.value||''},body:f});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);const n=j.notes&&j.notes.length;st.textContent=n?j.notes.join(' '):'Übernommen.';setTimeout(()=>location.href=j.url,n?2500:200)}catch(x){st.textContent='Import fehlgeschlagen: '+x.message;st.classList.add('error')}datei.value=''}
 if(location.hash==='#neu'){if(location.pathname==='/projekte')auf(np);if(location.pathname==='/assets')auf(neu)}})()</script>${SUCHE_SCRIPT}`
+// „Alle anzeigen“ klappt den Rest einer Liste auf (.fav-mehr, per CSS über [open]); geht ohne JavaScript
+const favAlle = (mehr, offen = false) => `<details class="fav-alle"${offen ? ' open' : ''}><summary><span>${mehr}</span><span>Weniger anzeigen</span></summary></details>`
+const LEISTE_FAVS = 8
+// Favoriten und Projekte in der Seitenleiste; nach einem Klick auf den Stern schickt der Server genau diesen Teil neu
+export const sideLists = (me, cur = '', d = undefined) => {
+  if (d === undefined) try { d = sideData(me) } catch { d = null }
+  const favs = d?.favs || []; const rest = d?.projects || []
+  const eintrag = (t, p, ic, mehr = false) => `<li${mehr ? ' class="fav-mehr"' : ''}><a href="/${t}/${esc(p.id)}"${cur1(cur === `/${t}/${p.id}`)} title="${esc(p.title)}">${ic}<span>${esc(p.title)}</span></a></li>`
+  const jetzt = favs.findIndex(f => cur === `/${f.t}/${f.id}`)
+  return `${favs.length ? `<nav class="sbar-favs" aria-label="Favoriten"><div class="sbar-h"><h2>Favoriten</h2></div>
+    <ul class="sbar-list">${favs.map((f, i) => eintrag(f.t, f, f.t === 'p' ? icon('folder') : kindIcon(f.kind), i >= LEISTE_FAVS)).join('')}</ul>${favs.length > LEISTE_FAVS ? favAlle('Alle anzeigen', jetzt >= LEISTE_FAVS) : ''}</nav>` : ''}
+  <nav aria-label="Projekte"><div class="sbar-h"><a href="/projekte"${cur1(cur === '/projekte')}>${favs.length ? 'Weitere Projekte' : 'Projekte'}</a><button type="button" class="ibtn" data-neuproj aria-label="Projekt anlegen">${icon('plus', 18)}</button></div>
+    ${rest.length ? `<ul class="sbar-list">${rest.map(p => eintrag('p', p, icon('folder'))).join('')}</ul>${d.more ? '<a class="sbar-more" href="/projekte">Alle anzeigen</a>' : ''}` : d && !d.leer ? '' : '<p class="muted small sbar-leer">Noch keine Projekte. Ein Projekt hält Assets und Menschen zusammen.</p>'}</nav>`
+}
 export const sideBar = (me, cur = '', opts = {}) => {
   if (!me) return ''
   let d = null
   try { d = sideData(me) } catch { d = null }
-  const pinned = d?.pinned || []; const rest = d?.projects || []
   const inProj = cur === '/projekte' || cur.startsWith('/p/')
-  const proj = ic => p => `<li><a href="/p/${esc(p.id)}"${cur1(cur === '/p/' + p.id)} title="${esc(p.title)}">${icon(ic)}<span>${esc(p.title)}</span></a></li>`
   return `<aside class="sbar" aria-label="Seitenleiste">
   <a class="brand" href="/"><span class="logo">K</span><span class="lang">CollabHub</span> <span class="beta lang" title="Version ${VERSION}, Stand ${BUILD}">Beta</span></a>
   <button type="button" class="btn primary sbar-neu" data-neu aria-label="Neu">${icon('plus')}<span class="lang">Neu</span></button>
   <nav class="sbar-nav" aria-label="Hauptnavigation">${navA(cur, '/', 'Start', 'home')}${navA(cur, '/assets', 'Assets', 'file')}<a href="/projekte" class="nur-rail"${cur1(inProj)}>${icon('folder')}<span>Projekte</span></a>${navA(cur, '/assets?von=shared', 'Mit mir geteilt', 'users', '', 'Geteilt')}</nav>
-  <nav class="sbar-proj" aria-label="Projekte"><div class="sbar-h"><a href="/projekte"${cur1(cur === '/projekte')}>Projekte</a><button type="button" class="ibtn" data-neuproj aria-label="Projekt anlegen">${icon('plus', 18)}</button></div>
-    ${pinned.length || rest.length ? `<ul class="sbar-list">${pinned.map(proj('pin')).join('')}${rest.map(proj('folder')).join('')}</ul>${d.more ? '<a class="sbar-more" href="/projekte">Alle anzeigen</a>' : ''}` : '<p class="muted small sbar-leer">Noch keine Projekte. Ein Projekt hält Assets und Menschen zusammen.</p>'}</nav>
+  <div class="sbar-proj" data-cur="${esc(cur)}">${sideLists(me, cur, d)}</div>
   <nav class="sbar-unten" aria-label="Agenten und Skills">${navA(cur, '/agenten', 'Agenten', 'sparkle')}${navA(cur, '/skills', 'Skills', 'book')}</nav>
 </aside>
 <nav class="bnav" aria-label="Hauptnavigation"><a href="/"${cur1(cur === '/')}>${icon('home', 22)}Start</a><a href="/assets"${cur1(cur.startsWith('/assets'))}>${icon('file', 22)}Assets</a><button type="button" class="bnav-neu" data-neu aria-label="Neu">${icon('plus', 24)}</button><a href="/projekte"${cur1(inProj)}>${icon('folder', 22)}Projekte</a><button type="button" popovertarget="konto">${icon('list', 22)}Mehr</button></nav>
@@ -204,37 +216,43 @@ export function assetMenu (d, ctx) {
   const own = d.owner === ctx.me.id
   const back = `<input type="hidden" name="back" value="${esc(ctx.back || '/')}">`
   const dls = downloadsOf(kind)
+  const sy = name => `<span class="blatt-ic">${icon(name, 18)}</span>` // Symbole nur im Blatt am Handy
   const proj = ctx.project
-    ? `<a href="/p/${esc(ctx.project.id)}">Projekt „${esc(ctx.project.title)}“ öffnen</a>${ctx.canRemove ? `<form method="post" action="/d/${id}/projekt">${back}<input type="hidden" name="project" value=""><button>Aus dem Projekt nehmen</button></form>` : ''}`
+    ? `<a href="/p/${esc(ctx.project.id)}">${sy('folder')}Projekt „${esc(ctx.project.title)}“ öffnen</a>${ctx.canRemove ? `<form method="post" action="/d/${id}/projekt">${back}<input type="hidden" name="project" value=""><button>${sy('back')}Aus dem Projekt nehmen</button></form>` : ''}`
     : own ? `<form method="post" action="/d/${id}/projekt" class="amenu-form">${back}<label class="small muted">Zu Projekt hinzufügen <select name="project">${(ctx.projects || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}<option value="neu">In ein neues Projekt „${t}“</option></select></label><button class="btn primary small">Hinzufügen</button></form>` : ''
+  // Am Handy öffnet sich das Menü als Blatt von unten, mit Titel und Schließen im Kopf
   return `<details class="amenu"><summary class="amenu-btn" aria-label="Aktionen für „${t}“" title="Aktionen"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></summary>
-      <div class="amenu-list">
-        <a href="/d/${id}">Öffnen</a>
-        <a href="/d/${id}" target="_blank" rel="noopener">In neuem Tab öffnen</a>
-        <a href="/d/${id}?panel=share">Teilen …</a>
-        <button type="button" class="amenu-copy" data-href="/d/${id}" hidden>Link kopieren</button>
-        ${dls.length ? '<hr>' + dls.map(([f, label]) => f === 'druck' ? `<a href="/d/${id}/druck" target="_blank" rel="noopener">${esc(label)}</a>` : `<a href="/d/${id}/export.${esc(f)}" download>Herunterladen: ${esc(label)}</a>`).join('') : ''}
+      <div class="amenu-list blatt">
+        <div class="blatt-kopf">${kindTile(kind)}<span class="wcard-text"><b>${t}</b><span class="muted small">${artOf(kind)[1]}${d.projectTitle || ctx.project ? `, ${esc(d.projectTitle || ctx.project.title)}` : ''}</span></span><button type="button" class="ibtn" data-menuzu aria-label="Menü schließen">${icon('x', 22)}</button></div>
+        ${sternZeile({ t: 'd', id: d.id, title: d.title, an: d.fav })}
+        <a href="/d/${id}">${sy('file')}Öffnen</a>
+        <a href="/d/${id}" target="_blank" rel="noopener">${sy('arrow')}In neuem Tab öffnen</a>
+        <a href="/d/${id}?panel=share">${sy('share')}Teilen …</a>
+        <button type="button" class="amenu-copy" data-href="/d/${id}" hidden>${sy('link')}<span>Link kopieren</span></button>
+        ${dls.length ? '<hr>' + dls.map(([f, label]) => f === 'druck' ? `<a href="/d/${id}/druck" target="_blank" rel="noopener">${sy('download')}${esc(label)}</a>` : `<a href="/d/${id}/export.${esc(f)}" download>${sy('download')}Herunterladen: ${esc(label)}</a>`).join('') : ''}
         ${proj ? `<hr>${proj}` : ''}
-        ${ctx.ablegen ? `<button type="button" data-ablegen="${id}" data-titel="${t}">Verschieben nach …</button>` : ''}
-        ${ctx.sort ? ['up', 'down'].filter(x => ctx.sort[x]).map(x => `<form method="post" action="/p/${esc(ctx.project.id)}/move"><input type="hidden" name="doc" value="${id}"><input type="hidden" name="dir" value="${x}">${ctx.ordner ? `<input type="hidden" name="ordner" value="${esc(ctx.ordner)}">` : ''}<button>${x === 'up' ? 'Nach oben' : 'Nach unten'}</button></form>`).join('') : ''}
-        <hr><form method="post" action="/d/${id}/copy"><button>Duplizieren</button></form>
-        ${own ? `<details class="amenu-sub"><summary>Umbenennen …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<label class="small muted">Neuer Titel <input name="title" value="${t}" required maxlength="200"></label><button class="btn primary small">Speichern</button></form></details>
-        <details class="amenu-sub"><summary class="danger-text">In den Papierkorb …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger-text">Ja, „${t}“ in den Papierkorb</button></form></details>` : ''}
+        ${ctx.ablegen ? `<button type="button" data-ablegen="${id}" data-titel="${t}">${sy('folder')}Verschieben nach …</button>` : ''}
+        ${ctx.sort ? ['up', 'down'].filter(x => ctx.sort[x]).map(x => `<form method="post" action="/p/${esc(ctx.project.id)}/move"><input type="hidden" name="doc" value="${id}"><input type="hidden" name="dir" value="${x}">${ctx.ordner ? `<input type="hidden" name="ordner" value="${esc(ctx.ordner)}">` : ''}<button>${sy(x === 'up' ? 'auf' : 'chev')}${x === 'up' ? 'Nach oben' : 'Nach unten'}</button></form>`).join('') : ''}
+        <hr><form method="post" action="/d/${id}/copy"><button>${sy('copy')}Duplizieren</button></form>
+        ${own ? `<details class="amenu-sub"><summary>${sy('pen')}Umbenennen …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<label class="small muted">Neuer Titel <input name="title" value="${t}" required maxlength="200"></label><button class="btn primary small">Speichern</button></form></details>
+        <details class="amenu-sub"><summary class="danger-text">${sy('trash')}In den Papierkorb …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger-text">Ja, „${t}“ in den Papierkorb</button></form></details>` : ''}
       </div></details>`
 }
 export const MENU_SCRIPT = `<script nonce="${NONCE}">(()=>{if(window.__amenu)return;window.__amenu=1
 for(const b of document.querySelectorAll('.amenu-copy'))b.hidden=!navigator.clipboard
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.amenu')||!d.open)return;for(const o of document.querySelectorAll('details.amenu[open]'))if(o!==d)o.open=false;for(const b of d.querySelectorAll('.amenu-copy'))b.hidden=!navigator.clipboard},true)
-document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.amenu-copy');if(c){navigator.clipboard.writeText(location.origin+c.dataset.href).then(()=>{c.textContent='Link kopiert ✓';setTimeout(()=>{c.textContent='Link kopieren';const d=c.closest('details.amenu');if(d)d.open=false},1200)},()=>{c.textContent='Kopieren nicht möglich'});return}
-for(const o of document.querySelectorAll('details.amenu[open]'))if(!o.contains(e.target))o.open=false})
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.amenu-copy');if(c){navigator.clipboard.writeText(location.origin+c.dataset.href).then(()=>{const w=c.lastElementChild;w.textContent='Link kopiert ✓';setTimeout(()=>{w.textContent='Link kopieren';const d=c.closest('details.amenu');if(d)d.open=false},1200)},()=>{c.lastElementChild.textContent='Kopieren nicht möglich'});return}
+const z=e.target.closest&&e.target.closest('[data-menuzu]');if(z){const d=z.closest('details.amenu');d.open=false;d.querySelector('summary').focus();return}
+for(const o of document.querySelectorAll('details.amenu[open]'))if(e.target===o||!o.contains(e.target))o.open=false})
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const o=document.querySelector('details.amenu[open]');if(o){o.open=false;o.querySelector('summary').focus()}})})()</script>`
 
+const docStern = d => stern({ t: 'd', id: d.id, title: d.title, an: d.fav })
 const tile = (d, ctx) => { const k = artOf(d.kind); return `<div class="tile akachel" data-kind="${esc(d.kind || 'text')}" data-own="${d.owner === ctx.me.id ? 'mine' : 'shared'}">
       <div class="tile-thumb">${thumb(d)}</div>
       <div class="akachel-text"><div class="tile-title"><a class="tile-link" href="/d/${esc(d.id)}" title="${esc(d.title)}">${esc(d.title)}</a></div>
       <div class="muted small akachel-art">${kindIcon(d.kind || 'text', 16)}<span>${k[1]}, ${time(d.updated)}</span></div></div>
       ${(d.here || []).length ? `<div class="avs">${d.here.map(u => avatar(u)).join('')}</div>` : ''}
-      ${assetMenu(d, ctx)}</div>` }
+      ${docStern(d)}${assetMenu(d, ctx)}</div>` }
 // Woher der Zugriff kommt: Projekt, für alle, eigenes geteilt, mit dir geteilt, nur ich
 const LIST_ACCESS = { projekt: ['users', 'Projektmitglieder'], alle: ['globe', 'Alle im Team'], geteilt: ['share', 'Geteilt'], mitdir: ['share', 'Mit mir geteilt'], ich: ['lock', 'Nur ich'] }
 const thumb = d => `<img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}-${esc(d.thumbAt || 0)}" alt="" loading="lazy" decoding="async">`
@@ -245,7 +263,7 @@ const listRow = (d, ctx, note = '') => { const k = artOf(d.kind); const a = LIST
       <div class="arow-proj${d.projectTitle ? '' : ' muted'}">${esc(d.projectTitle || 'Ohne Projekt')}</div>
       <div class="arow-acc acc-${esc(d.access)} muted">${icon(a[0], 18)} ${a[1]}</div>
       <div class="arow-when muted">${time(d.updated)}</div>
-      ${assetMenu(d, ctx)}</li>` }
+      ${docStern(d)}${assetMenu(d, ctx)}</li>` }
 const listHtml = rows => `<div class="alist-kopf muted small" aria-hidden="true"><span>Name</span><span>Projekt</span><span>Zugriff</span><span>Geändert</span></div><ul class="alist">${rows}</ul>`
 // Suchtreffer (#1): Titel, Art, Ausschnitt mit markiertem Suchwort
 const mark = markiert
@@ -255,7 +273,7 @@ export function searchHits (hits, q) {
 }
 
 // Seitenleiste unter den Kacheln: echte Links (gehen auch ohne JavaScript), das Skript lädt sie nach.
-const homeHref = (seite, own, kind, sort, projekt = '') => { const q = new URLSearchParams(); if (seite > 1) q.set('seite', seite); if (own) q.set('von', own); if (kind) q.set('art', kind); if (projekt) q.set('projekt', projekt); if (sort) q.set('sortierung', sort); const s = q.toString(); return s ? `/assets?${s}` : '/assets' }
+const homeHref = (seite, own, kind, sort, projekt = '', fav = false) => { const q = new URLSearchParams(); if (seite > 1) q.set('seite', seite); if (own) q.set('von', own); if (kind) q.set('art', kind); if (projekt) q.set('projekt', projekt); if (fav) q.set('fav', '1'); if (sort) q.set('sortierung', sort); const s = q.toString(); return s ? `/assets?${s}` : '/assets' }
 // Sortierung der Übersicht (#7): '' = zuletzt geändert
 export const SORTS = { '': 'Zuletzt geändert', erstellt: 'Zuletzt erstellt', titel: 'Titel A–Z', art: 'Art' }
 const kindLabel = d => artOf(d.kind)[1]
@@ -266,27 +284,27 @@ const SORT_FN = {
   titel: (a, b) => byTitle(a, b) || order(a, b),
   art: (a, b) => kindLabel(a).localeCompare(kindLabel(b), 'de') || order(a, b)
 }
-export function pager ({ page, pages, own = '', kind = '', sort = '', projekt = '' }) {
+export function pager ({ page, pages, own = '', kind = '', sort = '', projekt = '', fav = false }) {
   if (pages <= 1) return ''
   const nums = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b)
   const parts = []
   nums.forEach((n, i) => {
     if (i && n - nums[i - 1] > 1) parts.push('<span class="gap" aria-hidden="true">…</span>')
-    parts.push(n === page ? `<a class="pg on" href="${esc(homeHref(n, own, kind, sort, projekt))}" data-p="${n}" aria-current="page">${n}</a>` : `<a class="pg" href="${esc(homeHref(n, own, kind, sort, projekt))}" data-p="${n}" aria-label="Seite ${n}">${n}</a>`)
+    parts.push(n === page ? `<a class="pg on" href="${esc(homeHref(n, own, kind, sort, projekt, fav))}" data-p="${n}" aria-current="page">${n}</a>` : `<a class="pg" href="${esc(homeHref(n, own, kind, sort, projekt, fav))}" data-p="${n}" aria-label="Seite ${n}">${n}</a>`)
   })
-  const step = (n, label, cls) => n >= 1 && n <= pages ? `<a class="pg ${cls}" href="${esc(homeHref(n, own, kind, sort, projekt))}" data-p="${n}">${label}</a>` : `<span class="pg ${cls} off" aria-disabled="true">${label}</span>`
+  const step = (n, label, cls) => n >= 1 && n <= pages ? `<a class="pg ${cls}" href="${esc(homeHref(n, own, kind, sort, projekt, fav))}" data-p="${n}">${label}</a>` : `<span class="pg ${cls} off" aria-disabled="true">${label}</span>`
   return `${step(page - 1, '‹ Zurück', 'prev')}${parts.join('')}${step(page + 1, 'Weiter ›', 'next')}`
 }
 
 // Eine Seite Kacheln, gefiltert nach own (mine|shared) und kind. Für die Übersicht und GET /api/docs.
 // page: Seitennummer ab 1 (Übersicht); cursor: Keyset-Blättern wie bisher (für Skripte).
-export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, cursor, limit = PAGE, projects = [], projekt = '', ansicht = 'kacheln' }) {
+export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, cursor, limit = PAGE, projects = [], projekt = '', fav = false, ansicht = 'kacheln' }) {
   const draw = ansicht === 'liste' ? listRow : tile
   const ctx = { me, back: '/assets', projects }
   if (own !== 'mine' && own !== 'shared') own = ''
   if (!gibt(kind)) kind = ''
   if (!SORT_FN[sort]) sort = ''
-  const list = docs.filter(d => (!own || (own === 'mine') === (d.owner === me.id)) && (!kind || (d.kind || 'text') === kind) && (!projekt || (projekt === 'ohne' ? !d.projectId : d.projectId === projekt)))
+  const list = docs.filter(d => (!fav || d.fav) && (!own || (own === 'mine') === (d.owner === me.id)) && (!kind || (d.kind || 'text') === kind) && (!projekt || (projekt === 'ohne' ? !d.projectId : d.projectId === projekt)))
   if (cursor) {
     const pg = paginate(list, { limit, cursor })
     return { html: pg.items.map(d => draw(d, ctx)).join(''), next: pg.next, total: pg.total }
@@ -294,29 +312,29 @@ export function tilePage ({ me, docs, own = '', kind = '', sort = '', page, curs
   const pages = Math.max(1, Math.ceil(list.length / limit))
   const p = Math.max(1, Math.min(pages, parseInt(page, 10) || 1))
   const items = [...list].sort(SORT_FN[sort]).slice((p - 1) * limit, p * limit)
-  return { html: items.map(d => draw(d, ctx)).join(''), page: p, pages, total: list.length, sort, pager: pager({ page: p, pages, own, kind, sort, projekt }) }
+  return { html: items.map(d => draw(d, ctx)).join(''), page: p, pages, total: list.length, sort, pager: pager({ page: p, pages, own, kind, sort, projekt, fav }) }
 }
 
 
 // ---------- Projekte ----------
-// Karte eines Projekts in der Übersicht: Titel, Beschreibung, Zahl der Assets, Mitglieder, Anheften
+// Karte eines Projekts in der Übersicht: Titel, Beschreibung, Zahl der Assets, Mitglieder, Stern
 const projectTile = p => `<li class="tile ptile"><div class="ptile-kopf"><span class="ktile gross">${icon('folder', 22)}</span><h3 class="tile-title"><a class="tile-link" href="/p/${esc(p.id)}">${esc(p.title)}</a></h3>
-        <form method="post" action="/p/${esc(p.id)}/pin"><input type="hidden" name="zurueck" value="projekte"><button class="ibtn rund${p.pinned ? ' on' : ''}" aria-pressed="${p.pinned ? 'true' : 'false'}" aria-label="„${esc(p.title)}“ anheften" title="${p.pinned ? 'Angeheftet. Klick löst es.' : 'In der Leiste und auf Start oben zeigen'}">${icon('pin')}</button></form><span class="ptile-pfeil">${icon('chevr')}</span></div>
+        ${stern({ t: 'p', id: p.id, title: p.title, an: p.fav })}</div>
       ${p.description ? `<p class="muted ptile-desc">${esc(p.description.slice(0, 300))}</p>` : ''}
       <div class="ptile-fuss"><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}, geändert ${time(p.changed || p.updated)}${p.team ? ', für alle im Team' : ''}</span><span class="avs" role="group" aria-label="Mitglieder">${(p.people || []).slice(0, 4).map(x => avatar(x)).join('')}${(p.people || []).length > 4 ? `<span class="muted small">+${p.people.length - 4}</span>` : ''}</span></div></li>`
 export function projectsPage ({ me, projects = [] }) {
-  const pins = projects.filter(p => p.pinned); const rest = projects.filter(p => !p.pinned)
+  const favs = projects.filter(p => p.fav); const rest = projects.filter(p => !p.fav)
   const teil = (id, titel, list) => list.length ? `<section aria-labelledby="${id}"><h2 id="${id}"${titel ? '' : ' class="sr-only"'}>${titel || 'Alle Projekte'}</h2><ul class="ptiles">${list.map(projectTile).join('')}</ul></section>` : ''
   return layout('Projekte', `${top(me, '', '/projekte')}
-<main class="projekte">
+<main class="projekte" data-favseite>
   <div class="section-head"><div><h1>Projekte</h1><p class="muted">Ein Projekt hält Assets und Menschen zusammen.</p></div>
     <button type="button" class="btn" data-neuproj aria-label="Projekt anlegen">${icon('plus', 18)} <span><span class="nur-breit-text">Projekt </span><span class="anlegen">anlegen</span></span></button></div>
-  ${projects.length ? `${teil('pp-h', 'Angeheftet', pins)}${teil('pr-h', pins.length ? 'Weitere' : '', rest)}` : `<div class="empty">${emptyArt()}<p class="muted">Noch kein Projekt. Lege eines an und sammle darin, was zusammengehört.</p></div>`}
+  ${projects.length ? `${teil('pp-h', 'Favoriten', favs)}${teil('pr-h', favs.length ? 'Weitere' : '', rest)}` : `<div class="empty">${emptyArt()}<p class="muted">Noch kein Projekt. Lege eines an und sammle darin, was zusammengehört.</p></div>`}
 </main>`)
 }
 
 // Projektseite mit Reitern: Assets, Skills, Mitglieder, Einstellungen (nur für die besitzende Person)
-export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null, verschoben = null, pinned = false, owner, members = [], items = [], loose = [], candidates = [], waiting = [], isOwner = false, channelDocs = 0, error = '', skills = [], skillChoices = [] }) {
+export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null, verschoben = null, fav = false, owner, members = [], items = [], loose = [], candidates = [], waiting = [], isOwner = false, channelDocs = 0, error = '', skills = [], skillChoices = [] }) {
   const url = `/p/${esc(pr.id)}`
   const people = [owner, ...members].filter(Boolean)
   const alle = pr.folders || []
@@ -399,7 +417,7 @@ export function projectPage ({ me, project: pr, reiter = 'assets', ordner = null
   <div class="phead">
     <div class="phead-text">${ordner ? `<p class="ptitel">${esc(pr.title)}</p>` : `<h1>${esc(pr.title)}</h1>`}${pr.description ? `<p class="muted pdesc">${esc(pr.description)}</p>` : ''}</div>
     <div class="phead-side"><div class="avs" role="group" aria-label="Mitglieder">${people.slice(0, 6).map(p => avatar(p)).join('')}${people.length > 6 ? `<span class="muted small">+${people.length - 6}</span>` : ''}${pr.team ? '<span class="badge">für alle</span>' : ''}</div>
-      <form method="post" action="${url}/pin"><button class="ibtn rund${pinned ? ' on' : ''}" aria-pressed="${pinned ? 'true' : 'false'}" aria-label="Anheften" title="${pinned ? 'Angeheftet. Klick löst es.' : 'In der Leiste und auf Start oben zeigen'}">${icon('pin')}</button></form>
+      ${stern({ t: 'p', id: pr.id, title: pr.title, an: fav })}
       ${isOwner ? `<a class="btn" href="${url}/mitglieder">${icon('users', 18)} Einladen</a>` : ''}
       <details class="amenu"><summary class="amenu-btn" aria-label="Aktionen für das Projekt" title="Aktionen">${icon('more')}</summary><div class="amenu-list">
         ${pdfBereit() ? `<form method="post" action="${url}/export"><button name="format" value="pdf" title="Alle Assets hintereinander, mit Deckblatt und Inhaltsverzeichnis">Herunterladen: Ein PDF</button><button name="format" value="pdfzip" title="Jedes Asset als eigenes PDF">Herunterladen: ZIP mit PDFs</button></form>` : ''}
@@ -442,11 +460,17 @@ else{const w=$('pordnerweg');$('pordnerweg-t').textContent='Ordner „'+d.titel+
 for(const w of [dl,$('pordnerweg'),$('pauswahl')])w?.addEventListener('close',()=>{const m=document.querySelector('details.amenu summary:focus');if(!m&&document.activeElement===document.body)kn?.focus()})
 if(location.hash.startsWith('#ordner-'))addEventListener('load',()=>setTimeout(()=>document.getElementById(location.hash.slice(1))?.querySelector?.('.pitem-main')?.focus(),50))})()</script>`
 
-// Start: woran man zuletzt war, dazu die angehefteten Projekte. Ohne Assets ein Einstieg.
-export function dashboard ({ me, recent = [], pinned = [], projects = [], assetCount = 0, neues = '' }) {
-  const card = ({ at, doc: d }) => `<a class="wcard" href="/d/${esc(d.id)}"><span class="wcard-bild" aria-hidden="true">${thumb(d)}</span>${kindTile(d.kind || 'text', 'nur-handy')}<span class="wcard-text"><b>${esc(d.title)}</b><span class="muted small">${esc(d.projectTitle || (LIST_ACCESS[d.access] || LIST_ACCESS.ich)[1])}, ${time(at)}</span></span></a>`
-  const pcard = p => `<a class="card pcard" href="/p/${esc(p.id)}"><span class="ktile gross">${icon('folder', 22)}</span><span class="wcard-text"><b>${esc(p.title)}</b><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}, ${p.team ? 'für alle im Team' : p.members.length ? `${p.members.length + 1} Mitglieder` : 'nur du'}</span></span></a>`
-  const pins = pinned.length ? pinned : projects
+// Start: woran man zuletzt war, dazu die Projekte. Ohne Assets ein Einstieg.
+// Ab 1200 px stehen die Favoriten in der Seitenleiste; darunter hier als Abschnitt, und „Weiterarbeiten“ lässt sie weg
+// (.nur-leiste: nur neben der Seitenleiste, .ohne-leiste: nur ohne sie).
+const START_FAVS = 3
+export function dashboard ({ me, recent = [], favs = [], favProjekte = [], projects = [], alle = [], assetCount = 0, neues = '' }) {
+  const ort = d => esc(d.projectTitle || (LIST_ACCESS[d.access] || LIST_ACCESS.ich)[1])
+  const wo = r => r.breit && r.schmal ? '' : r.breit ? ' nur-leiste' : ' ohne-leiste'
+  const card = r => { const d = r.doc; return `<div class="wcard${wo(r)}"><span class="wcard-bild" aria-hidden="true">${thumb(d)}</span>${kindTile(d.kind || 'text', 'nur-handy')}<span class="wcard-text"><b><a class="wcard-link" href="/d/${esc(d.id)}">${esc(d.title)}</a></b><span class="muted small">${ort(d)}, ${time(r.at)}</span></span>${docStern(d)}${assetMenu(d, { me, back: '/', projects: alle })}</div>` }
+  const pcard = p => `<div class="card pcard"><span class="ktile gross">${icon('folder', 22)}</span><span class="wcard-text"><b><a class="wcard-link" href="/p/${esc(p.id)}">${esc(p.title)}</a></b><span class="muted small">${p.count} ${p.count === 1 ? 'Asset' : 'Assets'}, ${p.team ? 'für alle im Team' : p.members.length ? `${p.members.length + 1} Mitglieder` : 'nur du'}</span></span><span class="avs" role="group" aria-label="Mitglieder">${(p.people || []).slice(0, 3).map(x => avatar(x)).join('')}</span>${stern({ t: 'p', id: p.id, title: p.title, an: p.fav })}</div>`
+  const favZeile = (f, i) => `<li class="wcard${i >= START_FAVS ? ' fav-mehr' : ''}">${f.t === 'p' ? `<span class="ktile">${icon('folder')}</span>` : kindTile(f.kind || 'text')}<span class="wcard-text"><b><a class="wcard-link" href="/${f.t}/${esc(f.id)}">${esc(f.title)}</a></b><span class="muted small">${f.t === 'p' ? `Projekt, ${f.count} ${f.count === 1 ? 'Asset' : 'Assets'}, ${f.team ? 'für alle im Team' : f.members.length ? `${f.members.length + 1} Mitglieder` : 'nur du'}` : `${ort(f)}, ${time(f.updated)}`}</span></span></li>`
+  const pros = favProjekte.length ? favProjekte : projects
   const hi = `Hallo ${esc(String(me.name || '').split(/\s+/)[0])}`
   if (!recent.length && !projects.length) {
     return layout('Start', `${top(me, '', '/')}
@@ -457,17 +481,21 @@ export function dashboard ({ me, recent = [], pinned = [], projects = [], assetC
 </main>${neues}`)
   }
   return layout('Start', `${top(me, '', '/')}
-<main class="dash">
+<main class="dash" data-favseite>
   <h1>${hi}</h1>
-  <section aria-labelledby="recent-h">
+  ${favs.length ? `<section class="start-favs ohne-leiste" aria-labelledby="favs-h">
+    <div class="section-head"><h2 id="favs-h">Favoriten</h2>${favs.length > START_FAVS ? favAlle('Alle Favoriten') : ''}</div>
+    <ul class="favzeilen">${favs.map(favZeile).join('')}</ul>
+  </section>` : ''}
+  <section${recent.length && !recent.some(r => r.schmal) ? ' class="nur-leiste"' : ''} aria-labelledby="recent-h">
     <div class="section-head"><h2 id="recent-h">Weiterarbeiten</h2><a href="/assets">Alle Assets${assetCount ? ` (${assetCount})` : ''}</a></div>
     ${recent.length ? `<div class="wcards">${recent.map(card).join('')}</div>` : '<p class="muted small">Noch keine Assets. Mit „Neu“ legst du das erste an.</p>'}
   </section>
-  ${pins.length ? `<section aria-labelledby="pins-h">
-    <div class="section-head"><h2 id="pins-h">${pinned.length ? 'Angeheftete Projekte' : 'Deine Projekte'}</h2><a href="/projekte">Alle Projekte</a></div>
-    <div class="pcards">${pins.map(pcard).join('')}</div>
+  ${pros.length ? `<section${favProjekte.length ? ' class="nur-leiste"' : ''} aria-labelledby="pros-h">
+    <div class="section-head"><h2 id="pros-h">Deine Projekte</h2><a href="/projekte">Alle Projekte</a></div>
+    <div class="pcards">${pros.map(pcard).join('')}</div>
   </section>` : ''}
-</main>${neues}`)
+</main>${MENU_SCRIPT}${neues}`)
 }
 
 // Rechte-Vorschau vor dem Verschieben ins Projekt oder heraus: wer bekommt, wer verliert Zugriff.
@@ -491,23 +519,23 @@ export function moveConfirm ({ me, title, from, to, diff, action, fields = {}, c
 // Auswahlfelder über der Liste (Assets und Suche). Ein normales GET-Formular; das Skript schickt es beim Ändern ab.
 const artFilter = () => alle().filter(inUebersicht).map(p => [p.id, p.plural])
 const pick = (name, label, opts, val) => `<label class="wahl"><span class="muted">${label}:</span> <select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
-const listFilters = ({ action, art, von, projekt, projects, rest = '', hidden = '' }) => `<form class="lfilter" id="lfilter" action="${action}">${hidden}
-    ${pick('art', 'Art', [['', 'Alle'], ...artFilter()], art)}${pick('von', 'Von', [['', 'Allen'], ['mine', 'Mir'], ['shared', 'Anderen']], von)}${pick('projekt', 'Projekt', [['', 'Alle'], ['ohne', 'Ohne Projekt'], ...projects.map(p => [p.id, p.title])], projekt)}
+const listFilters = ({ action, art, von, projekt, projects, vorn = '', rest = '', hidden = '' }) => `<form class="lfilter" id="lfilter" action="${action}">${hidden}
+    ${vorn}${pick('art', 'Art', [['', 'Alle'], ...artFilter()], art)}${pick('von', 'Von', [['', 'Allen'], ['mine', 'Mir'], ['shared', 'Anderen']], von)}${pick('projekt', 'Projekt', [['', 'Alle'], ['ohne', 'Ohne Projekt'], ...projects.map(p => [p.id, p.title])], projekt)}
     <span class="spacer"></span>${rest}<noscript><button class="btn">Anwenden</button></noscript></form>
   <script nonce="${NONCE}">document.getElementById('lfilter').addEventListener('change',e=>{const f=e.currentTarget;for(const s of f.querySelectorAll('select'))if(!s.value&&s.name!=='sortierung')s.disabled=true;f.submit()});addEventListener('pageshow',()=>{for(const s of document.querySelectorAll('#lfilter select'))s.disabled=false})</script>`
 
-export function home ({ me, docs, projects = [], seite = 1, von = '', art = '', sortierung = '', projekt = '', ansicht = 'liste' }) {
+export function home ({ me, docs, projects = [], seite = 1, von = '', art = '', sortierung = '', projekt = '', fav = false, ansicht = 'liste' }) {
   if (ansicht !== 'kacheln') ansicht = 'liste'
   const plist = projects.map(p => ({ id: p.id, title: p.title }))
-  const pg = tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projekt, ansicht, projects: plist })
+  const pg = tilePage({ me, docs, own: von, kind: art, sort: sortierung, page: seite, projekt, fav, ansicht, projects: plist })
   const view = (v, label, ic) => `<button name="ansicht" value="${v}" class="ibtn${v === ansicht ? ' on' : ''}" aria-pressed="${v === ansicht}" aria-label="${label}" title="${label}">${icon(ic)}</button>`
-  const shared = von === 'shared' && !art && !projekt
+  const shared = von === 'shared' && !art && !projekt && !fav
   return layout(shared ? 'Mit mir geteilt' : 'Assets', `${top(me, '', von === 'shared' ? '/assets?von=shared' : '/assets')}
 <main>
   <section aria-labelledby="assets-h">
     <div class="section-head"><h1 id="assets-h">${shared ? 'Mit mir geteilt' : 'Assets'}</h1><button type="button" class="btn" data-import>${icon('import', 18)} Importieren</button></div>
-    ${listFilters({ action: '/assets', art, von, projekt, projects: plist, rest: `${pick('sortierung', 'Sortiert', Object.entries(SORTS), SORT_FN[sortierung] ? sortierung : '')}<span class="seg iseg" role="group" aria-label="Ansicht">${view('liste', 'Als Liste', 'list')}${view('kacheln', 'Als Kacheln', 'grid')}</span>` })}
-    <div id="tiles">${!docs.length ? `<div class="empty">${emptyArt()}<p class="muted">Noch nichts da. Lege mit „Neu“ etwas an oder lass einen Agenten etwas anlegen.</p></div>` : !pg.total ? '<p class="muted">Nichts passt zu dieser Auswahl.</p>' : ansicht === 'liste' ? listHtml(pg.html) : `<div class="tiles">${pg.html}</div>`}</div>
+    ${listFilters({ action: '/assets', art, von, projekt, projects: plist, vorn: `<label class="wahl wahl-fav"><input type="checkbox" name="fav" value="1" class="sr-only"${fav ? ' checked' : ''}>${icon('star', 18)}<span>Favoriten</span></label>`, rest: `${pick('sortierung', 'Sortiert', Object.entries(SORTS), SORT_FN[sortierung] ? sortierung : '')}<span class="seg iseg" role="group" aria-label="Ansicht">${view('liste', 'Als Liste', 'list')}${view('kacheln', 'Als Kacheln', 'grid')}</span>` })}
+    <div id="tiles">${!docs.length ? `<div class="empty">${emptyArt()}<p class="muted">Noch nichts da. Lege mit „Neu“ etwas an oder lass einen Agenten etwas anlegen.</p></div>` : fav && !docs.some(d => d.fav) ? `<div class="empty such-leer">${icon('star', 36)}<h2>Noch keine Favoriten</h2><p class="muted">Klick auf den Stern neben einem Asset. Dann findest du es hier und in der Seitenleiste.</p><p><a class="btn" href="/assets">Alle Assets zeigen</a></p></div>` : !pg.total ? '<p class="muted">Nichts passt zu dieser Auswahl.</p>' : ansicht === 'liste' ? listHtml(pg.html) : `<div class="tiles">${pg.html}</div>`}</div>
     <nav class="pager" id="pager" aria-label="Seiten">${pg.pager}</nav>
   </section>
   ${MENU_SCRIPT}

@@ -1402,7 +1402,6 @@ dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
 /* Hauptnavigation: Menü „Einstellungen“ oben rechts (Agenten, Skills, Protokoll, Hilfe, Abmelden …) */
 .tile-proj { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Start (Dashboard): zuletzt verwendet, angeheftete Projekte */
 /* Zugriff auf der Kachel */
 .tile-acc { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .btn.on { background: var(--soft); }
@@ -1556,7 +1555,7 @@ dialog.qs[open] { display: flex; flex-direction: column; } dialog.qs::backdrop {
 .wahl { flex-direction: row; align-items: center; gap: 4px; height: 40px; box-sizing: border-box; padding-left: 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-feld); background: var(--panel); font-size: 14px; }
 .wahl select { border: 0; background: transparent; height: 36px; padding: 0 8px 0 2px; font-weight: 500; max-width: 190px; } .wahl option { background: var(--panel); color: var(--text); } .wahl select:focus { outline: none; } .wahl:focus-within { outline: 2px solid var(--accent-text); outline-offset: -1px; }
 .alist { list-style: none; margin: 0; padding: 0; }
-.arow, .alist-kopf { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.3fr) minmax(0, 1fr) 100px 36px; align-items: center; column-gap: 12px; }
+.arow, .alist-kopf { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.3fr) minmax(0, 1fr) 100px 40px 36px; align-items: center; column-gap: 12px; }
 .alist-kopf { padding: 0 10px 8px; border-bottom: 1px solid var(--border); }
 .arow { position: relative; padding: 10px; min-height: 58px; box-sizing: border-box; border-bottom: 1px solid var(--border); font-size: 14px; }
 .arow:hover { background: var(--gray); } .arow:has(.amenu[open]) { z-index: 30; }
@@ -1786,7 +1785,7 @@ main.projekte .section-head { align-items: flex-start; } main.projekte .section-
 main.projekte h2 { font-size: 17px; margin: 0 0 12px; }
 .ptiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; }
 .ptile { padding: 16px; min-height: 168px; box-sizing: border-box; gap: 10px; } .ptile-kopf { display: flex; align-items: center; gap: 12px; } .ptile-kopf h3 { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ptile-kopf form { position: relative; z-index: 2; margin: 0; flex: none; } .ptile-pfeil { display: none; color: var(--muted); } .ptile-desc { margin: 0; font-size: 14px; }
+.ptile-kopf form { position: relative; z-index: 2; margin: 0; flex: none; } .ptile-desc { margin: 0; font-size: 14px; }
 .ptile-fuss { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ptile-fuss .avs { flex: none; }
 .marke { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 7px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 500; white-space: nowrap; } .marke.gut { background: var(--main-10); color: var(--accent-text); } .marke.offen { background: var(--warn-soft); color: var(--warn-text); }
 .pskill-kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; } .pskill-kopf p { margin: 0; flex: 1 1 320px; }
@@ -1817,7 +1816,7 @@ main.projekte h2 { font-size: 17px; margin: 0 0 12px; }
   .konto .konto-g { border: 1px solid var(--border) !important; border-radius: var(--radius); background: var(--panel); padding: 0 14px; margin-bottom: 10px; } .konto .konto-g a, .konto .konto-g a.nur-handy { display: flex !important; min-height: 48px; padding: 4px 0; border-radius: 0; } .konto .konto-g a + a { border-top: 1px solid var(--border); } .konto .konto-g a:hover { background: none; } .konto small { display: none; } .konto-pfeil { display: block; }
   .konto-ende { display: flex; align-items: center; justify-content: space-between; border: 0; padding: 0 14px; } .konto .konto-ende button { padding: 12px 0; font-weight: 500; }
   .nur-breit-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .nur-breit-text + .anlegen::first-letter { text-transform: uppercase; }
-  .ptiles { gap: 10px; } .ptile { min-height: 0; padding: 14px; gap: 0; } .ptile-desc, .ptile-fuss .avs, .ptile-kopf form { display: none; } .ptile-pfeil { display: block; } .ptile-fuss { padding-left: 60px; margin-top: -14px; } .ptile-kopf h3 { padding-bottom: 14px; }
+  .ptiles { gap: 10px; } .ptile { min-height: 0; padding: 14px; gap: 0; } .ptile-desc, .ptile-fuss .avs { display: none; } .ptile-fuss { padding-left: 60px; margin-top: -14px; } .ptile-kopf h3 { padding-bottom: 14px; }
   .pskill { flex-wrap: wrap; gap: 8px 14px; } .pskill-text { flex-basis: calc(100% - 70px); } .pskill-stand { flex: 1; align-items: flex-start; text-align: left; padding-left: 54px; }
   .fassung { position: fixed; inset: 60px 0 0; z-index: 17; } .fassung-kopf { flex-wrap: wrap; } .fassung-kopf > div { flex-basis: calc(100% - 40px); } .fassung-kopf .btn { flex: 1; min-height: 44px; justify-content: center; } .fassung-seite .pub { padding: 20px 16px; }
   .app.neu .grid td, .app.neu .grid th { height: 36px; box-sizing: border-box; }
@@ -2009,3 +2008,44 @@ dialog.format-blatt { position: fixed; inset: auto 0 0; width: 100%; max-width: 
 .wartet-wer { display: inline-flex; flex-direction: column; min-width: 0; }
 .ek-wartet, .wartet-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--main); color: var(--on-main); font-size: 11px; font-weight: 600; }
 .pwartet { margin: 0 0 20px; padding: 14px 16px; border-radius: 12px; background: var(--soft); } .pwartet h2 { margin: 0 0 4px; font-size: 16px; } .pwartet .plist li:last-child { border-bottom: 0; } .pwartet .plist li form { margin: 0; } .pwartet .plist li form:first-of-type { margin-left: auto; }
+
+/* ---------- Favoriten (design/favoriten-v6) ---------- */
+.stern-f { flex: none; margin: 0; position: relative; z-index: 2; }
+.stern { color: var(--muted); } .stern.on, .stern-z .ic { color: var(--accent-text); } .ibtn.stern.on { background: none; } .ibtn.stern:hover { background: var(--gray-hover); }
+.stern.on .ic, .wahl-fav:has(:checked) .ic, .stern-z:has([value="0"]) .ic { fill: currentColor; }
+/* Leerer Stern in Listen und auf Startkarten: erst beim Zeigen oder mit der Tastatur. Ohne Mauszeiger geht das Hinzufügen über „…“ */
+:is(.arow, .akachel, .wcard) .stern:not(.on) { opacity: 0; } :is(.arow, .akachel, .wcard):is(:hover, :focus-within) .stern { opacity: 1; }
+@media (hover: none) { :is(.arow, .akachel) .stern:not(.on, .eben) { display: none; } :is(.arow, .akachel, .wcard) .stern { opacity: 1; } }
+.arow > .stern-f { grid-column: 5; } .arow > .amenu { grid-column: 6; }
+.akachel > .stern-f { position: absolute; right: 42px; bottom: 10px; } .akachel:is(:hover, :focus-within, :has(.stern.on)) .akachel-text { padding-right: 84px; }
+.wcard { position: relative; } .wcard-link { color: inherit; } main .wcard-link { text-decoration: none !important; } .wcard-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } .wcard-link:focus-visible { outline: none; }
+.pcard { position: relative; } .pcard .wcard-text { flex: 1; } .pcard .avs { flex: none; }
+:is(.wcard, .pcard):has(.wcard-link:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.wahl-fav { gap: 8px; padding-right: 14px; font-weight: 500; color: var(--text); cursor: pointer; position: relative; } .wahl-fav:hover { background: var(--gray); }
+.wahl-fav:has(:checked) { background: var(--main-10); border-color: var(--accent-text); color: var(--accent-text); }
+/* Aufklappen: der Rest der Liste hängt am <details> daneben */
+.fav-alle { font-size: 14px; } .fav-alle > summary { list-style: none; cursor: pointer; color: var(--accent-text); font-weight: 500; border-radius: 6px; } .fav-alle > summary::-webkit-details-marker { display: none; }
+.fav-alle > summary:hover { text-decoration: underline; } .fav-alle > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.fav-alle:not([open]) span + span, .fav-alle[open] span:first-child { display: none; } :is(.sbar-favs, .start-favs):not(:has(.fav-alle[open])) .fav-mehr { display: none; }
+.sbar-proj { display: flex; flex-direction: column; gap: 16px; } .sbar-h > h2 { margin: 0; padding: 7px 10px; font: 600 14px/22px var(--sans); color: var(--muted); letter-spacing: 0; }
+.sbar-favs .fav-alle > summary { padding: 8px 10px 4px 40px; }
+.favzeilen { list-style: none; margin: 0; padding: 0; } .favzeilen .wcard { flex-direction: row; align-items: center; gap: 12px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
+.favzeilen .wcard > .wcard-text { padding: 0; } .start-favs .fav-alle { font-size: 15px; }
+.blatt-kopf, .blatt-ic { display: none; }
+.phead .amenu[open] { z-index: 30; } /* über den „…“ der Zeilen darunter */
+@media (min-width: 760px) { .wcard > .stern-f { position: absolute; right: 8px; bottom: 11px; } .wcard > .amenu, .amenu-list .stern-z .ic { display: none; } .wcard:is(:hover, :focus-within, :has(.stern.on)) > .wcard-text { padding-right: 52px; } }
+@media (min-width: 760px) and (hover: none) { .wcard > .wcard-text { padding-right: 52px; } }
+@media (min-width: 1200px) { .ohne-leiste { display: none !important; } }
+@media (max-width: 1199px) { .nur-leiste { display: none !important; } .sbar-proj { display: none; } }
+@media (max-width: 759px) {
+  .stern { width: 44px !important; height: 44px !important; }
+  .arow { grid-template-columns: minmax(0, 1fr) auto auto 40px; } .arow > .stern-f { grid-column: 3; margin: -4px 0; } .arow > .amenu { grid-column: 4; }
+  .akachel > .stern-f { bottom: 8px; } .wcard > .wcard-text { flex: 1; } .wcard .amenu-btn { background: none; border-color: transparent; box-shadow: none; width: 44px; height: 44px; margin-right: -8px; }
+  .wcard { overflow: visible; } @media (hover: none) { .wcard .stern:not(.on, .eben) { display: none; } }
+  .fav-alle > summary { padding: 10px 0; } .start-favs .section-head { min-height: 44px; }
+  /* Menü als Blatt von unten */
+  .amenu:has(> .blatt)[open] { z-index: 60; } :is(.arow, .pitem, .wcard, .tile):has(.amenu[open] > .blatt) { z-index: 60; } .amenu:has(> .blatt)[open]::before { content: ""; position: fixed; inset: 0; background: var(--schleier); }
+  .amenu-list.blatt { position: fixed; inset: auto 0 0; top: auto; width: auto; max-height: 85dvh; box-sizing: border-box; overflow-y: auto; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: none; }
+  .blatt-kopf { display: flex; align-items: center; gap: 12px; padding: 14px 4px 12px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel); } .blatt-kopf .wcard-text { flex: 1; } .blatt-kopf .ibtn { width: 44px; height: 44px; }
+  .blatt > a, .blatt > button:not([hidden]), .blatt > form > button:not(.btn), .blatt > .amenu-sub > summary { min-height: 44px; font-size: 16px; display: flex; align-items: center; } .blatt > :is(a, button, form, details) > *, .blatt > :is(a, button) { gap: 12px; } .blatt-ic { display: inline-flex; color: var(--muted); } .danger-text > .blatt-ic { color: inherit; } .blatt > .amenu-sub > summary::after { margin-left: auto; }
+}

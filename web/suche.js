@@ -3,6 +3,7 @@
 // Editoren gibt es keine Titelleiste, dort öffnet sich derselbe Aufbau als Dialog.
 // Auslöser: [data-suchen], Links auf /suche, ⌘K / Strg+K und „/“. Ohne JavaScript führt der Link auf die Suchseite.
 import { icon } from '../shared/icons.js'
+import './stern.js' // Favoriten: läuft überall, wo auch die Suche läuft
 
 const GRUPPEN = [['projekte', 'Projekte'], ['assets', 'Assets'], ['agenten', 'Agenten'], ['skills', 'Skills']]
 const JE_GRUPPE = 5; const WARTEN = 150
@@ -15,7 +16,7 @@ const TEXT = 'Projekte, Assets oder ein Wort aus dem Text'
 
 // form: das Suchformular der Titelleiste, ohne form ein Dialog
 function baue (form = null) {
-  let filter = ''; let daten = null; let laedt = false; let fehler = false; let aktiv = ''; let lauf = 0; let takt = 0; let gleich = ''; let ausloeser = null; let auf = false
+  let filter = ''; let daten = null; let laedt = false; let fehler = false; let aktiv = ''; let lauf = 0; let takt = 0; let gleich = ''; let ausloeser = null; let auf = false; let haelt = false; let offen = false
   const pre = form ? 'ts' : 'qs' // Kennungen: Beide Fassungen können auf einer Seite stehen
   const dlg = form ? form.querySelector('.tb-innen') : document.createElement('dialog')
   const LOESCHEN = `<button type="button" class="ibtn" data-qs="loeschen" aria-label="Eingabe löschen" hidden>${icon('x')}</button>`
@@ -37,6 +38,9 @@ function baue (form = null) {
   feld.addEventListener('input', () => { aktiv = ''; if (auf) frage(false); else oeffne() })
   dlg.addEventListener('keydown', taste)
   dlg.addEventListener('click', klick)
+  // Neu gezeichnet wird erst nach dem Loslassen: Sonst verschwindet der Treffer unter dem Finger, und der Klick geht verloren
+  liste.addEventListener('pointerdown', () => { haelt = true })
+  for (const n of ['pointerup', 'pointercancel', 'dragend']) window.addEventListener(n, () => { if (haelt) setTimeout(() => { haelt = false; if (offen) zeige() }) })
   liste.addEventListener('mousemove', e => { const o = e.target.closest('[role=option]'); if (o && o.id !== feld.getAttribute('aria-activedescendant')) waehle(o, false) })
   if (form) {
     feld.addEventListener('click', () => oeffne())
@@ -89,6 +93,8 @@ function baue (form = null) {
   const SKELETT = '<div class="qs-skelett" aria-hidden="true"><i></i><span></span></div>'.repeat(3)
 
   function zeige () {
+    if (haelt) { offen = true; return }
+    offen = false
     let nr = 0; let html = ''; let oben = ''
     const q = daten?.q || ''
     const block = (id, titel, zeilen, dazu = '') => { if (zeilen.length || dazu) html += `<div role="group" aria-labelledby="${pre}-g-${id}"><div class="qs-titel" id="${pre}-g-${id}" role="presentation">${titel}</div>${zeilen.map(z => option(z, nr++)).join('')}${dazu}</div>` }

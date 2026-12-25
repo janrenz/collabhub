@@ -310,11 +310,18 @@ app.post('/oauth/consent', needLogin, form, sameOrigin, (req, res) => {
 const visibleProject = (me, m) => { const pr = m.project && projects.get(m.project); return pr && !pr.trashed && projects.canSee(me, pr) ? pr : null }
 // Zugriff auf der Kachel: über ein Projekt, für alle, geteilt (eigenes mit anderen), mit dir geteilt, nur ich
 const accessOf = (me, m, pr) => pr ? 'projekt' : m.team ? 'alle' : m.owner !== me.id ? 'mitdir' : ((m.editors || []).length || m.pub?.on || m.pub?.url) ? 'geteilt' : 'ich'
-const tileDoc = (me, m) => { const pr = visibleProject(me, m); return { ...m, ownerName: person(m.owner)?.name, here: docs.presence(m.id), projectId: pr?.id || '', projectTitle: pr?.title || '', access: accessOf(me, m, pr) } }
+const tileDoc = (me, m, fav = merken.istFavorit(me.id, 'd', m.id)) => { const pr = visibleProject(me, m); return { ...m, fav, ownerName: person(m.owner)?.name, here: docs.presence(m.id), projectId: pr?.id || '', projectTitle: pr?.title || '', access: accessOf(me, m, pr) } }
 // Arten, die nicht in der Übersicht stehen (Skills), fehlen auch in Suche, Start und Verweisen
 const sichtbar = m => inUebersicht(plugin(docs.kindOf(m)))
-const homeDocs = me => docs.listDocs(me).filter(m => sichtbar(m)).map(m => tileDoc(me, m))
-// Start: zuletzt geöffnete Assets und angeheftete Projekte
+const homeDocs = me => { const favs = new Set(merken.favoriten(me.id).filter(e => e.t === 'd').map(e => e.id)); return docs.listDocs(me).filter(m => sichtbar(m)).map(m => tileDoc(me, m, favs.has(m.id))) }
+// Favoriten, die die Person gerade öffnen darf: [{ t, id, m }]. Papierkorb und entzogener Zugriff blenden nur aus
+const favoriten = me => merken.favoriten(me.id).map(e => {
+  const m = e.t === 'p' ? projects.get(e.id) : docs.getMeta(e.id)
+  return m && (e.t === 'p' ? !m.trashed && projects.canSee(me, m) : docs.canAccess(me, m) && sichtbar(m)) ? { t: e.t, id: e.id, m } : null
+}).filter(Boolean)
+const mitglieder = pr => [pr.owner, ...(pr.members || [])].map(person).filter(Boolean)
+const karte = (me, pr, fav) => ({ ...projects.summary(me, pr), people: mitglieder(pr), fav })
+// Start: zuletzt geöffnete Assets und Favoriten
 function renderStart (req, res) {
   const me = req.person
   const items = []
@@ -322,13 +329,18 @@ function renderStart (req, res) {
     const m = e.t === 'd' && docs.getMeta(e.id)
     if (m && docs.canAccess(me, m) && sichtbar(m)) items.push({ at: e.at, doc: tileDoc(me, m) })
   }
-  // Zuerst das zuletzt Geöffnete, bis sechs aufgefüllt mit den zuletzt geänderten Assets
+  // Zuerst das zuletzt Geöffnete, bis sechs aufgefüllt mit den zuletzt geänderten Assets.
+  // Ohne Seitenleiste stehen die Favoriten in einem eigenen Abschnitt, dort zählen nur die übrigen (schmal)
   const all = homeDocs(me); const da = new Set(items.map(i => i.doc.id))
-  for (const m of all) { if (items.length >= 6) break; if (!da.has(m.id)) items.push({ at: m.updated, doc: m }) }
+  for (const m of all) if (!da.has(m.id)) items.push({ at: m.updated, doc: m })
+  const breit = new Set(items.slice(0, 6)); const schmal = new Set(items.filter(i => !i.doc.fav).slice(0, 6))
+  const favs = favoriten(me)
   const mine = projects.list(me)
-  const pinned = merken.pins(me.id).map(id => projects.get(id)).filter(pr => pr && projects.canSee(me, pr)).map(pr => projects.summary(me, pr))
+  const favProjekte = favs.filter(f => f.t === 'p').map(f => karte(me, f.m, true))
   res.set('Cache-Control', 'no-store').send(pages.dashboard({
-    me, recent: items.slice(0, 6), pinned, projects: mine.slice(0, 4).map(pr => projects.summary(me, pr)), assetCount: all.length, neues: onboarding.needsOnboarding(me) || req.query.willkommen === '1' ? willkommen() : neuigkeiten.popover(me)
+    me, recent: items.filter(i => breit.has(i) || schmal.has(i)).map(i => ({ ...i, breit: breit.has(i), schmal: schmal.has(i) })),
+    favs: favs.map(f => f.t === 'p' ? { t: 'p', ...projects.summary(me, f.m) } : { t: 'd', ...tileDoc(me, f.m, true) }),
+    favProjekte, projects: mine.slice(0, 4).map(pr => karte(me, pr, false)), alle: mine.map(pr => ({ id: pr.id, title: pr.title })), assetCount: all.length, neues: onboarding.needsOnboarding(me) || req.query.willkommen === '1' ? willkommen() : neuigkeiten.popover(me)
   }))
 }
 function renderHome (req, res, extra = {}) {
@@ -341,14 +353,13 @@ function renderHome (req, res, extra = {}) {
     ...extra
   }))
 }
-// Seitenleiste: angeheftete Projekte, danach die zuletzt geänderten (höchstens 8)
+// Seitenleiste: Favoriten (Assets und Projekte), danach die zuletzt geänderten übrigen Projekte (höchstens 8)
 const SIDE_MAX = 8
 pages.setSideData(me => {
   const all = projects.list(me).filter(pr => !pr.trashed)
-  const pinIds = merken.pins(me.id)
-  const pinned = pinIds.map(id => all.find(pr => pr.id === id)).filter(Boolean)
-  const rest = all.filter(pr => !pinIds.includes(pr.id))
-  return { pinned: pinned.map(pr => ({ id: pr.id, title: pr.title })), projects: rest.slice(0, SIDE_MAX).map(pr => ({ id: pr.id, title: pr.title })), more: rest.length > SIDE_MAX, targets: all.map(pr => ({ id: pr.id, title: pr.title, n: 1 + (pr.members || []).length, team: !!pr.team })) }
+  const favs = favoriten(me)
+  const rest = all.filter(pr => !favs.some(f => f.t === 'p' && f.id === pr.id))
+  return { favs: favs.map(f => ({ t: f.t, id: f.id, title: f.m.title, kind: f.t === 'd' ? docs.kindOf(f.m) : '' })), leer: !all.length, projects: rest.slice(0, SIDE_MAX).map(pr => ({ id: pr.id, title: pr.title })), more: rest.length > SIDE_MAX, targets: all.map(pr => ({ id: pr.id, title: pr.title, n: 1 + (pr.members || []).length, team: !!pr.team })) }
 })
 // Unterseiten der Hauptnavigation (#8)
 const renderAgents = (req, res, extra = {}) => res.set('Cache-Control', 'no-store').send(pages.agentsPage({ me: req.person, grants: auth.listGrants(req.person.id), nostrKeys: auth.nostrKeysFor(req.person), ...extra }))
@@ -411,7 +422,7 @@ const listPref = (req, res, key, allowed) => {
 const q1 = (req, k, max = 40) => typeof req.query[k] === 'string' ? req.query[k].slice(0, max) : ''
 app.get('/assets', needLogin, (req, res) => {
   if (q1(req, 'q', 200)) return res.redirect(302, '/suche?' + new URLSearchParams({ q: q1(req, 'q', 200) }))
-  renderHome(req, res, { seite: q1(req, 'seite') || '1', von: q1(req, 'von'), art: q1(req, 'art'), projekt: q1(req, 'projekt'), sortierung: listPref(req, res, 'sortierung', Object.keys(pages.SORTS)), ansicht: listPref(req, res, 'ansicht', ['liste', 'kacheln']) })
+  renderHome(req, res, { seite: q1(req, 'seite') || '1', von: q1(req, 'von'), art: q1(req, 'art'), projekt: q1(req, 'projekt'), fav: q1(req, 'fav') === '1', sortierung: listPref(req, res, 'sortierung', Object.keys(pages.SORTS)), ansicht: listPref(req, res, 'ansicht', ['liste', 'kacheln']) })
 })
 // Suche über Titel und Inhalt; Filter wirken auf die Treffer, deshalb seitenweise lesen, bis genug zusammen sind
 app.get('/suche', needLogin, (req, res) => {
@@ -465,7 +476,7 @@ app.post('/docs', needLogin, form, sameOrigin, (req, res) => {
 })
 
 // ---------- Projekte (mehrere Assets, Rechte über die Mitgliedschaft) ----------
-app.get('/projekte', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.projectsPage({ me: req.person, projects: projects.list(req.person).map(pr => ({ ...projects.summary(req.person, pr), people: [pr.owner, ...(pr.members || [])].map(person).filter(Boolean), changed: Math.max(pr.updated || 0, ...projects.items(req.person, pr).map(m => m.updated || 0)), pinned: merken.isPinned(req.person.id, pr.id) })) })))
+app.get('/projekte', needLogin, (req, res) => res.set('Cache-Control', 'no-store').send(pages.projectsPage({ me: req.person, projects: projects.list(req.person).map(pr => ({ ...projects.summary(req.person, pr), people: mitglieder(pr), changed: Math.max(pr.updated || 0, ...projects.items(req.person, pr).map(m => m.updated || 0)), fav: merken.istFavorit(req.person.id, 'p', pr.id) })) })))
 app.post('/projekte', needLogin, form, sameOrigin, (req, res) => {
   const pr = projects.create(req.person, { title: req.body.title, description: req.body.description })
   audit.log(req.person, { tool: 'project_create', via: 'web', note: pr.title })
@@ -481,10 +492,10 @@ const ownChannelDocs = (me, pr) => pr.buzz ? Object.values(db().docs).filter(m =
 function renderProject (req, res, pr, extra = {}) {
   const me = req.person
   const isOwner = projects.isOwner(me, pr)
-  const items = projects.items(me, pr).map(m => ({ ...m, folder: projects.folderOf(pr, m)?.id || '', kind: docs.kindOf(m), ownerName: person(m.owner)?.name, here: docs.presence(m.id), canRemove: projects.canMove(me, m, null) }))
+  const items = projects.items(me, pr).map(m => ({ ...m, fav: merken.istFavorit(me.id, 'd', m.id), folder: projects.folderOf(pr, m)?.id || '', kind: docs.kindOf(m), ownerName: person(m.owner)?.name, here: docs.presence(m.id), canRemove: projects.canMove(me, m, null) }))
   const loose = docs.listDocs(me).filter(m => !m.project && docs.isOwner(me, m) && sichtbar(m)).map(m => ({ ...m, kind: docs.kindOf(m) }))
   res.set('Cache-Control', 'no-store').send(pages.projectPage({
-    me, project: pr, pinned: merken.isPinned(me.id, pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner,
+    me, project: pr, fav: merken.istFavorit(me.id, 'p', pr.id), owner: person(pr.owner), members: (pr.members || []).map(person).filter(Boolean), items, loose, isOwner,
     waiting: isOwner ? warten.view(pr).filter(w => !(pr.members || []).includes(w.id) && w.id !== pr.owner) : [],
     candidates: isOwner ? projects.candidates(pr).map(p => ({ id: p.id, name: p.name, domain: sameDomain(me, p) ? '' : domainOf(p) })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : [],
     channelDocs: isOwner ? ownChannelDocs(me, pr).length : 0,
@@ -570,12 +581,27 @@ app.post('/p/:id/skills', needLogin, form, sameOrigin, (req, res) => {
   audit.log(req.person, { tool: loesen ? 'projekt_skill_loesen' : 'projekt_skill', doc: id, via: 'web', note: pr.id })
   res.redirect(303, `/p/${pr.id}/skills`)
 })
-// Projekt auf der Startseite anheften oder lösen (jede Person für sich)
-app.post('/p/:id/pin', needLogin, form, sameOrigin, (req, res) => {
+// Favorit setzen oder lösen (jede Person für sich). Das Skript bekommt die Listen der Seitenleiste zurück,
+// ohne JavaScript geht es zurück auf die Seite, von der der Klick kam.
+const vonSeite = req => { try { const u = new URL(req.get('referer')); return u.origin === new URL(URL_).origin && /^\/(?!\/)/.test(u.pathname) ? u.pathname + u.search : '' } catch { return '' } }
+function favorit (req, res, t, id) {
+  const js = req.accepts(['html', 'json']) === 'json'
+  let an
+  try { an = merken.setzeFavorit(req.person.id, t, id, req.body.an === undefined ? undefined : req.body.an === '1') } catch (e) {
+    return js ? res.status(409).json({ error: e.message }) : res.status(409).send(pages.message('Nicht möglich', e.message))
+  }
+  if (js) return res.set('Cache-Control', 'no-store').json({ an, leiste: pages.sideLists(req.person, String(req.body.cur || '').slice(0, 100)) })
+  res.redirect(303, vonSeite(req) || `/${t}/${id}`)
+}
+app.post('/d/:id/favorit', needLogin, form, sameOrigin, (req, res) => {
+  const m = docs.getMeta(req.params.id)
+  if (!m || !docs.canAccess(req.person, m) || !sichtbar(m)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
+  favorit(req, res, 'd', m.id)
+})
+// /pin: Seiten, die beim Umstieg auf den Stern noch offen waren
+app.post(['/p/:id/favorit', '/p/:id/pin'], needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
-  merken.togglePin(req.person.id, pr.id)
-  const back = req.body.zurueck === 'start' ? '/' : req.body.zurueck === 'projekte' ? '/projekte' : `/p/${pr.id}`
-  res.redirect(303, back)
+  favorit(req, res, 'p', pr.id)
 })
 app.post('/p/:id/docs', needLogin, form, sameOrigin, (req, res) => {
   const pr = projectFor(req, res); if (!pr) return
@@ -1080,6 +1106,7 @@ app.get('/d/:id', needLogin, (req, res) => {
       docId: meta.id, kind: docs.kindOf(meta), title: meta.title, popout: req.query.popout === '1',
       me: { id: req.person.id, name: req.person.name, color: req.person.color },
       isOwner: docs.isOwner(req.person, meta),
+      ...(sichtbar(meta) ? { fav: merken.istFavorit(req.person.id, 'd', meta.id) } : {}), // Stern neben dem Titel
       policy: policyOf(meta),
       buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)
       // Projekt (nur wenn man es sieht): Zurück-Pfeil und Brotkrume führen dorthin

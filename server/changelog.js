@@ -5,6 +5,25 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.70.0', datum: '2026-12-25', titel: 'Favoriten mit Stern',
+    medien: [
+      { hell: 'favoriten-light.webp', dunkel: 'favoriten-dark.webp', alt: 'Asset-Liste mit Sternen: Drei Assets sind als Favorit markiert und stehen links in der Seitenleiste unter „Favoriten“, zusammen mit zwei Projekten. Über der Liste der Filter „Favoriten“.' },
+      { hell: 'favoriten-handy-light.webp', dunkel: 'favoriten-handy-dark.webp', alt: 'Startseite am Handy: oben der Abschnitt „Favoriten“ mit drei Assets, darunter „Weiterarbeiten“.' }
+    ],
+    punkte: [
+      ['neu', 'Markiere Assets, die du oft brauchst, mit dem Stern: in der Asset-Liste, auf der Startseite, neben dem Titel oder im Menü „…“. Sie stehen dann oben in der Seitenleiste, am Handy oben auf der Startseite.'],
+      ['neu', 'In Assets zeigt der Filter „Favoriten“ nur, was du markiert hast.'],
+      ['besser', 'Auch Projekte haben jetzt den Stern statt der Nadel. Was du angeheftet hattest, ist schon Favorit.'],
+      ['besser', 'Am Handy öffnet sich das Menü „…“ eines Assets von unten, mit größeren Einträgen.']
+    ]
+  },
+  {
+    version: '0.69.2', datum: '2026-12-24', titel: 'Treffer anklicken klappt immer',
+    punkte: [
+      ['behoben', 'Ein Klick auf einen Treffer in der Suche ging manchmal ins Leere, wenn gerade weitere Treffer nachgeladen wurden.']
+    ]
+  },
+  {
     version: '0.69.1', datum: '2026-12-23', titel: 'Feinschliff an Startseite und Suche',
     punkte: [
       ['besser', '„Weiterarbeiten“ auf der Startseite bleibt gefüllt: zuerst, was du zuletzt offen hattest, danach die zuletzt geänderten Assets.'],

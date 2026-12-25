@@ -20,7 +20,7 @@ test('Ins Projekt legen mit Rechte-Vorschau, Teilen-Leiste nennt das Projekt', a
   const tile = p.locator('.arow', { hasText: T })
   await tile.getByLabel(`Aktionen für „${T}“`).click()
   await tile.getByLabel('Zu Projekt hinzufügen').selectOption({ label: `Rechte ${stamp}` })
-  await tile.getByRole('button', { name: 'Hinzufügen' }).click()
+  await tile.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   await expect(p.getByRole('heading', { level: 1 })).toContainText('ins Projekt')
   await expect(p.locator('.mvc-gain')).toContainText(member)
   const axe = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
