@@ -78,3 +78,42 @@ test('Projektkopf: Stern wirkt sofort auf die Leiste', async ({ person }, info) 
   await expect(p.getByRole('navigation', { name: 'Favoriten' }).getByRole('link', { name: T })).toHaveAttribute('aria-current', 'page')
   await expect(p.getByRole('navigation', { name: 'Projekte', exact: true }).getByRole('link', { name: T })).toHaveCount(0)
 })
+
+test('Touch: leere Sterne sind sichtbar oder gar nicht da, nie unsichtbar antippbar', async ({ person }, info) => {
+  const p = await person({ width: 1024, touch: true })
+  const T = `Stern Touch ${info.project.name} ${Date.now()}`
+  await createDoc(p, 'text', T)
+  await p.goto('/')
+  expect(await p.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true)
+  const s = stern(p.locator('.wcard', { hasText: T }), T)
+  await expect(s).toBeVisible(); await expect(s).toHaveCSS('opacity', '1'); await expect(s).toHaveAttribute('aria-pressed', 'false')
+  for (const ansicht of ['liste', 'kacheln']) {
+    await p.goto('/assets?ansicht=' + ansicht)
+    await expect(p.locator(':is(.arow, .akachel) .stern').first()).toBeAttached()
+    expect(await p.locator('.stern').evaluateAll(l => l.filter(e => e.checkVisibility() && getComputedStyle(e).opacity === '0').length)).toBe(0)
+  }
+})
+
+test('Asset-Liste: Filter in einer Zeile ab 1000 px, am Handy Datum unter dem Titel', async ({ person }, info) => {
+  const p = await person({ width: 1024 })
+  const T = `Stern Zeile ${info.project.name} ${Date.now()}`
+  await createDoc(p, 'sheet', T)
+  for (const width of [1000, 1024, 1200, 1280]) {
+    await p.setViewportSize({ width, height: 800 })
+    await p.goto('/assets?ansicht=liste&art=board&von=shared&sortierung=erstellt') // lange Werte
+    const m = await p.locator('#lfilter').evaluate(f => ({ mitten: [...f.querySelectorAll('.wahl, .iseg')].map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2) }), ueber: f.scrollWidth - f.clientWidth }))
+    expect(Math.max(...m.mitten) - Math.min(...m.mitten), `eine Zeile bei ${width} px`).toBeLessThanOrEqual(2); expect(m.ueber).toBeLessThanOrEqual(0)
+  }
+  // Keine Spalte läuft in die nächste
+  for (const width of [760, 900, 1000]) {
+    await p.setViewportSize({ width, height: 800 })
+    await p.goto('/assets?ansicht=liste')
+    const enden = await p.locator('.arow', { hasText: T }).evaluate(z => [...z.querySelectorAll(':scope > div')].filter(e => e.checkVisibility()).map(e => { const r = document.createRange(); r.selectNodeContents(e); const b = e.getBoundingClientRect(); const x = getComputedStyle(e).overflow === 'hidden' || e.matches('.arow-name') ? b.right : r.getBoundingClientRect().right; return [b.left, x] }))
+    for (let i = 1; i < enden.length; i++) expect(enden[i - 1][1], `Spalte ${i} bei ${width} px`).toBeLessThanOrEqual(enden[i][0])
+  }
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.goto('/assets?ansicht=liste')
+  const zeile = p.locator('.arow', { hasText: T })
+  await expect(zeile.locator('.arow-when')).toBeHidden()
+  await expect(zeile.locator('.arow-name .nur-handy time')).toBeVisible()
+})

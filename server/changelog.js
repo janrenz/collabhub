@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.70.1', datum: '2026-12-25', titel: 'Feinschliff an den Favoriten',
+    punkte: [
+      ['behoben', 'Auf Tablets war der leere Stern auf den Startkarten unsichtbar, reagierte aber auf Tippen. Jetzt siehst du ihn.'],
+      ['besser', 'Die Filter über der Asset-Liste passen jetzt auch auf Tablets im Querformat in eine Zeile.'],
+      ['besser', 'Am Handy steht in der Asset-Liste das Datum unter dem Titel. So ist vom Titel mehr zu sehen.'],
+      ['behoben', 'Auf schmalen Tablets überdeckt der Zugriff nicht mehr das Datum. Die Spalte „Zugriff“ erscheint dort erst bei mehr Breite.']
+    ]
+  },
+  {
     version: '0.70.0', datum: '2026-12-25', titel: 'Favoriten mit Stern',
     medien: [
       { hell: 'favoriten-light.webp', dunkel: 'favoriten-dark.webp', alt: 'Asset-Liste mit Sternen: Drei Assets sind als Favorit markiert und stehen links in der Seitenleiste unter „Favoriten“, zusammen mit zwei Projekten. Über der Liste der Filter „Favoriten“.' },
