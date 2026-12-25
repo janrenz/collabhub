@@ -1,4 +1,4 @@
-// Seitenleiste (Variante A): Bereiche, angeheftete und weitere Projekte, nur eigene/sichtbare Projekte
+// Seitenleiste (Variante A): Bereiche, Favoriten und weitere Projekte, nur eigene/sichtbare Projekte
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { startServer, session, loginLink } from './helpers.mjs'
@@ -10,7 +10,7 @@ const fresh = async name => { const s = await session(srv, await loginLink(srv.b
 const idOf = r => r.headers.get('location').split('/').pop().split('?')[0]
 const side = html => (html.split('<aside class="sbar"')[1] || '').split('</aside>')[0]
 
-test('Seitenleiste zeigt Bereiche, Angeheftet und Projekte mit aktuellem Eintrag', async () => {
+test('Seitenleiste zeigt Bereiche, Favoriten und Projekte mit aktuellem Eintrag', async () => {
   const a = await fresh('Leiste Anna')
   const p1 = idOf(await a.form('/projekte', { title: 'Projekt Eins' }))
   await new Promise(resolve => setTimeout(resolve, 5)) // sonst ist „zuletzt geändert“ in derselben Millisekunde offen
@@ -21,12 +21,13 @@ test('Seitenleiste zeigt Bereiche, Angeheftet und Projekte mit aktuellem Eintrag
   assert.match(nav, /<a href="\/assets\?von=shared">[\s\S]*Mit mir geteilt/)
   assert.match(s, /aria-label="Agenten und Skills"><a href="\/agenten">[\s\S]*<a href="\/skills">/)
   assert.match(s, /data-neu /); assert.doesNotMatch(s, /data-suchen|angemeldet als/, 'Suche und Konto stehen in der Titelleiste')
-  // Zuletzt geänderte zuerst, Angeheftete ganz oben
+  // Zuletzt geänderte zuerst, Favoriten in einem eigenen Abschnitt darüber
   assert.match(s, /class="sbar-list"[\s\S]*Projekt Zwei[\s\S]*Projekt Eins/)
-  await a.form(`/p/${p1}/pin`, {})
+  assert.doesNotMatch(s, /Favoriten|Weitere Projekte/)
+  await a.form(`/p/${p1}/favorit`, {})
   const page = await (await a.req(`/p/${p2}`)).text()
   s = side(page)
-  assert.match(s, /class="sbar-list"[\s\S]*Projekt Eins[\s\S]*Projekt Zwei/)
+  assert.match(s, /<h2>Favoriten<\/h2>[\s\S]*Projekt Eins[\s\S]*Weitere Projekte<\/a>[\s\S]*Projekt Zwei/)
   assert.match(s, new RegExp(`href="/p/${p2}"[^>]* aria-current="page"`))
   // Schmale Bildschirme: Leiste unten mit denselben Bereichen
   assert.match(page, /<nav class="bnav"[\s\S]*href="\/projekte" aria-current="page"/)

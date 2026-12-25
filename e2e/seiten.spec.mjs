@@ -84,21 +84,22 @@ test('Versionen: Präsentation zeigt die Folien, Wiederherstellen bringt Vorlage
   expect(JSON.parse(davor.text).template).toBe('modern')
 })
 
-test('Projekte: anheften ordnet nach oben, Skills leer, schmal ohne Überlauf', async ({ person }, info) => {
+test('Projekte: Favorit ordnet nach oben, Skills leer, schmal ohne Überlauf', async ({ person }, info) => {
   const p = await person()
-  const n = `Anheften ${info.project.name} ${Date.now()}`
+  const n = `Sternprojekt ${info.project.name} ${Date.now()}`
   await createProject(p, n, 'Kurz beschrieben')
   await p.getByRole('link', { name: /^Skills \d/ }).click()
   await expect(p.getByRole('heading', { name: 'Noch keine Skills in diesem Projekt' })).toBeVisible()
   expect(await audit(p)).toEqual([])
   await p.goto('/projekte')
-  await p.getByRole('button', { name: `„${n}“ anheften` }).click()
-  await expect(p.locator('section', { has: p.getByRole('heading', { name: 'Angeheftet' }) }).locator('.ptile', { hasText: n })).toContainText('0 Assets')
-  await expect(p.getByRole('button', { name: `„${n}“ anheften` })).toHaveAttribute('aria-pressed', 'true')
+  await p.locator('main').getByRole('button', { name: `Favorit: ${n}` }).press('Enter') // Tastatur: Safari gibt angeklickten Knöpfen keinen Fokus
+  await expect(p.locator('section', { has: p.getByRole('heading', { name: 'Favoriten' }) }).locator('.ptile', { hasText: n })).toContainText('0 Assets')
+  await expect(p.locator('main').getByRole('button', { name: `Favorit: ${n}` })).toHaveAttribute('aria-pressed', 'true')
+  await expect(p.locator('main').getByRole('button', { name: `Favorit: ${n}` })).toBeFocused()
   expect(await audit(p)).toEqual([])
   await p.setViewportSize({ width: 390, height: 844 })
   await passt(p)
-  await p.locator('.ptile', { hasText: n }).click()
+  await p.locator('.ptile', { hasText: n }).getByRole('link', { name: n }).click()
   await expect(p.getByRole('heading', { level: 1, name: n })).toBeVisible()
 })
 

@@ -3,6 +3,7 @@
 // Editoren gibt es keine Titelleiste, dort öffnet sich derselbe Aufbau als Dialog.
 // Auslöser: [data-suchen], Links auf /suche, ⌘K / Strg+K und „/“. Ohne JavaScript führt der Link auf die Suchseite.
 import { icon } from '../shared/icons.js'
+import './stern.js' // Favoriten: läuft überall, wo auch die Suche läuft
 
 const GRUPPEN = [['projekte', 'Projekte'], ['assets', 'Assets'], ['agenten', 'Agenten'], ['skills', 'Skills']]
 const JE_GRUPPE = 5; const WARTEN = 150
