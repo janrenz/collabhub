@@ -1619,7 +1619,7 @@ dialog.qs[open] { display: flex; flex-direction: column; } dialog.qs::backdrop {
   .kwahl .small { display: none; } .ablegen { flex-direction: column; align-items: stretch; gap: 6px; } .ablegen select { width: 100%; }
   .wcards, .pcards { grid-template-columns: minmax(0, 1fr); } .wcards { gap: 0; } .wcard { flex-direction: row; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; padding: 12px 0; } .wcard-bild { display: none; } .wcard > .wcard-text { padding: 0; }
   .dash-first .kwahlen { grid-template-columns: 1fr; } .dash-first .kwahl .small { display: block; } .agentbox { flex-wrap: wrap; }
-  .alist-kopf, .arow-proj, .arow-acc { display: none; } .arow { grid-template-columns: minmax(0, 1fr) auto 40px; padding: 10px 0; column-gap: 8px; } .arow > .amenu { grid-column: 3; } .arow-when { font-size: 13px; }
+  .alist-kopf, .arow-proj, .arow-acc { display: none; } .arow { grid-template-columns: minmax(0, 1fr) auto 40px; padding: 10px 0; column-gap: 8px; } .arow > .amenu { grid-column: 3; } .arow > .arow-when { display: none; }
   .lfilter { gap: 8px; } .wahl select { max-width: 130px; } .lfilter .spacer { display: none; }
   .phead-side { flex: 1 1 100%; } .phead-side .avs { flex: 1; } .pitem { padding: 12px 0; } .pitem-thumb, .pitem > .avs { display: none; } .reiter { gap: 20px; }
   .eins { grid-template-columns: minmax(0, 1fr); }
@@ -1632,7 +1632,10 @@ dialog.qs[open] { display: flex; flex-direction: column; } dialog.qs::backdrop {
 .amenu-list > form > button.btn { width: auto; border-radius: 999px; padding: 6px 12px; font-weight: 500; font-size: 13px; background: var(--main); color: var(--on-main); }
 .mtop-ich { position: relative; }
 .skill-row > .skill-badge { align-self: flex-start; }
-@media (min-width: 760px) and (max-width: 1199px) { .lfilter .wahl select { max-width: 120px; } }
+/* Filterzeile: Felder so breit wie ihr Wert. Ab 1000 px alles in einer Zeile, darunter Sortierung und Ansicht zusammen in der zweiten */
+.lfilter .wahl { white-space: nowrap; } .lfilter .wahl select { field-sizing: content; }
+@media (min-width: 1000px) { .lfilter { flex-wrap: nowrap; } .lfilter .wahl { min-width: 0; } .lfilter .wahl select { min-width: 0; flex: 0 1 auto; } .lfilter :is(.wahl-fav, .iseg, .wahl > .muted) { flex: none; } }
+@media (min-width: 760px) and (max-width: 999px) { .lfilter .wahl select { max-width: 100px; } .lfilter:has(.iseg) .spacer { flex: 0 0 100%; } }
 
 /* Editor: Kopf, Werkzeugzeile und rechte Leiste (design/redesign-v1 und -v2) */
 :root { --info-text: #1d4e89; --info-soft: #e6f0fb; }
@@ -2014,9 +2017,11 @@ dialog.format-blatt { position: fixed; inset: auto 0 0; width: 100%; max-width: 
 .stern { color: var(--muted); } .stern.on, .stern-z .ic { color: var(--accent-text); } .ibtn.stern.on { background: none; } .ibtn.stern:hover { background: var(--gray-hover); }
 .stern.on .ic, .wahl-fav:has(:checked) .ic, .stern-z:has([value="0"]) .ic { fill: currentColor; }
 /* Leerer Stern in Listen und auf Startkarten: erst beim Zeigen oder mit der Tastatur. Ohne Mauszeiger geht das Hinzufügen über „…“ */
-:is(.arow, .akachel, .wcard) .stern:not(.on) { opacity: 0; } :is(.arow, .akachel, .wcard):is(:hover, :focus-within) .stern { opacity: 1; }
-@media (hover: none) { :is(.arow, .akachel) .stern:not(.on, .eben) { display: none; } :is(.arow, .akachel, .wcard) .stern { opacity: 1; } }
+@media (hover: hover) { :is(.arow, .akachel, .wcard):not(:hover, :focus-within) .stern:not(.on) { opacity: 0; } }
+@media (hover: none) { :is(.arow, .akachel) .stern:not(.on, .eben) { display: none; } }
 .arow > .stern-f { grid-column: 5; } .arow > .amenu { grid-column: 6; }
+/* Schmale Tablets: ohne die Spalte „Zugriff“, sonst überdeckt sie das Datum */
+@media (min-width: 760px) and (max-width: 999px) { .arow, .alist-kopf { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) 100px 40px 36px; } .arow-acc, .alist-kopf > :nth-child(3) { display: none; } .arow > .stern-f { grid-column: 4; } .arow > .amenu { grid-column: 5; } }
 .akachel > .stern-f { position: absolute; right: 42px; bottom: 10px; } .akachel:is(:hover, :focus-within, :has(.stern.on)) .akachel-text { padding-right: 84px; }
 .wcard { position: relative; } .wcard-link { color: inherit; } main .wcard-link { text-decoration: none !important; } .wcard-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } .wcard-link:focus-visible { outline: none; }
 .pcard { position: relative; } .pcard .wcard-text { flex: 1; } .pcard .avs { flex: none; }
@@ -2039,7 +2044,7 @@ dialog.format-blatt { position: fixed; inset: auto 0 0; width: 100%; max-width: 
 @media (max-width: 1199px) { .nur-leiste { display: none !important; } .sbar-proj { display: none; } }
 @media (max-width: 759px) {
   .stern { width: 44px !important; height: 44px !important; }
-  .arow { grid-template-columns: minmax(0, 1fr) auto auto 40px; } .arow > .stern-f { grid-column: 3; margin: -4px 0; } .arow > .amenu { grid-column: 4; }
+  .arow > .stern-f { grid-column: 2; margin: -4px 0; } .arow > .amenu { grid-column: 3; }
   .akachel > .stern-f { bottom: 8px; } .wcard > .wcard-text { flex: 1; } .wcard .amenu-btn { background: none; border-color: transparent; box-shadow: none; width: 44px; height: 44px; margin-right: -8px; }
   .wcard { overflow: visible; } @media (hover: none) { .wcard .stern:not(.on, .eben) { display: none; } }
   .fav-alle > summary { padding: 10px 0; } .start-favs .section-head { min-height: 44px; }

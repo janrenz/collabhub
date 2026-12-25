@@ -5,6 +5,7 @@ import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from '@playwright/test'
 import { startServer, loginLink } from '../test/helpers.mjs'
+import { CHANGELOG } from '../server/changelog.js'
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ch-wasneu-'))
 const datei = path.join(dir, 'state.json')
@@ -74,7 +75,11 @@ test('Handy: passt ohne Querscrollen, Escape schließt; ohne gemerkten Stand nur
   await stand('')
   const q = await anmelden(browser)
   await expect(q.locator('#wasneu')).toBeVisible()
-  await expect(q.locator('#wasneu')).toContainText('Version 0.67.0')
+  // Alles nach 0.66.0, egal wie viele Versionen es inzwischen sind: Folien plus der Hinweis auf ältere Änderungen
+  await expect(q.locator('#wasneu')).toContainText(`Version ${CHANGELOG[0].version}`)
+  const text = await q.locator('#wasneu').textContent()
+  const gezeigt = (text.match(/Version \d+\.\d+\.\d+/g) || []).length; const aeltere = Number(/Und noch (\d+) ältere/.exec(text)?.[1] || 0)
+  expect(gezeigt + aeltere).toBe(CHANGELOG.findIndex(e => e.version === '0.66.0'))
   await expect(q.locator('#wasneu')).not.toContainText('Version 0.66.0')
   // Die Seite „Was ist neu“ gilt auch als gesehen
   await q.goto('/neu'); await q.goto('/'); await expect(q.locator('#wasneu')).toHaveCount(0)

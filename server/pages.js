@@ -259,7 +259,7 @@ const thumb = d => `<img src="/d/${esc(d.id)}/thumb.svg?u=${esc(d.updated || 0)}
 // Zeile der Asset-Liste (Assets, Suche); note: zweite Zeile statt der Art, z. B. der Textausschnitt eines Treffers
 const listRow = (d, ctx, note = '') => { const k = artOf(d.kind); const a = LIST_ACCESS[d.access] || LIST_ACCESS.ich
   return `<li class="arow" data-kind="${esc(d.kind || 'text')}">${kindTile(d.kind || 'text')}
-      <div class="arow-name"><a class="arow-link" href="/d/${esc(d.id)}">${ctx.q ? mark(d.title, ctx.q) : esc(d.title)}</a><span class="muted small">${k[1]}${note ? ` · ${note}` : ''}</span></div>
+      <div class="arow-name"><a class="arow-link" href="/d/${esc(d.id)}">${ctx.q ? mark(d.title, ctx.q) : esc(d.title)}</a><span class="muted small">${k[1]}<span class="nur-handy">, ${time(d.updated)}</span>${note ? ` · ${note}` : ''}</span></div>
       <div class="arow-proj${d.projectTitle ? '' : ' muted'}">${esc(d.projectTitle || 'Ohne Projekt')}</div>
       <div class="arow-acc acc-${esc(d.access)} muted">${icon(a[0], 18)} ${a[1]}</div>
       <div class="arow-when muted">${time(d.updated)}</div>

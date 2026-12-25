@@ -12,12 +12,13 @@ export const willkommenWeg = async page => {
 }
 
 // person(): neue, angemeldete Browser-Sitzung (mehrere = mehrere Menschen gleichzeitig)
+// touch: Tablet oder Handy ohne Mauszeiger (hover: none)
 // serviceWorkers 'block': nur für Tests, die ganze Seiten per page.route ersetzen (Playwright sieht sie sonst nicht)
 export const test = base.extend({
   person: async ({ browser, colorScheme }, use) => {
     const ctxs = []; const errors = []
-    await use(async ({ width = 1280, onboarding = '', serviceWorkers = 'allow' } = {}) => {
-      const ctx = await browser.newContext({ baseURL: BASE(), viewport: { width, height: 860 }, colorScheme, serviceWorkers })
+    await use(async ({ width = 1280, onboarding = '', serviceWorkers = 'allow', touch = false } = {}) => {
+      const ctx = await browser.newContext({ baseURL: BASE(), viewport: { width, height: 860 }, colorScheme, serviceWorkers, hasTouch: touch, isMobile: touch })
       ctxs.push(ctx)
       const page = await ctx.newPage()
       page.on('pageerror', e => errors.push(e.message))
