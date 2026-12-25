@@ -150,7 +150,7 @@ test('Titelleiste: klappt am Feld auf, Esc, Tab und Klick daneben schließen, En
 })
 
 test('Schnellsuche: Klick zählt auch, wenn beim Drücken gerade Treffer nachladen', async ({ person }, info) => {
-  const p = await person(); const W = `Wiedehopf${info.project.name}${Date.now()}`
+  const p = await person({ serviceWorkers: 'block' }); const W = `Wiedehopf${info.project.name}${Date.now()}`
   const url = await createDoc(p, 'text', W); await p.goto('/')
   let weiter; const warte = new Promise(resolve => { weiter = resolve })
   await p.route(/\/api\/schnell\?.*inhalt=1/, async r => { await warte; await r.continue() })
