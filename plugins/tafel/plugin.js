@@ -66,6 +66,8 @@ export default {
     return t ? t.svg : ['Bilder']
   },
   editorCfg: ({ meta, me }) => ({ rolle: rolle(meta, me), moderation: meta.moderation === 'alle' }),
+  // Im Buzz-Plugin: wer hier moderiert (web/kinds/tafel.js zeigt danach die Werkzeuge der Moderation)
+  buzzCfg: ({ meta, me }) => ({ ownerId: meta.owner, isOwner: me.id === meta.owner, moderation: meta.moderation === 'alle' }),
   pruefeAenderung, uebernommen,
   pruefeErsatz: ({ room, ...r }) => pruefeErsatz({ board: stand(room.doc), ...r }),
   downloads: [['svg', 'Bild (SVG)'], ['png', 'Bild (PNG)'], ['whiteboard', 'Whiteboard-Datei']],

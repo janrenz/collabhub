@@ -17,9 +17,26 @@ const alsUrl = { name: 'url', setup (b) {
 const adapter = { name: 'adapter', setup (b) {
   b.onResolve({ filter: /collaboration\/api\.js$|^\.\/api\.js$/ }, a => a.importer.includes('/vendor/whiteboard/src/') ? { path: pfad('./netz.js') } : null)
 } }
+const einstellungen = { entryPoints: { engine: pfad('./engine.js') }, bundle: true, minify: true, format: 'esm', outdir: 'dist/tafel', define: { 'import.meta.env.DEV': 'false', 'import.meta.env.BASE_URL': '"/static/tafel/"' }, target: 'es2022', logLevel: 'error' }
+/** Dieselbe Oberfläche am Stück, ohne eigene Adressen und ohne Schriften, für Programme, die sie selbst mitbringen (Buzz-Plugin).
+ *  Schriften und PDF-Leser kommen über die Brücke (hub.schriften, hub.pdf).
+ *  @returns {Promise<{js: string, css: string, html: string, pdf: string, lizenzen: string}>} */
+export async function tafelBuendel () {
+  let pdf = ''
+  const amStueck = { name: 'am-stueck', setup (b) {
+    b.onResolve({ filter: /\?url$/ }, a => { pdf = req.resolve(a.path.slice(0, -4)); return { path: 'pdf', namespace: 'hub-pdf' } })
+    b.onLoad({ filter: /.*/, namespace: 'hub-pdf' }, () => ({ contents: 'export default window.frameElement.hub.pdf', loader: 'js' }))
+    b.onResolve({ filter: /\/svg-fonts\.js$/ }, () => ({ path: 'schriften', namespace: 'hub-schriften' }))
+    b.onLoad({ filter: /.*/, namespace: 'hub-schriften' }, () => ({ contents: 'export const fontFiles = async f => new Map(await window.frameElement.hub.schriften?.([...f]) || [])', loader: 'js' }))
+  } }
+  const r = await build({ ...einstellungen, absWorkingDir: pfad('../../').replace(/\/$/, ''), plugins: [amStueck, adapter], write: false, loader: { '.woff2': 'empty', '.woff': 'empty' }, legalComments: 'external' })
+  const teil = e => r.outputFiles.find(f => f.path.endsWith(e))?.text || ''
+  const css = teil('engine.css').replace(/@font-face\s*\{[^}]*\}/g, '').replace(/\/\*# source.*?\*\//g, '')
+  return { js: teil('engine.js'), css: `${css}\n${fs.readFileSync(pfad('./hub.css'), 'utf8')}`, html: /<body>(.*?)<script/s.exec(fs.readFileSync(pfad('./index.html'), 'utf8'))[1].trim(), pdf: fs.readFileSync(pdf, 'utf8'), lizenzen: teil('.LEGAL.txt') }
+}
 export async function baueTafel () {
   fs.rmSync('dist/tafel', { recursive: true, force: true })
-  await build({ plugins: [alsUrl, adapter], entryPoints: { engine: pfad('./engine.js') }, bundle: true, minify: true, splitting: true, format: 'esm', outdir: 'dist/tafel', chunkNames: 'c/[name]-[hash]', assetNames: 'a/[name]-[hash]', loader: { '.woff2': 'file', '.woff': 'file' }, define: { 'import.meta.env.DEV': 'false', 'import.meta.env.BASE_URL': '"/static/tafel/"' }, target: 'es2022', logLevel: 'error', legalComments: 'linked' })
+  await build({ ...einstellungen, plugins: [alsUrl, adapter], splitting: true, chunkNames: 'c/[name]-[hash]', assetNames: 'a/[name]-[hash]', loader: { '.woff2': 'file', '.woff': 'file' }, legalComments: 'linked' })
   for (const f of ['index.html', 'hub.css']) fs.copyFileSync(pfad(`./${f}`), `dist/tafel/${f}`)
   // Dieselben Schriften für die Leseansicht (CSS) und als TTF zum Zeichnen auf dem Server (plugins/tafel/bild.js)
   const { decompress } = await import('wawoff2')

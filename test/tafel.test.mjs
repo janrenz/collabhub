@@ -198,3 +198,12 @@ test('Vorlagen, Bausteine und Symbole gibt es vollständig auf Deutsch', async (
   assert.equal(satz('Kanban board'), 'Kanban-Board')
   assert.ok(fromTemplate('kanban', 'de').items.some(i => i.task?.status === 'done'), 'Spalte „Fertig“ gibt den Status')
 })
+
+test('Oberfläche am Stück für das Buzz-Plugin: ohne eigene Adressen, Schriften und PDF-Leser über die Brücke', async () => {
+  const { tafelBuendel } = await import('../web/tafel/build.mjs')
+  const b = await tafelBuendel()
+  assert.ok(b.js.length > 1e6 && b.pdf.length > 1e6); assert.match(b.html, /^<div id="app">/)
+  assert.doesNotMatch(b.css, /@font-face/); assert.match(b.css, /laser-flaeche/)
+  assert.ok(/hub\.pdf/.test(b.js) && /hub\.schriften/.test(b.js))
+  assert.ok(!/import\(["'][./a-z]/.test(b.js), 'nichts wird nachgeladen'); assert.match(b.lizenzen, /lucide/)
+})

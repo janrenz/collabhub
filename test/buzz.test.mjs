@@ -2,6 +2,9 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { schnorr } from '@noble/curves/secp256k1.js'
 import { startServer, session, loginLink } from './helpers.mjs'
 
@@ -68,6 +71,46 @@ test('Anlegen im Kanal, Liste nur mit Zugriff, Abgleich gibt Mitgliedern Zugriff
   assert.deepEqual(all.docs.map(d => [d.title, d.channel]), [['Budget', CH]])
   // anderer Kanal: nichts
   assert.equal((await (await anna.api(`/api/buzz/docs?relay=${encodeURIComponent(RELAY)}&channel=0000aaaa-0000`)).json()).docs.length, 0)
+})
+
+test('Neues Whiteboard: Rolle für den Editor im Plugin, große Dateien in Teilen', async () => {
+  const anna = await nostrUser('Anna Tafel'); const ben = await nostrUser('Ben Tafel')
+  const ch = '7bffc859-b4a7-4ff9-b196-129e389769aa'; const wo = { relay: RELAY, channel: ch }
+  const doc = await (await anna.api('/api/buzz/docs', { method: 'POST', body: JSON.stringify({ ...wo, kind: 'tafel', title: 'Retro' }) })).json()
+  assert.equal(doc.cfg.isOwner, true); assert.equal(doc.cfg.moderation, false)
+  await anna.api('/api/buzz/members', { method: 'POST', body: JSON.stringify({ ...wo, pubkeys: [ben.pubkey] }) })
+  const bens = (await (await ben.api(`/api/buzz/docs?relay=${encodeURIComponent(RELAY)}&channel=${ch}`)).json()).docs[0]
+  assert.equal(bens.cfg.isOwner, false); assert.equal(bens.cfg.ownerId, doc.cfg.ownerId)
+  // Teile dürfen in beliebiger Reihenfolge und doppelt kommen
+  const bytes = crypto.randomBytes(1_500_000); const teile = [0, 1, 2].map(i => bytes.subarray(i * 600_000, (i + 1) * 600_000))
+  const schick = (wer, n, von, vorgang, data) => wer.api(`/d/${doc.id}/media?anhang=1&vorgang=${vorgang}&teil=${n}&von=${von}`, { method: 'POST', body: JSON.stringify({ data: data.toString('base64') }) })
+  const v = crypto.randomUUID()
+  for (const n of [2, 0, 0]) assert.equal((await schick(ben, n, 3, v, teile[n])).status, 202)
+  assert.equal((await schick(anna, 1, 3, v, teile[1])).status, 202, 'Teile verschiedener Personen mischen sich nicht')
+  const r = await schick(ben, 1, 3, v, teile[1]); assert.equal(r.status, 200)
+  assert.deepEqual(Buffer.from(await (await fetch((await r.json()).url)).arrayBuffer()), bytes)
+  // Grenzen
+  assert.equal((await schick(ben, 3, 3, crypto.randomUUID(), teile[0])).status, 400)
+  assert.equal((await schick(ben, 0, 1000, crypto.randomUUID(), teile[0])).status, 400)
+  assert.equal((await schick(ben, 0, 2, 'x', teile[0])).status, 400)
+  const fremd = await nostrUser('Fremd Tafel'); assert.equal((await schick(fremd, 0, 1, crypto.randomUUID(), teile[0])).status, 404)
+})
+
+test('Upload in Teilen: zu groß, zu viele auf einmal, verfallene Teile', async () => {
+  process.env.DATA_DIR ||= fs.mkdtempSync(path.join(os.tmpdir(), 'teile-'))
+  const { nimm, raeumeAuf } = await import('../server/teilupload.js')
+  const teil = Buffer.alloc(3_000_000, 1); const id = n => `vorgang-${n}`
+  assert.deepEqual(nimm('a', { vorgang: id(1), teil: 0, von: 4 }, teil), { teil: 0 }); nimm('a', { vorgang: id(1), teil: 1, von: 4 }, teil)
+  assert.match(nimm('a', { vorgang: id(1), teil: 2, von: 4 }, teil).fehler, /zu groß/)
+  for (let i = 2; i < 6; i++) nimm('a', { vorgang: id(i), teil: 0, von: 2 }, Buffer.from('x'))
+  assert.equal(nimm('a', { vorgang: id(9), teil: 0, von: 2 }, Buffer.from('x')).status, 429)
+  assert.deepEqual(nimm('b', { vorgang: id(9), teil: 0, von: 2 }, Buffer.from('x')), { teil: 0 })
+  raeumeAuf(Date.now() + 180_000)
+  assert.deepEqual(nimm('a', { vorgang: id(9), teil: 1, von: 2 }, Buffer.from('y')), { teil: 1 }, 'alte Teile sind weg, der Upload beginnt neu')
+  assert.equal(nimm('a', { vorgang: id(9), teil: 0, von: 2 }, Buffer.from('x')).fertig.toString(), 'xy')
+  // Speicher über alle Personen begrenzt
+  let voll = 0; for (let i = 0; i < 12; i++) for (let n = 0; n < 2; n++) if (nimm('p' + i, { vorgang: id(20), teil: n, von: 3 }, teil).status === 503) voll++
+  assert.ok(voll > 0); raeumeAuf(Date.now() + 180_000)
 })
 
 test('Agent (wk_) legt für seine Person an; ohne Schlüssel 401; Eingaben werden geprüft', async () => {
