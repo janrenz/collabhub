@@ -50,7 +50,7 @@ Kurzfassung für Betreiber und Prüfende. Das Löschkonzept steht in [LOESCHKONZ
 | Was | Wie | Wann |
 |---|---|---|
 | npm-Abhängigkeiten, GitHub Actions, Docker-Basisimage | Dependabot (Sicherheits- und Versions-Updates) | täglich / wöchentlich |
-| Prüfen | `.github/workflows/test.yml`: Unit-, Integrations- und E2E-Tests (Chromium, WebKit) inkl. Barrierefreiheit | jeder Push und PR |
+| Prüfen | `.github/workflows/test.yml`: Unit-, Integrations- und E2E-Tests (Chromium, WebKit) inkl. Barrierefreiheit; das fertige Container-Abbild startet und besteht `scripts/container-probe.mjs`, erst dann wird ausgerollt | jeder Push und PR |
 | Zusammenführen | `.github/workflows/auto-merge.yml`: Dependabot-PRs für Patch- und Minor-Updates (auch Sicherheits-Updates) werden nach grünen Tests automatisch gemergt und sofort ausgerollt | sobald die Tests grün sind |
 | Ausrollen | Deploy-Job nach grünen Tests auf `main`: signierter Webhook, der nur diese App ausrollen kann, danach Prüfung, dass der Commit live ist | jeder grüne Stand von `main` |
 | Finden | CodeQL (JavaScript), `npm audit` (hoch/kritisch), gitleaks, Trivy-Scan des Images | jeder Push und wöchentlich |

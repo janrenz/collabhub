@@ -50,9 +50,24 @@ jobs:
           CI: '1'
           PDF_IMAGE: collabhub-pdf:test
 
+  # Das fertige Abbild starten: Die anderen Tests haben alle Entwicklungspakete und merken nicht, wenn im Container etwas fehlt
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: docker build -t collabhub:probe .
+      - run: docker run -d --name probe -p 3000:3000 -e PUBLIC_URL=http://localhost:3000 -e SETUP_TOKEN=test-setup-token-123 collabhub:probe
+      - run: node scripts/container-probe.mjs http://localhost:3000
+      - if: failure()
+        run: docker logs probe
+
   # Jeder grüne Stand von main wird ausgerollt (nur wenn die Instanz ihre Deploy-Geheimnisse hinterlegt hat)
   deploy:
-    needs: [test, pdf]
+    needs: [test, pdf, container]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
