@@ -236,9 +236,10 @@ const BUZZ = [
     agent: ['Mach aus diesem Thread eine Präsentation mit sechs Folien und Notizen.']
   },
   {
-    id: 'buzz-whiteboards', art: 'board', name: 'Whiteboards', kurz: 'Gemeinsam zeichnen, während ihr chattet',
+    id: 'buzz-whiteboards', art: 'tafel', name: 'Whiteboards', kurz: 'Gemeinsam zeichnen, während ihr chattet',
     wofuer: 'Whiteboards des Kanals, live gemeinsam mit allen im Kanal und im Browser.', siehe: 'whiteboard',
     start: ['Plugin **Whiteboards** öffnen und den Kanal wählen.', 'Whiteboard anlegen oder öffnen.', 'Zeichnen. Agenten können Formen, Notizen und Pfeile ergänzen.'],
+    teile: [['Gut zu wissen', ['Neue Whiteboards haben auch in Buzz alles aus dem Browser: Vorlagen, Moderation, Abstimmung, Timer, Stift und Laserpointer.', 'Klassische Whiteboards stehen in derselben Liste und öffnen sich wie bisher. Beim Anlegen wählst du bei Bedarf **Whiteboard (klassisch)**.', 'Es öffnet sich nur das klassische Whiteboard? Dann das Plugin in Buzz aktualisieren.']]],
     agent: ['Zeichne den Ablauf, den wir gerade besprochen haben, als Whiteboard.']
   },
   {

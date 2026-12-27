@@ -38,6 +38,7 @@ import * as neuigkeiten from './neuigkeiten.js'
 import { willkommen } from './willkommen.js'
 import * as sheetio from './sheetio.js'
 import { saveMedia, mediaRoute } from './media.js'
+import * as teilupload from './teilupload.js'
 import * as vorlagen from './vorlagen.js'
 import { designAusPptx } from './pptxvorlage.js'
 import { istEigeneVorlage } from '../shared/presenton/eigen.js'
@@ -759,7 +760,7 @@ const buzzChannel = (src, { optional = false } = {}) => {
 }
 // ohne channel: alle Kanäle dieser Community
 const sameChannel = (m, c) => m.buzz && m.buzz.relay === c.relay && (!c.channel || m.buzz.channel === c.channel) && !m.trashed
-const buzzDoc = m => ({ id: m.id, channel: m.buzz?.channel, kind: docs.kindOf(m), title: m.title, owner: person(m.owner)?.name || '', updated: new Date(m.updated).toISOString(), url: `${URL_}/d/${m.id}`, thumb: `${URL_}/d/${m.id}/thumb.svg` })
+const buzzDoc = (m, wer) => ({ id: m.id, channel: m.buzz?.channel, kind: docs.kindOf(m), title: m.title, owner: person(m.owner)?.name || '', updated: new Date(m.updated).toISOString(), url: `${URL_}/d/${m.id}`, thumb: `${URL_}/d/${m.id}/thumb.svg`, ...(plugin(docs.kindOf(m)).buzzCfg ? { cfg: plugin(docs.kindOf(m)).buzzCfg({ meta: m, me: wer }) } : {}) })
 app.get('/api/buzz/me', needBuzz, (req, res) => res.set('Cache-Control', 'no-store').json({ id: req.actor.id, name: req.actor.name, color: req.actor.color, kind: req.actor.kind, base: URL_ }))
 // Projekt eines Kanals (null, wenn keins oder ohne Mitgliedschaft)
 app.get('/api/buzz/project', needBuzz, (req, res) => {
@@ -791,7 +792,7 @@ app.get('/api/buzz/docs', needBuzz, (req, res) => {
   const all = Object.values(db().docs).filter(m => sameChannel(m, c) && (!kind || docs.kindOf(m) === kind))
   const mine = all.filter(m => docs.canAccess(req.actor, m)).sort((a, b) => b.updated - a.updated)
   // hidden: Dokumente des Kanals ohne Zugriff (noch nicht abgeglichen); nur die Zahl, keine Titel
-  res.set('Cache-Control', 'no-store').json({ docs: mine.map(buzzDoc), hidden: all.length - mine.length })
+  res.set('Cache-Control', 'no-store').json({ docs: mine.map(m => buzzDoc(m, req.actor)), hidden: all.length - mine.length })
 })
 app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
   let c
@@ -806,7 +807,7 @@ app.post('/api/buzz/docs', needBuzz, json, (req, res) => {
   if (pr && projects.canSee(req.actor, pr)) projects.move(m, pr)
   save()
   audit.log(req.actor, { tool: 'buzz_create', via: 'buzz', doc: m.id })
-  res.status(201).json(buzzDoc(m))
+  res.status(201).json(buzzDoc(m, req.actor))
 })
 // Dateien für Plugins (Buzz kann Binärantworten nur ohne Anmeldung laden): JSON mit Base64. PDF für alle Arten, PowerPoint für Folien
 app.get('/api/buzz/docs/:id/export.:fmt', needBuzz, async (req, res) => {
@@ -1306,6 +1307,12 @@ app.get('/d/:id/vorschau.png', cors, async (req, res) => {
 app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '12mb' }), (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   req.body = mediaBody(req)
+  if (req.query.vorgang !== undefined) {
+    const t = teilupload.nimm(`${a.who.id}:${a.meta.id}`, req.query, req.body)
+    if (t.fehler) return res.status(t.status).json({ error: t.fehler })
+    if (!t.fertig) return res.status(202).json({ teil: t.teil })
+    req.body = t.fertig
+  }
   // Das Whiteboard nimmt auch andere Dateien als Anhang (nur zum Herunterladen)
   const ext = imageExt(req.body) || (req.query.anhang === '1' && docs.kindOf(a.meta) === 'tafel' && Buffer.isBuffer(req.body) && req.body.length ? 'bin' : null)
   if (!ext) return res.status(400).json({ error: 'Bitte ein Bild als PNG, JPEG, GIF oder WebP wählen.' })

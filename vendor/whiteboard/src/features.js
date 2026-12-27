@@ -25,6 +25,7 @@ import {
   keepOnBoard,
   MAX_OBJECTS,
 } from "./model.js";
+import { hub } from "../../../web/tafel/netz.js"; // CollabHub
 import { externalizeObjectLinks } from "./object-link-data.js";
 import { mergeTableDraft } from "./table-draft.js";
 import {
@@ -3532,7 +3533,7 @@ export function createFeatures(api) {
               blob,
               // A title of only symbols still names the file, instead of
               // a hidden ".pdf".
-              fileName(board.title, "Whiteboard") +
+              fileName(hub?.titel || board.title, "Whiteboard") + // CollabHub: Titel des Assets
                 "." +
                 (zipped ? "zip" : format),
               zipped ? "application/zip" : EXPORT_TYPES[format],

@@ -5,6 +5,16 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.72.0', datum: '2026-12-27', titel: 'Neues Whiteboard in Buzz',
+    medien: [{ hell: 'whiteboard-buzz-light.webp', dunkel: 'whiteboard-buzz-dark.webp', alt: 'Das neue Whiteboard im Buzz-Plugin: links die Werkzeuge, auf der Fläche Notizen in drei Spalten, darüber Titel, Kommentare und PDF.' }],
+    punkte: [
+      ['neu', 'Das neue Whiteboard öffnet sich jetzt auch direkt in Buzz, mit Vorlagen, Moderation, Abstimmung, Timer und Stift. Dafür in Buzz das Plugin „Whiteboards“ aktualisieren.'],
+      ['neu', 'Aus dem Buzz-Plugin lassen sich jetzt Bilder und Dateien bis 8 MB auf das Whiteboard legen.'],
+      ['behoben', 'Exportierte Whiteboards heißen wie dein Whiteboard und nicht mehr „Untitled board“.'],
+      ['behoben', 'Der Dialog zum Importieren von Dokumenten ist jetzt vollständig auf Deutsch.']
+    ]
+  },
+  {
     version: '0.71.0', datum: '2026-12-27', titel: 'Neues Whiteboard für Workshops',
     medien: [
       { hell: 'whiteboard-workshop-light.webp', dunkel: 'whiteboard-workshop-dark.webp', alt: 'Whiteboard mit einer Retrospektive aus drei Spalten voller Notizen. Rechts ist die Moderation offen, der Mauszeiger von Berta Beispiel ist auf der Fläche zu sehen.' },
