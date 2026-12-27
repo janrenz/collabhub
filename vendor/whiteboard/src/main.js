@@ -450,7 +450,8 @@ import {
   MAX_OBJECTS,
 } from "./model.js";
 import { local, CloudStore } from "./storage.js";
-import { CollaborationSession } from "./collaboration/session.js";
+import { HubSession as CollaborationSession } from "../../../web/tafel/hub.js"; // CollabHub
+import { hub, SERVER as HUB_SERVER } from "../../../web/tafel/netz.js";
 import { allowLiveUpdates } from "./collaboration/consent.js";
 import { SharedDocument, rebase } from "./collaboration/document.js";
 import {
@@ -574,7 +575,7 @@ const app = document.querySelector("#app");
 const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`;
 const button = (name, label, action, extra = "") =>
   `<button class="icon-btn" aria-label="${label}" title="${label}" data-action="${action}" ${extra}>${icon(name)}</button>`;
-const brandImage = `<img src="/icons/icon-64.png" srcset="/icons/icon-128.png 2x" width="33" height="33" alt="" draggable="false">`;
+const brandImage = `<img src="data:," width="33" height="33" alt="" draggable="false">`;
 const logo = `<span class="brand-mark">${brandImage}</span><span>whiteboard<span class="brand-dot">.</span></span>`;
 let boards = [],
   current = null,
@@ -3001,15 +3002,11 @@ try {
 } catch {}
 function applyTheme() {
   document.documentElement.dataset.theme =
-    theme === "system"
-      ? matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light"
-      : theme;
+    hub.thema(); // CollabHub: wie der Editor drumherum
   userMenu.syncTheme();
 }
 applyTheme();
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+window.addEventListener("hub-thema", () => {
   applyTheme();
   if (current) draw();
   else paintPreviews();
@@ -14505,45 +14502,16 @@ window.addEventListener("beforeunload", (e) => {
     e.returnValue = "";
   }
 });
-try {
-  // A record another version or a failed write left without objects would
-  // fail every board in the library; it is left in the store and skipped.
-  boards = (await local.list()).filter((b) => {
-    const usable = b && typeof b.id === "string" && Array.isArray(b.items);
-    if (!usable) console.warn("Skipping an unreadable board record", b?.id);
-    return usable;
-  });
-  // A board the address names opens over the library, whose previews are
-  // painted only once it is clear that the library shows.
-  const arrival = boardDestination(location.href, location.href);
-  await home({ keepAddress: true, previews: !arrival });
-  account.refresh().catch(() => {});
-  loadCloudIndex();
-  // A shared board already on this device opens directly for a signed-in
-  // account, as it does when the address changes while the page is open:
-  // reloading it asks nothing. Otherwise, as for an invitation, the dialog's
-  // button lets Puter's sign-in window open from a press.
-  const known =
-    arrival?.room &&
-    !arrival.token &&
-    window.puter?.auth?.isSignedIn?.() &&
-    boards.some(
-      (b) =>
-        !b.deletedAt &&
-        b.shared?.server === arrival.server &&
-        b.shared?.room === arrival.room,
-    );
-  if (new URLSearchParams(location.hash.slice(1)).has("board") && !known)
-    joinDialog(location.href);
-  else if (readOrganizationLink(location.href))
-    organizationHome.joinDialog(location.href);
-  else await followBoardAddress(location.href);
-  holdPreviews(false);
-  reconnectOrganization().catch(() => {});
-} catch (error) {
-  console.error("Whiteboard initialization failed", error);
-  app.innerHTML =
-    '<main class="fatal"><h1>Your browser storage is unavailable.</h1><p>Enable site storage and reload to start creating safely.</p><button onclick="location.reload()">Reload</button></main>';
+// CollabHub: genau ein Whiteboard, das des Editors; keine Bibliothek, keine Adressen
+{
+  const only = board(hub.titel);
+  only.id = hub.id;
+  only.shared = { server: HUB_SERVER, room: hub.id };
+  boards = [only];
+  await openBoard(only, { keepAddress: true });
+  await hub.bereit;
+  if (only.items.length) fit();
+  document.documentElement.dataset.bereit = "1";
 }
 
 let addressQueue = Promise.resolve();

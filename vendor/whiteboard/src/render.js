@@ -134,7 +134,8 @@ export function imageFor(src) {
         entry.waiting.clear();
       },
     );
-    image.src = src;
+    // CollabHub: solange die Datei noch hochlädt, steht hier nur ihr Verweis
+    image.src = src.startsWith("asset:") ? "data:," : src;
     images.set(src, entry);
     // Evict beyond 64 only images not drawn recently. Evicting by count alone
     // recreated every image on each paint once more than 64 were visible.

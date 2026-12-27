@@ -26,6 +26,8 @@ for (const f of fs.readdirSync(fontSrc)) if (f !== 'Xiaolai') fs.cpSync(`${fontS
     for (const f of fs.readdirSync(`${fontSrc}/${fam}`)) if (f.endsWith('.woff2')) fs.writeFileSync(`dist/render-fonts/${f.replace(/\.woff2$/, '.ttf')}`, Buffer.from(await decompress(fs.readFileSync(`${fontSrc}/${fam}/${f}`))))
   }
 }
+// Neues Whiteboard (Pilot, AGPL-3.0, vendor/whiteboard)
+await (await import('./web/tafel/build.mjs')).baueTafel()
 // Presenton-Foliensätze: React + Presentons Konva-Editor als eigenes Bündel (dist/presenton-engine), nur für diese Art nachgeladen;
 // /static/presenton selbst sind die Vorlagen (server/index.js)
 fs.rmSync('dist/presenton-engine', { recursive: true, force: true })

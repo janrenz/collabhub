@@ -2054,3 +2054,7 @@ dialog.format-blatt { position: fixed; inset: auto 0 0; width: 100%; max-width: 
   .blatt-kopf { display: flex; align-items: center; gap: 12px; padding: 14px 4px 12px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel); } .blatt-kopf .wcard-text { flex: 1; } .blatt-kopf .ibtn { width: 44px; height: 44px; }
   .blatt > a, .blatt > button:not([hidden]), .blatt > form > button:not(.btn), .blatt > .amenu-sub > summary { min-height: 44px; font-size: 16px; display: flex; align-items: center; } .blatt > :is(a, button, form, details) > *, .blatt > :is(a, button) { gap: 12px; } .blatt-ic { display: inline-flex; color: var(--muted); } .danger-text > .blatt-ic { color: inherit; } .blatt > .amenu-sub > summary::after { margin-left: auto; }
 }
+
+/* Neues Whiteboard (Pilot): eigener Rahmen */
+.work.tafel-work { padding: 0; overflow: hidden; }
+.tafel-rahmen { flex: 1; width: 100%; height: 100%; border: 0; display: block; }

@@ -1105,7 +1105,7 @@ app.get('/d/:id', needLogin, (req, res) => {
     cfg: {
       docId: meta.id, kind: docs.kindOf(meta), title: meta.title, popout: req.query.popout === '1',
       me: { id: req.person.id, name: req.person.name, color: req.person.color },
-      isOwner: docs.isOwner(req.person, meta),
+      isOwner: docs.isOwner(req.person, meta), ownerId: meta.owner,
       ...(sichtbar(meta) ? { fav: merken.istFavorit(req.person.id, 'd', meta.id) } : {}), // Stern neben dem Titel
       policy: policyOf(meta),
       buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)

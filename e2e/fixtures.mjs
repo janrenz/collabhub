@@ -12,12 +12,13 @@ export const willkommenWeg = async page => {
 }
 
 // person(): neue, angemeldete Browser-Sitzung (mehrere = mehrere Menschen gleichzeitig)
+// name: eine andere, neu eingeladene Person (sonst die Admin-Person)
 // touch: Tablet oder Handy ohne Mauszeiger (hover: none)
 // serviceWorkers 'block': nur für Tests, die ganze Seiten per page.route ersetzen (Playwright sieht sie sonst nicht)
 export const test = base.extend({
   person: async ({ browser, colorScheme }, use) => {
     const ctxs = []; const errors = []
-    await use(async ({ width = 1280, onboarding = '', serviceWorkers = 'allow', touch = false } = {}) => {
+    await use(async ({ width = 1280, onboarding = '', serviceWorkers = 'allow', touch = false, name = '' } = {}) => {
       const ctx = await browser.newContext({ baseURL: BASE(), viewport: { width, height: 860 }, colorScheme, serviceWorkers, hasTouch: touch, isMobile: touch })
       ctxs.push(ctx)
       const page = await ctx.newPage()
@@ -25,7 +26,7 @@ export const test = base.extend({
       // Verstöße gegen die Seiten-CSP sind Fehler (sonst fällt eine zu strenge Regel nicht auf)
       page.on('console', m => { if (/Content Security Policy|Refused to (load|execute|apply|connect|frame)/i.test(m.text())) errors.push(m.text()) })
       // 'zeigen': eine neu eingeladene Person, die das Willkommen noch vor sich hat
-      await page.goto(await loginLink(BASE(), onboarding === 'zeigen' ? 'Neue Person' : ''))
+      await page.goto(await loginLink(BASE(), onboarding === 'zeigen' ? 'Neue Person' : name))
       await page.getByRole('button', { name: 'Anmelden' }).click()
       await page.waitForURL(u => u.pathname === '/')
       // Neue Personen sehen zuerst das Willkommen; Tests außer dem Einstieg selbst überspringen es

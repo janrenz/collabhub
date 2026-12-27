@@ -32,6 +32,30 @@ Repo: https://github.com/n8n-io/nod · zuletzt verglichen: `d9ddbe9a81` (2026-12
 | Regeln und Vorlage für HTML-Seiten von Agenten | `src/runtime/skills/artifacts/references/pages.md` | `shared/app-guide.js` (Tool app_guide, Grundgerüst neuer Apps) | nachgebaut |
 | Artefakte mit Versionen, gleicher Pfad = neue Version | `src/server/artifacts.ts` | Versionen je Dokument | nachgebaut |
 
+## HeyPuter/everything (Whiteboard AGPL-3.0, Umfrage MIT, PDF AGPL-3.0)
+
+Repo: https://github.com/HeyPuter/everything · zuletzt verglichen: `29453aee8c` (2026-12-17) · geprüft wird wöchentlich
+
+| Bereich im Original | Pfad | Bei uns | Art |
+|---|---|---|---|
+| Whiteboard | `src/whiteboard` | `vendor/whiteboard` (Art `tafel`, Pilot); Anbindung in `web/tafel/`, `web/kinds/tafel.js`, `plugins/tafel/` | **übernommen**, Stand in `vendor/whiteboard/STAND` |
+| Umfrage | `src/survey` | – | geplant |
+| PDF bearbeiten | `src/pdf` | – | geplant |
+| Tabellen, Präsentation, Notizen | `src/spreadsheet`, `src/presentation`, `src/notes` | eigene Arten | beobachten |
+
+Abgleich des Whiteboards: `node scripts/whiteboard-abgleich.mjs` zeigt Neues, `--uebernehmen` mischt es mit unseren Änderungen.
+Danach `node build.mjs`, `node --test test/tafel.test.mjs` und `npx playwright test e2e/tafel.spec.mjs`.
+Neue Texte erscheinen auf Englisch, bis sie in `web/tafel/deutsch.json` stehen (`globalThis.tafelFehlt` im Rahmen listet sie).
+
+Unsere Änderungen am Original sind klein zu halten; alles andere gehört nach `web/tafel/`. Geändert sind nur:
+
+- `collaboration/document.js`: Namen der Yjs-Maps mit `t` davor (CollabHub nutzt `comments` schon selbst)
+- `storage.js`: Ablage aus `web/tafel/speicher.js` statt IndexedDB
+- `i18n.js`: Deutsch aus `web/tafel/deutsch.js`
+- `commands.js`: Befehle ohne Gegenstück bei uns ausgelassen (`OHNE`)
+- `render.js`: Bild, das noch hochlädt, nicht als Adresse laden
+- `main.js`: `HubSession`, Farbschema, öffnet genau ein Whiteboard
+
 ## MCP Apps (Spezifikation 2026-01-26)
 
 https://modelcontextprotocol.io/extensions/apps/overview · Ressource `ui://werkzeuge/view.html`, `web/view.js`. Prüfen: neue Host-Nachrichten, Anzeige-Modi, CSP-Felder.

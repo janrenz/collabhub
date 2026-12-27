@@ -21,3 +21,8 @@ Whiteboard: Excalidraw (https://github.com/excalidraw/excalidraw, MIT, Copyright
 gebündelt nach dist/board; die in den Paketen enthaltenen Lizenzhinweise stehen in dist/board/engine.js.LEGAL.txt.
 Excalidraws Schriften (dist/board/fonts: Excalifont, Virgil, Nunito, Lilita One, Comic Shanns, Cascadia Code, Liberation Sans, Assistant)
 stehen unter der SIL Open Font License 1.1, Comic Shanns unter MIT.
+
+Neues Whiteboard (Pilot): Whiteboard aus HeyPuter/everything (https://github.com/HeyPuter/everything, src/whiteboard),
+GNU Affero General Public License 3.0 (vendor/whiteboard/LICENSE), mit Änderungen; welche, steht in UPSTREAM.md.
+Hinweise zu dessen Bestandteilen: vendor/whiteboard/THIRD_PARTY_NOTICES.md. Ein Bau mit diesem Teil (dist/tafel, plugins/tafel)
+steht als Ganzes unter den Bedingungen der AGPL-3.0; der übrige Quelltext bleibt unter Apache-2.0.

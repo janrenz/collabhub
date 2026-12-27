@@ -1,10 +1,11 @@
 import { SHAPES } from "./shapes.js";
-export let language = "en";
+import { deutsch } from "../../../web/tafel/deutsch.js";
+export let language = "de";
 try {
-  language = localStorage.getItem("whiteboard-language") === "fr" ? "fr" : "en";
+  language = "de"; // CollabHub: immer Deutsch
 } catch {}
 export function setLanguage(value) {
-  language = value === "fr" ? "fr" : "en";
+  language = "de";
   try {
     localStorage.setItem("whiteboard-language", language);
   } catch {}
@@ -1829,6 +1830,7 @@ const types = {
 export function t(text, context) {
   // Anything other than text, such as a missing error message, passes
   // through as it does in English.
+  if (language === "de") return deutsch(text, context);
   if (language !== "fr" || typeof text !== "string") return text;
   if (context && pairs[`${context}|${text}`])
     return pairs[`${context}|${text}`];
@@ -1868,12 +1870,12 @@ const pluralRules = {};
 // Compares names as people read them in the language, "person2" before
 // "person10"; one collator serves a whole sort of hundreds of names.
 export const nameOrder = () =>
-  new Intl.Collator(language === "fr" ? "fr-CA" : "en-CA", { numeric: true })
+  new Intl.Collator(language === "fr" ? "fr-CA" : "de-DE", { numeric: true })
     .compare;
 // Whether the language writes a count in the singular: 1 in English, 0
 // and 1 in French.
 export function singular(count) {
-  const locale = language === "fr" ? "fr-CA" : "en-CA";
+  const locale = language === "fr" ? "fr-CA" : "de-DE";
   pluralRules[locale] ??= new Intl.PluralRules(locale);
   return pluralRules[locale].select(count) === "one";
 }
@@ -1943,12 +1945,12 @@ export function translateUI(root = document.body) {
     // Changes made just now are still on their way to the observer.
     if (
       renderedLanguage === language &&
-      (language !== "fr" ||
+      (language === "en" ||
         (observer && !changed && !observer.takeRecords().some(realChange)))
     )
       return;
     renderedLanguage = language;
-  } else if (language !== "fr" && renderedLanguage === language) return;
+  } else if (language === "en" && renderedLanguage === language) return;
   const skipped =
     "[data-user-content],textarea,script,style,.board-info h3,#board-outline";
   if (root.closest?.(skipped)) return;

@@ -283,13 +283,13 @@ export class SharedDocument {
   constructor(update, { merge = false, gc = true } = {}) {
     this.merges = merge;
     this.doc = new Y.Doc({ gc });
-    this.meta = this.doc.getMap("board");
-    this.items = this.doc.getMap("items");
-    this.comments = this.doc.getMap("comments");
-    this.tags = this.doc.getMap("tags");
-    this.timer = this.doc.getMap("timer");
+    this.meta = this.doc.getMap("tboard");
+    this.items = this.doc.getMap("titems");
+    this.comments = this.doc.getMap("tcomments");
+    this.tags = this.doc.getMap("ttags");
+    this.timer = this.doc.getMap("ttimer");
     // Facilitation registers stay outside drawing Undo/Redo, like the timer.
-    this.workshop = this.doc.getMap("workshop");
+    this.workshop = this.doc.getMap("tworkshop");
     if (update) Y.applyUpdate(this.doc, update, "load");
     this.undo = new Y.UndoManager([this.meta, this.items, this.tags], {
       trackedOrigins: new Set([LOCAL]),

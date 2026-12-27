@@ -242,7 +242,8 @@ function boardWrite(id, write) {
     }
   });
 }
-export const local = {
+export { speicher as local } from "../../../web/tafel/speicher.js";
+const local = {
   collaborationRows: (scope) =>
     transaction(
       "readonly",
