@@ -966,6 +966,14 @@ app.post('/d/:id/copy', needLogin, form, sameOrigin, (req, res) => {
   const meta = docs.getMeta(req.params.id)
   if (!meta || !docs.canAccess(req.person, meta)) return res.status(404).send(pages.message('Nicht gefunden', 'Das gibt es nicht oder es ist nicht mit dir geteilt.'))
   if (!an(docs.kindOf(meta))) return res.status(403).send(pages.message('Ausgeschaltet', ausHinweis(docs.kindOf(meta))))
+  // Klassisches Whiteboard als neues Whiteboard: eine Kopie, das Original bleibt unverändert
+  if (req.body.als === 'tafel' && docs.kindOf(meta) === 'board' && an('tafel')) {
+    const { inhalt, verloren } = plugin('tafel').ausKlassisch(docs.getRoom(meta.id))
+    const neu = docs.createDoc(req.person, `${meta.title} (neu)`, inhalt, 'tafel')
+    audit.log(req.person, { tool: 'copy', doc: meta.id, via: 'web', note: 'als neues Whiteboard' })
+    if (verloren.length) return res.send(pages.message('Whiteboard übernommen', `„${neu.title}“ ist angelegt, das Original bleibt wie es ist. Nicht oder nur vereinfacht übernommen: ${verloren.join(', ')}.`, { weiter: `/d/${neu.id}` }))
+    return res.redirect(303, `/d/${neu.id}`)
+  }
   const m = docs.copyDoc(req.person, meta.id, `${meta.title} (Kopie)`)
   audit.log(req.person, { tool: 'copy', doc: meta.id, via: 'web' })
   res.redirect(303, `/d/${m.id}`)
@@ -1105,7 +1113,7 @@ app.get('/d/:id', needLogin, (req, res) => {
     cfg: {
       docId: meta.id, kind: docs.kindOf(meta), title: meta.title, popout: req.query.popout === '1',
       me: { id: req.person.id, name: req.person.name, color: req.person.color },
-      isOwner: docs.isOwner(req.person, meta),
+      isOwner: docs.isOwner(req.person, meta), ownerId: meta.owner,
       ...(sichtbar(meta) ? { fav: merken.istFavorit(req.person.id, 'd', meta.id) } : {}), // Stern neben dem Titel
       policy: policyOf(meta),
       buzz: !!meta.buzz, // mit einem Buzz-Kanal verknüpft (Hinweis bei „Agent fragen“)
@@ -1141,6 +1149,8 @@ app.post('/d/:id/settings', needLogin, form, sameOrigin, (req, res) => {
   if (req.body.title) docs.setTitle(meta, String(req.body.title).slice(0, 200))
   audit.log(req.person, { tool: req.body.delete ? 'papierkorb' : req.body.title ? 'rename' : req.body.bestaetigen ? 'zugriff_bestaetigt' : req.body.ablehnen ? 'zugriff_abgelehnt' : 'share', doc: meta.id, via: 'web' })
   if (req.body.team) meta.team = req.body.team === '1'
+  // Whiteboard: Wer darf moderieren? Die Mitarbeitenden laden neu und bekommen ihre neue Rolle
+  if (typeof req.body.moderation === 'string') { if (req.body.moderation === 'alle') meta.moderation = 'alle'; else delete meta.moderation; docs.trenne(meta.id, docs.ABGELEHNT, 'rolle', c => c.id !== meta.owner) }
   // Wartende aus dem Buzz-Abgleich (#79): bestätigen gibt Zugriff, ablehnen merkt sich die Entscheidung
   if (typeof req.body.bestaetigen === 'string') { const w = warten.take(meta, req.body.bestaetigen); if (w && w.id !== meta.owner) meta.editors = [...new Set([...(meta.editors || []), w.id])] }
   if (typeof req.body.ablehnen === 'string') warten.decline(meta, req.body.ablehnen)
@@ -1256,7 +1266,8 @@ app.get('/d/:id/verweise/suche', cors, (req, res) => {
 })
 app.post('/d/:id/restore', cors, textJson, (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
-  const ver = docs.restoreVersion(a.meta.id, a.who, Number(body(req).v))
+  let ver
+  try { ver = docs.restoreVersion(a.meta.id, a.who, Number(body(req).v)) } catch (e) { return res.status(403).json({ error: e.message }) }
   if (!ver) return res.status(404).json({ error: 'Version nicht gefunden' })
   audit.log(a.who, { tool: 'restore', doc: a.meta.id, via: req.query.t ? 'embed' : 'web', who: req.query.t ? 'both' : 'human' })
   res.json({ ok: true })
@@ -1286,14 +1297,21 @@ const mediaPlatz = (who, bytes) => {
   if (mediaUse.size > 5000) mediaUse.clear()
   return true
 }
+// Whiteboard als Bild für eingebettete Ansichten (Chat), wo sich der Editor nicht verbinden lässt
+app.get('/d/:id/vorschau.png', cors, async (req, res) => {
+  const a = docAccess(req, res, req.params.id); if (!a) return
+  if (docs.kindOf(a.meta) !== 'tafel') return res.status(404).json({ error: 'Für diese Art gibt es kein Bild.' })
+  try { res.set('Cache-Control', 'no-store').type('image/png').send((await plugin('tafel').exporte.png({ room: docs.getRoom(a.meta.id) })).daten) } catch { res.status(204).end() }
+})
 app.post('/d/:id/media', cors, express.raw({ type: () => true, limit: '12mb' }), (req, res) => {
   const a = docAccess(req, res, req.params.id); if (!a) return
   req.body = mediaBody(req)
-  const ext = imageExt(req.body)
+  // Das Whiteboard nimmt auch andere Dateien als Anhang (nur zum Herunterladen)
+  const ext = imageExt(req.body) || (req.query.anhang === '1' && docs.kindOf(a.meta) === 'tafel' && Buffer.isBuffer(req.body) && req.body.length ? 'bin' : null)
   if (!ext) return res.status(400).json({ error: 'Bitte ein Bild als PNG, JPEG, GIF oder WebP wählen.' })
   if (!mediaPlatz(a.who, req.body.length)) return res.status(429).json({ error: 'Heute wurden schon sehr viele Bilder hochgeladen. Bitte morgen weitermachen.' })
   const url = saveMedia(req.body, ext)
-  if (!url) return res.status(400).json({ error: 'Das Bild ist zu groß (höchstens 8 MB).' })
+  if (!url) return res.status(400).json({ error: `${ext === 'bin' ? 'Die Datei' : 'Das Bild'} ist zu groß (höchstens 8 MB).` })
   audit.log(a.who, { tool: 'bild_hochladen', doc: a.meta.id, via: req.query.t ? 'embed' : 'web', who: req.query.t ? 'both' : 'human' })
   res.json({ url })
 })
@@ -1522,6 +1540,7 @@ app.post('/konto/loeschen', needLogin, form, sameOrigin, (req, res) => {
   res.send(pages.message('Konto gelöscht', `Dein Konto, deine ${r.docs} eigenen Dokumente und deine ${r.agents} Agenten-Zugänge sind gelöscht. In geteilten Dokumenten anderer bleibt, was du dort geschrieben hast; dein Name steht in deren Versionsliste nicht mehr.`))
 })
 
+app.get('/quelltext', (req, res) => res.redirect(pages.QUELLTEXT))
 app.get('/sicherheit', (req, res) => res.send(pages.security({ me: auth.currentPerson(req) })))
 
 // ---------- MCP ----------

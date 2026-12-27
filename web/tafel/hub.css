@@ -1,0 +1,6 @@
+/* Was CollabHub schon selbst hat oder was es hier nicht gibt, ist ausgeblendet */
+.editor-heading, .board-tag, .share-button, .apps-button, .account-button, .language-control, .theme-control,
+[data-action="cloud-save"], [data-action="history"], [data-action="ai"], [data-action="comments"], [data-action="add-comment"], .comment-pins, [data-action="feedback"], [data-action="help-center"], .tour-offer { display: none !important; }
+.laser-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mit-laser .laser-flaeche { pointer-events: auto; cursor: crosshair; touch-action: none; }
+.mit-laser .tools [data-action^="tool-"][aria-pressed="true"] { background: none; color: inherit; }

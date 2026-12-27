@@ -92,7 +92,7 @@ function lesezeichen (pdf, eintraege) {
   pdf.catalog.set(PDFName.of('PageMode'), PDFName.of('UseOutlines'))
 }
 
-const RANDLOS = new Set(['slides', 'presenton', 'board'])
+const RANDLOS = new Set(['slides', 'presenton', 'board', 'tafel'])
 const druckbar = s => String(s || '').replace(/[^\x20-\x7e\xa0-\xff„“–…]/g, '').trim()
 
 // melde(fertig, gesamt) nach jedem Asset

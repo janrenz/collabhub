@@ -5,6 +5,22 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.71.0', datum: '2026-12-27', titel: 'Neues Whiteboard für Workshops',
+    medien: [
+      { hell: 'whiteboard-workshop-light.webp', dunkel: 'whiteboard-workshop-dark.webp', alt: 'Whiteboard mit einer Retrospektive aus drei Spalten voller Notizen. Rechts ist die Moderation offen, der Mauszeiger von Berta Beispiel ist auf der Fläche zu sehen.' },
+      { hell: 'whiteboard-vorlagen-light.webp', dunkel: 'whiteboard-vorlagen-dark.webp', alt: 'Auswahl der Vorlagen im Whiteboard: links Kategorien wie Agil, Strategie und Workshops, rechts Vorschaubilder, zum Beispiel Kanban-Board und Sprint-Retrospektive.' }
+    ],
+    punkte: [
+      ['neu', 'Das Whiteboard ist neu: mit Haftnotizen, Rahmen, Mindmaps, Tabellen und 58 Vorlagen, etwa Kanban, Retrospektive und Workshop-Ablauf.'],
+      ['neu', 'Moderiere direkt auf dem Whiteboard: Abstimmung mit Punkten, Umfrage, Timer und verdeckte Notizen, die du gemeinsam aufdeckst.'],
+      ['neu', 'Mit dem Stift schreibst du sofort los, auch mit Druck. Der Handballen stört nicht, und der Laserpointer zeigt den anderen, was du meinst.'],
+      ['neu', 'Mitnehmen als PDF, PowerPoint, PNG oder SVG. Agenten zeichnen mit und sehen das Ergebnis als Bild.'],
+      ['besser', 'Deine bisherigen Whiteboards heißen jetzt „Whiteboard (klassisch)“ und funktionieren weiter. Mit „Als neues Whiteboard kopieren“ im Menü „…“ übernimmst du sie.'],
+      ['besser', 'CollabHub steht jetzt unter der freien Lizenz AGPL-3.0. Den Quelltext findest du im Konto-Menü.'],
+      ['behoben', 'Am Handy läuft ein langer Titel nicht mehr in die Zeile „Gespeichert“.']
+    ]
+  },
+  {
     version: '0.70.1', datum: '2026-12-25', titel: 'Feinschliff an den Favoriten',
     punkte: [
       ['behoben', 'Auf Tablets war der leere Stern auf den Startkarten unsichtbar, reagierte aber auf Tippen. Jetzt siehst du ihn.'],

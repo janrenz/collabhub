@@ -9,10 +9,11 @@ import { PUBLIC_URL } from './auth.js'
 
 const DIR = path.join(DATA_DIR, 'media')
 fs.mkdirSync(DIR, { recursive: true })
-const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }
+const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bin: 'application/octet-stream' }
 export const MAX_MEDIA = 8_000_000
-const NAME = /^([a-f0-9]{40})\.(png|jpe?g|gif|webp)$/
+const NAME = /^([a-f0-9]{40})\.(png|jpe?g|gif|webp|bin)$/
 
+// bin: Dateianhänge im Whiteboard, immer nur als Download ausgeliefert
 export function saveMedia (bytes, ext) {
   ext = String(ext || '').toLowerCase()
   if (!TYPES[ext] || !bytes || bytes.length > MAX_MEDIA) return null
@@ -31,6 +32,6 @@ export function localMedia (url) {
 export function mediaRoute (req, res) {
   const m = NAME.exec(req.params.file || '')
   if (!m) return res.status(404).end()
-  res.set({ 'Content-Type': TYPES[m[2]], 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'", 'Cross-Origin-Resource-Policy': 'cross-origin' })
+  res.set({ 'Content-Type': TYPES[m[2]], 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'cross-origin', ...(m[2] === 'bin' ? { 'Content-Disposition': 'attachment' } : {}) })
   res.sendFile(path.join(DIR, m[0]), err => { if (err && !res.headersSent) res.status(404).end() })
 }

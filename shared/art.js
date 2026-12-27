@@ -40,6 +40,7 @@ export const KIND_ART = {
     P('m1', '36,22 39,31 48,34 39,37 36,46 33,37 24,34 33,31') + P('m3', '36,22 39,31 36,34 33,31') + P('m4', '36,46 39,37 36,34 33,37') +
     '<rect class="pf-ink" x="24" y="49" width="20" height="2.6" rx="1.3"/>'
 }
+KIND_ART.tafel = KIND_ART.board
 export const kindArt = (kind, size = 36) => `<svg class="pf" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${KIND_ART[kind] || KIND_ART.text}</svg>`
 
 // Agent: facettierter Edelstein mit Papiergesicht (viewBox um 0,0, Radius ~60)

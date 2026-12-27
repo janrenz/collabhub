@@ -103,6 +103,13 @@ export async function boardPng (byId, area = null) {
   return { png: Buffer.from(png), width: r.width, height: r.height, scale: r.scale, area: r.area }
 }
 
+// Fertiges SVG rastern; eigene Schriften (TTF) haben Vorrang vor denen von Excalidraw
+export async function svgPng (svg, breite, schriften = [], standard = 'Excalifont') {
+  const r = new Resvg(svg, { font: { fontBuffers: [...schriften.map(b => new Uint8Array(b)), ...await init()], defaultFontFamily: standard, sansSerifFamily: 'Liberation Sans', loadSystemFonts: false }, fitTo: { mode: 'width', value: breite } })
+  const img = r.render()
+  try { return Buffer.from(img.asPng()) } finally { img.free(); r.free() }
+}
+
 // Bild in PNG umwandeln (Word kennt kein WebP), höchstens 1600 px breit
 export async function alsPng (data, type, w, h) {
   await init()

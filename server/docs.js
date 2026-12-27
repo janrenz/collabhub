@@ -264,6 +264,8 @@ export function persistAll () { for (const r of rooms.values()) { clearTimeout(r
 
 // Zugriff gilt nicht nur beim Verbinden (#72): Wer inzwischen entfernt oder gesperrt wurde, bekommt nichts mehr
 export const NO_ACCESS = 4403
+export const ABGELEHNT = 4409 // Änderung verstößt gegen die Regeln der Art; der Browser lädt den gültigen Stand neu
+export const trenne = (id, code, grund, wen = () => true) => { for (const [ws, c] of rooms.get(id)?.conns || []) if (wen(c)) ws.close(code, grund) }
 function broadcast (room, data) {
   for (const [ws, c] of room.conns) {
     if (ws.readyState !== 1) continue
@@ -308,6 +310,7 @@ export function restoreVersion (id, actor, v) {
   const ver = versions(id).find(x => x.v === v)
   if (!ver) return null
   const room = getRoom(id)
+  plugin(room.kind).pruefeErsatz?.({ room, meta: getMeta(id), person: principalOf(actor) })
   checkpoint(room, `Vor dem Wiederherstellen von Version ${v}`)
   restoreContent(room, ver.text, { actor: actor.id })
   addVersion(room, [actor.id], `Version ${v} wiederhergestellt`)
@@ -335,9 +338,17 @@ export function handleConnection (ws, docId, actor, { titel = false, still = nul
       if (type === MSG_SYNC) {
         // Zu große Dokumente nehmen keine Änderungen mehr an; Lesen (Sync Schritt 1) geht weiter
         if ((room.size || 0) > MAX_DOC_BYTES && decoding.peekVarUint(dec) !== syncProtocol.messageYjsSyncStep1) { ws.close(4413, 'Dokument zu groß'); return }
+        // Arten mit eigenen Regeln (gesperrte Bereiche im Whiteboard) prüfen Änderungen, bevor sie ins Dokument kommen
+        const art = plugin(room.kind)
+        const pruefen = art.pruefeAenderung && decoding.peekVarUint(dec) !== syncProtocol.messageYjsSyncStep1
+        if (pruefen) {
+          const kopie = decoding.clone(dec); decoding.readVarUint(kopie)
+          const nein = art.pruefeAenderung({ room, update: decoding.readVarUint8Array(kopie), person: principalOf(actor), meta: getMeta(docId) })
+          if (nein) { ws.close(ABGELEHNT, Buffer.from(nein).subarray(0, 120).toString().replace(/\uFFFD/g, '')); return }
+        }
         const enc = encoding.createEncoder()
         encoding.writeVarUint(enc, MSG_SYNC)
-        syncProtocol.readSyncMessage(dec, enc, room.doc, ws)
+        try { syncProtocol.readSyncMessage(dec, enc, room.doc, ws) } finally { if (pruefen) art.uebernommen?.(room) }
         if (encoding.length(enc) > 1) ws.send(encoding.toUint8Array(enc), { binary: true })
       } else if (type === MSG_AWARENESS) {
         if (data.length > MAX_AWARENESS) return

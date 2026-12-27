@@ -7,7 +7,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { startServer, session, loginLink, mcpClient, ROOT, SETUP_TOKEN } from './helpers.mjs'
 
-const EINGEBAUT = ['text', 'sheet', 'presenton', 'board', 'db', 'einheit', 'slides', 'app', 'skill']
+const EINGEBAUT = ['text', 'sheet', 'presenton', 'board', 'tafel', 'db', 'einheit', 'slides', 'app', 'skill']
 const toolNames = async (srv, key) => {
   const r = await fetch(srv.base + '/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }) })
   return (await r.json()).result.tools

@@ -29,7 +29,8 @@ export const KINDS = {
   app: { label: 'App', icon: '⧉' },
   db: { label: 'Datenbank', icon: '☷' },
   einheit: { label: 'Lerneinheit', icon: '✎' },
-  board: { label: 'Whiteboard', icon: '✐' },
+  board: { label: 'Whiteboard (klassisch)', icon: '✐' },
+  tafel: { label: 'Whiteboard', icon: '✐' },
   presenton: { label: 'Präsentation', icon: '◩' },
   skill: { label: 'Skill', icon: '✧' }
 }
@@ -94,7 +95,7 @@ function menuHtml (cfg) {
       <button type="button" id="popout">${zeile('copy', cfg.embed ? 'Im Browser öffnen' : 'In neuem Fenster öffnen')}</button>
       <a href="${cfg.embed ? esc(cfg.base || '') : ''}/hilfe/${esc(cfg.kind || 'text')}" target="_blank" rel="noopener">${zeile('help', ARTEN[cfg.kind || 'text'] ? `Hilfe zu „${ARTEN[cfg.kind || 'text']}“` : 'Hilfe')}</a>
       <hr id="emenu-dl">${(m.downloads || []).map(([f, l]) => f === 'druck' ? `<a href="${cfg.embed ? esc(cfg.base || '') : ''}/d/${id}/druck" target="_blank" rel="noopener">${zeile('download', esc(l))}</a>` : `<a href="${cfg.embed ? esc(cfg.base || '') : ''}/d/${id}/export.${esc(f)}" ${cfg.embed ? 'target="_blank" rel="noopener"' : 'download'}>${zeile('download', `Herunterladen: ${esc(l)}`)}</a>`).join('')}
-      ${cfg.embed ? '' : `<form method="post" action="/d/${id}/copy"><button>${zeile('file', 'Duplizieren')}</button></form>${verschieben}
+      ${cfg.embed ? '' : `<form method="post" action="/d/${id}/copy"><button>${zeile('file', 'Duplizieren')}</button></form>${cfg.kind === 'board' ? `<form method="post" action="/d/${id}/copy"><input type="hidden" name="als" value="tafel"><button>${zeile('board', 'Als neues Whiteboard kopieren')}</button></form>` : ''}${verschieben}
       ${cfg.isOwner ? `<hr><details class="amenu-sub"><summary class="danger-text">${zeile('trash', 'In den Papierkorb …')}</summary><form method="post" action="/d/${id}/settings" class="amenu-form"><input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger">Ja, in den Papierkorb</button></form></details>` : ''}`}
     </div></details>`
 }
@@ -268,7 +269,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     } catch {}
   }
   // Arten mit Leseansicht vom Server (fassung im Plugin); die übrigen und eingebettete Ansichten zeigen den Text der Fassung
-  const LESEANSICHT = ['text', 'sheet', 'slides', 'presenton', 'db', 'einheit', 'board']
+  const LESEANSICHT = ['text', 'sheet', 'slides', 'presenton', 'db', 'einheit', 'board', 'tafel']
   function zeigeFassung (v) {
     gezeigt = v.v
     const art = !cfg.embed && (LESEANSICHT.includes(cfg.kind) || !!cfg.plugin?.fassung)
@@ -396,6 +397,9 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
         ${(sh.candidates || []).length ? `<form method="post" action="${action}" class="row" id="addform"><select name="add" aria-label="Person"></select><button class="btn small">Hinzufügen</button></form>${sh.candidates.some(p => !p.own) ? `<label class="check small"><input type="checkbox" id="alldomains"> Auch andere Domains (${sh.candidates.filter(p => !p.own).length})</label>` : ''}` : ''}
         <p class="muted small">Agenten arbeiten im Auftrag einer Person und haben deren Rechte.</p>`
       : `<p class="muted small">${sh.team ? 'Für alle im Team sichtbar.' : 'Mit dir geteilt.'}</p>`) +
+      (cfg.kind === 'tafel' ? `<h3>Moderation</h3>${cfg.isOwner ? `<form method="post" action="${action}" class="stack"><input type="hidden" name="moderation" value="${cfg.moderation ? 'ich' : 'alle'}">
+          <label class="check"><input type="checkbox" ${cfg.moderation ? 'checked' : ''} class="autosubmit"> Alle Mitarbeitenden dürfen moderieren</label></form>` : ''}
+        <p class="muted small">Wer moderiert, startet Abstimmungen und Runden, sperrt das Whiteboard und blendet Bereiche aus. ${cfg.moderation ? 'Das dürfen gerade alle, die mitarbeiten.' : 'Das darf gerade nur die besitzende Person.'}</p>` : '') +
       publicSection(sh) +
       (cfg.kind === 'app' ? appRights() : '') +
       `<button type="button" class="btn wide mt" id="mitlink">${icon('link', 18)} <span data-label>Link für Mitglieder kopieren</span></button>`

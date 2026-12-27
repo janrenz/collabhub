@@ -49,6 +49,8 @@ Lokal mit dem Beispiel: `PLUGINS_DIR=beispiele/plugins npm run dev`
 | `anlegen` | | `felder` (zod) und `bauen(args, k) => ({ inhalt, antwort? })` für `create` |
 | `werkzeuge(k)` | | MCP-Werkzeuge anmelden. Namen beginnen mit `<id>_` |
 | `nurLesend` | | Namen der Werkzeuge, die nichts ändern |
+| `pruefeAenderung({ … })`, `uebernommen({ … })` | | Regeln für Live-Änderungen: `pruefeAenderung` sieht jede Änderung vor dem Übernehmen und kann sie ablehnen (die Verbindung schließt mit 4409, der Editor lädt den gültigen Stand). Beispiel: Moderation in `plugins/tafel/regeln.js` |
+| `pruefeErsatz({ room, … })` | | Dasselbe für das Wiederherstellen einer Fassung |
 | `tour` | | `[wofür, Beispielauftrag]` für den Einstieg |
 
 `room.doc` ist das Yjs-Dokument. Eigene Daten liegen dort unter einem eigenen Namen, am besten der `id`. `inhalt.doc` ist dasselbe zum Lesen.

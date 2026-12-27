@@ -55,7 +55,9 @@ export const FEEDBACK_URL = 'https://github.com/janrenz/collabhub/issues/new'
 const httpUrl = v => { try { const u = new URL(String(v || '')); return /^https?:$/.test(u.protocol) ? u.href : '' } catch { return '' } }
 export const LEGAL = [['Impressum', httpUrl(process.env.IMPRESSUM_URL)], ['Datenschutz', httpUrl(process.env.DATENSCHUTZ_URL)]].filter(([, u]) => u)
 const legalLinks = () => LEGAL.map(([t, u]) => `<a class="small" href="${esc(u)}" rel="noopener">${t}</a>`).join('')
-const footer = () => `<footer class="foot"><span class="muted small">CollabHub · Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
+// AGPL-3.0, Abschnitt 13: Wer CollabHub nutzt, bekommt den Quelltext der laufenden Fassung. Eigene Fassungen setzen SOURCE_URL.
+export const QUELLTEXT = httpUrl(process.env.SOURCE_URL) || `https://github.com/janrenz/collabhub${COMMIT ? `/tree/${COMMIT}` : ''}`
+const footer = () => `<footer class="foot"><span class="muted small">CollabHub · Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a><a class="small" href="/quelltext">Quelltext (AGPL-3.0)</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
 // Installierbar als App (server/pwa.js). Öffentliche Links und Druckansichten bleiben ohne: strengere CSP, kein Konto.
 const PWA_KOPF = `
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icons/apple-180.png"><meta name="apple-mobile-web-app-title" content="CollabHub">
@@ -76,7 +78,7 @@ export const setSideData = fn => { sideData = fn }
 // Konto-Menü in Gruppen: [Adresse, Name, Symbol, Zusatz, nur für Admins]
 const MENU = [
   [['/protokoll', 'Protokoll', 'list', 'Wer hat was gelesen oder geändert'], ['/papierkorb', 'Papierkorb', 'trash'], ['/personen', 'Personen verwalten', 'user', 'Nur für Admins sichtbar', 'admin'], ['/plugins', 'Plugins', 'app', 'Arten ein- und ausschalten', 'nuradmin']],
-  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Hilfe', 'help'], ['/hilfe/installieren', 'Als App installieren', 'download'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield']]
+  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Hilfe', 'help'], ['/hilfe/installieren', 'Als App installieren', 'download'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield'], ['/quelltext', 'Quelltext', 'app', 'Freie Software, AGPL-3.0']]
 ]
 const cur1 = on => on ? ' aria-current="page"' : ''
 const navA = (cur, href, label, ic, cls = '', short = '') => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${cur1(cur === href)}>${icon(ic)}<span class="lang">${esc(label)}</span>${short ? `<span class="kurz" aria-hidden="true">${esc(short)}</span>` : ''}</a>`
@@ -155,7 +157,7 @@ export const top = (me, extra = '', cur = '', opts = {}) => me
   ? `${sideBar(me, cur, opts)}${titelleiste(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" data-suchen aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
   : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Hilfe</a></header>`
 
-export const message = (title, text, opt) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`, opt)
+export const message = (title, text, opt) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p>${opt?.weiter ? `<a class="btn primary" href="${esc(opt.weiter)}">Whiteboard öffnen</a> ` : ''}<a class="btn" href="/">Zur Übersicht</a></p></div></main>`, opt)
 
 export const login = ({ next, ms, error, needsSetup }) => layout('Anmelden', `${top(null)}
 <main class="narrow"><div class="hero">${heroArt()}<span class="badge">Menschen + Agenten</span><h1>Gemeinsam arbeiten</h1><p class="muted">Texte, Tabellen, Folien und Apps, an denen Menschen und Agenten zusammen schreiben.</p></div>
@@ -234,6 +236,7 @@ export function assetMenu (d, ctx) {
         ${ctx.ablegen ? `<button type="button" data-ablegen="${id}" data-titel="${t}">${sy('folder')}Verschieben nach …</button>` : ''}
         ${ctx.sort ? ['up', 'down'].filter(x => ctx.sort[x]).map(x => `<form method="post" action="/p/${esc(ctx.project.id)}/move"><input type="hidden" name="doc" value="${id}"><input type="hidden" name="dir" value="${x}">${ctx.ordner ? `<input type="hidden" name="ordner" value="${esc(ctx.ordner)}">` : ''}<button>${sy(x === 'up' ? 'auf' : 'chev')}${x === 'up' ? 'Nach oben' : 'Nach unten'}</button></form>`).join('') : ''}
         <hr><form method="post" action="/d/${id}/copy"><button>${sy('copy')}Duplizieren</button></form>
+        ${kind === 'board' ? `<form method="post" action="/d/${id}/copy"><input type="hidden" name="als" value="tafel"><button>${sy('board')}Als neues Whiteboard kopieren</button></form>` : ''}
         ${own ? `<details class="amenu-sub"><summary>${sy('pen')}Umbenennen …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<label class="small muted">Neuer Titel <input name="title" value="${t}" required maxlength="200"></label><button class="btn primary small">Speichern</button></form></details>
         <details class="amenu-sub"><summary class="danger-text">${sy('trash')}In den Papierkorb …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger-text">Ja, „${t}“ in den Papierkorb</button></form></details>` : ''}
       </div></details>`
@@ -832,8 +835,10 @@ export const TOOLS = [
   ['presenton_edit', 'Präsentation: Folien mit Layouts der Vorlage anlegen, ändern, verschieben, löschen, Teile frei platzieren (alles oder nichts)', 'ändert'],
   ['presenton_template', 'Präsentation: Vorlage wechseln, Inhalte ziehen mit', 'ändert'],
   ['presenton_vorlage', 'Präsentation: eigene Vorlage aus einer PowerPoint-Datei anlegen, umbenennen, in den Papierkorb legen', 'ändert'],
-  ['board_edit', 'Whiteboard: Formen, Notizen, Texte und Pfeile anlegen, ändern, löschen (alles oder nichts)', 'ändert'],
-  ['board_preview', 'Whiteboard als Bild ansehen und prüfen lassen (Text zu groß, Überdeckungen)', 'liest'],
+  ['tafel_edit', 'Whiteboard: Notizen, Formen, Texte, Pfeile, Rahmen und Tabellen anlegen, ändern, löschen (alles oder nichts)', 'ändert'],
+  ['tafel_preview', 'Whiteboard als Bild ansehen und prüfen lassen (Text zu groß, Überdeckungen)', 'liest'],
+  ['board_edit', 'Whiteboard (klassisch): Formen, Notizen, Texte und Pfeile anlegen, ändern, löschen (alles oder nichts)', 'ändert'],
+  ['board_preview', 'Whiteboard (klassisch) als Bild ansehen und prüfen lassen (Text zu groß, Überdeckungen)', 'liest'],
   ['einheit_edit', 'Lerneinheit: Kopf, Abschnitte und Blöcke (36 Typen wie Einstieg, Merksatz, Einfachauswahl, Lückentext) ändern', 'ändert'],
   ['sheet_set', 'Zellen und Formeln setzen, rund 140 Excel-Funktionen (deutsch oder englisch)', 'ändert'],
   ['sheet_structure', 'Zeilen/Spalten einfügen oder löschen, Bereich sortieren (Formeln passen sich an)', 'ändert'],

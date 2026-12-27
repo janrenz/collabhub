@@ -278,7 +278,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
 
   tool('restore', 'Stellt eine frühere Version wieder her (als neue Änderung, nichts geht verloren).', { id: z.string(), v: z.number().int() }, async ({ id, v }) => {
     need(id)
-    if (!docs.restoreVersion(id, actor, v)) return fail('Version nicht gefunden.')
+    let ver; try { ver = docs.restoreVersion(id, actor, v) } catch (e) { return fail(e.message) }
+    if (!ver) return fail('Version nicht gefunden.')
     return ok(`Version ${v} wiederhergestellt.`)
   })
 
@@ -413,7 +414,7 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
     return ok({ ...projectOut(copy), kopiert: count, aus: pr.id })
   })
 
-  tool('project_export', 'Gibt den Download-Link für das ganze Projekt als ZIP zurück (jedes Asset im Standardformat: Text .md, Tabelle .xlsx, Folien .pptx, Datenbank .csv, Lerneinheit .yaml, Whiteboard .excalidraw, dazu LIESMICH.md). Der Link funktioniert für angemeldete Menschen mit Zugriff.', {
+  tool('project_export', 'Gibt den Download-Link für das ganze Projekt als ZIP zurück (jedes Asset im Standardformat: Text .md, Tabelle .xlsx, Folien .pptx, Datenbank .csv, Lerneinheit .yaml, Whiteboard .whiteboard, klassisches Whiteboard .excalidraw, dazu LIESMICH.md). Der Link funktioniert für angemeldete Menschen mit Zugriff.', {
     id: z.string().max(40)
   }, async ({ id }) => {
     const pr = needProject(id)

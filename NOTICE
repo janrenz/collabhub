@@ -1,5 +1,6 @@
 CollabHub
-Copyright 2026 Jan Renz und Mitwirkende. Lizenziert unter der Apache License 2.0 (siehe LICENSE).
+Copyright 2026 Jan Renz und Mitwirkende. CollabHub als Ganzes: GNU Affero General Public License 3.0 (siehe LICENSE).
+Der eigene Quelltext, also alles außer vendor/ und den unten genannten Teilen, zusätzlich unter der Apache License 2.0 (LICENSES/Apache-2.0.txt).
 
 Enthält Code aus folgenden Projekten (jeweils Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0):
 
@@ -17,7 +18,11 @@ Genutzte Bibliotheken mit eigener Lizenz stehen in package.json (u. a. @e965/xls
 
 Schriften: Geist und Geist Mono (web/fonts), Copyright The Geist Project Authors, SIL Open Font License 1.1 (web/fonts/OFL.txt).
 
-Whiteboard: Excalidraw (https://github.com/excalidraw/excalidraw, MIT, Copyright Excalidraw) mit React (MIT, Copyright Meta Platforms, Inc.),
+Whiteboard (klassisch): Excalidraw (https://github.com/excalidraw/excalidraw, MIT, Copyright Excalidraw) mit React (MIT, Copyright Meta Platforms, Inc.),
 gebündelt nach dist/board; die in den Paketen enthaltenen Lizenzhinweise stehen in dist/board/engine.js.LEGAL.txt.
 Excalidraws Schriften (dist/board/fonts: Excalifont, Virgil, Nunito, Lilita One, Comic Shanns, Cascadia Code, Liberation Sans, Assistant)
 stehen unter der SIL Open Font License 1.1, Comic Shanns unter MIT.
+
+Whiteboard (Art „tafel“): Whiteboard aus HeyPuter/everything (https://github.com/HeyPuter/everything, src/whiteboard),
+GNU Affero General Public License 3.0 (vendor/whiteboard/LICENSE), mit Änderungen; welche, steht in UPSTREAM.md.
+Hinweise zu dessen Bestandteilen: vendor/whiteboard/THIRD_PARTY_NOTICES.md.
