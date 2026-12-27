@@ -24,7 +24,7 @@ export function addCommands(provider) {
 }
 
 // CollabHub: Das erledigt der Editor drumherum oder es gibt es hier nicht
-const OHNE = new Set(["ai", "history", "share", "cloud-save", "home", "new", "import", "join-shared", "feedback", "migrate-miro", "google-workspace", "google-sheet", "refresh-sheet", "help-center", "tour"]);
+const OHNE = new Set(["ai", "comments", "add-comment", "tool-comment", "history", "share", "cloud-save", "home", "new", "import", "join-shared", "feedback", "migrate-miro", "google-workspace", "google-sheet", "refresh-sheet", "help-center", "tour"]);
 const normalize = (value) =>
   fold(value)
     .replace(/[^\p{L}\p{N}]+/gu, " ")

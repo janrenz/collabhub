@@ -1,4 +1,5 @@
 import { druck, zwischen } from "../../../web/tafel/stift.js";
+import { laser } from "../../../web/tafel/laser.js";
 import { CAP_CHOICES } from "./connector-caps.js";
 import { fold, compareNames } from "./libraries.js";
 import { wordContext } from "./search-fold.js";
@@ -4200,7 +4201,7 @@ const tools = [
   ["pen", "pencil", "Draw", "P"],
   ["eraser", "eraser", "Eraser", "E"],
   ["frame", "scan", "Frame", "F"],
-  ["comment", "message-square", "Comment", "C"],
+  // CollabHub: Kommentare stehen in der Seitenleiste des Editors
 ];
 // Tools that put one object down where the board is clicked. Chosen from
 // the keyboard, which has no board to click, they add it in the middle of
@@ -14524,6 +14525,7 @@ window.addEventListener("beforeunload", (e) => {
   await openBoard(only, { keepAddress: true });
   await hub.bereit;
   if (only.items.length) fit();
+  laser(() => view);
   document.documentElement.dataset.bereit = "1";
 }
 

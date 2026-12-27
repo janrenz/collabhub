@@ -157,6 +157,33 @@ async function board () {
   root.replaceChildren(wrap)
 }
 
+// Whiteboard für Workshops: Der Server hat es schon als SVG gezeichnet. Hier nur prüfen und einsetzen.
+const SVG_NAMEN = new Set(['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan', 'image', 'use', 'defs', 'clipPath', 'title', 'a'])
+export function tafelSvg (roh) {
+  const svg = new DOMParser().parseFromString(String(roh || ''), 'image/svg+xml').documentElement
+  if (svg.localName !== 'svg') throw new Error('Das Bild ist beschädigt.')
+  for (const n of [...svg.querySelectorAll('*')]) {
+    if (!SVG_NAMEN.has(n.localName)) { n.remove(); continue }
+    for (const a of [...n.attributes]) {
+      const link = a.localName === 'href'; const v = a.value.trim()
+      const ok = n.localName === 'a' ? /^https?:/i.test(v) : n.localName === 'use' ? /^#/.test(v) : /^(data:image\/(png|jpeg|gif|webp);|https?:|\/media\/)/i.test(v)
+      if (/^on/i.test(a.name) || a.name === 'style' || (link && !ok)) n.removeAttributeNode(a)
+    }
+    if (n.localName === 'a') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer') }
+  }
+  return document.importNode(svg, true)
+}
+async function tafel () {
+  const seiten = data.seiten || []
+  if (!seiten.length) { root.innerHTML = '<p class="muted">Dieses Whiteboard ist leer.</p>'; return }
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/static/tafel/schriften.css'
+  await new Promise(resolve => { css.onload = css.onerror = resolve; document.head.append(css) })
+  root.replaceChildren(...seiten.map(s => {
+    const svg = tafelSvg(s.svg); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', s.name || 'Whiteboard'); svg.removeAttribute('aria-labelledby')
+    const d = document.createElement('div'); d.className = 'card pub-board'; d.append(svg); return d
+  }))
+}
+
 // Eigenes Plugin: seine Oberfläche bringt lesen(root, data, { alles }) mit
 const ausPlugin = async () => {
   const mod = await import(new URL(payload.web, location.origin).href)
@@ -275,6 +302,19 @@ const PDF = {
     svg.style.cssText = `display:block;width:100%;height:${(w >= h ? kurz : lang) - 17}mm`
     root.replaceChildren(svg)
   },
+  // Erst das ganze Whiteboard, danach jeder Rahmen auf einer eigenen Seite
+  async tafel () {
+    randlos = true
+    await tafel()
+    const seiten = [...root.querySelectorAll('svg')]
+    if (!seiten.length) { papier(297, 210, RAND); return }
+    const gross = Math.max(data.seiten[0].breite, data.seiten[0].hoehe) > 2600
+    const [breit, hoch] = [gross ? 420 : 297, gross ? 297 : 210]
+    const quer = data.seiten[0].breite >= data.seiten[0].hoehe
+    const [w, h] = quer ? [breit, hoch] : [hoch, breit]
+    papier(w, h, [8, 8, 8, 8])
+    root.replaceChildren(...seiten.map(svg => { svg.style.cssText = `display:block;width:100%;height:${h - 17}mm`; const d = document.createElement('div'); d.className = 'pdf-tafel'; d.append(svg); return d }))
+  },
   deckblatt () {
     papier(210, 297)
     const zeile = e => `<tr><td>${esc(e.titel)}<small>${esc(e.art)}</small></td><td class="num">${e.seite}</td></tr>`
@@ -291,7 +331,7 @@ function leer (t) { const p = document.createElement('p'); p.className = 'pdf-le
 let fertig = null // Formeln und Diagramme gezeichnet
 let misslungen = ''
 try {
-  const ansicht = payload.web ? ausPlugin : pdf ? PDF[kind] || (() => { throw new Error('Für diese Art gibt es keine Ansicht') }) : { text, sheet, slides, presenton, db, einheit, board }[kind] || text
+  const ansicht = payload.web ? ausPlugin : pdf ? PDF[kind] || (() => { throw new Error('Für diese Art gibt es keine Ansicht') }) : { text, sheet, slides, presenton, db, einheit, board, tafel }[kind] || text
   if (pdf && payload.web) papier(210, 297)
   const r = fertig = ansicht()
   if (r?.catch) r.catch(e => { misslungen = e.message; root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })

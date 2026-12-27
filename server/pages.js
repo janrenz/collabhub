@@ -155,7 +155,7 @@ export const top = (me, extra = '', cur = '', opts = {}) => me
   ? `${sideBar(me, cur, opts)}${titelleiste(me, cur, opts)}<header class="mtop"><a class="brand" href="/"><span class="logo">K</span> CollabHub</a><div class="spacer"></div>${extra}<a class="ibtn" href="/suche" data-suchen aria-label="Suchen">${icon('search', 22)}</a><button type="button" class="mtop-ich" popovertarget="konto">${avatar(me, ' aria-hidden="true"')}<span class="sr-only">Einstellungen</span></button></header>`
   : `<header class="top"><a class="brand" href="/"><span class="logo">K</span> <span class="hide-narrow">CollabHub</span> <span class="badge hide-narrow" title="Version ${VERSION}, Stand ${BUILD}">Beta · ${VERSION}</span></a><div class="spacer"></div>${extra}<a class="btn ghost small" href="/hilfe">Hilfe</a></header>`
 
-export const message = (title, text, opt) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Zur Übersicht</a></p></div></main>`, opt)
+export const message = (title, text, opt) => layout(title, `${top(null)}<main class="narrow"><div class="card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p>${opt?.weiter ? `<a class="btn primary" href="${esc(opt.weiter)}">Whiteboard öffnen</a> ` : ''}<a class="btn" href="/">Zur Übersicht</a></p></div></main>`, opt)
 
 export const login = ({ next, ms, error, needsSetup }) => layout('Anmelden', `${top(null)}
 <main class="narrow"><div class="hero">${heroArt()}<span class="badge">Menschen + Agenten</span><h1>Gemeinsam arbeiten</h1><p class="muted">Texte, Tabellen, Folien und Apps, an denen Menschen und Agenten zusammen schreiben.</p></div>
@@ -234,6 +234,7 @@ export function assetMenu (d, ctx) {
         ${ctx.ablegen ? `<button type="button" data-ablegen="${id}" data-titel="${t}">${sy('folder')}Verschieben nach …</button>` : ''}
         ${ctx.sort ? ['up', 'down'].filter(x => ctx.sort[x]).map(x => `<form method="post" action="/p/${esc(ctx.project.id)}/move"><input type="hidden" name="doc" value="${id}"><input type="hidden" name="dir" value="${x}">${ctx.ordner ? `<input type="hidden" name="ordner" value="${esc(ctx.ordner)}">` : ''}<button>${sy(x === 'up' ? 'auf' : 'chev')}${x === 'up' ? 'Nach oben' : 'Nach unten'}</button></form>`).join('') : ''}
         <hr><form method="post" action="/d/${id}/copy"><button>${sy('copy')}Duplizieren</button></form>
+        ${kind === 'board' ? `<form method="post" action="/d/${id}/copy"><input type="hidden" name="als" value="tafel"><button>${sy('board')}Als neues Whiteboard kopieren</button></form>` : ''}
         ${own ? `<details class="amenu-sub"><summary>${sy('pen')}Umbenennen …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<label class="small muted">Neuer Titel <input name="title" value="${t}" required maxlength="200"></label><button class="btn primary small">Speichern</button></form></details>
         <details class="amenu-sub"><summary class="danger-text">${sy('trash')}In den Papierkorb …</summary><form method="post" action="/d/${id}/settings" class="amenu-form">${back}<input type="hidden" name="delete" value="1"><p class="small muted">Du kannst es 30 Tage lang aus dem Papierkorb zurückholen.</p><button class="btn small danger-text">Ja, „${t}“ in den Papierkorb</button></form></details>` : ''}
       </div></details>`

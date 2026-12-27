@@ -278,7 +278,8 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
 
   tool('restore', 'Stellt eine frühere Version wieder her (als neue Änderung, nichts geht verloren).', { id: z.string(), v: z.number().int() }, async ({ id, v }) => {
     need(id)
-    if (!docs.restoreVersion(id, actor, v)) return fail('Version nicht gefunden.')
+    let ver; try { ver = docs.restoreVersion(id, actor, v) } catch (e) { return fail(e.message) }
+    if (!ver) return fail('Version nicht gefunden.')
     return ok(`Version ${v} wiederhergestellt.`)
   })
 

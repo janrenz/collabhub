@@ -24,9 +24,9 @@ const datei = room => JSON.stringify(toFile(room.board.toJSON(), boardFiles(room
 function lesen (room) { const els = boardSummary(room.board.toJSON()); return { elemente: els, anzahl: els.length, bilder: room.bfiles.size } }
 
 export default {
-  id: 'board', rang: 40, name: 'Whiteboard', plural: 'Whiteboards', zeichen: '✐', symbol: 'board', kurz: 'Ideen sammeln und skizzieren',
+  id: 'board', rang: 41, name: 'Whiteboard (klassisch)', plural: 'Whiteboards (klassisch)', zeichen: '✐', symbol: 'board', kurz: 'Das bisherige Whiteboard mit Excalidraw',
   tour: ['Whiteboard zum gemeinsamen Skizzieren: Formen, Haftnotizen, Pfeile, Freihand und Bilder.', 'Zeichne in CollabHub ein Whiteboard mit einer Mindmap zu unseren Projektideen.'],
-  mcpKurz: 'board (Whiteboard zum Skizzieren mit Formen, Notizen und Pfeilen)',
+  mcpKurz: 'board (klassisches Whiteboard mit Excalidraw, für Neues lieber tafel: zum Skizzieren mit Formen, Notizen und Pfeilen)',
   hilfe,
   starter: () => '',
   suchtext: room => boardText(room.board.toJSON()),

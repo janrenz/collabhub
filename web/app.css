@@ -1219,6 +1219,10 @@ dialog.outline-dlg .outline-mode input { width: auto; margin: 0; }
 .board-msg { padding: 24px; }
 .board-err { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 5; margin: 0; padding: 8px 12px; border-radius: 8px; background: #fff3f0; color: #a4231c; border: 1px solid #f3c6c0; }
 @media (prefers-color-scheme: dark) { .board-err { background: #3a1714; color: #ffb4ab; border-color: #6b2a24; } }
+.pub-board + .pub-board { margin-top: 12px; }
+.pdf-tafel { break-after: page; break-inside: avoid; } .pdf-tafel:last-child { break-after: auto; }
+.tafel-hinweis { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: min(520px, calc(100vw - 32px)); margin: 0; padding: 12px 16px; border-radius: 10px; background: var(--text); color: var(--panel); box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
+.tafel-bild { padding: 12px; overflow: auto; } .tafel-bild img { max-width: 100%; background: #fff; border-radius: 8px; }
 .pub-board { padding: 12px; overflow: auto; background: #fff; }
 .pub-board svg { width: 100%; height: auto; max-height: 85vh; display: block; }
 

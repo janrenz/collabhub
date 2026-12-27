@@ -1,6 +1,11 @@
-// Neues Whiteboard (Pilot, vendor/whiteboard): zwei Personen live, Bild, Abstimmung, Timer
+// Whiteboard (vendor/whiteboard): zwei Personen live, Bild, Abstimmung, Timer
 import { test, expect, createDoc, BASE } from './fixtures.mjs'
+import { mcpClient } from '../test/helpers.mjs'
 
+const agentKey = async (page, name) => {
+  const html = await (await page.request.post('/keys', { form: { name }, headers: { origin: BASE() } })).text()
+  return /id="neuer-schluessel"[\s\S]*?data-copy="([^"]+)"/.exec(html)[1]
+}
 const rahmen = p => p.frameLocator('.tafel-rahmen')
 const bereit = p => expect(rahmen(p).locator('html[data-bereit]')).toBeAttached({ timeout: 20_000 })
 const liste = p => rahmen(p).locator('#board-outline')
@@ -80,7 +85,7 @@ test('Neues Whiteboard: Stift zeichnet sofort mit Druck, ein Finger verschiebt, 
   const x = box.x + 400; const y = box.y + 300
   const stift = (type, dx, force) => cdp.send('Input.dispatchMouseEvent', { type, x: x + dx, y: y + dx / 4, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'pen', force })
   const finger = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([a, b], id) => ({ x: a, y: b, id, radiusX: 8, radiusY: 8 })) })
-  const striche = () => p.evaluate(async u => (await (await fetch(u + '/export.json')).json()).items.filter(i => i.type === 'pen'), url)
+  const striche = () => p.evaluate(async u => (await (await fetch(u + '/export.whiteboard')).json()).items.filter(i => i.type === 'pen'), url)
   const strich = async () => { await stift('mousePressed', 0, 0.2); for (let i = 1; i <= 10; i++) await stift('mouseMoved', i * 12, 0.2 + i * 0.07); await stift('mouseReleased', 120, 0) }
   const neu = async n => { await strich(); await expect.poll(async () => (await striche()).length).toBe(n); return striche() }
   const [a] = await neu(1)
@@ -96,4 +101,63 @@ test('Neues Whiteboard: Stift zeichnet sofort mit Druck, ein Finger verschiebt, 
   await finger('touchStart', [x, y]); await finger('touchMove', [x + 80, y]); await finger('touchEnd')
   const c = (await neu(3)).find(i => i.id !== a.id && i.id !== b.id)
   expect(Math.round(c.x - b.x)).toBe(0)
+})
+test('Whiteboard: Teilen zeigt die Moderation, öffentlicher Link und frühere Fassung zeigen das Bild', async ({ person }) => {
+  const [a, b] = await zuZweit(person, `Leseansicht ${Date.now()}`)
+  await notiz(a, 350, 300, 'Öffentliche Idee')
+  await expect(liste(b)).toContainText('Öffentliche Idee')
+  const pfad = new URL(a.url()).pathname
+  await b.locator('[data-panel="share"]').click()
+  await expect(b.locator('.side')).toContainText('Das darf gerade nur die besitzende Person')
+  // Alle moderieren lassen: Die andere Person bekommt ihre neue Rolle ohne Zutun
+  await a.locator('[data-panel="share"]').click()
+  await a.getByLabel('Alle Mitarbeitenden dürfen moderieren').check()
+  await bereit(a)
+  await expect(b.locator('.side')).toBeHidden()
+  await b.locator('[data-panel="share"]').click()
+  await expect(b.locator('.side')).toContainText('Das dürfen gerade alle, die mitarbeiten')
+  const r = await a.request.post(`${pfad}/public`, { form: { action: 'create', days: '30', confirm: '1' }, headers: { origin: BASE() } })
+  const link = /\/s\/[A-Za-z0-9_-]{10,}/.exec(await r.text())[0]
+  const gast = await person({ name: 'Gast' })
+  await gast.goto(link)
+  await expect(gast.locator('.pub-board svg text', { hasText: 'Öffentliche' })).toBeVisible()
+  expect(await gast.evaluate(() => document.fonts.check('16px "DM Sans"'))).toBe(true)
+  await gast.goto(`${pfad}/fassung/1`)
+  await expect(gast.locator('#pub')).toBeVisible()
+})
+test('Whiteboard: klassisches Whiteboard als neues kopieren, Datei anhängen', async ({ person }) => {
+  const p = await person()
+  const key = await agentKey(p, 'Kopieragent')
+  const url = await createDoc(p, 'board', `Alt ${Date.now()}`)
+  const r = await mcpClient({ base: BASE() }, key)('board_edit', { id: url.split('/').pop(), ops: [{ op: 'add', elements: [{ type: 'sticky', x: 0, y: 0, text: 'Kommt mit', ref: 'a' }, { type: 'diamond', x: 400, y: 0, text: 'Frage', ref: 'b' }, { type: 'arrow', start: 'a', end: 'b' }] }] })
+  expect(r.isError, r.text).toBe(false)
+  await p.locator('.ekopf .amenu > summary').click()
+  await p.getByRole('button', { name: 'Als neues Whiteboard kopieren' }).click()
+  await bereit(p)
+  expect(p.url()).not.toBe(url)
+  await expect(liste(p)).toContainText('Kommt mit')
+  const datei = Buffer.from('Ein Anhang')
+  await rahmen(p).locator('#canvas').evaluate((c, inhalt) => {
+    const d = new DataTransfer(); d.items.add(new File([inhalt], 'plan.dat', { type: 'application/x-daten' }))
+    for (const t of ['dragenter', 'dragover', 'drop']) c.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: d, clientX: 500, clientY: 500 }))
+  }, datei.toString())
+  await expect(liste(p)).toContainText('plan.dat')
+  await expect.poll(() => p.evaluate(async u => Object.values((await (await fetch(u + '/export.whiteboard')).json()).dateien).map(d => d.url.split('.').pop()).join(), p.url())).toBe('bin')
+})
+test('Whiteboard: Laserpointer erscheint bei der anderen Person, verblasst und wird nicht gespeichert', async ({ person }) => {
+  const [a, b] = await zuZweit(person, `Laser ${Date.now()}`)
+  await b.waitForTimeout(1600)
+  const bunt = p => rahmen(p).locator('.laser-flaeche').evaluate(c => { if (!c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) n++; return n })
+  await rahmen(a).locator('#canvas').click({ position: { x: 700, y: 600 } })
+  await a.keyboard.press('l')
+  await expect(rahmen(a).locator('[data-laser]')).toHaveAttribute('aria-pressed', 'true')
+  const box = await rahmen(a).locator('#canvas').boundingBox()
+  await a.mouse.move(box.x + 400, box.y + 300); await a.mouse.down()
+  for (let i = 1; i <= 20; i++) await a.mouse.move(box.x + 400 + i * 12, box.y + 300 + i * 4)
+  await expect.poll(() => bunt(b), { intervals: [50] }).toBeGreaterThan(200)
+  await a.mouse.up()
+  for (const p of [a, b]) await expect.poll(() => bunt(p)).toBe(0)
+  await a.keyboard.press('Escape')
+  await expect(rahmen(a).locator('[data-laser]')).toHaveAttribute('aria-pressed', 'false')
+  expect((await (await a.request.get(new URL(a.url()).pathname + '/export.whiteboard')).json()).items).toEqual([])
 })
