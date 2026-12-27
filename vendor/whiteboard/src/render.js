@@ -1,3 +1,4 @@
+import { stuecke, tupfer } from "../../../web/tafel/stift.js";
 import { capParts } from "./connector-caps.js";
 import { drawGrid } from "./grid.js";
 import { rotationOf, boxPoint, objectBounds } from "./geometry.js";
@@ -287,13 +288,15 @@ export function drawObject(
       );
     }
   } else if (i.type === "pen") {
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    i.points.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.stroke();
+    for (const s of stuecke(i.points)) {
+      ctx.lineWidth = s.breite;
+      ctx.beginPath();
+      s.punkte.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+    }
     if (i.points.length === 1) {
       ctx.beginPath();
-      ctx.arc(0, 0, 1.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, tupfer(i.points), 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (i.type === "table") {

@@ -70,6 +70,10 @@ export default {
     schreibe(room.doc, { ...stand(room.doc), ...b, items: b.items || [] })
   },
   lesen,
+  downloads: [['json', 'Whiteboard-Datei (JSON)']],
+  dateiname: 'whiteboard',
+  exporte: { json: ({ room }) => ({ typ: 'application/json; charset=utf-8', daten: JSON.stringify({ ...stand(room.doc), dateien: room.doc.getMap('tdateien').toJSON() }) }) },
+  zip: 'json',
   vorschau,
   werkzeuge ({ tool, need, ok, fail, actor }) {
     tool('tafel_edit', 'Neues Whiteboard (Pilot): Elemente anlegen, ändern, löschen. Alles oder nichts.', {

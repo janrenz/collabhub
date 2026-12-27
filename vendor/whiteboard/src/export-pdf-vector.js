@@ -1,3 +1,4 @@
+import { stuecke, tupfer } from "../../../web/tafel/stift.js";
 import { createUnicodeText } from "./pdf-unicode-text.js";
 import {
   StandardFonts,
@@ -502,16 +503,18 @@ async function drawObjectVector(page, i, context, draw) {
   }
   if (i.type === "pen") {
     await drawDescription(i, draw);
-    const line = new PathBuilder();
-    i.points.forEach(([x, y], n) =>
-      n ? line.lineTo(x, y) : line.moveTo(x, y),
-    );
     if (i.points.length > 1)
-      draw.path(line.d, { stroke: fill, width: 3, cap: LineCapStyle.Round });
+      for (const s of stuecke(i.points)) {
+        const line = new PathBuilder();
+        s.punkte.forEach(([x, y], n) =>
+          n ? line.lineTo(x, y) : line.moveTo(x, y),
+        );
+        draw.path(line.d, { stroke: fill, width: s.breite, cap: LineCapStyle.Round });
+      }
     // A stroke without points draws nothing, as on the board.
     else if (i.points.length) {
       const dot = new PathBuilder();
-      dot.arc(i.points[0][0], i.points[0][1], 1.5, 0, Math.PI * 2);
+      dot.arc(i.points[0][0], i.points[0][1], tupfer(i.points), 0, Math.PI * 2);
       draw.path(dot.d, { fill });
     }
   } else if (i.type === "table") {

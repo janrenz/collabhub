@@ -1,3 +1,4 @@
+import { gueltig } from "../../../../web/tafel/stift.js";
 import {
   readView,
   validCamera,
@@ -1630,12 +1631,7 @@ export class CollaborationSession {
             /^#[a-f0-9]{6}$/i.test(color) &&
             Array.isArray(points) &&
             points.length <= 256 &&
-            points.every(
-              (p) =>
-                Array.isArray(p) &&
-                p.length === 2 &&
-                p.every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6),
-            )
+            points.every(gueltig)
               ? { type, color, points }
               : {}),
           }));

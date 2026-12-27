@@ -1,3 +1,4 @@
+import { gueltig } from "../../../web/tafel/stift.js";
 import { CAP_KINDS } from "./connector-caps.js";
 import { validateTimer } from "./timer.js";
 import { validatePlanning, validatePlanningFields } from "./planning/task.js";
@@ -96,8 +97,8 @@ export const PEN_POINTS = 20000;
 // undo steps share them (see undoCopy). Only a drawing in progress grows.
 const growing = new WeakSet();
 // The points of a drawing about to be drawn, from its first.
-export function startDrawing() {
-  const points = [[0, 0]];
+export function startDrawing(pressure) {
+  const points = [pressure === undefined ? [0, 0] : [0, 0, pressure]];
   growing.add(points);
   return points;
 }
@@ -105,11 +106,12 @@ export function startDrawing() {
 // the last adds nothing visible, and a drawing stops at PEN_POINTS, as a
 // longer one would leave its board unable to load. Says whether there was
 // room for it.
-export function extendDrawing(points, x, y, zoom) {
+export function extendDrawing(points, x, y, zoom, pressure) {
   growing.add(points);
   if (points.length >= PEN_POINTS) return false;
   const [px, py] = points.at(-1);
-  if (Math.hypot(x - px, y - py) * zoom >= 0.5) points.push([x, y]);
+  if (Math.hypot(x - px, y - py) * zoom >= 0.5)
+    points.push(pressure === undefined ? [x, y] : [x, y, pressure]);
   return true;
 }
 export function item(type, x, y, extra = {}) {
@@ -466,12 +468,7 @@ export function validateBoard(value, allowed = {}, only = null) {
       i.type === "pen" &&
       (!Array.isArray(i.points) ||
         i.points.length > PEN_POINTS ||
-        !i.points.every(
-          (p) =>
-            Array.isArray(p) &&
-            p.length === 2 &&
-            p.every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6),
-        ))
+        !i.points.every(gueltig))
     )
       throw Error("Invalid drawing.");
     if (i.lang !== undefined && !canonicalLanguage(i.lang))

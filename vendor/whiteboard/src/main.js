@@ -1,3 +1,4 @@
+import { druck, zwischen } from "../../../web/tafel/stift.js";
 import { CAP_CHOICES } from "./connector-caps.js";
 import { fold, compareNames } from "./libraries.js";
 import { wordContext } from "./search-fold.js";
@@ -2117,10 +2118,14 @@ const canvasNavigation = createCanvasNavigation({
   state: () => ({ board: current, view, tool }),
   contextMenu: (e) => openContextMenu(e),
   penOnly: () => penOnly,
-  penStarted: () =>
+  penStarted: () => {
+    // CollabHub: Der erste Stiftkontakt zeichnet sofort
+    if (tool === "select" && !selection.size && !editing && !isSharedReadOnly())
+      setTool("pen");
     toast(
       "Pen in use: one finger moves the board and two zoom. You can change this in Preferences.",
-    ),
+    );
+  },
   deferTap: () =>
     !space &&
     ["note", "text", "rect", "ellipse", "frame", "comment"].includes(tool),
@@ -8529,7 +8534,7 @@ function pointerDown(
       ...lastStyle[tool],
       w: 0,
       h: 0,
-      ...(tool === "pen" ? { points: startDrawing() } : {}),
+      ...(tool === "pen" ? { points: startDrawing(druck(e)) } : {}),
     });
     if (target) i.startId = target.id;
     current.items.push(i);
@@ -9127,13 +9132,21 @@ function pointerMove(e) {
     return;
   } else {
     const i = current.items.find((i) => i.id === drag.id);
+    let room = true;
+    if (drag.kind === "pen")
+      for (const z of zwischen(e)) {
+        const q = canvasPoint(z);
+        room = extendDrawing(
+          i.points,
+          q.x - drag.start.x,
+          q.y - drag.start.y,
+          view.z,
+          druck(z),
+        );
+      }
     i.w = p.x - drag.start.x;
     i.h = p.y - drag.start.y;
-    if (
-      drag.kind === "pen" &&
-      !extendDrawing(i.points, i.w, i.h, view.z) &&
-      !drag.full
-    ) {
+    if (!room && !drag.full) {
       drag.full = true;
       toast("This drawing is full. Draw again to continue.");
     }
@@ -9433,7 +9446,7 @@ function pointerUp(event) {
         ys = i.points.map((p) => p[1]);
       const minX = Math.min(...xs),
         minY = Math.min(...ys);
-      i.points = i.points.map((p) => [p[0] - minX, p[1] - minY]);
+      i.points = i.points.map((p) => [p[0] - minX, p[1] - minY, ...p.slice(2)]);
       i.x += minX;
       i.y += minY;
       i.w = Math.max(...xs) - minX;

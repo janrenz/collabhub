@@ -70,3 +70,30 @@ test('Neues Whiteboard: Abstimmung und Timer mit zwei Personen', async ({ person
   await expect(fb.locator('.timer-badge')).toBeVisible()
   await expect(fb.locator('.timer-badge')).toContainText(/4:5|5:0/)
 })
+test('Neues Whiteboard: Stift zeichnet sofort mit Druck, ein Finger verschiebt, der Handballen stört nicht', async ({ person, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Stift und Finger lassen sich nur in Chromium nachstellen (CDP)')
+  const p = await person()
+  const url = await createDoc(p, 'tafel', `Stift ${Date.now()}`)
+  await bereit(p)
+  const cdp = await p.context().newCDPSession(p)
+  const box = await rahmen(p).locator('#canvas').boundingBox()
+  const x = box.x + 400; const y = box.y + 300
+  const stift = (type, dx, force) => cdp.send('Input.dispatchMouseEvent', { type, x: x + dx, y: y + dx / 4, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'pen', force })
+  const finger = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([a, b], id) => ({ x: a, y: b, id, radiusX: 8, radiusY: 8 })) })
+  const striche = () => p.evaluate(async u => (await (await fetch(u + '/export.json')).json()).items.filter(i => i.type === 'pen'), url)
+  const strich = async () => { await stift('mousePressed', 0, 0.2); for (let i = 1; i <= 10; i++) await stift('mouseMoved', i * 12, 0.2 + i * 0.07); await stift('mouseReleased', 120, 0) }
+  const neu = async n => { await strich(); await expect.poll(async () => (await striche()).length).toBe(n); return striche() }
+  const [a] = await neu(1)
+  const druck = a.points.map(q => q[2])
+  expect(a.points.length).toBeGreaterThan(8)
+  expect(Math.max(...druck) - Math.min(...druck)).toBeGreaterThan(0.3)
+  // Ein Finger schiebt die Fläche, statt zu zeichnen
+  await p.waitForTimeout(500)
+  await finger('touchStart', [x, y]); for (let i = 1; i <= 10; i++) await finger('touchMove', [x + i * 10, y + i * 5]); await finger('touchEnd')
+  const b = (await neu(2)).find(i => i.id !== a.id)
+  expect(Math.abs(a.x - b.x - 100)).toBeLessThan(12); expect(Math.abs(a.y - b.y - 50)).toBeLessThan(8)
+  // Handballen direkt nach dem Stift: nichts verschiebt sich
+  await finger('touchStart', [x, y]); await finger('touchMove', [x + 80, y]); await finger('touchEnd')
+  const c = (await neu(3)).find(i => i.id !== a.id && i.id !== b.id)
+  expect(Math.round(c.x - b.x)).toBe(0)
+})

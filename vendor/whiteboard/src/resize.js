@@ -138,7 +138,7 @@ export function applyResize(
     )
       throw Error("This size exceeds the board limits.");
     if (i.type === "pen")
-      update.points = i.points.map(([x, y]) => [x * sx, y * sy]);
+      update.points = i.points.map(([x, y, ...p]) => [x * sx, y * sy, ...p]);
     if (
       update.points?.some((p) =>
         p.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e6),

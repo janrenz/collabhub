@@ -1,3 +1,4 @@
+import { stuecke, tupfer } from "../../../web/tafel/stift.js";
 import { exportLinks } from "./export-links.js";
 import { shapePath, shapeDetail } from "./shapes.js";
 import { SHAPE_SPECS, SHAPE_COLORS, shapeBorder } from "./shape-specs.js";
@@ -330,13 +331,15 @@ export function svgObject(i, state) {
     h = Math.abs(i.h);
   let out = "";
   if (i.type === "pen") {
-    const path = new PathBuilder();
-    i.points.forEach(([x, y], n) =>
-      n ? path.lineTo(x, y) : path.moveTo(x, y),
-    );
-    out += `<path d="${path.d}" fill="none" stroke="${fill}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    for (const s of stuecke(i.points)) {
+      const path = new PathBuilder();
+      s.punkte.forEach(([x, y], n) =>
+        n ? path.lineTo(x, y) : path.moveTo(x, y),
+      );
+      out += `<path d="${path.d}" fill="none" stroke="${fill}" stroke-width="${s.breite}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
     if (i.points.length === 1)
-      out += `<circle cx="0" cy="0" r="1.5" fill="${fill}"/>`;
+      out += `<circle cx="0" cy="0" r="${tupfer(i.points)}" fill="${fill}"/>`;
   } else if (i.type === "table") {
     const { style, cells } = tableCells(i, state.ctx);
     for (const cell of cells) {

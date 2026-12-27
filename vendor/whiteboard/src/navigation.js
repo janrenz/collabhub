@@ -1,3 +1,4 @@
+import { ballen } from "../../../web/tafel/stift.js";
 import { zoomAt } from "./model.js";
 
 export const NAVIGATION_MODES = ["auto", "mouse", "trackpad"];
@@ -127,7 +128,8 @@ export function createCanvasNavigation(api) {
   // Once a pen has touched the board, a finger only moves the view, so a
   // palm resting between strokes draws, selects and places nothing, unless
   // the person has turned that off in Preferences.
-  let penUsed = false;
+  let penUsed = false,
+    penAt = -Infinity;
   const penMode = () => penUsed && api.penOnly?.() !== false;
   const touches = new Map();
   const wheel = createWheelNavigation();
@@ -225,6 +227,8 @@ export function createCanvasNavigation(api) {
       penUsed = true;
       if (penMode()) api.penStarted?.();
     }
+    if (e.pointerType === "pen") penAt = e.timeStamp;
+    else if (touch && penMode() && ballen(e, penAt)) return;
     // Ignore palms while the pen/mouse is in use and foreign mouse pointers.
     if (session && !session.touch) {
       if (touch || session.pointer !== e.pointerId) return;
@@ -384,6 +388,7 @@ export function createCanvasNavigation(api) {
   // canvas edge does, and only the loss of capture reaches it.
   function up(e, cancelled = false, anywhere = false) {
     if (!anywhere && e.currentTarget !== canvas) return;
+    if (e.pointerType === "pen") penAt = e.timeStamp;
     if (!valid()) {
       clear();
       return;
