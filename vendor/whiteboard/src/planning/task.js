@@ -127,6 +127,9 @@ const fold = (value) =>
 const STATUS_WORDS = {
   todo: [
     "to do",
+    "offen",
+    "zu erledigen",
+    "bereit",
     "todo",
     "backlog",
     "product backlog",
@@ -142,6 +145,10 @@ const STATUS_WORDS = {
   ],
   "in-progress": [
     "in progress",
+    "in arbeit",
+    "lauft",
+    "prufung",
+    "in prufung",
     "doing",
     "started",
     "review",
@@ -155,6 +162,8 @@ const STATUS_WORDS = {
   ],
   blocked: [
     "blocked",
+    "blockiert",
+    "wartet",
     "on hold",
     "bloque",
     "bloquee",
@@ -164,6 +173,9 @@ const STATUS_WORDS = {
   ],
   done: [
     "done",
+    "fertig",
+    "erledigt",
+    "abgeschlossen",
     "complete",
     "completed",
     "finished",
@@ -247,7 +259,7 @@ export function formatDate(date, lang = "en", options = {}) {
   const key = lang + JSON.stringify(options);
   let format = formatters.get(key);
   if (!format) {
-    format = new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "en-CA", {
+    format = new Intl.DateTimeFormat(lang === "fr" ? "fr-CA" : "de-DE", {
       month: "short",
       day: "numeric",
       timeZone: "UTC",

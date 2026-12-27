@@ -3524,7 +3524,7 @@ const featuredTemplates = () => [
     ["project-kickoff", "layout-template"],
   ].map(([id, symbol]) => {
     const def = TEMPLATE_CATALOG.find((d) => d.id === id);
-    const n = language === "fr" ? 1 : 0;
+    const n = language === "fr" ? 1 : language === "de" ? 2 : 0;
     return [id, def.name[n], def.description[n], symbol];
   }),
 ];
@@ -3722,7 +3722,7 @@ function warmLibrarySearch() {
 }
 // Board counts read with the language's digit grouping: 1,500, not 1500.
 function libraryFigure(n) {
-  return new Intl.NumberFormat(language === "fr" ? "fr-CA" : "en-CA").format(n);
+  return new Intl.NumberFormat(language === "fr" ? "fr-CA" : "de-DE").format(n);
 }
 // How many boards the chosen list holds, those only in Puter included.
 function libraryCount() {
@@ -10555,7 +10555,7 @@ const accessKey = () =>
 // old board is not mistaken for one edited this spring.
 function cardDate(updated) {
   const date = new Date(updated);
-  return date.toLocaleDateString(language === "fr" ? "fr-CA" : "en-CA", {
+  return date.toLocaleDateString(language === "fr" ? "fr-CA" : "de-DE", {
     month: "short",
     day: "numeric",
     ...(date.getFullYear() !== new Date().getFullYear()
@@ -14526,6 +14526,7 @@ window.addEventListener("beforeunload", (e) => {
   await hub.bereit;
   if (only.items.length) fit();
   laser(() => view);
+  pointerFocus(document.querySelector("#canvas"));
   document.documentElement.dataset.bereit = "1";
 }
 

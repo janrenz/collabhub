@@ -1,3 +1,4 @@
+import { inhaltSprache, mitDeutsch, uebersetze } from "../../../web/tafel/vorlagen-de.js";
 import { createKit, PALETTE } from "./template-library/kit.js";
 import { searchIndex, searchWords, matchesWord } from "./libraries.js";
 import { updateConnectors } from "./scene.js";
@@ -2382,6 +2383,8 @@ export const COMPONENTS = [
     },
   },
 ];
+mitDeutsch(COMPONENT_GROUPS);
+mitDeutsch(COMPONENTS);
 const groupNames = new Map(COMPONENT_GROUPS.map((g) => [g.id, g.name]));
 const searchText = new Map(
   COMPONENTS.map((c) => [
@@ -2432,6 +2435,7 @@ export function componentItems(id, lang = "en") {
   if (!component) throw Error("Unknown component.");
   const k = createKit(lang);
   component.build(k);
+  uebersetze(k.items, lang);
   // Like templates, the content keeps its language when the interface
   // changes, so it is read and exported in that language.
   for (const i of k.items)
@@ -2439,7 +2443,7 @@ export function componentItems(id, lang = "en") {
       i.lang === undefined &&
       (i.text || i.alt || i.cells?.some((row) => row.some(Boolean)))
     )
-      i.lang = lang === "fr" ? "fr-CA" : "en";
+      i.lang = inhaltSprache(lang);
   themeInk(k.items);
   if (k.items.length > 1) k.group(k.items);
   updateConnectors(k.items);

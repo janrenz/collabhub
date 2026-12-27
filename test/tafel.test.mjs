@@ -169,3 +169,32 @@ test('Anhang nur am Whiteboard, nur zum Herunterladen', async () => {
   assert.equal((await schick(await admin.create('text', 'T'))).status, 400)
   assert.equal((await admin.req(`/d/${id}/media`, { method: 'POST', body: Buffer.from(PNG, 'base64') })).status, 200)
 })
+
+test('Mehrere Seiten: jede Kennung im Bild gibt es nur einmal, Verweise bleiben gültig', async () => {
+  const { zeichne } = await import('../plugins/tafel/bild.js')
+  const { vorlage } = await import('../plugins/tafel/vorlagen.js')
+  const seiten = zeichne(vorlage('retro-ssc'), {}, { rahmen: true })
+  assert.equal(seiten.length, 5)
+  const alle = seiten.map(s => s.svg).join('')
+  const ids = [...alle.matchAll(/ id="([^"]+)"/g)].map(m => m[1])
+  assert.equal(new Set(ids).size, ids.length)
+  for (const [, id] of alle.matchAll(/clip-path="url\(#([^)]+)\)"/g)) assert.ok(ids.includes(id), id)
+})
+
+test('Vorlagen, Bausteine und Symbole gibt es vollständig auf Deutsch', async () => {
+  const { TEMPLATE_CATALOG, fromTemplate } = await import('../vendor/whiteboard/src/templates.js')
+  const { COMPONENTS, componentItems } = await import('../vendor/whiteboard/src/component-library.js')
+  const { ICONS } = await import('../vendor/whiteboard/src/icon-library.js')
+  const { satz } = await import('../web/tafel/vorlagen-de.js')
+  const vorlagen = (await import('../web/tafel/vorlagen.json', { with: { type: 'json' } })).default
+  const texte = (await import('../web/tafel/deutsch.json', { with: { type: 'json' } })).default
+  const da = t => !/[A-Za-z]{2}/.test(t) || t in vorlagen || t in texte
+  const fehlt = new Set()
+  for (const e of [...TEMPLATE_CATALOG, ...COMPONENTS, ...ICONS]) for (const t of [e.name[0], e.description?.[0]]) if (t && !da(t)) fehlt.add(t)
+  for (const items of [...TEMPLATE_CATALOG.map(t => fromTemplate(t.id, 'en').items), ...COMPONENTS.map(c => componentItems(c.id, 'en'))]) {
+    for (const i of items) for (const t of [i.text, i.alt, ...(i.cells || []).flat()]) if (t && !da(t)) fehlt.add(t)
+  }
+  assert.deepEqual([...fehlt], [])
+  assert.equal(satz('Kanban board'), 'Kanban-Board')
+  assert.ok(fromTemplate('kanban', 'de').items.some(i => i.task?.status === 'done'), 'Spalte „Fertig“ gibt den Status')
+})

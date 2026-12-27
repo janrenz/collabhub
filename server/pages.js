@@ -55,7 +55,9 @@ export const FEEDBACK_URL = 'https://github.com/janrenz/collabhub/issues/new'
 const httpUrl = v => { try { const u = new URL(String(v || '')); return /^https?:$/.test(u.protocol) ? u.href : '' } catch { return '' } }
 export const LEGAL = [['Impressum', httpUrl(process.env.IMPRESSUM_URL)], ['Datenschutz', httpUrl(process.env.DATENSCHUTZ_URL)]].filter(([, u]) => u)
 const legalLinks = () => LEGAL.map(([t, u]) => `<a class="small" href="${esc(u)}" rel="noopener">${t}</a>`).join('')
-const footer = () => `<footer class="foot"><span class="muted small">CollabHub · Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
+// AGPL-3.0, Abschnitt 13: Wer CollabHub nutzt, bekommt den Quelltext der laufenden Fassung. Eigene Fassungen setzen SOURCE_URL.
+export const QUELLTEXT = httpUrl(process.env.SOURCE_URL) || `https://github.com/janrenz/collabhub${COMMIT ? `/tree/${COMMIT}` : ''}`
+const footer = () => `<footer class="foot"><span class="muted small">CollabHub · Beta · Version ${VERSION} <span title="Stand (Commit)">(${BUILD})</span></span><nav class="legal" aria-label="Rechtliches">${legalLinks()}<a class="small" href="/sicherheit">Sicherheit und Löschung</a><a class="small" href="/quelltext">Quelltext (AGPL-3.0)</a></nav><a class="btn ghost small" href="${FEEDBACK_URL}" target="_blank" rel="noopener">Fehler oder Idee melden ↗</a></footer>`
 // Installierbar als App (server/pwa.js). Öffentliche Links und Druckansichten bleiben ohne: strengere CSP, kein Konto.
 const PWA_KOPF = `
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icons/apple-180.png"><meta name="apple-mobile-web-app-title" content="CollabHub">
@@ -76,7 +78,7 @@ export const setSideData = fn => { sideData = fn }
 // Konto-Menü in Gruppen: [Adresse, Name, Symbol, Zusatz, nur für Admins]
 const MENU = [
   [['/protokoll', 'Protokoll', 'list', 'Wer hat was gelesen oder geändert'], ['/papierkorb', 'Papierkorb', 'trash'], ['/personen', 'Personen verwalten', 'user', 'Nur für Admins sichtbar', 'admin'], ['/plugins', 'Plugins', 'app', 'Arten ein- und ausschalten', 'nuradmin']],
-  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Hilfe', 'help'], ['/hilfe/installieren', 'Als App installieren', 'download'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield']]
+  [['/neu', 'Was ist neu', 'info'], ['/hilfe', 'Hilfe', 'help'], ['/hilfe/installieren', 'Als App installieren', 'download'], ['/los', 'Einstieg mit Assistent', 'sparkle'], ['/sicherheit', 'Sicherheit und Löschung', 'shield'], ['/quelltext', 'Quelltext', 'app', 'Freie Software, AGPL-3.0']]
 ]
 const cur1 = on => on ? ' aria-current="page"' : ''
 const navA = (cur, href, label, ic, cls = '', short = '') => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${cur1(cur === href)}>${icon(ic)}<span class="lang">${esc(label)}</span>${short ? `<span class="kurz" aria-hidden="true">${esc(short)}</span>` : ''}</a>`
@@ -833,8 +835,10 @@ export const TOOLS = [
   ['presenton_edit', 'Präsentation: Folien mit Layouts der Vorlage anlegen, ändern, verschieben, löschen, Teile frei platzieren (alles oder nichts)', 'ändert'],
   ['presenton_template', 'Präsentation: Vorlage wechseln, Inhalte ziehen mit', 'ändert'],
   ['presenton_vorlage', 'Präsentation: eigene Vorlage aus einer PowerPoint-Datei anlegen, umbenennen, in den Papierkorb legen', 'ändert'],
-  ['board_edit', 'Whiteboard: Formen, Notizen, Texte und Pfeile anlegen, ändern, löschen (alles oder nichts)', 'ändert'],
-  ['board_preview', 'Whiteboard als Bild ansehen und prüfen lassen (Text zu groß, Überdeckungen)', 'liest'],
+  ['tafel_edit', 'Whiteboard: Notizen, Formen, Texte, Pfeile, Rahmen und Tabellen anlegen, ändern, löschen (alles oder nichts)', 'ändert'],
+  ['tafel_preview', 'Whiteboard als Bild ansehen und prüfen lassen (Text zu groß, Überdeckungen)', 'liest'],
+  ['board_edit', 'Whiteboard (klassisch): Formen, Notizen, Texte und Pfeile anlegen, ändern, löschen (alles oder nichts)', 'ändert'],
+  ['board_preview', 'Whiteboard (klassisch) als Bild ansehen und prüfen lassen (Text zu groß, Überdeckungen)', 'liest'],
   ['einheit_edit', 'Lerneinheit: Kopf, Abschnitte und Blöcke (36 Typen wie Einstieg, Merksatz, Einfachauswahl, Lückentext) ändern', 'ändert'],
   ['sheet_set', 'Zellen und Formeln setzen, rund 140 Excel-Funktionen (deutsch oder englisch)', 'ändert'],
   ['sheet_structure', 'Zeilen/Spalten einfügen oder löschen, Bereich sortieren (Formeln passen sich an)', 'ändert'],

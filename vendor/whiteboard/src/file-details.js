@@ -33,7 +33,7 @@ export function formatBytes(bytes) {
   if (!formats.has(key))
     formats.set(
       key,
-      new Intl.NumberFormat(language === "fr" ? "fr-CA" : "en-CA", {
+      new Intl.NumberFormat(language === "fr" ? "fr-CA" : "de-DE", {
         maximumFractionDigits: digits,
       }),
     );

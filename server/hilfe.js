@@ -49,16 +49,32 @@ const MODULE = [
     agent: ['Mach aus diesem Text eine Präsentation in CollabHub: acht Folien mit Sprechernotizen.']
   },
   {
-    id: 'whiteboard', art: 'board', name: 'Whiteboard', kurz: 'Ideen sammeln, Abläufe und Mindmaps zeichnen',
-    wofuer: 'Für alles, was man lieber zeichnet: Brainstorming, Ablauf, Mindmap. Die Zeichenfläche ist Excalidraw, du siehst die Mauszeiger der anderen live.',
-    bild: 'petrolnacht',
-    start: ['**Neu → Whiteboard** wählen.', 'Oben ein Werkzeug nehmen (Form, Pfeil, Text, Stift) und auf der Fläche ziehen.', 'Doppelklick in eine Form schreibt Text hinein.'],
+    id: 'whiteboard', art: 'tafel', name: 'Whiteboard', kurz: 'Ideen sammeln, zeichnen und Workshops moderieren',
+    wofuer: 'Für alles, was man lieber zeichnet: Brainstorming, Ablauf, Mindmap, Retrospektive. Ihr arbeitet live zusammen und stimmt direkt auf dem Whiteboard ab.',
+    bild: 'whiteboard-workshop',
+    start: ['**Neu → Whiteboard** wählen.', 'Mit einer **Vorlage** beginnen oder oben ein Werkzeug nehmen: Notiz, Form, Pfeil, Text, Stift.', 'Doppelklick auf eine Notiz oder Form schreibt Text hinein.'],
     teile: [
+      ['Vorlagen', ['Rund 60 Vorlagen, etwa Kanban, Mindmap, Retrospektive, SWOT und Workshop-Ablauf, dazu Bausteine und Symbole.', 'Vorlagen kommen zu dem dazu, was schon auf dem Whiteboard liegt.']],
+      ['Workshop moderieren', ['**Moderation** startet Abstimmungen, Umfragen und einen Ablauf mit Zeiten. Der **Timer** läuft bei allen.', 'Im privaten Modus sehen die anderen neue Notizen erst, wenn du sie aufdeckst.', 'Sperren: Dann können Mitarbeitende nur noch Notizen beitragen und abstimmen.', 'Moderieren darf, wem das Whiteboard gehört. Unter **Teilen → Moderation** erlaubst du es allen Mitarbeitenden.']],
+      ['Mit Stift zeichnen', ['Mit dem Apple Pencil oder einem anderen Stift schreibst du sofort los. Drückst du fester, wird der Strich dicker, wenn dein Stift das kann.', 'Sobald du den Stift benutzt, zeichnen Finger und Handballen nicht mehr mit. Ein Finger verschiebt die Fläche, zwei zoomen.', 'Doch mit dem Finger zeichnen: in den Einstellungen des Whiteboards **Nach einem Stift verschieben Finger nur die Fläche** ausschalten.']],
+      ['Zeigen', ['Der **Laserpointer** (Taste K) zeigt den anderen, worüber du sprichst. Der Strich verschwindet von selbst.', '**Präsentieren** führt durch die Rahmen wie durch Folien.', '**Zu mir holen** bittet andere, deiner Ansicht zu folgen.']],
+      ['Mitnehmen', ['**Exportieren** in der Zeichenfläche: PNG, SVG, PDF oder PowerPoint, auch nur ein Ausschnitt.', 'Im Menü **…**: PDF, Bild oder Whiteboard-Datei. Die Datei kommt über **Neu → Datei importieren** wieder herein.', 'Ein öffentlicher Link zeigt das Whiteboard zum Ansehen. Verborgene Inhalte bleiben verborgen.']]
+    ],
+    tasten: [['V', 'auswählen'], ['N', 'Notiz'], ['T', 'Text'], ['P', 'Stift'], ['K', 'Laserpointer'], ['Strg/⌘ + K', 'alle Befehle suchen'], ['?', 'alle Tastenkürzel']],
+    agent: ['Leg in CollabHub ein Whiteboard mit einer Mindmap zu unseren Projektideen an.']
+  },
+  {
+    id: 'whiteboard-klassisch', art: 'board', name: 'Whiteboard (klassisch)', kurz: 'Das bisherige Whiteboard mit Excalidraw',
+    wofuer: 'Deine bisherigen Whiteboards bleiben, wie sie sind, und lassen sich weiter bearbeiten. Die Zeichenfläche ist Excalidraw. Für Neues nimmst du am besten das Modul **Whiteboard**.',
+    bild: 'petrolnacht',
+    start: ['**Neu → Whiteboard (klassisch)** wählen.', 'Oben ein Werkzeug nehmen (Form, Pfeil, Text, Stift) und auf der Fläche ziehen.', 'Doppelklick in eine Form schreibt Text hinein.'],
+    teile: [
+      ['Ins neue Whiteboard übernehmen', ['Im Menü **…** auf **Als neues Whiteboard kopieren**. Es entsteht eine Kopie mit Formen, Texten, Pfeilen, Bildern und Zeichnungen, das Original bleibt.', 'Der handgezeichnete Stil, Füllmuster, Transparenz und zugeschnittene Bilder sehen in der Kopie einfacher aus.']],
       ['Gut zu wissen', ['Pfeile, die du von Form zu Form ziehst, bleiben verbunden, auch wenn du die Formen verschiebst.', 'Bilder fügst du aus der Zwischenablage oder über das Bild-Werkzeug ein.', 'Leertaste halten und ziehen verschiebt die Ansicht.']],
       ['Mit Stift zeichnen', ['Mit dem Apple Pencil oder einem anderen Stift schreibst du sofort los. Drückst du fester, wird der Strich dicker, wenn dein Stift das kann.', 'Sobald du den Stift benutzt, zeichnen Finger und Handballen nicht mehr mit. Ein Finger verschiebt die Fläche, zoomen kannst du mit den Knöpfen **+** und **−** unten.', 'Mit dem Finger zeichnen: in der Werkzeugleiste den **Stift-Modus** ausschalten.']],
       ['Mitnehmen', ['Im Hauptmenü (☰) der Zeichenfläche: Bild als PNG oder SVG.', 'Im Menü **…**: PDF oder Excalidraw-Datei. Excalidraw-Dateien kommen über **Neu → Datei importieren** auch wieder herein.', 'Ein öffentlicher Link zeigt das Whiteboard als Bild.']]
     ],
-    agent: ['Zeichne in CollabHub ein Whiteboard mit einer Mindmap zu unseren Projektideen.']
+    agent: ['Kopiere mein klassisches Whiteboard „Projektideen“ und ergänze dort zwei Notizen.']
   },
   {
     id: 'datenbank', art: 'db', name: 'Datenbank', kurz: 'Aufgaben und Einträge als Board oder Tabelle',

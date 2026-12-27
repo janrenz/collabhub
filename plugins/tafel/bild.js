@@ -1,4 +1,4 @@
-// Neues Whiteboard als SVG und PNG, auf dem Server gezeichnet: öffentlicher Link, frühere Fassungen, PDF, Kachel, Agenten.
+// Whiteboard als SVG und PNG, auf dem Server gezeichnet: öffentlicher Link, frühere Fassungen, PDF, Kachel, Agenten.
 import { exportRegions } from '../../vendor/whiteboard/src/export.js'
 import { exportSVG } from '../../vendor/whiteboard/src/export-svg.js'
 import { concealment } from '../../vendor/whiteboard/src/facilitation/model.js'
@@ -32,12 +32,14 @@ export function zeichne (board, dateien, { ausschnitt = null, rahmen = false, ei
   if (!board.items.length) return []
   const { b, adressen } = mitBildern(board, dateien)
   const ctx = messen()
-  const teil = region => {
+  const teil = (region, nr) => {
     let svg = exportSVG(b, [region], { ctx, lang: 'de' }).replace(/^<\?xml[^>]*>\s*/, '').replace('xml:lang="en-CA"', 'xml:lang="de"').replace(/<desc>[^<]*<\/desc>/, '')
+    // Mehrere Bilder auf einer Seite: Kennungen müssen verschieden sein, sonst schneidet das erste Bild die anderen zu
+    if (nr) svg = svg.replace(/( id="| aria-labelledby="| clip-path="url\(#|xlink:href="#)/g, `$1s${nr}-`)
     if (!eingebettet) for (const [data, url] of adressen) svg = svg.replaceAll(data, url)
     return { svg, breite: region.rect.w, hoehe: region.rect.h, name: region.name || '' }
   }
-  if (ausschnitt) return exportRegions(b, { scope: 'region', region: ausschnitt }).map(teil)
+  if (ausschnitt) return exportRegions(b, { scope: 'region', region: ausschnitt }).map((r, n) => teil(r, n))
   const alles = exportRegions(b, {})
   const ids = rahmen ? b.items.filter(i => i.type === 'frame').map(i => i.id) : []
   return [...alles, ...(ids.length > 1 ? exportRegions(b, { scope: 'frames', frameIds: ids }) : [])].map(teil)

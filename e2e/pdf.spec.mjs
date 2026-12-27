@@ -17,7 +17,7 @@ const mass = p => { const { width, height } = p.getPage(0).getSize(); return [Ma
 
 test('Jede Art außer App gibt es als fertiges PDF im passenden Format', async ({ person }) => {
   const p = await person()
-  for (const [kind, w, h] of [['text', 595, 842], ['sheet', 595, 842], ['db', 595, 842], ['slides', 960, 540], ['presenton', 960, 540], ['board', 842, 595], ['skill', 595, 842]]) {
+  for (const [kind, w, h] of [['text', 595, 842], ['sheet', 595, 842], ['db', 595, 842], ['slides', 960, 540], ['presenton', 960, 540], ['board', 842, 595], ['tafel', 842, 595], ['skill', 595, 842]]) {
     const pdf = await lade(p, id(await createDoc(p, kind, `PDF ${kind}`)))
     const [bw, bh] = mass(pdf)
     expect(Math.abs(bw - w) + Math.abs(bh - h), `${kind}: ${bw}×${bh}`).toBeLessThan(4)
@@ -33,6 +33,13 @@ test('Datenbank: lange Texte der Einträge brechen um, statt aus der Seite zu la
   const c = await mcp('create', { kind: 'db', title: `Lang ${Date.now()}`, fields: [{ name: 'Name', type: 'text' }], records: [{ Name: 'Eintrag', _seite: 'Langer Text im Eintrag. '.repeat(400) }] })
   const pdf = await lade(p, c.json.id)
   expect(pdf.getPageCount()).toBeGreaterThan(1) // ohne Umbruch stünde alles in einer Zeile auf Seite 1
+})
+
+test('Whiteboard: erst das Ganze, dann jeder Rahmen auf einer eigenen Seite', async ({ person }) => {
+  const p = await person()
+  const mcp = mcpClient({ base: BASE() }, await agentKey(p, `PDF ${Date.now()}`))
+  const c = await mcp('create', { kind: 'tafel', title: `Retro ${Date.now()}`, vorlage: 'retro-ssc' })
+  expect((await lade(p, c.json.id)).getPageCount()).toBe(5)
 })
 
 test('PDF steht im Menü und ersetzt den Druckdialog', async ({ person }) => {

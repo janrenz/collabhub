@@ -1638,7 +1638,7 @@ export function createFeatures(api) {
         for (const sync of restoreState.dialogs) sync();
       };
     }
-    const locale = () => (language === "fr" ? "fr-CA" : "en-CA");
+    const locale = () => (language === "fr" ? "fr-CA" : "de-DE");
     const when = (at) => new Date(at).toLocaleString(locale());
     // Versions are listed under their day, at the minute they were saved;
     // seconds tell apart neighbours saved in the same minute.
@@ -2833,7 +2833,7 @@ export function createFeatures(api) {
   }
   async function templateLibrary(tab = "templates") {
     const custom = await api.local.templates(),
-      l = language === "fr" ? 1 : 0,
+      l = language === "fr" ? 1 : language === "de" ? 2 : 0,
       onBoard = !!api.board();
     library.tab = onBoard ? tab : "templates";
     const tabs = [

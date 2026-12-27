@@ -449,7 +449,7 @@ addTranslations(Object.fromEntries(Object.values(SINGULAR)));
 const rules = {};
 // The translated message for a count, with {count} still to fill in.
 export function counted(text, count) {
-  const locale = language === "fr" ? "fr-CA" : "en-CA";
+  const locale = language === "fr" ? "fr-CA" : "de-DE";
   rules[locale] ??= new Intl.PluralRules(locale);
   return t(
     SINGULAR[text] && rules[locale].select(count) === "one"

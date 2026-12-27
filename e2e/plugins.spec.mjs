@@ -38,7 +38,7 @@ test('Admin schaltet Arten; der Dialog „Neu anlegen“ folgt', async ({ person
   await p.locator('main').getByRole('button', { name: 'Neu anlegen' }).or(p.getByRole('button', { name: 'Neu', exact: true })).first().click()
   const dlg = p.getByRole('dialog', { name: 'Neu anlegen' })
   await expect(dlg.getByRole('button', { name: 'Checkliste' })).toBeVisible()
-  await expect(dlg.getByRole('button', { name: /Whiteboard(?! neu)/ })).toHaveCount(0)
+  await expect(dlg.getByRole('button', { name: 'Ideen sammeln, skizzieren, Workshops' })).toHaveCount(0)
   await p.setViewportSize({ width: 390, height: 800 })
   await p.goto('/plugins')
   expect(await breite(p)).toBeLessThanOrEqual(0)

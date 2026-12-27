@@ -30,7 +30,7 @@ async function zuZweit (person, titel) {
   return [a, b]
 }
 
-test('Neues Whiteboard: Notizen und ein Bild live bei der zweiten Person', async ({ person }) => {
+test('Whiteboard: Notizen und ein Bild live bei der zweiten Person', async ({ person }) => {
   const [a, b] = await zuZweit(person, `Tafel ${Date.now()}`)
   await notiz(a, 350, 300, 'Idee von Alex')
   await expect(liste(b)).toContainText('Idee von Alex')
@@ -56,7 +56,7 @@ test('Neues Whiteboard: Notizen und ein Bild live bei der zweiten Person', async
   await expect(liste(b)).toContainText('Idee von Alex')
 })
 
-test('Neues Whiteboard: Abstimmung und Timer mit zwei Personen', async ({ person }) => {
+test('Whiteboard: Abstimmung und Timer mit zwei Personen', async ({ person }) => {
   const [a, b] = await zuZweit(person, `Abstimmung ${Date.now()}`)
   await notiz(a, 350, 300, 'Vorschlag Eins')
   await expect(liste(b)).toContainText('Vorschlag Eins')
@@ -75,7 +75,7 @@ test('Neues Whiteboard: Abstimmung und Timer mit zwei Personen', async ({ person
   await expect(fb.locator('.timer-badge')).toBeVisible()
   await expect(fb.locator('.timer-badge')).toContainText(/4:5|5:0/)
 })
-test('Neues Whiteboard: Stift zeichnet sofort mit Druck, ein Finger verschiebt, der Handballen stört nicht', async ({ person, browserName }) => {
+test('Whiteboard: Stift zeichnet sofort mit Druck, ein Finger verschiebt, der Handballen stört nicht', async ({ person, browserName }) => {
   test.skip(browserName !== 'chromium', 'Stift und Finger lassen sich nur in Chromium nachstellen (CDP)')
   const p = await person()
   const url = await createDoc(p, 'tafel', `Stift ${Date.now()}`)
@@ -149,7 +149,7 @@ test('Whiteboard: Laserpointer erscheint bei der anderen Person, verblasst und w
   await b.waitForTimeout(1600)
   const bunt = p => rahmen(p).locator('.laser-flaeche').evaluate(c => { if (!c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) n++; return n })
   await rahmen(a).locator('#canvas').click({ position: { x: 700, y: 600 } })
-  await a.keyboard.press('l')
+  await a.keyboard.press('k')
   await expect(rahmen(a).locator('[data-laser]')).toHaveAttribute('aria-pressed', 'true')
   const box = await rahmen(a).locator('#canvas').boundingBox()
   await a.mouse.move(box.x + 400, box.y + 300); await a.mouse.down()
@@ -160,4 +160,20 @@ test('Whiteboard: Laserpointer erscheint bei der anderen Person, verblasst und w
   await a.keyboard.press('Escape')
   await expect(rahmen(a).locator('[data-laser]')).toHaveAttribute('aria-pressed', 'false')
   expect((await (await a.request.get(new URL(a.url()).pathname + '/export.whiteboard')).json()).items).toEqual([])
+})
+
+test('Whiteboard: Tabelle aus einer Tabellenkalkulation einfügen, Skripte darin laufen nicht', async ({ person }) => {
+  const p = await person()
+  await createDoc(p, 'tafel', 'Einfügen')
+  const f = p.frameLocator('.tafel-rahmen')
+  await expect(f.locator('html')).toHaveAttribute('data-bereit', '1')
+  await f.locator('#canvas').evaluate(el => {
+    const d = new DataTransfer()
+    d.setData('text/html', '<table><tr><td>Klasse</td><td><b>Kinder</b></td></tr><tr><td>7b<img src=x onerror="top.boese=1"></td><td>24</td></tr></table>')
+    d.setData('text/plain', 'Klasse\tKinder\n7b\t24')
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }))
+  })
+  const dlg = f.getByRole('dialog', { name: 'Tabelle einfügen' })
+  await expect(dlg).toContainText('Klasse'); await expect(dlg).toContainText('24')
+  expect(await p.evaluate(() => window.boese)).toBeUndefined()
 })

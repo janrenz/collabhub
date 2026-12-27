@@ -1540,6 +1540,7 @@ app.post('/konto/loeschen', needLogin, form, sameOrigin, (req, res) => {
   res.send(pages.message('Konto gelöscht', `Dein Konto, deine ${r.docs} eigenen Dokumente und deine ${r.agents} Agenten-Zugänge sind gelöscht. In geteilten Dokumenten anderer bleibt, was du dort geschrieben hast; dein Name steht in deren Versionsliste nicht mehr.`))
 })
 
+app.get('/quelltext', (req, res) => res.redirect(pages.QUELLTEXT))
 app.get('/sicherheit', (req, res) => res.send(pages.security({ me: auth.currentPerson(req) })))
 
 // ---------- MCP ----------

@@ -1,4 +1,4 @@
-// Neues Whiteboard für Agenten: dieselbe einfache Beschreibung wie bei board_edit (type, x, y, width, height, text,
+// Whiteboard für Agenten: dieselbe einfache Beschreibung wie bei board_edit (type, x, y, width, height, text,
 // start/end, Farben mit Namen), übersetzt in die Objekte aus vendor/whiteboard. Dazu Prüfung des Ergebnisses.
 import crypto from 'node:crypto'
 import { item, validateBoard } from '../../vendor/whiteboard/src/model.js'

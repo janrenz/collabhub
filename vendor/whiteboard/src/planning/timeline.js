@@ -263,7 +263,7 @@ export function timelineItems(board, rows, options = {}) {
       text(x, origin.y + 56, w, 30, tick.label, {
         fontSize: 12,
         // Match formatDate's supported interface language codes.
-        lang: (options.language || language) === "fr" ? "fr-CA" : "en-CA",
+        lang: (options.language || language) === "fr" ? "fr-CA" : "de-DE",
       }),
     );
   }

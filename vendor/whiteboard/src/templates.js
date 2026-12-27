@@ -1,4 +1,5 @@
 import { board } from "./model.js";
+import { inhaltSprache, mitDeutsch, sprachIndex, uebersetze } from "../../../web/tafel/vorlagen-de.js";
 import { searchIndex, searchWords, matchesWord } from "./libraries.js";
 import { inferParents, updateConnectors } from "./scene.js";
 import { newTask, statusFromTitle } from "./planning/task.js";
@@ -26,6 +27,8 @@ const definitions = [
   ...workshops,
   ...presentations,
 ];
+mitDeutsch(CATEGORIES);
+mitDeutsch(definitions);
 const categoryNames = new Map(CATEGORIES.map((c) => [c.id, c.name]));
 // Catalog metadata stays cheap to search; boards are built only when used.
 export const TEMPLATE_CATALOG = definitions.map(
@@ -74,7 +77,7 @@ export function searchTemplates(query = "", category = "") {
     words.every((word) => matchesWord(nameText.get(def.id), word));
   return [...found.filter(named), ...found.filter((def) => !named(def))];
 }
-const languageIndex = (lang) => (lang === "fr" ? 1 : 0);
+const languageIndex = sprachIndex;
 // Text without its own color follows the theme and turns light in dark
 // mode; on a light shape, note, or table it keeps dark ink instead.
 const lightFill = (hex) => {
@@ -108,17 +111,17 @@ function inkOnLightFills(items) {
 export function fromTemplate(id, lang = "en") {
   const definition = TEMPLATE_CATALOG.find((t) => t.id === id);
   if (!definition)
-    return board(lang === "fr" ? "Tableau sans titre" : "Untitled board");
+    return board(["Untitled board", "Tableau sans titre", "Ohne Titel"][sprachIndex(lang)]);
   const kit = createKit(lang);
   builders.get(id)(kit);
   const b = board(definition.name[languageIndex(lang)]);
-  b.items = kit.items;
+  b.items = uebersetze(kit.items, lang);
   for (const i of b.items)
     if (
       i.lang === undefined &&
       (i.text || i.alt || i.cells?.some((row) => row.some(Boolean)))
     )
-      i.lang = lang === "fr" ? "fr-CA" : "en";
+      i.lang = inhaltSprache(lang);
   inferParents(b.items);
   updateConnectors(b.items);
   inkOnLightFills(b.items);

@@ -2023,7 +2023,7 @@ const englishTypes = {
 export const objectKind = (i) =>
   i.type === "rect" && i.shape
     ? t(SHAPES.find((s) => s.key === i.shape)?.name || "Rectangle")
-    : (language === "fr" ? types : englishTypes)[i.type] || i.type;
+    : language === "fr" ? types[i.type] || i.type : t(englishTypes[i.type] || i.type);
 // An object's kind as a label of its own, as over a search result:
 // "Sticky note", in French "Note adhésive", after "Locked · " when locked.
 export const kindLabel = (i) => {
@@ -2034,7 +2034,7 @@ export const kindLabel = (i) => {
 export const editTitle = (i) =>
   language === "fr"
     ? `Modifier : ${objectKind(i)}`
-    : `Edit ${objectKind(i).toLowerCase()}`;
+    : language === "de" ? `${objectKind(i)} bearbeiten` : `Edit ${objectKind(i).toLowerCase()}`;
 export function objectNameContent(i) {
   const value = i.text || i.alt || i.fileName;
   if (value || !i.cells) return value || "";
@@ -2061,5 +2061,5 @@ export const objectName = (i) =>
   `${i.locked ? `${t("Locked")} · ` : ""}${labelled(
     objectKind(i),
     objectNameContent(i) ||
-      (language === "fr" ? "Objet sans titre" : "Untitled object"),
+      (language === "fr" ? "Objet sans titre" : t("Untitled object")),
   )}`;

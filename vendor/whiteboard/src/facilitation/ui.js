@@ -1076,12 +1076,12 @@ export function createFacilitationUI(api) {
   // Panel markup. Tabs rebuild only when the state they show changes, and
   // keep form drafts and focus across remote updates.
   const time = (ms) =>
-    new Date(ms).toLocaleTimeString(language === "fr" ? "fr-CA" : "en-CA", {
+    new Date(ms).toLocaleTimeString(language === "fr" ? "fr-CA" : "de-DE", {
       hour: "2-digit",
       minute: "2-digit",
     });
   const date = (ms) =>
-    new Date(ms).toLocaleString(language === "fr" ? "fr-CA" : "en-CA", {
+    new Date(ms).toLocaleString(language === "fr" ? "fr-CA" : "de-DE", {
       dateStyle: "medium",
       timeStyle: "short",
     });

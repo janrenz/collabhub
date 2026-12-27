@@ -249,7 +249,7 @@ export async function exportPPTX(
   const plan = regions.flatMap(slidePlan);
   if (plan.length > 200)
     throw Error("Too many slides. Export fewer frames at a time.");
-  const language = lang === "fr" ? "fr-CA" : "en-CA";
+  const language = lang === "fr" ? "fr-CA" : "de-DE";
   const size = slideSize(regions);
   const slides = [],
     scenes = new WeakMap(),

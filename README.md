@@ -22,6 +22,7 @@ MCP-Gateway mit Anmeldung für Menschen und Agenten und einem gemeinsamen Markdo
 | `MUNDO` | optional: `aus` schaltet die Bildsuche bei MUNDO (mundo.schule) in Präsentationen ab |
 | `DRUCK_URL`, `DRUCK_SECRET` | optional: PDF für Lerneinheiten. `DRUCK_URL` zeigt auf eine eigene Instanz des Lehrwerk-Druckdiensts; der holt die Einheit unter `<collabhub>/druck-werk/<DRUCK_SECRET>` ab (Dienst-Variable `WERK_URL`). `DRUCK_SECRET` mindestens 24 Zeichen. `DRUCK_HERAUSGEBER` setzt den Namen im Fuß. |
 | `PDF_URL`, `PDF_SECRET` | optional: PDF für alle Arten und ganze Projekte über den eigenen Dienst in [pdf/](pdf/README.md). `PDF_SECRET` mindestens 24 Zeichen, auf beiden Seiten gleich. Ohne Angabe bleibt nur der Druckdialog. |
+| `SOURCE_URL` | optional: Adresse des Quelltexts, wenn du eine geänderte Fassung betreibst (AGPL-3.0). Ohne Angabe führt „Quelltext“ zu diesem Repository. |
 | `IMPRESSUM_URL`, `DATENSCHUTZ_URL` | optional: Links auf Impressum und Datenschutzerklärung der Instanz (im Fuß jeder Seite). Rechtliches liegt bewusst nicht im Code. |
 | `TRASH_DAYS` | optional: Tage im Papierkorb bis zum endgültigen Löschen (Standard 30). |
 | `AUDIT_TAGE` | optional: Aufbewahrung des Protokolls in Tagen (Standard 365, mindestens 30). |
@@ -55,7 +56,9 @@ Semantic Versioning, Ablauf und Regeln: [docs/VERSIONIERUNG.md](docs/VERSIONIERU
 
 ## Lizenz
 
-Apache License 2.0, siehe `LICENSE`. Übernommene Teile und Schriften stehen in `NOTICE`.
+CollabHub als Ganzes steht unter der GNU Affero General Public License 3.0 (`LICENSE`), weil das Whiteboard aus einem AGPL-Projekt stammt. Wer eine geänderte Fassung betreibt, muss den Nutzenden deren Quelltext anbieten: `SOURCE_URL` setzen, der Link „Quelltext“ in der App führt dann dorthin.
+
+Der eigene Quelltext, also alles außer `vendor/` und den in `NOTICE` genannten Teilen, darf weiterhin auch unter der Apache License 2.0 genutzt werden (`LICENSES/Apache-2.0.txt`). Übernommene Teile und Schriften stehen in `NOTICE`.
 
 ## Änderungsprotokoll
 

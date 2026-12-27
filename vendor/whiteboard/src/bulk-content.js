@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { canonicalLanguage } from "./accessibility/language-tag.js";
 import { appendRun, textSegments } from "./rich-text.js";
 import { tableCellContent } from "./table-language.js";
@@ -139,7 +140,7 @@ export function readTableContent(data, doc = document) {
       throw Error("Paste up to 1 million characters at a time.");
     // Template contents are inert: no clipboard markup enters the live document.
     const template = doc.createElement("template");
-    template.innerHTML = html;
+    template.innerHTML = DOMPurify.sanitize(html);
     // One table is a spreadsheet range. A page copied with several tables,
     // or a table holding another, is pasted as its text instead.
     const tables = [...template.content.querySelectorAll("table")].filter(

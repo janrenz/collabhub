@@ -1,4 +1,5 @@
 import { item } from "./model.js";
+import { inhaltSprache, mitDeutsch, sprachIndex } from "../../../web/tafel/vorlagen-de.js";
 import { searchIndex, searchWords, matchesWord } from "./libraries.js";
 import { drawIconNode } from "./svg-path.js";
 import {
@@ -1919,6 +1920,7 @@ export const ICON_COLORS = [
   { value: "#b3261e", name: ["Red", "Rouge"] },
   { value: "#6a3d9a", name: ["Purple", "Violet"] },
 ];
+for (const l of [ICONS, STICKERS, ICON_COLORS, ICON_CATEGORIES]) mitDeutsch(l);
 const categoryNames = new Map(ICON_CATEGORIES.map((c) => [c.id, c.name]));
 const searchable = [...ICONS, ...STICKERS].map((entry) => ({
   entry,
@@ -2009,8 +2011,8 @@ export function iconItem(
       size: Math.min(512, Math.max(192, Math.ceil(size * 2))),
       createCanvas,
     }),
-    text: entry.name[lang === "fr" ? 1 : 0],
-    alt: entry.name[lang === "fr" ? 1 : 0],
-    lang: lang === "fr" ? "fr" : "en",
+    text: entry.name[sprachIndex(lang)],
+    alt: entry.name[sprachIndex(lang)],
+    lang: lang === "fr" ? "fr" : inhaltSprache(lang),
   });
 }

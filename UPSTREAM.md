@@ -38,8 +38,8 @@ Repo: https://github.com/HeyPuter/everything · zuletzt verglichen: `29453aee8c`
 
 | Bereich im Original | Pfad | Bei uns | Art |
 |---|---|---|---|
-| Whiteboard | `src/whiteboard` | `vendor/whiteboard` (Art `tafel`, Pilot); Anbindung in `web/tafel/`, `web/kinds/tafel.js`, `plugins/tafel/` | **übernommen**, Stand in `vendor/whiteboard/STAND` |
-| Umfrage | `src/survey` | – | geplant |
+| Whiteboard | `src/whiteboard` | `vendor/whiteboard` (Art `tafel`); Anbindung in `web/tafel/`, `web/kinds/tafel.js`, `plugins/tafel/` | **übernommen**, Stand in `vendor/whiteboard/STAND` |
+| Umfrage | `src/survey` | – | Backlog |
 | PDF bearbeiten | `src/pdf` | – | geplant |
 | Tabellen, Präsentation, Notizen | `src/spreadsheet`, `src/presentation`, `src/notes` | eigene Arten | beobachten |
 
@@ -52,6 +52,12 @@ Unsere Änderungen am Original sind klein zu halten; alles andere gehört nach `
 - `collaboration/document.js`: Namen der Yjs-Maps mit `t` davor (CollabHub nutzt `comments` schon selbst)
 - `storage.js`: Ablage aus `web/tafel/speicher.js` statt IndexedDB
 - `i18n.js`: Deutsch aus `web/tafel/deutsch.js`
+- `templates.js`, `component-library.js`, `icon-library.js`, `features.js`: deutsche Namen und Inhalte aus `web/tafel/vorlagen-de.js` und `vorlagen.json`
+- `planning/task.js`: deutsche Spaltennamen als Aufgabenstatus
+- `model.js`, `collaboration/session.js`, `resize.js`, `render.js`, `export-svg.js`, `export-pdf-vector.js`: Druck des Stifts je Punkt
+- `bulk-content.js`: eingefügte Tabellen vor dem Lesen mit DOMPurify gesäubert
+- `navigation.js`, `main.js`: Stift zeichnet sofort, Handballen und Finger daneben zählen nicht
+- `comments-ui.js`, `file-details.js`, `export*.js`, `planning/timeline.js`, `facilitation/*.js`: Datum und Zahlen deutsch
 - `commands.js`: Befehle ohne Gegenstück bei uns ausgelassen (`OHNE`)
 - `render.js`: Bild, das noch hochlädt, nicht als Adresse laden
 - `main.js`: `HubSession`, Farbschema, öffnet genau ein Whiteboard

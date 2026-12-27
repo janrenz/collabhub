@@ -81,7 +81,7 @@ export function exportSVG(b, regions, options = {}) {
   // assistive technology, which would drop the board's text and the
   // descriptions of its images. Its language is the interface's, as in a
   // PDF, so text without a language of its own is read in it.
-  const lang = (options.lang ?? language) === "fr" ? "fr-CA" : "en-CA";
+  const lang = (options.lang ?? language) === "fr" ? "fr-CA" : "de-DE";
   const faces = fontFaces(body.join(""), options.fonts);
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +

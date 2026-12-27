@@ -11,7 +11,7 @@ export function laser (sicht) {
   if (!leiste) return
   const c = document.createElement('canvas'); c.className = 'laser-flaeche'; c.setAttribute('aria-hidden', 'true'); flaeche.after(c)
   const knopf = document.createElement('button'); knopf.type = 'button'; knopf.className = 'icon-btn'; knopf.dataset.laser = ''; knopf.innerHTML = SYMBOL
-  knopf.setAttribute('aria-label', 'Laserpointer (L)'); knopf.title = 'Laserpointer (L)'; knopf.setAttribute('aria-pressed', 'false')
+  knopf.setAttribute('aria-label', 'Laserpointer (K)'); knopf.title = 'Laserpointer (K)'; knopf.setAttribute('aria-pressed', 'false')
   leiste.querySelector('.tool-divider')?.before(knopf)
   const farbe = hub.ich.farbe || '#e03131'
   const eigene = []; const fremde = new Map() // Sitzung -> { n, farbe, punkte: [x, y, Zeit] }
@@ -57,7 +57,7 @@ export function laser (sicht) {
   document.addEventListener('click', e => { if (an && e.target.closest?.('[data-action^="tool-"]')) setze(false) }, true)
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"], dialog')) return
-    if (e.key.toLowerCase() === 'l' && !e.shiftKey) { setze(!an); e.preventDefault(); e.stopPropagation() } else if (an && (e.key === 'Escape' || /^[a-z]$/i.test(e.key))) { setze(false); if (e.key === 'Escape') e.stopPropagation() }
+    if (e.key.toLowerCase() === 'k' && !e.shiftKey) { setze(!an); e.preventDefault(); e.stopPropagation() } else if (an && (e.key === 'Escape' || /^[a-z]$/i.test(e.key))) { setze(false); if (e.key === 'Escape') e.stopPropagation() }
   }, true)
   hub.beiPraesenz(() => {
     for (const l of hub.laser()) {

@@ -317,7 +317,7 @@ const FRENCH = {
 };
 addTranslations(FRENCH);
 const phrase = (lang, text, values = {}) =>
-  (lang === "fr" ? FRENCH[text] || text : text).replace(
+  (lang === "fr" ? FRENCH[text] || text : t(text)).replace(
     /\{(\w+)\}/g,
     (_, key) => values[key],
   );
@@ -624,7 +624,7 @@ export async function exportPDF(
   const pdf = await PDFDocument.create();
   pdf.setTitle(b.title);
   pdf.setCreator("Whiteboard");
-  pdf.setLanguage(lang === "fr" ? "fr-CA" : "en-CA");
+  pdf.setLanguage(lang === "fr" ? "fr-CA" : "de-DE");
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const chars = new Set(font.getCharacterSet());
   const safe = (text, max = 110) =>
