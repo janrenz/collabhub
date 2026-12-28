@@ -221,15 +221,16 @@ app.get('/chat/anmelden', nurChat, needLogin, (req, res) => {
   zumChat(req, res, () => chat.returnUrl(chat.createCode(req.person.id), req.query.state))
 })
 // Nur für den Chat-Dienst selbst (CHAT_SECRET)
-const chatLimit = rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Zu viele Anfragen.' } })
+// Geheimnis zuerst, dann je Weg eine eigene Grenze: Fremde und Anmeldeversuche dürfen die Personenliste nie blockieren
+const chatLimit = () => rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Zu viele Anfragen.' } })
 const chatDienst = (req, res, next) => chat.serviceOk(req) ? next() : res.status(401).json({ error: 'Nicht erlaubt' })
-app.post('/api/chat/einloesen', chatLimit, chatDienst, express.json({ limit: '2kb' }), (req, res) => {
+app.post('/api/chat/einloesen', chatDienst, chatLimit(), express.json({ limit: '2kb' }), (req, res) => {
   const p = chat.redeemCode(String(req.body?.code || ''))
   if (!p) return res.status(400).json({ error: 'Code ungültig oder abgelaufen' })
   audit.log(person(p.id), { tool: 'chat_anmelden', via: 'web' })
   res.json(p)
 })
-app.get('/api/chat/personen', chatLimit, chatDienst, (_, res) => res.json({ personen: chat.people() }))
+app.get('/api/chat/personen', chatDienst, chatLimit(), (_, res) => res.json({ personen: chat.people() }))
 
 app.get('/login/microsoft', (req, res) => {
   if (!auth.msEnabled()) return res.redirect('/login')

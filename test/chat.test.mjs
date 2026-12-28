@@ -67,3 +67,10 @@ test('Ohne Einrichtung gibt es den Chat nicht', async () => {
     assert.doesNotMatch(html, /Chat freischalten|href="\/chat"/)
   } finally { await ohne.stop() }
 })
+
+test('Viele Fehlversuche blockieren die Personenliste nicht', async () => {
+  await Promise.all(Array.from({ length: 320 }, (_, i) => dienst('/api/chat/einloesen', { code: 'x' }, i % 2 ? 'falsch' : CHAT_SECRET)))
+  await Promise.all(Array.from({ length: 160 }, () => dienst('/api/chat/einloesen', { code: 'x' })))
+  assert.equal((await dienst('/api/chat/einloesen', { code: 'x' })).status, 429)
+  assert.equal((await dienst('/api/chat/personen')).status, 200)
+})
