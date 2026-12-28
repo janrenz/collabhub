@@ -80,11 +80,12 @@ const ICONS = {
   cloud: '<path d="M7 18.5 L17 18.5 C19.2 18.5 21 16.7 21 14.5 C21 12.3 19.3 10.6 17.2 10.5 C16.8 7.5 14.4 5.5 11.5 5.5 C8.6 5.5 6.3 7.7 6 10.5 C4.3 10.9 3 12.5 3 14.4 C3 16.7 4.8 18.5 7 18.5 Z"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11 L12 16.5"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none"/>',
   phones: '<path d="M4.5 15 L4.5 12 C4.5 7.9 7.9 4.5 12 4.5 C16.1 4.5 19.5 7.9 19.5 12 L19.5 15 M4.5 14 L8 14 L8 20 L4.5 20 Z M16 14 L19.5 14 L19.5 20 L16 20 Z"/>',
+  transkript: '<path d="M4 5 L16 5 L16 12 L9.5 12 L6.5 15 L6.5 12 L4 12 Z M19 9 L20.5 9 L20.5 17 L18 17 L18 20 L15 17 L10.5 17"/><path d="M7 8.5 L13 8.5"/>',
   refresh: '<path d="M20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 C14.6 4 16.9 5.2 18.4 7.2 M18.8 3.2 L18.8 7.6 L14.4 7.6"/>'
 }
 export const icon = (name, size = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`
 
 // Symbol je Art, im hellen Quadrat
-export const KIND_ICON = { text: 'file', sheet: 'sheet', slides: 'deck', app: 'app', db: 'kanban', einheit: 'book', board: 'board', tafel: 'board', presenton: 'slides', skill: 'sparkle' }
+export const KIND_ICON = { text: 'file', sheet: 'sheet', slides: 'deck', app: 'app', db: 'kanban', einheit: 'book', board: 'board', tafel: 'board', presenton: 'slides', skill: 'sparkle', transkript: 'transkript' }
 export const kindIcon = (kind, size = 20) => icon(KIND_ICON[kind] || 'file', size)
 export const kindTile = (kind, cls = '') => `<span class="ktile${cls ? ' ' + cls : ''}">${kindIcon(kind)}</span>`

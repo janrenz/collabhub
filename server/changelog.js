@@ -5,6 +5,15 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.75.0', datum: '2026-12-28', titel: 'Transkripte gemeinsam korrigieren',
+    medien: [{ hell: 'transkript-light.webp', dunkel: 'transkript-dark.webp', alt: 'Transkript im Editor: links die Stimmen mit Namen und einem Vorschlag zum Bestätigen, rechts die Abschnitte mit Zeit, Person und Text.' }],
+    punkte: [
+      ['neu', 'Neue Art „Transkript“: Ordnet in einer Mitschrift gemeinsam zu, wer spricht, und verbessert falsch Verstandenes, auch während das Gespräch noch läuft.'],
+      ['neu', 'Untertitel aus Teams oder Zoom (.vtt, .srt) lassen sich als Transkript importieren.'],
+      ['neu', 'Programme und Agenten können live mitschreiben und Namen vorschlagen. Was Menschen korrigiert haben, überschreiben sie nicht.']
+    ]
+  },
+  {
     version: '0.74.0', datum: '2026-12-28', titel: 'Chat im Browser (Test)',
     punkte: [
       ['neu', 'Admins können unter „Personen“ jetzt einen Chat freischalten. Wer freigeschaltet ist, öffnet ihn links über „Chat“ und muss dafür nichts installieren.'],

@@ -32,7 +32,8 @@ export const KINDS = {
   board: { label: 'Whiteboard (klassisch)', icon: '✐' },
   tafel: { label: 'Whiteboard', icon: '✐' },
   presenton: { label: 'Präsentation', icon: '◩' },
-  skill: { label: 'Skill', icon: '✧' }
+  skill: { label: 'Skill', icon: '✧' },
+  transkript: { label: 'Transkript', icon: '❞' }
 }
 
 // cfg: { base, docId, kind, title, me, token?, embed?, isOwner?, share? }
@@ -269,7 +270,7 @@ export function shell (root, cfg, conn, { views, narrowView, defaultView } = {})
     } catch {}
   }
   // Arten mit Leseansicht vom Server (fassung im Plugin); die übrigen und eingebettete Ansichten zeigen den Text der Fassung
-  const LESEANSICHT = ['text', 'sheet', 'slides', 'presenton', 'db', 'einheit', 'board', 'tafel']
+  const LESEANSICHT = ['text', 'sheet', 'slides', 'presenton', 'db', 'einheit', 'board', 'tafel', 'transkript']
   function zeigeFassung (v) {
     gezeigt = v.v
     const art = !cfg.embed && (LESEANSICHT.includes(cfg.kind) || !!cfg.plugin?.fassung)

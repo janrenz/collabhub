@@ -88,6 +88,17 @@ const MODULE = [
     agent: ['Leg in CollabHub eine Datenbank für unsere Aufgaben an, mit Status und Board-Ansicht.', 'Setz in dieser Datenbank „Räume buchen“ auf Erledigt.']
   },
   {
+    id: 'transkript', art: 'transkript', name: 'Transkript', kurz: 'Gespräche mitlesen, Stimmen zuordnen, Fehler korrigieren',
+    wofuer: 'Für Mitschriften von Besprechungen. Ein verbundenes Programm oder dein Agent schreibt mit, ihr ordnet gemeinsam zu, wer spricht, und verbessert falsch Verstandenes.',
+    bild: 'transkript', alt: 'Transkript im Editor: links die Stimmen mit Namen und einem Vorschlag zum Bestätigen, rechts die Abschnitte mit Zeit, Person und Text.',
+    start: ['**Neu → Transkript** wählen und unter **Teilen** freigeben. Oder eine Untertitel-Datei (.vtt, .srt), zum Beispiel aus Teams, über **Neu → Datei importieren** holen.', 'Links den Stimmen Namen geben. Schlägt das Programm einen Namen vor, genügt **Ja** oder **Nein**.', 'Auf einen Abschnitt klicken und den Text verbessern. Enter schließt ab.'],
+    teile: [
+      ['Gemeinsam korrigieren', ['Mehrere Personen können gleichzeitig arbeiten, auch während die Mitschrift noch läuft. Was ihr korrigiert, überschreibt das Programm nicht mehr.', 'Klick auf den Namen im Abschnitt ordnet nur diesen Abschnitt einer anderen Person zu.', '**Hier teilen** macht ab der Schreibmarke einen eigenen Abschnitt, wenn mittendrin jemand anderes spricht.', 'Bekommt eine Person zwei Stimmen, gib beiden denselben Namen.', 'Oben zeigst du nur eine Person oder alles, was noch keinen Namen hat.']],
+      ['Mitnehmen und Datenschutz', ['Im Menü **…**: PDF, Markdown oder Untertitel (.vtt).', 'Einen öffentlichen Link gibt es bewusst nicht, weil im Transkript steht, wer was gesagt hat.', 'CollabHub nimmt selbst nichts auf. Sag allen Beteiligten vorher, dass mitgeschrieben wird und wer mitlesen kann.']]
+    ],
+    agent: ['Lies dieses Transkript in CollabHub und schreib ein Protokoll mit Beschlüssen und offenen Aufgaben als Text ins selbe Projekt.', 'Korrigiere in diesem Transkript offensichtliche Hörfehler, ohne den Sinn zu ändern.']
+  },
+  {
     id: 'lerneinheit', art: 'einheit', name: 'Lerneinheit', kurz: 'Unterricht mit Aufgaben zum Prüfen, auch als PDF',
     wofuer: 'Für Unterrichtsmaterial mit Lernzielen, Erklärungen und Aufgaben, die sich selbst prüfen. Daraus wird auf Wunsch ein Arbeitsblatt.',
     bild: 'hilfe-lerneinheit', alt: 'Lerneinheit im Editor: links die Gliederung, in der Mitte die Einheit wie für Lernende, rechts die Felder des gewählten Blocks.',
