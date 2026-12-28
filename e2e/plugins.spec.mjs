@@ -29,8 +29,8 @@ const breite = p => p.evaluate(() => document.documentElement.scrollWidth - inne
 test('Admin schaltet Arten; der Dialog „Neu anlegen“ folgt', async ({ person }) => {
   const p = await person()
   await p.goto('/plugins')
-  await expect(p.locator('.plugin')).toHaveCount(11)
-  await expect(p.locator('.plugin[data-an="1"]')).toHaveCount(10)
+  await expect(p.locator('.plugin')).toHaveCount(12)
+  await expect(p.locator('.plugin[data-an="1"]')).toHaveCount(11)
   expect(await audit(p)).toEqual([])
   await p.getByRole('button', { name: 'Whiteboard ausschalten' }).click()
   await p.getByRole('button', { name: 'Checkliste einschalten' }).click()

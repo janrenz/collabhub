@@ -17,7 +17,7 @@ const mass = p => { const { width, height } = p.getPage(0).getSize(); return [Ma
 
 test('Jede Art außer App gibt es als fertiges PDF im passenden Format', async ({ person }) => {
   const p = await person()
-  for (const [kind, w, h] of [['text', 595, 842], ['sheet', 595, 842], ['db', 595, 842], ['slides', 960, 540], ['presenton', 960, 540], ['board', 842, 595], ['tafel', 842, 595], ['skill', 595, 842]]) {
+  for (const [kind, w, h] of [['text', 595, 842], ['sheet', 595, 842], ['db', 595, 842], ['slides', 960, 540], ['presenton', 960, 540], ['board', 842, 595], ['tafel', 842, 595], ['skill', 595, 842], ['transkript', 595, 842]]) {
     const pdf = await lade(p, id(await createDoc(p, kind, `PDF ${kind}`)))
     const [bw, bh] = mass(pdf)
     expect(Math.abs(bw - w) + Math.abs(bh - h), `${kind}: ${bw}×${bh}`).toBeLessThan(4)

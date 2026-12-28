@@ -137,7 +137,7 @@ Frag deine Person, ob du dir die Verbindung merken sollst. Wenn ja, schreib eine
 
 ## So arbeitest du gut mit CollabHub
 
-- Die Art passt zum Auftrag: \`text\` (Protokolle, Konzepte), \`sheet\` (Zahlen, Formeln, Diagramme), \`slides\` (Präsentationen), \`app\` (kleine Anwendungen; vorher \`app_guide\` lesen), \`db\` (Einträge mit Feldern, Board), \`einheit\` (Unterrichtsmaterial), \`board\` (Skizzen, Mindmaps, Ablaufbilder mit Formen, Notizen und Pfeilen).
+- Die Art passt zum Auftrag: \`text\` (Protokolle, Konzepte), \`sheet\` (Zahlen, Formeln, Diagramme), \`slides\` (Präsentationen), \`app\` (kleine Anwendungen; vorher \`app_guide\` lesen), \`db\` (Einträge mit Feldern, Board), \`einheit\` (Unterrichtsmaterial), \`transkript\` (Mitschriften mit Stimmen), \`board\` (Skizzen, Mindmaps, Ablaufbilder mit Formen, Notizen und Pfeilen).
 - Erst \`search\` oder \`list\`, damit du nichts doppelt anlegst. Vor dem Ändern \`read\`.
 - Gezielt ändern (\`edit\`, \`replace_section\`, \`sheet_set\`, \`slides_edit\`, \`db_edit\`) statt alles neu zu schreiben; Menschen arbeiten vielleicht gerade mit.
 - Mit \`open\` zeigst du das Ergebnis direkt im Chat, wo dein Programm das kann; sonst nenne den Link.

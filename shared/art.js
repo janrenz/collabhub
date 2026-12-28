@@ -40,6 +40,10 @@ export const KIND_ART = {
     P('m1', '36,22 39,31 48,34 39,37 36,46 33,37 24,34 33,31') + P('m3', '36,22 39,31 36,34 33,31') + P('m4', '36,46 39,37 36,34 33,37') +
     '<rect class="pf-ink" x="24" y="49" width="20" height="2.6" rx="1.3"/>'
 }
+// Transkript: zwei gefaltete Sprechblasen
+KIND_ART.transkript = P('p1', '8,10 44,10 44,34 8,34') + P('p2', '8,34 44,34 44,20') + P('p3', '14,34 24,34 14,44') +
+  P('m1', '22,38 56,38 56,54 22,54') + P('m2', '22,54 56,54 56,44') + P('m3', '50,54 50,62 40,54') +
+  '<rect class="pf-ink" x="14" y="17" width="22" height="2.6" rx="1.3"/><rect class="pf-ink" x="14" y="24" width="15" height="2.6" rx="1.3"/><rect class="pf-ink" x="28" y="44" width="20" height="2.6" rx="1.3"/>'
 KIND_ART.tafel = KIND_ART.board
 export const kindArt = (kind, size = 36) => `<svg class="pf" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${KIND_ART[kind] || KIND_ART.text}</svg>`
 

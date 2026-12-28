@@ -137,6 +137,12 @@ function db () {
   root.innerHTML = `<div class="card pub-db"><table class="dbt"><thead><tr>${fields.map(f => `<th>${esc(f.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${fields.map(f => `<td${cls(f)}>${f.type === 'select' && r[f.id] ? `<span class="db-chip">${esc(showValue(f, r[f.id]))}</span>` : esc(showValue(f, r[f.id]))}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length ? '' : '<p class="muted">Noch keine Einträge.</p>'}</div>`
 }
 
+// Mitschrift: nur für Angemeldete (frühere Fassung, PDF), einen öffentlichen Link gibt es nicht
+function transkript () {
+  const g = data.gruppen || []
+  root.innerHTML = `<div class="pub-tk">${g.map(x => `<section><h2>${esc(x.name)} <span>${esc(x.zeit)}</span></h2><p>${esc(x.texte.join(' '))}</p></section>`).join('') || '<p class="muted">Noch keine Mitschrift.</p>'}</div>`
+}
+
 function einheit () {
   const items = data.items || []
   root.innerHTML = `<article class="lu-doc">${unitHtml(data.title || '', data.meta || {}, items, { lk: alles })}</article>`
@@ -270,6 +276,7 @@ const PDF = {
     await document.fonts?.ready
     tabelleAufPapier(tab, 1)
   },
+  transkript () { papier(210, 297); transkript(); root.insertAdjacentHTML('afterbegin', kopfzeile(titel)) },
   slides () {
     randlos = true; papier(338.667, 190.5, [0, 0, 0, 0])
     slides()
@@ -331,7 +338,7 @@ function leer (t) { const p = document.createElement('p'); p.className = 'pdf-le
 let fertig = null // Formeln und Diagramme gezeichnet
 let misslungen = ''
 try {
-  const ansicht = payload.web ? ausPlugin : pdf ? PDF[kind] || (() => { throw new Error('Für diese Art gibt es keine Ansicht') }) : { text, sheet, slides, presenton, db, einheit, board, tafel }[kind] || text
+  const ansicht = payload.web ? ausPlugin : pdf ? PDF[kind] || (() => { throw new Error('Für diese Art gibt es keine Ansicht') }) : { text, sheet, slides, presenton, db, einheit, board, tafel, transkript }[kind] || text
   if (pdf && payload.web) papier(210, 297)
   const r = fertig = ansicht()
   if (r?.catch) r.catch(e => { misslungen = e.message; root.innerHTML = `<p class="warn">Konnte nicht angezeigt werden: ${esc(e.message)}</p>` })
