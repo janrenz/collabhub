@@ -15,6 +15,7 @@ import { markiert } from '../shared/suche.js'
 import { appIcon } from '../shared/appicon.js'
 import { alle, aktive, gibt, plugin, importe, inUebersicht } from './plugins.js'
 import { kannPdf, pdfBereit } from './pdf.js'
+import * as chatdienst from './chat.js'
 
 // Versionskennung der gebauten Dateien, damit Cloudflare nach einem Deploy keine alten Stände ausliefert.
 // Version im Kopf: Git-Commit des Deploys (Coolify gibt SOURCE_COMMIT mit), sonst Hash der gebauten Dateien
@@ -91,7 +92,7 @@ const kontoMenu = (me, cur) => {
   const zeile = (href, label, ic, zusatz = '', attr = '') => `<a href="${esc(href)}"${attr}${cur1(cur === href)}>${icon(ic)}<span>${esc(label)}${zusatz ? `<small>${esc(zusatz)}</small>` : ''}</span><span class="konto-pfeil">${icon('chevr', 18)}</span></a>`
   const gruppen = MENU.map(g => g.filter(n => !n[4] || me.admin || (n[4] === 'admin' && me.orgAdmin)).map(([h, l, ic, z]) => zeile(h, l, ic, z)).join(''))
   return `<div id="konto" class="konto" popover aria-label="Einstellungen"><div class="konto-wer">${avatar(me)} <b>${esc(me.name)}</b></div>
-    <div class="konto-g nicht-breit">${zeile('/assets?von=shared', 'Mit mir geteilt', 'users', '', ' class="nur-handy"')}${zeile('/agenten', 'Agenten', 'sparkle')}${zeile('/skills', 'Skills', 'book')}</div>
+    <div class="konto-g nicht-breit">${zeile('/assets?von=shared', 'Mit mir geteilt', 'users', '', ' class="nur-handy"')}${zeile('/agenten', 'Agenten', 'sparkle')}${zeile('/skills', 'Skills', 'book')}${chatdienst.allowed(me) ? zeile('/chat', 'Chat', 'chat') : ''}</div>
     <div class="konto-g">${gruppen[0]}</div>
     <div class="konto-g">${gruppen[1]}${zeile(FEEDBACK_URL, 'Fehler oder Idee melden', 'melden', '', ' target="_blank" rel="noopener"')}${LEGAL.map(([t, u]) => zeile(u, t, 'file', '', ' rel="noopener"')).join('')}</div>
     <div class="konto-ende"><form method="post" action="/logout"><button>${icon('logout')}<span>Abmelden</span></button></form>
@@ -143,7 +144,7 @@ export const sideBar = (me, cur = '', opts = {}) => {
   <button type="button" class="btn primary sbar-neu" data-neu aria-label="Neu">${icon('plus')}<span class="lang">Neu</span></button>
   <nav class="sbar-nav" aria-label="Hauptnavigation">${navA(cur, '/', 'Start', 'home')}${navA(cur, '/assets', 'Assets', 'file')}<a href="/projekte" class="nur-rail"${cur1(inProj)}>${icon('folder')}<span>Projekte</span></a>${navA(cur, '/assets?von=shared', 'Mit mir geteilt', 'users', '', 'Geteilt')}</nav>
   <div class="sbar-proj" data-cur="${esc(cur)}">${sideLists(me, cur, d)}</div>
-  <nav class="sbar-unten" aria-label="Agenten und Skills">${navA(cur, '/agenten', 'Agenten', 'sparkle')}${navA(cur, '/skills', 'Skills', 'book')}</nav>
+  <nav class="sbar-unten" aria-label="Agenten und Skills">${navA(cur, '/agenten', 'Agenten', 'sparkle')}${navA(cur, '/skills', 'Skills', 'book')}${chatdienst.allowed(me) ? navA(cur, '/chat', 'Chat', 'chat') : ''}</nav>
 </aside>
 <nav class="bnav" aria-label="Hauptnavigation"><a href="/"${cur1(cur === '/')}>${icon('home', 22)}Start</a><a href="/assets"${cur1(cur.startsWith('/assets'))}>${icon('file', 22)}Assets</a><button type="button" class="bnav-neu" data-neu aria-label="Neu">${icon('plus', 24)}</button><a href="/projekte"${cur1(inProj)}>${icon('folder', 22)}Projekte</a><button type="button" popovertarget="konto">${icon('list', 22)}Mehr</button></nav>
 ${kontoMenu(me, cur)}${neuDialog(d, opts)}${FRAME_SCRIPT}`
@@ -176,6 +177,11 @@ export const confirmLink = ({ token, next = '/' }) => layout('Anmelden', `${top(
   <input type="hidden" name="t" value="${esc(token)}"><input type="hidden" name="next" value="${esc(next)}">
   <button class="btn primary big">Jetzt anmelden</button>
 </form></main>`)
+
+// Weiter zum Chat-Dienst; ohne Skript geht es über den Knopf
+export const weiterZumChat = url => layout('Chat', `${top(null)}
+<main class="narrow"><div class="card center"><h1>Chat wird geöffnet</h1><p><a class="btn primary" id="weiter" href="${esc(url)}">Weiter zum Chat</a></p></div></main>
+<script nonce="${NONCE}">location.replace(document.getElementById('weiter').href)</script>`)
 
 export const setup = ({ token }) => layout('Einrichtung', `${top(null)}
 <main class="narrow"><form class="card" method="post" action="/setup">
@@ -646,14 +652,15 @@ export function activityPage ({ me, activity = [], scope = '', orgLabel = '' }) 
 }
 
 // Personen verwalten (#4): Admins alle, Org-Admins ihre Domain. Aktionen je Zeile nur, wo man darf.
-const personRow = (me, p, people) => {
+const personRow = (me, p, people, chat) => {
   const act = (field, val, label, cls = 'ghost') => `<form method="post" action="/people/${esc(p.id)}"><input type="hidden" name="${field}" value="${val}"><button class="btn ${cls} small">${label}</button></form>`
   const targets = people.filter(t => t.id !== p.id && !t.blocked)
-  const badges = [p.admin ? '<span class="badge">Admin</span>' : '', p.orgAdmin ? `<span class="badge">Org-Admin</span>` : '', p.blocked ? '<span class="badge danger">Gesperrt</span>' : ''].join(' ')
+  const badges = [p.admin ? '<span class="badge">Admin</span>' : '', p.orgAdmin ? `<span class="badge">Org-Admin</span>` : '', p.blocked ? '<span class="badge danger">Gesperrt</span>' : '', chat && (p.chat || p.admin) && !p.blocked ? '<span class="badge">Chat</span>' : ''].join(' ')
   const emailForm = p.editEmail ? `<details class="email-edit"><summary class="btn ghost small">E-Mail ändern</summary><form method="post" action="/people/${esc(p.id)}" class="row"><input name="email" type="email" value="${esc(p.email)}" aria-label="Neue E-Mail-Adresse von ${esc(p.name)}" required><button class="btn primary small">Speichern</button></form></details>` : ''
   const actions = emailForm + (!p.manage ? '' : [
     p.blocked ? act('block', '0', 'Entsperren') : act('block', '1', 'Sperren', 'ghost danger-text'),
     me.admin && !p.admin && p.email ? act('orgadmin', p.orgAdmin ? '0' : '1', p.orgAdmin ? 'Org-Admin entziehen' : 'Zum Org-Admin') : '',
+    chat && !p.admin && !p.blocked ? act('chat', p.chat ? '0' : '1', p.chat ? 'Chat entziehen' : 'Chat freischalten') : '',
     p.blocked && p.owned && targets.length ? `<form method="post" action="/people/${esc(p.id)}" class="row"><select name="transfer" aria-label="Übertragen an">${targets.map(t => `<option value="${esc(t.id)}"${t.id === me.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="btn ghost small">${p.owned} Dok. übertragen</button></form>` : '',
     p.blocked && !p.admin ? `<details class="email-edit"><summary class="btn ghost small danger-text">Löschen</summary><form method="post" action="/people/${esc(p.id)}" class="row"><input type="hidden" name="delete" value="1"><span class="small">${p.owned ? `Auch ${p.owned} eigene Dok. werden gelöscht. ` : ''}Endgültig?</span><button class="btn small danger-text">Ja, ${esc(p.name)} löschen</button></form></details>` : ''
   ].filter(Boolean).join(''))
@@ -703,17 +710,18 @@ export function trashPage ({ me, docs, projects = [], days, neu = '', wieder = n
 </main>`)
 }
 
-export function peoplePage ({ me, people, domain = '', ms, newLink, error }) {
+export function peoplePage ({ me, people, domain = '', ms, chat = false, newLink, error }) {
   return layout('Personen', `${top(me, '', '/personen')}
 <main>
     <section id="personen"><h1>Personen</h1>
     ${me.admin ? '' : `<p class="muted">Du bist Org-Admin für <b>@${esc(domain)}</b>: Du lädst Personen dieser Domain ein, sperrst und entsperrst sie und überträgst Dokumente gesperrter Personen. Inhalte siehst du nur, wenn sie mit dir geteilt sind.</p>`}
     <div class="card">
     ${error ? `<p class="warn">${esc(error)}</p>` : ''}
-    ${newLink ? `<div class="notice" id="neuer-link">Einmaliger Login-Link für <b>${esc(newLink.name)}</b> (7 Tage gültig):${copyRow(newLink.link)}</div>` : ''}
-    <table class="people"><tbody>${people.map(p => personRow(me, p, people)).join('')}</tbody></table>
+    ${newLink ? `<div class="notice" id="neuer-link">Einmaliger Login-Link für <b>${esc(newLink.name)}</b> (7 Tage gültig)${newLink.chat ? ', führt direkt in den Chat' : ''}:${copyRow(newLink.link)}</div>` : ''}
+    <table class="people"><tbody>${people.map(p => personRow(me, p, people, chat)).join('')}</tbody></table>
     <div class="row small">Link für dich selbst, etwa für ein anderes Gerät? <form class="inline-form" method="post" action="/login/link/selbst#geraet"><button class="btn ghost small">Login-Link für mich (mit QR-Code)</button></form></div>
-    <form class="inline" method="post" action="/people#neuer-link"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="${me.admin ? 'E-Mail' : `name@${esc(domain)}`}" required><button class="btn">Login-Link erzeugen</button></form>
+    <form class="inline" method="post" action="/people#neuer-link"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="${me.admin ? 'E-Mail' : `name@${esc(domain)}`}" required>${chat ? '<label class="haken"><input type="checkbox" name="chat" value="1"> Chat freischalten</label>' : ''}<button class="btn">Login-Link erzeugen</button></form>
+    ${chat ? '<p class="muted small">Mit „Chat“ kann die Person im Browser mitchatten, ohne etwas zu installieren. Entziehst du den Chat oder sperrst du sie, wird sie dort innerhalb einer Minute abgemeldet.</p>' : ''}
     <p class="muted small">Gesperrte Personen können sich nicht mehr anmelden; ihre Agenten und Schlüssel verlieren sofort alle Rechte. Entsperren stellt alles wieder her.${me.admin ? ' Org-Admins verwalten die Personen ihrer E-Mail-Domain, aber keine Admins.' : ''}</p>
     <p class="muted small">${ms ? 'Microsoft-Anmeldung ist aktiv.' : 'Microsoft-Anmeldung ist noch nicht eingerichtet (Entra-App fehlt). Bis dahin: Login-Links.'}</p>
   </div></section>
