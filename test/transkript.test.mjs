@@ -60,6 +60,7 @@ test('Untertitel: Teams, Zoom und SRT; Export und Import passen zusammen', () =>
   const zoom = ausUntertiteln('WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.000\nAnna: Los\n\n2\n00:00:05.000 --> 00:00:06.000\nBert: Also: gut\n')
   assert.deepEqual(abschnitte(zoom).map(a => [stimmenName(zoom, a.s), a.text]), [['Anna', 'Los'], ['Bert', 'Also: gut']])
   const srt = ausUntertiteln('1\n00:00:01,000 --> 00:00:02,000\nNur Text\n'); assert.equal(stimmenName(srt, abschnitte(srt)[0].s), 'Ohne Stimme')
+  const marken = ausUntertiteln('1\n00:00:01,000 --> 00:00:02,000\n<i>Gut</i> so <scr<b>ipt>alert(1)</scr</b>ipt>\n'); assert.doesNotMatch(abschnitte(marken)[0].text, /</)
   assert.match(alsMd(s, 'Runde'), /^# Runde\n\n\*\*Anna Beispiel\*\* \(00:01\) {2}\nGuten Morgen & hallo/)
   assert.equal(uhr(3725), '1:02:05')
 })

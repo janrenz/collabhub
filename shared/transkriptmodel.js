@@ -171,7 +171,9 @@ export const alsMd = (s, titel = '') => `${titel ? `# ${titel}\n\n` : ''}${grupp
 
 const ZEIT = /^\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})\s+-->\s+((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})/
 const sekunden = t => t.replace(',', '.').split(':').reduce((n, x) => n * 60 + Number(x), 0)
-const nackt = t => t.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+// Zeichen für Zeichen statt per Suchmuster: Auch aus „<scr<b>ipt>“ bleibt keine spitze Klammer übrig
+const ohneMarken = t => t.split('<').map((x, i) => i ? x.slice(x.indexOf('>') + 1) : x).join('')
+const nackt = t => ohneMarken(t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 const VORSATZ = /^([\p{Lu}][\p{L}\p{N} .,'()-]{0,60}?):\s+(.+)$/u
 
 /** WebVTT (auch aus Teams und Zoom) und SRT einlesen */
