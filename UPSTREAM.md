@@ -5,7 +5,7 @@ Beim Prüfen: Änderungen seit dem genannten Commit ansehen, Relevantes überneh
 
 ## Cloudflare OS (Apache-2.0)
 
-Repo: https://github.com/cloudflare/cloudflare-os · zuletzt verglichen: `f224c8cbc1` (2026-12-21; neu: Share-Preflight, Einzel-Links je Gadget in `docs/sharing.md`, Jan gefragt)
+Repo: https://github.com/cloudflare/cloudflare-os · zuletzt verglichen: `f348329877` (2026-12-28, nichts Relevantes; davor 2026-12-21: Share-Preflight, Einzel-Links je Gadget in `docs/sharing.md`)
 
 | Bereich bei Cloudflare OS | Pfad | Bei uns | Art |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Repo: https://github.com/cloudflare/cloudflare-os · zuletzt verglichen: `f224c8
 
 ## nod (n8n Labs, Apache-2.0)
 
-Repo: https://github.com/n8n-io/nod · zuletzt verglichen: `d9ddbe9a81` (2026-12-21, nichts Relevantes)
+Repo: https://github.com/n8n-io/nod · zuletzt verglichen: `e993bbc713` (2026-12-28, nichts Relevantes)
 
 | Bereich bei nod | Pfad | Bei uns | Art |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Repo: https://github.com/n8n-io/nod · zuletzt verglichen: `d9ddbe9a81` (2026-12
 
 ## HeyPuter/everything (Whiteboard AGPL-3.0, Umfrage MIT, PDF AGPL-3.0)
 
-Repo: https://github.com/HeyPuter/everything · zuletzt verglichen: `29453aee8c` (2026-12-17) · geprüft wird wöchentlich
+Repo: https://github.com/HeyPuter/everything · zuletzt verglichen: `29453aee8c` (2026-12-28, unverändert) · geprüft wird wöchentlich
 
 | Bereich im Original | Pfad | Bei uns | Art |
 |---|---|---|---|
@@ -65,6 +65,7 @@ Unsere Änderungen am Original sind klein zu halten; alles andere gehört nach `
 ## MCP Apps (Spezifikation 2026-01-26)
 
 https://modelcontextprotocol.io/extensions/apps/overview · Ressource `ui://werkzeuge/view.html`, `web/view.js`. Prüfen: neue Host-Nachrichten, Anzeige-Modi, CSP-Felder.
+Zuletzt verglichen: ext-apps v2.2.0 (2026-12-28). Neu, nur im Entwurf der Spezifikation: Anzeige-Modi an der UI-Ressource (`_meta.ui.availableDisplayModes`, `preferredDisplayMode`; `appCapabilities.availableDisplayModes` aus `web/view.js` gilt dort als veraltet), `_meta.ui.entrypoints`, `ui/set-view-state`. Noch nicht übernommen, Jan gefragt.
 
 ## Gestaltung
 
