@@ -113,7 +113,9 @@ export function buildServer (actor, { via = 'mcp' } = {}) {
       text: view(),
       // Freigaben als einzelne Ursprünge (MCP Apps): Schriften und Medien kommen von hier. Ein bloßes „https:“
       // lehnen strenge Clients (AIS.ChatCraft) ab und es würde Skripte von überall erlauben.
-      _meta: { ui: { prefersBorder: true, csp: { connectDomains: [PUBLIC_URL, PUBLIC_URL.replace(/^http/, 'ws')], resourceDomains: [PUBLIC_URL] } } }
+      // Anzeige-Modi schon an der Ressource (ext-apps 2.2, Entwurf der Spezifikation): Der Client weiß vor dem Laden,
+      // dass die Ansicht am besten groß aufgeht. Nur ein Wunsch, Clients ohne Unterstützung übergehen ihn.
+      _meta: { ui: { prefersBorder: true, availableDisplayModes: ['inline', 'fullscreen'], preferredDisplayMode: 'fullscreen', csp: { connectDomains: [PUBLIC_URL, PUBLIC_URL.replace(/^http/, 'ws')], resourceDomains: [PUBLIC_URL] } } }
     }]
   }))
 

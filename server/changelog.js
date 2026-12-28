@@ -5,6 +5,14 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.73.0', datum: '2026-12-28', titel: 'Dokumente im Chat gleich groß öffnen',
+    punkte: [
+      ['besser', 'Öffnet dein Agent ein Dokument direkt im Chat, geht es gleich groß auf. Das klappt nur in Chat-Programmen, die diese neue Funktion schon unterstützen; sonst bleibt alles wie bisher.'],
+      ['besser', 'Ist ein Dokument im Chat groß geöffnet, bringt dich „Vollbild“ im Menü „…“ wieder zurück in den Chat.'],
+      ['behoben', 'Im Chat geöffnete Dokumente sind jetzt hell oder dunkel wie der Chat, auch wenn dein Gerät anders eingestellt ist.']
+    ]
+  },
+  {
     version: '0.72.0', datum: '2026-12-27', titel: 'Neues Whiteboard in Buzz',
     medien: [{ hell: 'whiteboard-buzz-light.webp', dunkel: 'whiteboard-buzz-dark.webp', alt: 'Das neue Whiteboard im Buzz-Plugin: links die Werkzeuge, auf der Fläche Notizen in drei Spalten, darüber Titel, Kommentare und PDF.' }],
     punkte: [

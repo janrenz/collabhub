@@ -65,7 +65,7 @@ Unsere Änderungen am Original sind klein zu halten; alles andere gehört nach `
 ## MCP Apps (Spezifikation 2026-01-26)
 
 https://modelcontextprotocol.io/extensions/apps/overview · Ressource `ui://werkzeuge/view.html`, `web/view.js`. Prüfen: neue Host-Nachrichten, Anzeige-Modi, CSP-Felder.
-Zuletzt verglichen: ext-apps v2.2.0 (2026-12-28). Neu, nur im Entwurf der Spezifikation: Anzeige-Modi an der UI-Ressource (`_meta.ui.availableDisplayModes`, `preferredDisplayMode`; `appCapabilities.availableDisplayModes` aus `web/view.js` gilt dort als veraltet), `_meta.ui.entrypoints`, `ui/set-view-state`. Noch nicht übernommen, Jan gefragt.
+Zuletzt verglichen: ext-apps v2.2.0 (2026-12-28). Übernommen (0.73.0, in der Spezifikation noch Entwurf): Anzeige-Modi an der UI-Ressource (`_meta.ui.availableDisplayModes`, `preferredDisplayMode: fullscreen`); `appCapabilities.availableDisplayModes` in `web/view.js` bleibt für ältere Clients. Nicht übernommen: `_meta.ui.entrypoints`, `ui/set-view-state`.
 
 ## Gestaltung
 
