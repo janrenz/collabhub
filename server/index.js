@@ -1493,7 +1493,8 @@ app.post('/keys/revoke', needLogin, form, sameOrigin, (req, res) => {
 
 // Personen einladen (Admins; Org-Admins nur in ihrer Domain)
 const peopleErr = (req, res, error) => res.status(400) && renderPeople(req, res, { error })
-app.post('/people', needLogin, form, sameOrigin, (req, res) => {
+const peopleLimit = rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Das waren viele Änderungen auf einmal. Bitte gleich noch einmal.' } })
+app.post('/people', peopleLimit, needLogin, form, sameOrigin, (req, res) => {
   const me = req.person
   if (!isPeopleAdmin(me)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur Admins und Org-Admins.'))
   const email = String(req.body.email || '').trim().toLowerCase()
@@ -1508,7 +1509,7 @@ app.post('/people', needLogin, form, sameOrigin, (req, res) => {
   renderPeople(req, res, { newLink: { link: auth.createLoginLink(p.id) + (mitChat ? '&next=/chat' : ''), name: p.name, chat: mitChat } })
 })
 // Sperren/Entsperren, Org-Admin vergeben, Dokumente übertragen (#4)
-app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
+app.post('/people/:id', peopleLimit, needLogin, form, sameOrigin, (req, res) => {
   const me = req.person
   const p = person(req.params.id)
   if (!p || !isPeopleAdmin(me)) return res.status(403).send(pages.message('Nicht erlaubt', 'Diese Person verwaltest du nicht.'))

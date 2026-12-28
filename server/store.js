@@ -57,7 +57,7 @@ export function createPerson ({ name, email = '', kind = 'human', principal = nu
   save()
   return state.people[id]
 }
-export const person = id => state.people[id]
+export const person = id => Object.hasOwn(state.people, String(id)) ? state.people[id] : undefined
 export const personByEmail = email => Object.values(state.people).find(p => p.kind === 'human' && p.email && p.email === email.toLowerCase())
 export const humans = () => Object.values(state.people).filter(p => p.kind === 'human')
 
