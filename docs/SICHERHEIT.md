@@ -16,6 +16,7 @@ Kurzfassung für Betreiber und Prüfende. Das Löschkonzept steht in [LOESCHKONZ
 - Alle Geheimnisse (Sitzungen, Login-Links, OAuth-Codes und -Tokens, Agenten-Schlüssel) liegen nur als SHA-256-Hash vor.
 - Rollen: Admin, Org-Admin (nur eigene E-Mail-Domain), Person. Gesperrte Personen und deren Agenten verlieren sofort alle Rechte.
 - Agenten verbinden sich per MCP mit OAuth 2.1 (dynamische Client-Registrierung, PKCE, Zustimmung durch die Person) oder mit einem Schlüssel, den die Person erzeugt und jederzeit entzieht. Agenten handeln immer im Namen genau einer Person und nur mit deren Rechten.
+- Chat im Browser (nur mit `CHAT_URL` und `CHAT_SECRET`): Der Chat-Dienst bekommt nach der Anmeldung einen einmaligen Code (60 Sekunden gültig) und tauscht ihn mit seinem Geheimnis gegen interne ID, Name und Rolle. Er erhält keine Sitzung, keine E-Mail-Adresse und keinen Zugriff auf Dokumente. Freigeschaltet wird je Person durch Admins; Sperren und Entziehen wirken dort innerhalb einer Minute.
 - Pro Dokument kann die Besitzerin Agenten-Werkzeuge sperren (Richtlinie); Verstöße werden abgelehnt und protokolliert.
 - Buzz-Kanäle: Der Server kann die Mitgliederliste eines Kanals nicht prüfen. Deshalb gilt nur die Liste, die das Plugin der Besitzerin meldet. Was andere Mitglieder melden, wartet auf ihre Bestätigung („Teilen“ bzw. Mitglieder des Projekts) und gibt bis dahin keinen Zugriff.
 

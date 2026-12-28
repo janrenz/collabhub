@@ -32,6 +32,7 @@ import * as kv from './kv.js'
 import * as pages from './pages.js'
 import { pwaRoutes } from './pwa.js'
 import * as audit from './audit.js'
+import * as chat from './chat.js'
 import * as onboarding from './onboarding.js'
 import * as suche from './suche.js'
 import * as neuigkeiten from './neuigkeiten.js'
@@ -207,6 +208,30 @@ app.post('/login/link', form, sameOrigin, (req, res) => {
   auth.startSession(res, p.id)
   res.redirect(303, safeNext(req.body.next))
 })
+// ---------- Chat im Browser (siehe chat.js) ----------
+// Zwischenseite statt Umleitung: Nach einem Formular (Login-Link) prüft Chromium form-action auch für jede Umleitung.
+// Nur mit echter Sitzung im Browser: ein Plugin-Schlüssel (Bearer) bekommt keinen Zugang zum Chat.
+const zumChat = (req, res, url) => chat.allowed(auth.currentPerson(req))
+  ? res.send(pages.weiterZumChat(url()))
+  : res.status(403).send(pages.message('Kein Zugang zum Chat', 'Für dich ist der Chat noch nicht freigeschaltet. Bitte frage die Person, die dich eingeladen hat.'))
+const nurChat = (req, res, next) => chat.enabled() ? next() : res.status(404).send(pages.message('Nicht gefunden', 'Diese Seite gibt es nicht.'))
+app.get('/chat', nurChat, needLogin, (req, res) => zumChat(req, res, chat.startUrl))
+app.get('/chat/anmelden', nurChat, needLogin, (req, res) => {
+  if (!chat.validState(req.query.state)) return res.status(400).send(pages.message('Anmeldung ungültig', 'Bitte öffne den Chat noch einmal.'))
+  zumChat(req, res, () => chat.returnUrl(chat.createCode(req.person.id), req.query.state))
+})
+// Nur für den Chat-Dienst selbst (CHAT_SECRET)
+// Geheimnis zuerst, dann je Weg eine eigene Grenze: Fremde und Anmeldeversuche dürfen die Personenliste nie blockieren
+const chatLimit = () => rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Zu viele Anfragen.' } })
+const chatDienst = (req, res, next) => chat.serviceOk(req) ? next() : res.status(401).json({ error: 'Nicht erlaubt' })
+app.post('/api/chat/einloesen', chatDienst, chatLimit(), express.json({ limit: '2kb' }), (req, res) => {
+  const p = chat.redeemCode(String(req.body?.code || ''))
+  if (!p) return res.status(400).json({ error: 'Code ungültig oder abgelaufen' })
+  audit.log(person(p.id), { tool: 'chat_anmelden', via: 'web' })
+  res.json(p)
+})
+app.get('/api/chat/personen', chatDienst, chatLimit(), (_, res) => res.json({ personen: chat.people() }))
+
 app.get('/login/microsoft', (req, res) => {
   if (!auth.msEnabled()) return res.redirect('/login')
   res.redirect(auth.msStart(safeNext(req.query.next)))
@@ -370,7 +395,7 @@ const renderPeople = (req, res, extra = {}) => {
   for (const m of Object.values(db().docs)) owned[m.owner] = (owned[m.owner] || 0) + 1
   const people = managedHumans(me).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'))
     .map(p => ({ ...p, owned: owned[p.id] || 0, manage: canManage(me, p), editEmail: me.admin || canManage(me, p) }))
-  res.set('Cache-Control', 'no-store').send(pages.peoplePage({ me, people, domain: domainOf(me), ms: auth.msEnabled(), ...extra }))
+  res.set('Cache-Control', 'no-store').send(pages.peoplePage({ me, people, domain: domainOf(me), ms: auth.msEnabled(), chat: me.admin && chat.enabled(), ...extra }))
 }
 app.get('/agenten', needLogin, (req, res) => renderAgents(req, res))
 // Protokoll: eigenes; Admins und Org-Admins (#4) zusätzlich das ihrer Personen. Titel nur von Dokumenten, die man sehen darf.
@@ -1469,7 +1494,8 @@ app.post('/keys/revoke', needLogin, form, sameOrigin, (req, res) => {
 
 // Personen einladen (Admins; Org-Admins nur in ihrer Domain)
 const peopleErr = (req, res, error) => res.status(400) && renderPeople(req, res, { error })
-app.post('/people', needLogin, form, sameOrigin, (req, res) => {
+const peopleLimit = rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Das waren viele Änderungen auf einmal. Bitte gleich noch einmal.' } })
+app.post('/people', peopleLimit, needLogin, form, sameOrigin, (req, res) => {
   const me = req.person
   if (!isPeopleAdmin(me)) return res.status(403).send(pages.message('Nicht erlaubt', 'Nur Admins und Org-Admins.'))
   const email = String(req.body.email || '').trim().toLowerCase()
@@ -1479,10 +1505,12 @@ app.post('/people', needLogin, form, sameOrigin, (req, res) => {
   if (found?.blocked) return peopleErr(req, res, `${found.name} ist gesperrt. Erst entsperren, dann einen Link erzeugen.`)
   const p = found || createPerson({ name: String(req.body.name || email).trim().slice(0, 100), email })
   audit.log(me, { tool: 'login_link', via: 'web', note: p.name })
-  renderPeople(req, res, { newLink: { link: auth.createLoginLink(p.id), name: p.name } })
+  const mitChat = req.body.chat === '1' && me.admin && chat.enabled()
+  if (mitChat && !p.admin && !p.chat) { p.chat = true; save(); audit.log(me, { tool: 'chat_an', via: 'web', note: p.name }) }
+  renderPeople(req, res, { newLink: { link: auth.createLoginLink(p.id) + (mitChat ? '&next=/chat' : ''), name: p.name, chat: mitChat } })
 })
 // Sperren/Entsperren, Org-Admin vergeben, Dokumente übertragen (#4)
-app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
+app.post('/people/:id', peopleLimit, needLogin, form, sameOrigin, (req, res) => {
   const me = req.person
   const p = person(req.params.id)
   if (!p || !isPeopleAdmin(me)) return res.status(403).send(pages.message('Nicht erlaubt', 'Diese Person verwaltest du nicht.'))
@@ -1511,6 +1539,10 @@ app.post('/people/:id', needLogin, form, sameOrigin, (req, res) => {
     if (b.orgadmin === '1' && !domainOf(p)) return peopleErr(req, res, `${p.name} hat keine E-Mail-Adresse, also keine Domain.`)
     p.orgAdmin = b.orgadmin === '1'
     audit.log(me, { tool: p.orgAdmin ? 'org_admin_an' : 'org_admin_aus', via: 'web', note: `${p.name} (${domainOf(p)})` })
+  } else if (b.chat === '1' || b.chat === '0') {
+    if (!me.admin || !chat.enabled()) return res.status(403).send(pages.message('Nicht erlaubt', 'Den Chat schalten nur Admins frei.'))
+    p.chat = b.chat === '1'
+    audit.log(me, { tool: p.chat ? 'chat_an' : 'chat_aus', via: 'web', note: p.name })
   } else if (b.delete === '1') {
     if (!p.blocked) return peopleErr(req, res, 'Löschen geht nur bei gesperrten Personen. Vorher bei Bedarf Dokumente übertragen.')
     if (p.admin) return peopleErr(req, res, 'Admins können nicht gelöscht werden. Erst die Admin-Rolle entziehen.')

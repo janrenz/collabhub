@@ -22,6 +22,7 @@ MCP-Gateway mit Anmeldung für Menschen und Agenten und einem gemeinsamen Markdo
 | `MUNDO` | optional: `aus` schaltet die Bildsuche bei MUNDO (mundo.schule) in Präsentationen ab |
 | `DRUCK_URL`, `DRUCK_SECRET` | optional: PDF für Lerneinheiten. `DRUCK_URL` zeigt auf eine eigene Instanz des Lehrwerk-Druckdiensts; der holt die Einheit unter `<collabhub>/druck-werk/<DRUCK_SECRET>` ab (Dienst-Variable `WERK_URL`). `DRUCK_SECRET` mindestens 24 Zeichen. `DRUCK_HERAUSGEBER` setzt den Namen im Fuß. |
 | `PDF_URL`, `PDF_SECRET` | optional: PDF für alle Arten und ganze Projekte über den eigenen Dienst in [pdf/](pdf/README.md). `PDF_SECRET` mindestens 24 Zeichen, auf beiden Seiten gleich. Ohne Angabe bleibt nur der Druckdialog. |
+| `CHAT_URL`, `CHAT_SECRET` | optional: eigener Chat-Dienst im Browser, der Anmeldung und Personen von hier bekommt (`server/chat.js`). `CHAT_SECRET` mindestens 32 Zeichen, auf beiden Seiten gleich. Wer in den Chat darf, legen Admins unter „Personen“ fest. |
 | `SOURCE_URL` | optional: Adresse des Quelltexts, wenn du eine geänderte Fassung betreibst (AGPL-3.0). Ohne Angabe führt „Quelltext“ zu diesem Repository. |
 | `IMPRESSUM_URL`, `DATENSCHUTZ_URL` | optional: Links auf Impressum und Datenschutzerklärung der Instanz (im Fuß jeder Seite). Rechtliches liegt bewusst nicht im Code. |
 | `TRASH_DAYS` | optional: Tage im Papierkorb bis zum endgültigen Löschen (Standard 30). |

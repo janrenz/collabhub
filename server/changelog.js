@@ -5,6 +5,13 @@
 // Wo ein Bild oder Clip etwas besser erklärt als Text, gehört eins dazu (Jans Wunsch).
 export const CHANGELOG = [
   {
+    version: '0.74.0', datum: '2026-12-28', titel: 'Chat im Browser (Test)',
+    punkte: [
+      ['neu', 'Admins können unter „Personen“ jetzt einen Chat freischalten. Wer freigeschaltet ist, öffnet ihn links über „Chat“ und muss dafür nichts installieren.'],
+      ['neu', 'Beim Einladen gibt es das Häkchen „Chat freischalten“. Der Login-Link führt dann direkt in den Chat.']
+    ]
+  },
+  {
     version: '0.73.0', datum: '2026-12-28', titel: 'Dokumente im Chat gleich groß öffnen',
     punkte: [
       ['besser', 'Öffnet dein Agent ein Dokument direkt im Chat, geht es gleich groß auf. Das klappt nur in Chat-Programmen, die diese neue Funktion schon unterstützen; sonst bleibt alles wie bisher.'],
